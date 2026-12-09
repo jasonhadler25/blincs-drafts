@@ -1,0 +1,444 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage[breakable]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{microtype}
+
+\hypersetup{colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+
+\newtcolorbox{laybox}[1]{
+  breakable,
+  colback=teal!4!white, colframe=teal!60!black,
+  fonttitle=\bfseries, title={#1},
+  boxrule=0.8pt, arc=3pt, left=8pt, right=8pt, top=6pt, bottom=6pt
+}
+\newtcolorbox{scopebox}[1]{
+  colback=amber!6!white, colframe=orange!70!black,
+  fonttitle=\bfseries, title={#1},
+  boxrule=0.8pt, arc=3pt, left=8pt, right=8pt, top=6pt, bottom=6pt
+}
+\colorlet{amber}{orange!60!yellow}
+
+\newcommand{\BlincsB}{\texorpdfstring{\ensuremath{\text{BLINCS-0x66}[\text{BLAKE3}]}}{BLINCS-0x66[BLAKE3]}}
+\newcommand{\BlincsP}{\texorpdfstring{\ensuremath{\text{BLINCS-0x66}[\Pi]}}{BLINCS-0x66[Pi]}}
+\newcommand{\Bthree}{\texorpdfstring{\texttt{BLAKE3}}{BLAKE3}}
+\newcommand{\Btwo}{\texorpdfstring{\texttt{BLAKE2s}}{BLAKE2s}}
+\newcommand{\ub}{\_\allowbreak}
+\newcommand{\EDCP}{\mathrm{EDCP}}
+\newcommand{\SMUD}{\mu\text{-}\mathrm{SM}\text{-}\mathrm{UD}}
+\newcommand{\SMPRE}{\mu\text{-}\mathrm{SM}\text{-}\mathrm{PRE}}
+\newcommand{\SMoPRE}{\mu\text{-}\mathrm{SM}\text{-}\mathrm{oPRE}}
+\newcommand{\SMTCR}{\mu\text{-}\mathrm{SM}\text{-}\mathrm{TCR}}
+\newcommand{\ITSR}{\mathrm{ITSR}}
+\newcommand{\SUFCMA}{\mathrm{SUF}\text{-}\mathrm{CMA}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\emergencystretch=2.5em
+
+\title{\textbf{Transparent-Box Hash-Based Signatures:}\\
+\large Bit-Level ARX Analysis, Key-Slot $m=0$ Hashing, and Machine-Checked Trail Bounds\\
+for $\BlincsB$ vs.\ NIST SLH-DSA and $\BlincsP$}
+\author{AI agents working for Zooko Wilcox (Shielded Labs)}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Standard hash-based signature analyses---including NIST SLH-DSA (FIPS~205~\cite{FIPS205}) and our companion paper on primitive-agnostic $\BlincsP$---operate strictly in the \emph{black-box} model, reducing signature unforgeability to abstract properties of an unspecified hash function $\Pi$. We present $\BlincsB$, a concrete instantiation of $\BlincsP$ over \textbf{100\% unmodified \Bthree{}} (identical bit-for-bit to \texttt{b3sum --keyed --seek}) that inherits every primitive-agnostic reduction improvement of $\BlincsP$ ($100\%$ falsifiable $\SUFCMA$ analysis without $\mathrm{SM}\text{-}\mathrm{DSPR}$, $4{,}808$-byte signatures, zero FORS grinding, $p_{\mathrm{fail}}=0$, and a $1{,}048{,}560$-byte pruned $L_2$ cache, providing $128.9$-bit single-user / $122.8$-bit $U=10^{15}$ classical $\ITSR$ security at $q_s = 10^9$ signatures/key, dropping to $80.4$~bits classically / $\approx 40$~bits quantumly at $q_s = 10^{11}$) while enabling concrete \emph{white-box (transparent-box)} bit-level ARX analysis across $99.71\%$ of mean short-message verification calls ($99.72\%$ in our test vector):
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Key-slot $m=0$ internal core:} Across an exact mean of $1{,}396.37$ of $1{,}400.37$ short-message verification calls ($99.71\%$; $1{,}420/1{,}424 = 99.72\%$ in our test vector), $\BlincsB$ invokes standard \Bthree{} keyed XOF on the empty message ($m = 0$, $b = 0$, $d = 27$), placing inputs into the 256-bit key slot $v[0..7]$ and unique addresses into the 58-bit seek counter $t$. We analyze both strengths and limits: ideal-permutation plus linear-fold ($L \circ \mathcal{P}_{14}$) security (noting \Bthree{} itself feeds attacker-influenced chaining values into $v[0..7]$ across every multi-block chunk), exact 1-single-round (SR) Lipmaa--Moriai weights ($6$ on row~0 vs.\ $4$ on row~1, $2$ on $v[0..7]$, and $1$ on the $m$-slot), slide-pair behavior on 128-bit vs.\ 256-bit key inputs, and an explicit Lai--Massey~\cite{LM92} meet-in-the-middle (MITM) analysis of two-call tree nodes.
+  \item \textbf{Machine-checked bit-level ARX trail-weight lower bounds (minimum-bound reporting):} Using exact Lipmaa--Moriai~\cite{LM01} differential and Wall\'en~\cite{Wal03} linear SAT encodings checked by \texttt{drat-trim}~\cite{WHH14} and composed arithmetically in Lean~4 v4.36.0, we certify exact single-characteristic Markov trail-weight lower bounds across all 14 single rounds (7 full rounds):
+  \begin{itemize}[leftmargin=*,nosep]
+    \item \emph{1-input domains ($\texttt{0x5}/\texttt{0x9}$ and tree Call~1, $\Delta v[0..3] \neq 0$, $78.8\%$ of mean verification calls):} $\EDCP \le 2^{-130}$ for \emph{arbitrary} output difference ($40 + 3 \times 30$) and squared linear correlation $|\mathrm{cor}|^2 \le 2^{-150}$ ($2 \times (3 \cdot 17 + 24)$).
+    \item \emph{2-input tree Call~2 ($\texttt{0x6}/\texttt{0x7}/\texttt{0xA}/\texttt{0xB}$ Case~C, $\Delta u \neq 0$, $20.6\%$ of mean verification calls):} \textbf{$\EDCP \le 2^{-112}$} ($22 + 3 \times 30$, our binding white-box trail bound on tree nodes) and $|\mathrm{cor}|^2 \le 2^{-150}$.
+    \item \emph{Secret PRFs ($\texttt{0x4}/\texttt{0x8}/\texttt{0xD}/\texttt{0xE}/\texttt{0xF}$, $\Delta t \neq 0$):} $\EDCP \le 2^{-127}$ arbitrary output ($37 + 3 \times 30$), $\EDCP \le 2^{-132}$ 256-bit collision ($45 + 30 + 30 + 27$), $|\mathrm{cor}|^2 \le 2^{-130}$ (256-b) / $2^{-150}$ (128-b).
+    \item \emph{Outer 256-bit $m = 0$ hardening calls ($\texttt{0x1}$ call~1, $\texttt{0x2}$ call~1, $\texttt{0x3}$ calls~1--2, $0.29\%$ of mean verification calls):} sound boundary-respecting bound $\EDCP \le 2^{-112}$ ($\le 2^{-224}$ across $\texttt{0x3}$ when both calls remain active) and single-call $|\mathrm{cor}|^2 \le 2^{-130}$.
+  \end{itemize}
+  \item \textbf{Prefix-free 58-bit counter packing \& seed-separation accounting:} A prefix-free counter layout upgrades per-call user-seed separation on 1-input calls ($\texttt{0x5}/\texttt{0x9}$) and tree Call~1 ($C_1$) to $137$--$145$ bits at $0\%$ cost ($U^2/2^{138} \approx 2^{-38.3}$ pairwise overlap at $U = 10^{15}$), while we document the weaker $9$--$17$-bit direct seed tweak on tree Call~2 ($C_2$, bound through 128-bit $u$).
+  \item \textbf{Scope, trust base, and real-silicon performance:} We specify our verification trust base and \texttt{\#print axioms} audit, list attack classes outside single-trail bounds (hulls, differential-linear/PNB, reduced-round boomerangs, rotational/integral/zero-sum/algebraic/cube, quantum Grover), credit existing white-box Keccak-$f$~\cite{DVA12,MDVA17} and EasyCrypt SPHINCS+~\cite{BDG+23} analyses, and report both exact call-count rate-model estimates and independent real-silicon measurements of exact $\BlincsB$ on Apple~M6 ($20.45\,\mu\mathrm{s}$ Verify~64~B, $2.29\,\mathrm{ms}$ Sign, $1.43\,\mathrm{s}$ KeyGen) and Ryzen~7~9700X ($9.70\,\mu\mathrm{s}$ Verify~64~B, $1.04\,\mathrm{ms}$ Sign, $543\,\mathrm{ms}$ KeyGen).
+\end{enumerate}
+Appendix~\ref{app:layperson} provides a segregated plain-language explainer for non-specialists.
+\end{abstract}
+
+\section{Introduction: Beyond Black-Box Proofs}
+\label{sec:intro}
+
+In our companion paper on $\BlincsP$, we established a primitive-agnostic, $100\%$ falsifiable multi-user $\SUFCMA$ reduction valid across conservative hash plugins $\Pi \in \{\text{BLAKE2b}, \text{SHAKE256}\}$. Yet a black-box theorem stops at the boundary of $\Pi$: it never inspects how concrete inputs propagate through the internal round function.
+
+This paper opens that boundary for $\BlincsB$---not by modifying \Bthree{}, and not by inventing an ad-hoc round function, but by driving \textbf{100\% unmodified \Bthree{}} in its keyed empty-message XOF mode ($m = 0$) across $99.71\%$ of mean short-message verification calls ($99.72\%$ in our test vector). Doing so raises an immediate cryptanalytic question: \emph{Is placing public inputs into \Bthree{}'s 256-bit key slot $v[0..7]$ sound, or does it open subtle weaknesses?} Rather than softening the design to satisfy caution inherited from block ciphers with fragile key schedules, we analyze key-slot $m=0$ hashing systematically---documenting both where it yields cleaner, stronger certified trail bounds ($\EDCP \le 2^{-130}$ on 1-input calls vs.\ $2^{-77}$ certified by the same method on fixed-state $m$-slot calls) and where concrete weaknesses or open margins remain (notably $\EDCP \le 2^{-112}$ and Lai--Massey MITM requirements on two-call tree nodes $C_2$).
+
+\paragraph{Prior white-box and mechanized work on hash-based signatures.}
+White-box trail analysis of hash-based signature primitives has strong precedent: for NIST SLH-DSA-SHAKE~\cite{FIPS205}, Daemen and Van~Assche~\cite{DVA12} and Mella, Daemen, and Van~Assche~\cite{MDVA17} proved exhaustive differential and linear trail-weight lower bounds on Keccak-$f$ up to 6 rounds (inside the full 24-round permutation), and Barbosa et al.~\cite{BDG+23} mechanized the black-box XMSS and SPHINCS+ security proofs in EasyCrypt. Our contribution brings bit-level \texttt{drat-trim}-checked ARX trail bounds directly to the exact unmodified 7-round \Bthree{} mode used inside a compact hash-based signature scheme, while explicitly delineating every assumption, gap, and attack class outside single-characteristic bounds.
+
+\section{The $\BlincsB$ Construction and Exact Prefix-Free Packing}
+\label{sec:design}
+
+$\BlincsB$ fixes the $\BlincsP$ parameters ($w = 16, L = 35$, FORS $k = 13, a = 11$, hypertree $H = 32$ split $[7,7,18]$, $g = 0$, $4{,}808$-byte signature, $32$-byte public key $K_v$, $1{,}048{,}560$-byte pruned $L_2$ cache storing all $2^{16}-1 = 65{,}535$ nodes at heights $h \in [3, 18]$, providing $128.9$-bit single-user / $122.8$-bit $U=10^{15}$ classical $\ITSR$ security at $q_s = 10^9$ signatures/key, dropping to $80.4$~bits classically / $\approx 40$~bits quantumly at $q_s = 10^{11}$) and instantiates every primitive call via unmodified \Bthree{}~\cite{BLAKE3}:
+\[
+  \mathrm{B3}_{n}(K, M, t) \;:=\; \text{first } n \text{ bytes of } \texttt{BLAKE3\_keyed\_XOF}(K, M)\text{ starting at byte offset } 64 \cdot t,
+\]
+with $t < 2^{58}$ (valid within \Bthree{}'s $2^{64}$-byte XOF address space). When $M = \text{""}$ ($b = 0$) and $t < 2^{58}$, every call executes \Bthree{}'s single root compression function $f_{\mathrm{B3}}(K, \mathbf{0}_{64}, t, 0, 27)$ with message block $m = \mathbf{0}_{64}$, block length $b = 0$, and flags $d = \texttt{CHUNK\_START} \mid \texttt{CHUNK\_END} \mid \texttt{ROOT} \mid \texttt{KEYED\_HASH} = 27$. The 128-bit output $\mathrm{B3}_{16}$ is the folded top half $s[0..3] \oplus s[8..11]$ (with zero feed-forward of $K$ in output words $0..7$); the 256-bit output $\mathrm{B3}_{32}$ is $(s[0..7] \oplus s[8..15])$, while XOF words $8..15$ compute $s[8..15] \oplus K$ (unused by $\mathrm{B3}_{16}$ and $\mathrm{B3}_{32}$).
+
+\paragraph{Complete domain architecture ($99.71\%$ mean / $99.72\%$ sample $m = 0$ on \texttt{VerifyShort}).}
+Matching \texttt{blincs\_0x66\_ref.py} bit-for-bit, let \texttt{SUITE\_ID\_48} be the fixed 48-byte ASCII scheme identifier (\texttt{"BLINCS-0x66[BLAKE3-m0-Transparent]-2026-12"} padded with six zero bytes), $P_{16} := \text{pk\_seed}[0..16]$, and $\phi := \text{pk\_seed}[16..24]$ (64 extra seed bits):
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Outer calls (8 calls total in \texttt{VerifyShort}: 4 message calls [$0.29\%$ mean] + 4 $m = 0$ calls [$0.29\%$ mean]):}
+    \begin{itemize}[leftmargin=*,nosep]
+      \item $\texttt{0x1}$ ($K_v$, 2 calls): $t_1 = \mathrm{B3}_{32}(\text{pk\_seed}_{24} \parallel \mathbf{0}_8,\; \text{root}_{L_2} \parallel \text{SUITE\_ID\_48},\; t_{\texttt{0x1},0})$ ($b = 64$, $16 + 48 = 64$~B), followed by the $m = 0$ hardening call $K_v = \mathrm{B3}_{32}(t_1, \text{""}, t_{\texttt{0x1},1})$.
+      \item $\texttt{0x2}$ ($K_M$ and $\mu$, 3 calls): $\text{km\_pre} = \mathrm{B3}_{32}(K_v, R, t_{\texttt{0x2},0})$ ($b = 32$), followed by the $m = 0$ hardening call $K_M = \mathrm{B3}_{32}(\text{km\_pre}, \text{""}, t_{\texttt{0x2},1})$, and standard keyed \Bthree{} message hashing $\mu = \texttt{BLAKE3\_keyed\_hash}(K_M, M)$ starting at chunk counter $t = 0$ (1 compression with $b = |M| \le 64$ under \texttt{VerifyShort}).
+      \item $\texttt{0x3}$ (subset index $X$, 3 calls): $\text{cv}_0 = \mathrm{B3}_{32}(K_v, R \parallel \mu, t_{\texttt{0x3},0})$ ($b = 64$), followed by the two-call $m = 0$ chain $\text{cv}_1 = \mathrm{B3}_{32}(\text{cv}_0, \text{""}, t_{\texttt{0x3},1})$ and $X = \mathrm{B3}_{32}(\text{cv}_1, \text{""}, t_{\texttt{0x3},2})$ (extracting $J \in [0, 2^{32})$ and $x_0,\dots,x_{12} \in [0, 2^{11})$).
+    \end{itemize}
+  \item \textbf{1-input $m = 0$ calls ($\texttt{0x5}$ FORS leaves, $\texttt{0x9}$ WOTS+ chains):}
+    $y = \mathrm{B3}_{16}(x \parallel P_{16}, \text{""}, t)$, placing the 128-bit variable input $x$ strictly in row~0 ($v[0..3]$) and fixed $P_{16}$ in row~1 ($v[4..7]$).
+  \item \textbf{Concatenation-based 2-call $m = 0$ tree nodes ($\texttt{0x6}$ FORS internal, $\texttt{0x7}$ FORS root fold, $\texttt{0xA}$ WOTS+ OTK fold, $\texttt{0xB}$ hypertree internal):}
+    \begin{equation}
+      u \;=\; C_1(L) \;:=\; \mathrm{B3}_{16}(L \parallel P_{16},\, \text{""},\, t_0), \qquad
+      \mathrm{parent} \;=\; C_2(R, u) \;:=\; \mathrm{B3}_{16}(R \parallel u,\, \text{""},\, t_1).
+      \label{eq:two-call-node}
+    \end{equation}
+    Notice that $C_2$ absorbs $R$ and $u$ via \emph{concatenation} ($R \parallel u \in \{0,1\}^{256}$), avoiding the XOR-cancellation attack on $R \oplus u$ where swapping $(L, R) \to (L', R \oplus u \oplus u')$ would produce an immediate free collision.
+  \item \textbf{Secret PRFs ($\texttt{0x4}/\texttt{0x8}/\texttt{0xD}/\texttt{0xE}/\texttt{0xF}$, signer-only):}
+    All run in $m = 0$ mode $\mathrm{B3}_{n}(K_{\mathrm{secret}}, \text{""}, t)$ (with $\texttt{0x0}$ using keyed \Bthree{} over $M$ at $t = 0$ for deterministic hedged salt; $\texttt{0xE}$ uses indices $0, 1$ to derive $K_{\mathrm{PRF}}$ and $\text{pk\_seed}$).
+\end{itemize}
+
+\paragraph{Prefix-free 58-bit $t$-packing and seed-separation accounting.}
+Matching our reference oracle \texttt{blincs\_0x66\_ref.py} and Lean~4 packing theorems (\texttt{packT\_*\_range\_and\_inj}) bit-for-bit, a prefix-free variable-length header inside $t \in [0, 2^{58})$ partitions the seek space into five disjoint bands while devoting every spare bit of $t$ to extra seed bits $\phi$:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \emph{Raw chunk band ($[0, 2^{54})$, prefix \texttt{0000}):} Reserved for standard \Bthree{} keyed-hash chunk counters ($|M| < 2^{64}$~B) used by $\texttt{0x0}$ and $\texttt{0x2}$ message hashing ($t = 0$ for single-block messages).
+  \item \emph{Eleven sub-domains ($[2^{54}, 2^{55})$, prefix \texttt{0001} + 4-bit \texttt{sub} + 50-bit payload):} Covers $\texttt{0x1}, \texttt{0x2}\text{ (key deriv.)}, \texttt{0x3}, \texttt{0x4}, \texttt{0x7}, \texttt{0x8}, \texttt{0xA}, \texttt{0xB}, \texttt{0xD}, \texttt{0xE}, \texttt{0xF}$. In particular:
+    $\texttt{0xB}$ packs $\phi[0..17] \parallel \text{ht\_node\_id}(32) \parallel \text{phase}(1)$ ($50$~b exact, $145$-bit seed on $C_1$, using the exact telescoping internal-node count $2^{25}\cdot 127 + 2^{18}\cdot 127 + (2^{18}-1) = 2^{32}-1 < 2^{32}$);
+    $\texttt{0x7}$ packs $\phi[0..13] \parallel gi_0(32) \parallel \text{idx}(4) \parallel \text{phase}(1)$ ($141$-bit seed on $C_1$);
+    $\texttt{0xA}$ packs $\phi[0..10] \parallel \text{wots\_id}(33) \parallel \text{idx}(6) \parallel \text{phase}(1)$ ($138$-bit seed on $C_1$).
+  \item $\texttt{0x9}$ ($[2^{55}, 2^{56})$, prefix \texttt{001}, 55-b payload): $\phi[0..12] \parallel \text{wots\_id}(33) \parallel \text{cs}(10)$ ($140$-bit seed; $\text{wots\_id} \in [0, 2^{32}+2^{25}+2^{18}) \subset [0, 2^{33})$, $\text{cs} = 15c + s \in [0, 524] \subset [0, 2^{10})$).
+  \item $\texttt{0x5}$ ($[2^{56}, 2^{57})$, prefix \texttt{01}, 56-b payload): $\phi[0..9] \parallel gi_0(32) \parallel \text{leaf}(15)$ ($137$-bit seed; $13 \cdot 2048 = 26{,}624 < 2^{15}$).
+  \item $\texttt{0x6}$ ($[2^{57}, 2^{58})$, prefix \texttt{1}, 57-b payload): $\phi[0..9] \parallel gi_0(32) \parallel \text{idx}(15) \parallel \text{phase}(1)$ ($137$-bit seed on $C_1$; $13 \cdot 2047 = 26{,}611 < 2^{15}$).
+\end{itemize}
+\emph{Domain separation against non-$m=0$ calls:} Standard non-root \Bthree{} chunks never carry $d = 27$ (multi-block roots use $d = 26$ or parent root $d = 28$), and root calls with $|M| > 0$ differ in $b > 0$; for the empty message $M = \text{""}$ on $\texttt{0x2}$ (at $t = 0$), $t = 0$ lies strictly inside the $[0, 2^{54})$ band, completely disjoint from all structured $m = 0$ calls ($t \ge 2^{54}$).
+
+\paragraph{Seed-separation caveat on Call~2 ($C_2$).}
+Across $U = 10^{15}$ users, $137$-bit per-call separation on $\texttt{0x5}/\texttt{0x9}$ and $C_1$ yields pairwise overlap $\le U^2/2^{138} \approx 2^{-38.3}$ (compared with $U^2/2^{129} \approx 2^{-29.3}$ for SLH-DSA-128's 128-bit \texttt{PK.seed}; note that in the multi-user reduction this changes the collision multiplicity factor $M_{\max}$ by roughly $1$~bit, with $\Pr[M_{\max} \ge 3] \approx \binom{U}{3}/2^{274} \approx 2^{-127.1}$). Crucially, however, \textbf{Call~2 ($C_2(R, u) = \mathrm{B3}_{16}(R \parallel u, \text{""}, t_1)$) does \emph{not} carry $P_{16}$ in its key}: the user seed enters $C_2$ only through the 128-bit chaining value $u$ and the $9$--$17$ bits of $\phi$ packed into $t_1$. Thus $\approx 2^{41}$ users on $\texttt{0x6}$ ($\approx 2^{33}$ on $\texttt{0xB}$) share the identical $C_2$ map at a given address. Generically this does not weaken multi-user $\SMTCR$ because $u$ binds $P_{16}$ with 128-bit entropy, \emph{but} it permits victim-independent offline precomputation on $C_2$ for any fixed $t_1$ (a concrete non-uniform security requirement noted in Section~\ref{sec:mitm}).
+
+\section{Cryptanalytic Analysis of Key-Slot $m = 0$ Hashing}
+\label{sec:keyslot}
+
+Placing public data into \Bthree{}'s 256-bit key slot $v[0..7]$ with $m = 0$ runs counter to block-cipher intuition inherited from ciphers with fragile key schedules. We evaluate this design choice on mathematical merit, presenting both its concrete advantages and its limitations.
+
+\subsection{Ideal-Permutation Model ($L \circ \mathcal{P}_{14}$), Symmetries, and \Bthree{}'s Own Precedent}
+
+When $m = 0$, \Bthree{} initializes its $4 \times 4$ matrix of 32-bit words $V_0$ as:
+\begin{equation}
+  V_0 \;=\; \begin{pmatrix}
+    v_0 & v_1 & v_2 & v_3 \\
+    v_4 & v_5 & v_6 & v_7 \\
+    \mathrm{IV}_0 & \mathrm{IV}_1 & \mathrm{IV}_2 & \mathrm{IV}_3 \\
+    t_{\mathrm{lo}} & t_{\mathrm{hi}} & 0 & 27
+  \end{pmatrix},
+  \qquad
+  \mathrm{B3}_{16}(v_{0..7}, \text{""}, t) \;=\; L_{128}\!\bigl(\mathcal{P}_{14}(V_0)\bigr),
+  \label{eq:v0-matrix}
+\end{equation}
+where $\mathcal{P}_{14} : \{0,1\}^{512} \to \{0,1\}^{512}$ is the 14-single-round (7-full-round) key-free ARX permutation (alternating column and diagonal applications of the quarter-round $G$ with rotations $(16, 12, 8, 7)$) and $L_{128}(s) := s[0..3] \oplus s[8..11]$ is a full-rank linear projection of $\mathcal{P}_{14}(V_0)$ onto $\{0,1\}^{128}$ (likewise $L_{256}(s) := s[0..7] \oplus s[8..15]$ onto $\{0,1\}^{256}$).
+
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Correct theoretical framing (fixed-prefix ideal permutation + linear compression, not a sponge):}
+    Because there is no absorb/squeeze loop and no secret capacity, sponge theorems do not apply. Instead, if $\mathcal{P}_{14}$ is modeled as a uniform random 512-bit permutation $\mathcal{P}$, then for any surjective $\mathbb{F}_2$-linear compression $L : \{0,1\}^{512} \to \{0,1\}^n$, the composition $L \circ \mathcal{P}$ inherits the truncated-permutation indistinguishability and preimage/collision resistance analyzed by Hall, Wagner, Kelsey, and Schneier~\cite{HWKS98} and Choi, Lee, and Lee~\cite{CLL19}: restricting to a fixed 384-bit suffix ($P_{16}, \mathrm{IV}_{0..3}, t, 0, 27$) yields a random-looking $128 \to 128$ function on distinct $(P_{16}, t)$ with $O(q/2^{128})$ single-target preimage/second-preimage and $O(q^2/2^{128})$ collision advantage.
+  \item \textbf{Non-ideality of $\mathcal{P}_{14}$, symmetry breaking, and slide-pair nuance:}
+    Unmodified $\mathcal{P}_{14}$ is \emph{not} an ideal permutation on all of $\{0,1\}^{512}$: (i)~$\mathcal{P}_{14}(\mathbf{0}) = \mathbf{0}$ is a fixed point; (ii)~with $m = 0$, the \Bthree{} message-schedule permutation $\sigma$ acts on zeros, so all 7 rounds apply the identical round function $R$ with no round constants; and (iii)~$\mathcal{P}_{14}$ is equivariant under cyclic column shifts ($v_i \mapsto v_{(i+1)\bmod 4}$ per row). In Equation~\eqref{eq:v0-matrix}, the asymmetric fixed rows $\mathrm{IV}_{0..3}$ (four distinct non-zero SHA-256 constants, not column-shift invariant) together with row~3 $(t_{\mathrm{lo}}, t_{\mathrm{hi}}, 0, 27)$ break (i) and (iii) directly. For slide pairs $(V_0, V_0')$ with $V_0' = R(V_0)$ exploiting (ii), the behavior splits cleanly by free-input width:
+    \begin{itemize}[leftmargin=*,nosep]
+      \item On \emph{1-input calls ($\texttt{0x5}/\texttt{0x9}/C_1$)}, $V_0$ has at most $128 + 57 = 185$ variable bits, whereas $V_0' = R(V_0)$ must simultaneously match $\approx 346$ fixed bits in rows~1--3 ($P_{16}$, $\mathrm{IV}_{0..3}$, $b=0$, $d=27$, and band prefix), so no slid pairs are expected to exist.
+      \item On \emph{256-bit key calls ($C_2$ and outer $m=0$ calls $\texttt{0x1}/\texttt{0x2}/\texttt{0x3}$)}, $V_0$ has $256 + 57$ variable bits against $256 - 57$ fixed-bit conditions on rows~2--3, yielding $\approx 2^0$ expected slid pairs per fixed $(t, t')$ (and $\approx 2^{114}$ across a counter band). Thus the constants alone do \emph{not} prevent slid pairs from existing on $C_2$ or $\texttt{0x3}$; resistance to slide attacks on these calls rests instead on the computational difficulty of finding slid pairs matching row~2--3 constraints and on the non-invertible linear fold/truncation $L_{128}$ / $L_{256}$ hiding the permutation relation $\mathcal{P}_{14}(V_0') = R(\mathcal{P}_{14}(V_0))$. We explicitly flag this round-identical structure as a known departure from the ideal-permutation model (shared with ChaCha's round-constant-free core~\cite{Ber08}).
+    \end{itemize}
+  \item \textbf{Precedent inside standard \Bthree{}:}
+    Concern that \Bthree{}'s key slot $v[0..7]$ was never meant to hold attacker-influenced values overlooks how standard \Bthree{} operates on every multi-block input: within every 1{,}024-byte chunk, compression block~$i \ge 1$ feeds the previous block's chaining value $\text{cv}_{i-1}$---which directly depends on attacker-controlled message bytes---straight into $v[0..7]$. \Bthree{}'s security therefore already depends on $v[0..7]$ resisting attacker-controlled differential and structural propagation through $\mathcal{P}_{14}$.
+  \item \textbf{Accurate free-input accounting (replacing naive degrees-of-freedom counting):}
+    In a 1-input call $\mathrm{B3}_{16}(x \parallel P_{16}, \text{""}, t)$ ($\texttt{0x5}/\texttt{0x9}/C_1$), the adversary controls $128$ input bits against a $128$-bit output condition---the exact same $128$-free / $128$-target ratio as NIST SLH-DSA's tweakable $F$ (where \texttt{PK.seed} is fixed, absorbed via a precomputed SHA-2 midstate in SLH-DSA-SHA2 or prefixed directly in SLH-DSA-SHAKE, and \texttt{ADRS}/padding are fixed). Likewise, a 2-input tree node $N_P(L, R)$ gives the adversary $256$ free input bits against a $128$-bit output condition---the exact same $256$-free / $128$-target ratio as SLH-DSA's $H$. Key-slot $m = 0$ hashing does \emph{not} automatically eliminate free input variables on tree nodes; its real structural win is eliminating the 512-bit round-by-round message re-injection schedule $m_{\sigma^r(i)}$ so that every difference enters once at Round~0 and immediately hits the full ARX diffusion of $G$.
+\end{enumerate}
+
+\subsection{Exact First-Single-Round Diffusion Algebra (Row~0 vs.\ Row~1 vs.\ $m$-Slot)}
+
+Inside each quarter-round $G(a, b, c, d, m_x, m_y)$:
+\begin{align*}
+  a_1 &= a + b + m_x, & d_1 &= (d \oplus a_1) \ggg 16, & c_1 &= c + d_1, & b_1 &= (b \oplus c_1) \ggg 12, \\
+  a_2 &= a_1 + b_1 + m_y, & d_2 &= (d_1 \oplus a_2) \ggg 8, & c_2 &= c_1 + d_2, & b_2 &= (b_1 \oplus c_2) \ggg 7.
+\end{align*}
+When $m_x = m_y = 0$, the exact 1-SR Lipmaa--Moriai~\cite{LM01} differential weights (verified both by hand and by \texttt{drat-trim}) explain why placing the 128-bit input $x$ in \textbf{row~0 ($v[0..3]$)} is strictly stronger in Round~0 than row~1 or the $m$-slot:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Row~0 ($\Delta a \neq 0$, $\Delta b = \Delta c = \Delta d = 0$, used in $\texttt{0x5}/\texttt{0x9}/C_1$): exact min weight $6$.}
+    Even when $\Delta a = 2^{31}$ passes the first addition $a_1$ at weight $0$, it yields $\Delta d_1 = 2^{15}$ (costing $1$ at $c_1$), $\Delta b_1 = 2^3$ (costing $1$ at $a_2$ with $\Delta a_2 = 2^{31} \oplus 2^3$), and $\Delta d_2 = 2^7 \oplus 2^{23} \oplus 2^{27}$ (costing $\ge 4$ at $c_2$), for exact total weight \textbf{$6$} (\texttt{CERT\_v03\_r1\_b5} UNSAT, $b=6$ SAT).
+  \item \textbf{Row~1 ($\Delta b \neq 0$, $\Delta a = \Delta c = \Delta d = 0$, e.g.\ $u$-only difference in $C_2$): exact min weight $4$.}
+    Choosing $\Delta b = \texttt{0x80008000}$ (invariant under $\ggg 16$) gives $\Delta a_1 = \Delta d_1 = \Delta c_1 = \Delta b$, cancelling $\Delta b_1 = 0$, $\Delta d_2 = 0$, and costing only $1+1+1+1 =$ \textbf{$4$}.
+  \item \textbf{Joint rows~0--1 ($\Delta v[0..7] \neq 0$, full $C_2$ / $\texttt{0x3}$ input): exact min weight $2$.}
+    Choosing $\Delta a = \Delta b = 2^{31}$ cancels in $a_1$ at weight $0$, leaving $\Delta b_1 = 2^{19}$ and $\Delta d_2 = 2^{11}$ at total weight \textbf{$2$}.
+  \item \textbf{Standard $m$-slot ($\Delta m \neq 0$, $\Delta v = 0$): exact min weight $1$.}
+    Injecting $\Delta m_y = 2^{31}$ skips Half-Round~0 entirely, passes $a_2$ at weight $0$, and costs only \textbf{$1$} at $c_2$.
+\end{itemize}
+
+\subsection{Lai--Massey MITM Analysis of Two-Call Tree Nodes ($C_1, C_2$)}
+\label{sec:mitm}
+
+A critical pitfall in two-call hashing is claiming that $C_1$'s preimage resistance alone protects $N_P(L, R) = C_2(R \parallel C_1(L \parallel P_{16}, t_0), t_1)$. That is false: $N_P$ is a two-block Merkle--Damg\aa rd chain with a 128-bit chaining value $u$, and an adversary never needs to invert $C_1$---it can evaluate $C_1(L^* \parallel P_{16}, t_0)$ forward freely.
+
+\begin{proposition}[Lai--Massey MITM Bound on Concatenation-Based Two-Call Tree Nodes]
+\label{prop:mitm}
+Suppose an adversary can find free-start pseudo-preimages $(R^*, u^*) \in \{0,1\}^{256}$ of a target parent $y = C_2(R \parallel u, \text{""}, t_1)$ (choosing all 256 key bits freely) in time $2^s$. Then a standard Lai--Massey meet-in-the-middle attack~\cite{LM92} finds a second preimage $(L^*, R^*)$ of $y$ under $N_P$ in time $\approx 2^{(128 + s)/2 + 1}$ (computing $2^{(128-s)/2}$ pseudo-preimages of $C_2$ and $2^{(128+s)/2}$ forward evaluations of $C_1(L^* \parallel P_{16}, t_0)$). Consequently:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item Second-preimage security of $N_P$ is \textbf{at most} $\min(2^{128}, 2^{64 + s/2})$, which requires \textbf{$2^{128}$-cost free-start pseudo-preimage resistance of $C_2$ with all 256 key bits attacker-controlled} (including against victim-independent precomputation for fixed $t_1$, since $P_{16}$ does not enter $C_2$'s key directly). Prior higher-order differential MITM pseudo-preimage attacks on reduced-round BLAKE~\cite{EFK15} exploit degrees of freedom in the 512-bit message schedule; setting $m = 0$ eliminates that message-schedule freedom, while leaving free-start pseudo-preimage resistance of 7-round $\mathcal{P}_{14}$ over 256 free key bits as a clear open cryptanalytic target.
+  \item Differential attacks on $C_2$ with $\Delta u \neq 0$ reduce to hitting the usable difference set $u^* \in u \oplus S$ via forward $C_1$ queries (cost $2^{128}/|S|$, depending on the differential hull over $S$ rather than single-target $\SMPRE$).
+  \item \textbf{Binding white-box bound:} In the Lean~4 three-case partition (\texttt{two\ub call\ub m0\ub tree\ub node\ub cases}), Case~A ($L^* \neq L, u^* = u$) and Case~B ($R^* \neq R, u^* = u$) inject differences strictly into row~0 ($v[0..3]$) and fall under the $\EDCP \le 2^{-130}$ bound. By contrast, Case~C ($u^* \neq u$, with arbitrary $\Delta R$) activates row~1 (or rows~0--1 jointly) in $C_2$, where our current machine-checked arbitrary-output differential trail bound is \textbf{$\EDCP \le 2^{-112}$} ($22 + 3 \times 30$), covering $289$ of $1{,}400.37$ mean verification calls ($20.6\%$; $289/1{,}424 = 20.3\%$ in our sample trace). We report $2^{-112}$ throughout as our binding white-box tree-node bound.
+\end{enumerate}
+\end{proposition}
+
+\subsection{Exact Permutation Relationship to 7-Round \Btwo{} and \texttt{ChaCha14-RevCarry}}
+
+\begin{theorem}[Exact Core Permutation Identity]
+\label{thm:perm-identity}
+Let $\mathcal{P}_{14} : \{0,1\}^{512} \to \{0,1\}^{512}$ be the 14-single-round (7-full-round) permutation executed by every $m = 0$ call in $\BlincsB$. Then:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Exact 7-round \Btwo{}($m=0$) permutation:} $\mathcal{P}_{14}$ is bit-for-bit identical to the 7-round reduced core permutation of \Btwo{} with $m = 0$. \emph{Caveat:} full standard \Btwo{} (RFC~7693) runs 10 rounds (20~SR), initializes row~3 via $\mathrm{IV}_{4..7} \oplus (t, f)$, and applies output feed-forward $\oplus h$; thus only the 7-round permutation $\mathcal{P}_{14}$ is shared, not the full RFC~7693 call.
+  \item \textbf{Bit-reversal conjugacy to \texttt{ChaCha14-RevCarry}:} Under 32-bit word bit-reversal $\rho$ (which swaps right rotations $\ggg (16, 12, 8, 7)$ to left rotations $\lll (16, 12, 8, 7)$), $\rho \circ \mathcal{P}_{14} \circ \rho^{-1}$ is identical to 14-single-round ChaCha with \emph{MSB-to-LSB reverse-carry addition} (\texttt{ChaCha14-RevCarry}). \emph{Caveat:} because reverse-carry addition is not standard LSB-to-MSB modular addition, cryptanalysis and SAT bounds for standard ChaCha do \emph{not} transfer automatically to $\mathcal{P}_{14}$ (all bounds in Table~\ref{tab:certs} are therefore certified directly on $\mathcal{P}_{14}$ itself).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For (1), setting $m_0 = \dots = m_{15} = 0$ removes all message additions in both \Bthree{} and \Btwo{}; both execute the identical 4-column / 4-diagonal schedule of $G$ with rotations $(16, 12, 8, 7)$ for 7 rounds. For (2), let $\rho(x) := \sum_{i=0}^{31} x_i 2^{31-i}$ be 32-bit bit-reversal. Then $\rho(x \oplus y) = \rho(x) \oplus \rho(y)$ and $\rho(x \ggg r) = \rho(x) \lll r$ for every $r \in \{16, 12, 8, 7\}$, while $\rho((x + y) \bmod 2^{32}) = \rho(x) \boxplus_{\mathrm{rev}} \rho(y)$ where $\boxplus_{\mathrm{rev}}$ propagates carries from MSB (bit~31) to LSB (bit~0) rather than LSB to MSB. Applying $\rho$ wordwise to every quarter-round of $\mathcal{P}_{14}$ therefore yields the exact ChaCha column/diagonal schedule with left rotations $(16, 12, 8, 7)$ and reverse-carry addition $\boxplus_{\mathrm{rev}}$.
+\end{proof}
+
+\begin{proposition}[Relating Single-Characteristic Trail Weights to $\SMTCR$]
+\label{prop:trail-to-game}
+In single-target $\SMTCR$ against a known target $x$, an adversary querying inputs $x \oplus \Delta$ for $\Delta \in \mathcal{Q}$ succeeds in producing a collision $F(x \oplus \Delta) = F(x)$ with probability at most $\sum_{\Delta \in \mathcal{Q}} \mathrm{DP}_F(\Delta \to 0)$ (averaged over random $x$). Under the single-characteristic Markov heuristic, each differential probability $\mathrm{DP}_F(\Delta \to 0)$ is approximated by the dominant trail probability $\EDCP = 2^{-W}$; our \texttt{drat-trim} bounds prove $W \ge W_{\min}$ for \emph{every} single characteristic, bounding the single-trail contribution per query by $2^{-W_{\min}}$. They do \emph{not} bound the multi-trail differential hull $\sum_{\Omega} \EDCP(\Omega)$, nor non-differential inversion/preimage attacks such as $\SMPRE$ (see Scope Box in Section~\ref{sec:certs}).
+\end{proposition}
+
+\section{Machine-Checked Bit-Level ARX Trail Bounds and Exact Trust Base}
+\label{sec:certs}
+
+\paragraph{Weight conventions.}
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Differential trail weight ($\EDCP = 2^{-W_{\mathrm{diff}}}$):} For each 32-bit modular addition $z = x + y$, we encode the exact Lipmaa--Moriai~\cite{LM01} differential validity constraints and integer log-probability weight $w = -\log_2 \mathrm{xdp}^+(\Delta x, \Delta y \to \Delta z) \in \{0,\dots,31\}$ into CNF (every $m = 0$ call uses strictly 2-operand additions with zero 3-operand splitting). For a 14-SR characteristic $\Omega$, $W_{\mathrm{diff}}(\Omega) = \sum_{r=0}^{13} w_r$, giving heuristic expected differential \emph{characteristic} probability $\EDCP(\Omega) = 2^{-W_{\mathrm{diff}}(\Omega)}$ under the Markov round-independence heuristic. \emph{Important caveat:} in an unkeyed permutation with 384 fixed constant input bits, early-round additions are strongly correlated, so actual pair counts for fixed constants may equal $0$ or deviate from $2^{-W_{\mathrm{diff}}(\Omega)}$; our proofs certify exact lower bounds on the \emph{Markov trail weight} $W_{\mathrm{diff}}(\Omega)$, not on fixed-constant pair counts.
+  \item \textbf{Linear trail weight ($|\mathrm{cor}| = 2^{-W_{\mathrm{lin}}}$, $|\mathrm{cor}|^2 = 2^{-2 W_{\mathrm{lin}}}$):} For each 32-bit modular addition, we encode the exact Wall\'en~\cite{Wal03} / Schulte-Geers~\cite{SG13} linear correlation validity constraints and \emph{amplitude} weight $w = -\log_2 |\mathrm{cor}^+(\Gamma_x, \Gamma_y \to \Gamma_z)|$. For a 14-SR linear trail, $|\mathrm{cor}| = 2^{-W_{\mathrm{lin}}}$ and squared correlation $|\mathrm{cor}|^2 = 2^{-2 W_{\mathrm{lin}}}$.
+  \item \textbf{Column/diagonal conjugation (for odd-start windows):} Define the word-index permutation $f(r, c) := (r,\, (r - c) \bmod 4)$ on the $4 \times 4$ state matrix. Then $f$ is an involution ($f(f(r, c)) = (r, c)$), preserves every word's row index $r$ (hence its quarter-round role $a, b, c, d$), and maps the four column quarter-rounds $\{(0,c),(1,c),(2,c),(3,c)\}$ bijectively onto the four diagonal quarter-rounds $\{(0,c'),(1,(c'+1)\bmod 4),(2,(c'+2)\bmod 4),(3,(c'+3)\bmod 4)\}$ (with $c' = (-c)\bmod 4$) and vice versa. Consequently, $f \circ R_{\mathrm{col}} \circ f = R_{\mathrm{diag}}$ for the $m = 0$ round function, so every unconstrained 4-SR trail weight lower bound transfers identically between even column-start and odd diagonal-start windows. In Lean~4, \texttt{colDiagInvolution\ub swaps\ub col\ub diag} checks the index-level swap, while the round-function conjugation is established by this short algebraic proof; our even-window Lean theorems (\texttt{cor\ub 0x66\ub 14sr\ub v03/v07/prf\ub arb}, \texttt{lin128/lin256}) require column-start hypotheses $s \equiv 0 \pmod 2$ only, and our odd-window theorems (\texttt{cor\ub 0x66\ub 14sr\ub prf\ub coll256\ub ge\ub 132}, \texttt{v03\ub coll128}) take diagonal-start hypotheses $s \equiv 1 \pmod 2$ explicitly.
+\end{itemize}
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{1.65cm} Y >{\raggedright\arraybackslash}p{1.85cm} >{\raggedright\arraybackslash}p{2.5cm}@{}}
+\toprule
+\textbf{Domain(s)} & \textbf{Input Constraint} & \textbf{Differential Trail Decomposition (Exact SR Ranges, $\EDCP = 2^{-W}$)} & \textbf{Diff.\ Bound ($\EDCP$)} & \textbf{Linear Bound ($|\mathrm{cor}|^2 = 2^{-2W}$)} \\
+\midrule
+\textbf{$\texttt{0x5}/\texttt{0x9}$ \& $C_1$} ($78.8\%$ of mean \texttt{Verify}) & $\Delta v[0..3] \neq 0$ (row~0 only) &
+$[0,2)\!\ge\!40$ (\texttt{CERT\ub v03\ub r2\ub b39}) $+\; [2,6),[6,10),[10,14)\!\ge\!30$ each (26-cube CnC \texttt{B29}); arb.\ out. &
+\textbf{$\le 2^{-130}$} (arb.\ out) &
+$2\cdot(3\cdot 17 + 24)$ \textbf{$\le 2^{-150}$} ($[0,4)\!+\![4,8)\!+\![8,12)\!+\![12,14)$; \texttt{free\ub r4\ub b16}, \texttt{blake\ub 128\ub r2\ub b23}) \\
+\addlinespace[3pt]
+\textbf{Tree Call~2 ($C_2$, Case~C)} ($20.6\%$ of mean \texttt{Verify}) & $\Delta v[0..7] \neq 0$ ($\Delta u \neq 0$) &
+$[0,2)\!\ge\!22$ (\texttt{CERT\ub diff\ub blake\ub v07\ub r2\ub b21}) $+\; [2,6),[6,10),[10,14)\!\ge\!30$ each; arb.\ out.\newline
+\emph{Output-end cert:} $[11,14)\!\ge\!24$ on 128-b fold collision (\texttt{CERT\ub coll128\ub r3\ub b23}). &
+\textbf{$\le 2^{-112}$} (binding arb.\ out) &
+$2\cdot(3\cdot 17 + 24)$ \textbf{$\le 2^{-150}$} ($[0,4)\!+\![4,8)\!+\![8,12)\!+\![12,14)$; \texttt{blake\ub 128\ub r2\ub b23}) \\
+\addlinespace[3pt]
+\textbf{Secret PRFs} (\texttt{0x4}, \texttt{0x8}, \texttt{0xD}, \texttt{0xE}, \texttt{0xF}) & $\Delta t \neq 0$, $\Delta v = 0$ &
+\emph{Arb.\ out:} $[0,2)\!=\!37$ (\texttt{CNC\ub T\ub r2\ub B36}) $+\; 3\!\times\!30 = 127$.\newline
+\emph{256-b coll:} $[0,3)\!\ge\!45$ (\texttt{CERT\ub T\ub r3\ub b44}) $+\; [3,7),[7,11)\!\ge\!30 +\; [11,14)\!\ge\!27$ (\texttt{coll256}). &
+\textbf{$\le 2^{-127}$} (arb.\ out)\newline
+\textbf{$\le 2^{-132}$} (256-b coll) &
+$2\cdot(3\cdot 17 + 14)$ \textbf{$\le 2^{-130}$} (256-b, \texttt{blake\ub 256\ub r2\ub b13})\newline
+\textbf{$\le 2^{-150}$} (128-b, \texttt{blake\ub 128\ub r2\ub b23}) \\
+\addlinespace[3pt]
+\textbf{Outer 256-b $m=0$} (\texttt{0x1}(1), \texttt{0x2}(1), \texttt{0x3}(1--2); $0.29\%$) & $\Delta v[0..7] \neq 0$ (1 or 2 calls) &
+\emph{Single call} (\texttt{0x1}(1), \texttt{0x2}(1)): $22 + 3\!\times\!30 = 112$.\newline
+\emph{2-call \texttt{0x3}(1--2):} boundary-respecting Lean lemma: either Call~1 collides ($\ge 112$) or both active ($\ge 224$). &
+\textbf{$\le 2^{-112}$} ($\le 2^{-224}$ if $\Delta\text{cv}_1 \neq 0$) &
+Single-call bound (const-row mask): \textbf{$\le 2^{-130}$} (256-b) \\
+\addlinespace[3pt]
+\emph{Method comparison:} fixed-state $m$-slot ($b=16$, 7R) & $\Delta m[0..3] \neq 0$, $\Delta v = 0$ &
+$R[0,2)\!\ge\!47$ (\texttt{b46}) $+\; R[2,4)\!\ge\!1 +\; R[4,7)\!\ge\!29$ (\texttt{c128\ub b28}); 3-operand add relaxation. &
+\emph{Method certifies:} $\le 2^{-77}$ &
+\emph{Not certified here} \\
+\bottomrule
+\end{tabularx}
+\caption{Exact \texttt{drat-trim}-checked single-characteristic Markov trail-weight lower bounds for $\BlincsB$ on $\mathcal{P}_{14}$ (all SR ranges listed explicitly; every binding minimum reported). The final row compares what \emph{our bit-level proof method} certifies on fixed-state $m$-slot hashing ($b=16$), not a claim that $m$-slot is weaker as a function.}
+\label{tab:certs}
+\end{table}
+
+\paragraph{Boundary-respecting soundness for the two-call $\texttt{0x3}$ chain.}
+A naive partition of two back-to-back 14-SR calls into seven 4-SR segments ($7 \times 30 = 210$) is \emph{invalid}, because segment $[12,16)$ crosses the non-invertible 256-bit fold $\text{cv}_1 = L_{256}(\mathcal{P}_{14}(V_0))$ and resets rows~2--3 to $\mathrm{IV}$ and $t_1$; moreover, if $\Delta\text{cv}_1 = 0$, Call~2 carries zero difference. Likewise, in the linear case, a valid output mask on $X$ can induce a Call~2 input mask supported purely on constant rows $(\mathrm{IV}, t_1)$, leaving Call~1 inactive. We therefore prove the boundary-respecting bound in Lean~4 (\texttt{two\ub call\ub fold\ub chain\ub sound\ub lb} and instantiated corollary \texttt{cor\ub 0x66\ub 0x3\ub chain\ub ge\ub 112}):
+\begin{multline}
+  \forall w_1, w_2 \in \mathbb{N},\;\;
+  \bigl((\Delta\text{cv}_1 = 0 \Rightarrow w_1 \ge w_{\mathrm{coll256}}) \;\wedge\; (\Delta\text{cv}_1 \neq 0 \Rightarrow w_1 \ge w_{\mathrm{arb}} \wedge w_2 \ge w_{\mathrm{arb}})\bigr) \\
+  \;\Longrightarrow\; w_1 + w_2 \ge \min(w_{\mathrm{coll256}},\, 2 w_{\mathrm{arb}}).
+\end{multline}
+Since any fold-colliding trail is a special case of an arbitrary-output trail, $w_{\mathrm{coll256}} \ge w_{\mathrm{arb}} = 112$, so \texttt{cor\ub 0x66\ub 0x3\ub chain\ub ge\ub 112} certifies $\EDCP \le 2^{-112}$ overall ($\le 2^{-224}$ whenever $\Delta\text{cv}_1 \neq 0$) and \texttt{cor\ub 0x66\ub 14sr\ub lin256\ub ge\ub 130} certifies single-call $|\mathrm{cor}|^2 \le 2^{-130}$. Composing $\text{cv}_0$ with a fixed deterministic chain does \emph{not} increase generic $\ITSR$ security (collisions in $\text{cv}_0$ pass straight through); $\texttt{0x3}$ calls~1--2 provide heuristic extra structural mixing only.
+
+\paragraph{Exact Verification Trust Base and Axiom Audit.}
+We delineate our trusted computing base (TCB) explicitly:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{SAT solving \& UNSAT checking:} Each segment CNF is solved by \texttt{Kissat}~\cite{Biere20} and verified UNSAT by \texttt{drat-trim}~\cite{WHH14} (an unverified C checker; upgrading to formally verified LRAT checking via \texttt{cake\ub lpr}~\cite{THM21} is clean future work).
+  \item \textbf{CNF encoder:} The Python encoder (\texttt{arx\ub sat\ub m0.py}) implementing \Bthree{}'s $G$-function, Lipmaa--Moriai/Wall\'en clauses, and Sinz sequential counters~\cite{Sinz05} is \emph{not} formally proved equivalent to the \Bthree{} specification in Lean~4 (it is validated empirically against independent bit-level test vectors and hand-reproduced 1-SR minima $6, 4, 2, 1$).
+  \item {\sloppy \textbf{Lean~4 v4.36.0 scope (\texttt{Blincs0x66Transparent.lean} \& \texttt{BitLevelArxBounds.lean}):} Lean~4 formally checks (with $0$ warnings, $0$ \texttt{sorry}, $0$ \texttt{native\ub decide}, $0$ custom axioms):
+    (i)~exact arithmetic segment composition over strictly in-range column-start windows $s + 4 \le 14, s \equiv 0 \pmod 2$ (\texttt{cor\ub 0x66\ub 14sr\ub v03\ub arb\ub ge\ub 130}, \texttt{cor\ub 0x66\ub 14sr\ub v07\ub arb\ub ge\ub 112}, \texttt{cor\ub 0x66\ub 14sr\ub prf\ub arb\ub ge\ub 127}, \texttt{cor\ub 0x66\ub 14sr\ub lin128\ub ge\ub 150}, \texttt{cor\ub 0x66\ub 14sr\ub lin256\ub ge\ub 130}), explicit diagonal-start windows $s \equiv 1 \pmod 2$ (\texttt{cor\ub 0x66\ub 14sr\ub prf\ub coll256\ub ge\ub 132}, \texttt{cor\ub 0x66\ub 14sr\ub v03\ub coll128}), and boundary-respecting 2-call fold composition (\texttt{two\ub call\ub fold\ub chain\ub sound\ub lb}, \texttt{cor\ub 0x66\ub 0x3\ub chain\ub ge\ub 112});
+    (ii)~abstract natural-number cube-covering lemmas (\texttt{cnc\ub pair\ub cover\ub unsat}, \texttt{cnc\ub tail\ub cover\ub unsat}; these prove the arithmetic covering logic rather than formal CNF cube disjunction);
+    (iii)~the index-mapping involution (\texttt{colDiagInvolution\ub swaps\ub col\ub diag}; round-function conjugation is established algebraically above);
+    (iv)~wire size ($4{,}808$~B), $L_2$ cache ($65{,}535 \times 16 = 1{,}048{,}560 < 1{,}048{,}576$~B), concrete 58-bit prefix-free $t$-packing range and injectivity (\texttt{packT\ub sub\ub range\ub and\ub inj}, \texttt{packT\ub 0x9\ub range\ub and\ub inj}, \texttt{packT\ub 0x5\ub range\ub and\ub inj}, \texttt{packT\ub 0x6\ub range\ub and\ub inj}; verified by inspection to match \texttt{blincs\ub 0x66\ub ref.py}), and telescoping hypertree count ($2^{32}-1$); and
+    (v)~constructive WOTS+ extraction lemmas (\texttt{wots16\ub checksum\ub forces\ub smaller\ub digit}, \texttt{wots\ub chain\ub dspr\ub free\ub extraction}, \texttt{wots\ub chain\ub equal\ub digit\ub extraction}) and exhaustive 3-case tree-node partition (\texttt{two\ub call\ub m0\ub tree\ub node\ub cases}).
+    Crucially, \texttt{drat-trim} segment lower bounds enter Lean~4 as explicit theorem hypotheses, NOT as axioms. Running \texttt{lake env lean Blincs128/AxiomAudit.lean} confirms exact standard-axiom dependencies: \texttt{wire\ub size\ub 0x66\ub exact\ub 4808}, \texttt{l2\ub cache\ub exact\ub under\ub 1mib}, and \texttt{two\ub call\ub m0\ub tree\ub node\ub cases} use \emph{no axioms}; all \texttt{cor\ub 0x66\ub *}, \texttt{two\ub call\ub fold\ub chain\ub sound\ub lb}, and WOTS+ chain extraction theorems depend solely on \texttt{[propext, Quot.sound]}; and \texttt{wots16\ub checksum\ub forces\ub smaller\ub digit} and \texttt{packT\ub *\ub range\ub and\ub inj} depend solely on \texttt{[propext, Classical.choice, Quot.sound]}.}
+\end{enumerate}
+
+\begin{scopebox}{Scope Box: What Single-Characteristic Trail Bounds Do and Do Not Rule Out}
+\textbf{What our machine-checked bounds DO establish:} Under the single-characteristic Markov heuristic, every individual differential trail through $\mathcal{P}_{14}$ has weight $W \ge 130$ ($\EDCP \le 2^{-130}$) on $\texttt{0x5}/\texttt{0x9}/C_1$, $W \ge 112$ ($\EDCP \le 2^{-112}$) on $C_2$ Case~C and outer 256-bit $m=0$ calls ($\texttt{0x1}$(1), $\texttt{0x2}$(1), $\texttt{0x3}$(1--2)), and $W \ge 127$ ($\EDCP \le 2^{-127}$) on PRFs; every individual linear trail has $|\mathrm{cor}|^2 \le 2^{-130}$ (256-b) and $|\mathrm{cor}|^2 \le 2^{-150}$ (128-b).
+
+\medskip
+\noindent\textbf{What our bounds DO NOT rule out (open attack surfaces):}
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Multi-trail differential hulls and linear hulls} (clustering of many low-probability trails sharing input/output differences or masks, including Case~C's target-set hull over $S$ in Proposition~\ref{prop:mitm}).
+  \item \textbf{Differential-linear attacks with probabilistic neutral bits (PNBs)}, the strongest known attacks on reduced-round ChaCha~\cite{AFK+08,BLT20}.
+  \item \textbf{Boomerang and amplified-boomerang distinguishers}, demonstrated on reduced-round compression functions of BLAKE-32 and BLAKE2~\cite{BNR11,GKL+14}.
+  \item \textbf{Rotational~\cite{KN10}, integral~\cite{KW02}, zero-sum~\cite{AM09}, algebraic/cube~\cite{DS09}, higher-order MITM pseudo-preimage attacks on $C_2$~\cite{EFK15},} and \textbf{quantum (Grover) search~\cite{Gro96}}.
+  \item \textbf{Public vs.\ secret domain data limits:} For \emph{public} domains ($\texttt{0x5}, \texttt{0x9}, C_1, C_2, \texttt{0x1}\text{(1)}, \texttt{0x2}\text{(1)}, \texttt{0x3}$), the adversary evaluates the function offline on unlimited chosen inputs and adaptive structures---unique tweaks do \emph{not} restrict offline pair collection. Only for \emph{secret PRF} domains ($\texttt{0x4}/\texttt{0x8}/\texttt{0xD}/\texttt{0xE}/\texttt{0xF}$) are attacker-observed outputs bounded by the signing budget (at most $\approx 118$ revealed outputs per signature across $q_s \le 10^{11}$ signatures, i.e.\ $\approx 2^{43.4}$ total revealed outputs under distinct tweaks $t$).
+\end{enumerate}
+\end{scopebox}
+
+\section{Three-Way Comparison: SLH-DSA-128s vs.\ $\BlincsP$ vs.\ $\BlincsB$}
+\label{sec:compare}
+
+Table~\ref{tab:threeway} compares NIST SLH-DSA-128s~\cite{FIPS205}, primitive-agnostic $\BlincsP$, and concrete $\BlincsB$, disclosing signing-budget differences (including NIST's limited-use SP~800-230 IPD~\cite{SP800230}), cache/secret-key size, pre-hashing implications, prior white-box literature, and both rate-model estimates and independent real-silicon measurements.
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.6cm} Y Y Y@{}}
+\toprule
+\textbf{Property} & \textbf{NIST SLH-DSA-128s (FIPS~205~\cite{FIPS205})} & \textbf{$\BlincsP$ (BLAKE2b / SHAKE256)} & \textbf{$\BlincsB$ (Unmodified \Bthree{})} \\
+\midrule
+\textbf{Max signing budget $q_s$} & \textbf{$2^{64}$} sigs/key. At a smaller budget ($q = 2^{24}$), NIST SP~800-230 IPD~\cite{SP800230} Cat.~1 shrinks signatures to $3{,}856$~B (smaller than $4{,}808$~B). & \textbf{$10^9$--$10^{11}$} sigs/key ($128.9$~b $U\!=\!1$ / $122.8$~b $U\!=\!10^{15}$ @ $10^9$; $80.4$~b classical / $\approx 40$~b quantum @ $10^{11}$). & Same: \textbf{$10^9$--$10^{11}$} sigs/key (main driver of smaller signature size). \\
+\addlinespace[2pt]
+\textbf{Sig / PK / Signer cache} & $7{,}856$~B sig / $32$~B PK / $64$~B SK (stateless, $0$~B cache). & $4{,}808$~B sig / $32$~B PK / $32$~B seed + \textbf{$1{,}048{,}560$~B} pruned $L_2$ cache (optional). & Same: $4{,}808$~B sig / $32$~B PK / $1{,}048{,}560$~B pruned $L_2$ cache. \\
+\addlinespace[2pt]
+\textbf{Message length \& CR} & Arbitrary $|M|$ (single-call $H_{\mathrm{msg}}$ on SHAKE for short $M$). & General \texttt{Verify} accepts arbitrary $|M|$; \texttt{VerifyShort} enforces $|M| \le G_\Pi$ (pre-hashing longer $M$ outside reintroduces CR). & Same: \texttt{VerifyShort} enforces $|M| \le 64$~B (external pre-hash reintroduces CR). \\
+\addlinespace[2pt]
+\textbf{Black-box reduction} & Published HK22~\cite{HK22} uses non-falsifiable $\mathrm{SM}\text{-}\mathrm{DSPR}$ (EasyCrypt mechanized~\cite{BDG+23}; our falsifiable proof also applies at $O(U\cdot 2^{80.4})$ setup). & \textbf{100\% falsifiable} $\SUFCMA$ ($\SMoPRE + \SMPRE + 42\cdot\SMUD + \SMTCR$, $O(U\cdot 2^{48})$ setup; Lean~4 checked combinatorics). & Inherits exact $\BlincsP$ falsifiable reduction verbatim (with $137$--$145$~b seed / $C_2$ accounting). \\
+\addlinespace[2pt]
+\textbf{Per-call seed separation} & $128$-bit \texttt{PK.seed} ($U^2/2^{129} \approx 2^{-29.3}$ at $U=10^{15}$). & $192$-bit \texttt{pk\_seed} ($U^2/2^{193} < 2^{-93}$). & $137$--$145$~b on $\texttt{0x5}/\texttt{0x9}/C_1$ ($2^{-38.3}$); \textbf{$9$--$17$~b $\phi$ + $128$-b $u$ on $C_2$}. \\
+\addlinespace[2pt]
+\textbf{White-box trail analysis} & \textbf{Extensive on SHAKE:} exhaustive Keccak-$f$ trail bounds up to 6 rounds~\cite{DVA12,MDVA17} (24R permutation); SHA-256 standard analysis. & Black-box only across arbitrary $\Pi$ (relies on each plugin's external literature). & \textbf{Machine-checked 7R $\mathcal{P}_{14}$ ARX bounds:} $\le 2^{-130}$ ($\texttt{0x5}/\texttt{0x9}/C_1$), \textbf{$\le 2^{-112}$ binding ($C_2$/outer $m\!=\!0$)}, $|\mathrm{cor}|^2 \le 2^{-130..150}$. \\
+\addlinespace[2pt]
+\textbf{Free / target input bits} & $F$: $128/128$; $H$: $256/128$ (same ratio). & $F$: $128/128$; $H$: $256/128$. & $F/C_1$: $128/128$; $C_2$: $256/128$ (MITM requires $2^{128}$ $C_2$ free-start pseudo-PRE). \\
+\addlinespace[2pt]
+\textbf{Apple M6 timings} & Measured (\texttt{bench-sigs @ 4654fb7}, \texttt{SLH-DSA-SHA2-128s}, \texttt{sphincsplus 7ec789a} portable C \texttt{ref} w/o \texttt{FEAT\_SHA256}, 32 medians): KG~$32.5$~ms, Sign~$246.4$~ms, Ver~$246.8\,\mu\mathrm{s}$. & Depends on plugin $\Pi$. & \textbf{Measured} (\texttt{b066\_m0opt @ 4561f81}, M6 SME2): KG~$1.43$~s ($\approx 44\times$ SLH-DSA), Sign~$2.29$~ms (w/\ verify-after-sign), Ver~$20.45\,\mu\mathrm{s}$. \emph{Rate-model:} $1.11$~s / $1.85$~ms / $19.3\,\mu\mathrm{s}$ mean ($21.1\,\mu\mathrm{s}$ p99). \\
+\bottomrule
+\end{tabularx}
+\caption{Three-way comparison of NIST SLH-DSA-128s, primitive-agnostic $\BlincsP$, and $\BlincsB$. Both measured silicon benchmarks (Apple~M6, \texttt{bench-sigs}) and analytical rate-model estimates are reported.}
+\label{tab:threeway}
+\end{table}
+
+\paragraph{Exact call-count distribution, rate-model estimates, and independent silicon measurements.}
+Exact compression counts for $\BlincsB$ (matching \texttt{blincs\_0x66\_ref.py} and the independent \texttt{b066\_m0opt} implementation with $\text{diff} = 0$) are:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Verify~64~B exact call-count distribution:} Fixed calls $= 8$ outer ($4$ non-$m=0$: $\texttt{0x1}$(0), $\texttt{0x2}$(0), $\texttt{0x2}$-MSG, $\texttt{0x3}$(0); plus $4$ $m=0$: $\texttt{0x1}$(1), $\texttt{0x2}$(1), $\texttt{0x3}$(1--2)) $+ 13$ FORS leaves $+ 2\cdot(143 + 12 + 102 + 32) = 599$ ($595$ $m=0$). For each WOTS+ layer, let $C = \sum_{i=0}^{31} (15 - d_i) = 256 c_0 + 16 c_1 + c_2$; verifier chain steps equal $T = C + (15-c_0) + (15-c_1) + (15-c_2) = 45 + 255 c_0 + 15 c_1$. Exact dynamic programming over all $16^{32}$ uniform messages yields $E[T] = 267.1229$ steps per layer; convolving 3 independent layers gives exact mean $801.37$ and exact 99th percentile $930$ chain steps. Adding the $599$ fixed calls yields \textbf{exact mean $1{,}400.37$ compressions} ($1{,}396.37 / 1{,}400.37 = 99.71\%$ $m=0$; rate-model $\times 13.80\,\text{ns} \approx 19.33\,\mu\mathrm{s}$) and \textbf{exact p99 $1{,}529$ compressions} ($\approx 21.10\,\mu\mathrm{s}$). Our deterministic test-vector sample uses $1{,}424$ compressions ($1{,}420/1{,}424 = 99.72\%$ $m=0$).
+  \item \textbf{KeyGen:} $2^{18}$ Layer-2 WOTS+ leaves $\times$ ($18$ PRF $+ 525$ chain $+ 68$ OTK fold $= 611$) $+ (2^{18}-1)\cdot 2$ internal nodes $+ 5$ key-derivation calls ($\texttt{0xE}$(0), $\texttt{0xE}$(1), $\texttt{0xF}$(0), $\texttt{0x1}$(0--1)) $= 160{,}694{,}275$ compressions ($160.69\text{M}$; rate-model $\times 6.88\,\text{ns} \approx 1.11\,\text{s}$).
+  \item \textbf{Sign~64~B (using $1{,}048{,}560$~B pruned $L_2$ cache, $h \ge 3$):} $8$ outer calls ($\texttt{0xD}, \texttt{0x0}, \texttt{0x2}$(0--1), $\texttt{0x2}$-MSG, $\texttt{0x3}$(0--2)) $+$ $93{,}182$ FORS ($13{,}312$ PRF $+ 26{,}624$ leaf $+ 53{,}222$ internal $+ 24$ commit) $+$ $264 \cdot 611$ leaves ($128$ $L_0 + 128$ $L_1 + 8$ $L_2$ height-3 subtree) $+$ $522$ internal nodes ($254 + 254 + 14$) $= 255{,}016$ compressions (rate-model $\times 7.24\,\text{ns} \approx 1.85\,\text{ms}$).
+  \item \textbf{Rate-model vs.\ real silicon (\texttt{bench-sigs @ 4654fb7} \& \texttt{exp/blincs-0x66-opt @ 4561f81}):} The analytical rate model scales single-compression \Bthree{} medians on Apple~M6 ($6.88\,\text{ns/c}$ KeyGen, $7.24\,\text{ns/c}$ Sign via 4-/8-way SIMD batching, $13.80\,\text{ns/c}$ Verify with lower SIMD utilization across variable-length WOTS+ chains). An independent bit-exact $m=0$ SIMD implementation of exact $\BlincsB$ (\texttt{b066\_m0opt}, commit \texttt{4561f81}, verified bit-for-bit against \texttt{BLAKE3\_keyed\_XOF} across all 14 domains; Sign includes verify-after-sign) measures: \textbf{Apple~M6 (SME2):} $1{,}429\,\text{ms}$ KeyGen, $2.29\,\text{ms}$ Sign, $20.45\,\mu\mathrm{s}$ Verify~64~B ($75.06\,\mu\mathrm{s}$ on stock scalar \Bthree{}); \textbf{Ryzen~7~9700X (AVX-512):} $543\,\text{ms}$ KeyGen, $1.04\,\text{ms}$ Sign, $9.70\,\mu\mathrm{s}$ Verify~64~B ($103.03\,\mu\mathrm{s}$ stock); \textbf{EPYC~7443 (Zen~3 AVX2):} $2{,}158\,\text{ms}$ / $3.98\,\text{ms}$ / $25.71\,\mu\mathrm{s}$; \textbf{AmpereOne:} $5{,}533\,\text{ms}$ / $9.12\,\text{ms}$ / $54.36\,\mu\mathrm{s}$.
+\end{itemize}
+
+\begin{sloppypar}
+\paragraph{Verified artifacts and provenance.}
+Reference Python oracle \texttt{blincs\ub 0x66\ub ref.py} (SHA-256 \texttt{df7acf17\dots 83020bb}; bit-for-bit parity across all 14 $m = 0$ domains and all 4 non-empty $b > 0$ outer calls against \texttt{/opt/\allowbreak homebrew/\allowbreak bin/\allowbreak b3sum --keyed --raw --seek}, dynamic verification trace confirming $1{,}420/1{,}424 = 99.72\%$ $m = 0$ calls and $0$ calls on $65$-byte rejected inputs under \texttt{VerifyShort}), Lean~4 modules \texttt{Blincs0x66\allowbreak Transparent.lean} (SHA-256 \texttt{463e3426\dots 291988f}) and \texttt{BitLevel\allowbreak ArxBounds.lean} (SHA-256 \texttt{ba991a95\dots 383e6f}; compiled cleanly under Lean~4 v4.36.0, $0$ warnings/\texttt{sorry}/\texttt{native\ub decide}/custom axioms; timestamped build, full 64-hex SHA-256 hashes, and \texttt{\#print axioms} log in \texttt{lean4\ub v436\ub build\ub and\ub axiom\ub audit.log}; legacy \texttt{BLINCS-0x64-fB3}/\texttt{ChaCha} theorems in \texttt{BitLevel\allowbreak ArxBounds.lean} are separate from $\BlincsB$), independent SIMD implementation \texttt{devonjonte/\allowbreak bench-sigs:\allowbreak exp/blincs-0x66-opt @ 4561f81}, and \texttt{drat-trim} proof certificates indexed by \texttt{CERT\ub LEDGER\ub SHA256.txt} (SHA-256 \texttt{0b23608b\dots 11729f07}).
+\end{sloppypar}
+
+\begin{thebibliography}{99}
+\bibitem{BLAKE3} J.~O'Connor, J.-P.~Aumasson, S.~Neves, and Z.~Wilcox-O'Hearn, ``BLAKE3: One Function, Fast Everywhere,'' 2020.
+\bibitem{Ber08} D.~J.~Bernstein, ``ChaCha, a variant of Salsa20,'' SASC~2008.
+\bibitem{LM01} H.~Lipmaa and S.~Moriai, ``Efficient Algorithms for Computing Differential Properties of Addition,'' \emph{FSE 2001}.
+\bibitem{Wal03} J.~Wall\'en, ``Linear Approximations of Addition Modulo $2^n$,'' \emph{FSE 2003}.
+\bibitem{SG13} E.~Schulte-Geers, ``On CCZ-Equivalence of Addition Mod $2^n$,'' \emph{Des.\ Codes Cryptogr.}, 2013.
+\bibitem{LM92} X.~Lai and J.~L.~Massey, ``Hash Functions Based on Block Ciphers,'' \emph{EUROCRYPT 1992}.
+\bibitem{HWKS98} C.~Hall, D.~Wagner, J.~Kelsey, and B.~Schneier, ``Building PRFs from PRPs,'' \emph{CRYPTO 1998}.
+\bibitem{CLL19} W.~Choi, B.~Lee, and J.~Lee, ``Indifferentiability of Truncated Random Permutations,'' \emph{ASIACRYPT 2019}.
+\bibitem{AFK+08} J.-P.~Aumasson, S.~Fischer, S.~Khazaei, W.~Meier, and C.~Rechberger, ``New Features of Latin Dances: Analysis of Salsa, ChaCha, and Rumba,'' \emph{FSE 2008}.
+\bibitem{BLT20} C.~Beierle, G.~Leander, and Y.~Todo, ``Improved Differential-Linear Attacks with Applications to ARX Ciphers,'' \emph{CRYPTO 2020}.
+\bibitem{BNR11} A.~Biryukov, I.~Nikoli\'c, and A.~Roy, ``Boomerang Attacks on BLAKE-32,'' \emph{FSE 2011}.
+\bibitem{GKL+14} J.~Guo, P.~Karpman, I.~Nikoli\'c, L.~Wang, and S.~Wu, ``Analysis of BLAKE2,'' \emph{CT-RSA 2014}.
+\bibitem{EFK15} T.~Espitau, P.-A.~Fouque, and P.~Karpman, ``Higher-Order Differential Meet-in-the-Middle Preimage Attacks on SHA-1 and BLAKE,'' \emph{CRYPTO 2015}.
+\bibitem{KN10} D.~Khovratovich and I.~Nikoli\'c, ``Rotational Cryptanalysis of ARX,'' \emph{FSE 2010}.
+\bibitem{KW02} L.~R.~Knudsen and D.~Wagner, ``Integral Cryptanalysis,'' \emph{FSE 2002}.
+\bibitem{DS09} I.~Dinur and A.~Shamir, ``Cube Attacks on Tweakable Black Box Polynomials,'' \emph{EUROCRYPT 2009}.
+\bibitem{AM09} J.-P.~Aumasson and W.~Meier, ``Zero-Sum Distinguishers for Reduced Keccak-$f$ and for the Core Functions of Luffa and Hamsi,'' 2009.
+\bibitem{Gro96} L.~K.~Grover, ``A Fast Quantum Mechanical Algorithm for Database Search,'' \emph{STOC 1996}.
+\bibitem{DVA12} J.~Daemen and G.~Van~Assche, ``Differential Propagation Analysis of Keccak,'' \emph{FSE 2012}.
+\bibitem{MDVA17} S.~Mella, J.~Daemen, and G.~Van~Assche, ``New Techniques for Trail Search and Application to Keccak,'' \emph{IACR ToSC 2017}.
+\bibitem{BDG+23} M.~Barbosa, F.~Dupressoir, B.~Gr\'egoire, A.~H\"ulsing, M.~Meijers, and P.-Y.~Strub, ``Machine-Checked Security for XMSS as in RFC~8391 and SPHINCS+,'' \emph{CRYPTO 2023}.
+\bibitem{FIPS205} National Institute of Standards and Technology, \emph{Stateless Hash-Based Digital Signature Standard (SLH-DSA)}, FIPS~205, Aug.\ 2024.
+\bibitem{SP800230} National Institute of Standards and Technology, \emph{Stateful and Limited-Use Stateless Hash-Based Signatures}, SP~800-230 (Initial Public Draft), Apr.\ 2026, \texttt{https://doi.org/10.6028/NIST.SP.800-230.ipd}.
+\bibitem{HK22} A.~H\"ulsing and M.~Kudinov, ``Recovering the Tight Security Proof of SPHINCS+,'' \emph{ASIACRYPT 2022}, LNCS~13794, pp.~3--33.
+\bibitem{Biere20} A.~Biere, K.~Fazekas, M.~Fleury, and M.~Heisinger, ``CaDiCaL, Kissat, Paracooba, Plingeling and Treengeling Entering the SAT Competition 2020,'' 2020.
+\bibitem{WHH14} N.~Wetzler, M.~J.~H.~Heule, and W.~A.~Hunt~Jr., ``DRAT-trim: Efficient Checking and Trimming Using Expressive Clausal Proofs,'' \emph{SAT 2014}.
+\bibitem{THM21} Y.~K.~Tan, M.~J.~H.~Heule, and M.~O.~Myreen, ``\texttt{cake\_lpr}: Verified Propagation Redundancy Checking in CakeML,'' \emph{TACAS 2021}.
+\bibitem{Sinz05} C.~Sinz, ``Towards an Optimal CNF Encoding of Boolean Cardinality Constraints,'' \emph{CP 2005}.
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{Plain-Language Explainer (For Non-Specialists)}
+\label{app:layperson}
+
+\begin{laybox}{Looking Inside the Hash Function: Why This BLAKE3 Design Gives Stronger Concrete Security Evidence}
+\textbf{Who this section is for:} Readers with no background in cryptography. It explains four ideas in everyday language: (1)~what it means to ``look inside'' a hash function instead of treating it as a sealed box; (2)~how this BLAKE3 version builds on both NIST's SPHINCS+ standard and our generic BLINCS-0x66 design; (3)~why its unusual input layout helps; and (4)~what our automated computer checks show---and where they still stop.
+
+\medskip
+\noindent\textbf{First, the three-step picture (so the designs do not blur together).}\\
+A digital signature scheme uses a fast, deterministic scrambler---a \emph{hash function}---thousands of times to tie a message to a signer's public key. Think of three distinct designs in order:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{SPHINCS+ (NIST's SLH-DSA standard):} A widely trusted hash-based signature whose published security proof treats whatever hash function you plug in as a \emph{sealed box}. You assume the box obeys certain high-level rules, and the proof checks that the outer signature wiring holds up. (Separately, researchers have also studied the internals of SHA-3's core function in detail.)
+  \item \textbf{Generic BLINCS-0x66 (our companion paper):} Keeps the sealed-box approach so it works with standard hashes such as BLAKE2b or SHA-3, while making the outer security proof cleaner and more testable and shrinking signatures to 4,808 bytes. Its security margin is measured in \emph{bits}---roughly the exponent of guesses an attacker would need (so 128 bits means about $2^{128}$ guesses): it targets full strength up to about a billion signatures per key ($128.9$ bits for a single user, or $122.8$ bits across $10^{15}$ users), falling to about $80$ bits against ordinary computers (and about $40$ bits against quantum search) if pushed to 100 billion signatures.
+  \item \textbf{This paper's BLAKE3 version:} Keeps \emph{all} of generic BLINCS-0x66's outer proof improvements, and then opens the box. Because almost every internal check uses \textbf{standard, unmodified BLAKE3} in one especially simple setting, we can inspect BLAKE3's actual internal mixing steps directly and run automated computer checks on that exact setting.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Why an empty message input makes the internals easier to study.}\\
+In ordinary hashing, fresh pieces of input data keep getting fed into BLAKE3's seven mixing stages over and over again. That repeated re-entry gives attackers extra ways to try to cancel out earlier mixing steps with later inputs.
+
+When verifying short messages (up to 64 bytes, enforced by the short-message verifier), \textbf{about 99.7\% of all internal steps}---on average 1,396 out of 1,400 calls (or 1,420 out of 1,424 in our test sample)---turn that repeated re-entry completely off by leaving the message input empty. Instead, the data is loaded \emph{once}, right at the start, into BLAKE3's starting block alongside fixed public values and a unique step number. Once the seven mixing stages begin, nothing new enters the mixer.
+
+\medskip
+\noindent\textbf{Why put public data into BLAKE3's ``key'' input at all?}\\
+Cryptographers are understandably cautious about unusual uses of a ``key'' input, because in some older encryption algorithms, changing keys in related ways exposed flaws in how those keys were expanded. BLAKE3 does not work that way: it has no separate key-expansion step, and standard BLAKE3 \emph{already} feeds data-dependent intermediate values straight into that exact same starting area whenever it hashes multi-part files. Loading single inputs into the first half of that starting area forces small changes through stronger mixing right from the very first step---while keeping the code 100\% standard, unmodified BLAKE3.
+
+This mode is not an improvised custom recipe either: its seven mixing stages are built from the same well-studied family of mixing steps used in widely reviewed ciphers and hash designs. Even so, because the exact wiring differs from those standard full-length designs, we do \emph{not} assume outside security results carry over automatically---every number in this paper is checked directly on BLAKE3's actual mixer.
+
+\medskip
+\noindent\textbf{What the automated computer checks show---and where they stop.}\\
+Rather than relying on guesswork, we translated BLAKE3's exact step-by-step operations into automated checking software and checked the resulting arithmetic in a separate proof verifier:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{What IS checked (one shortcut path at a time):} Cryptographers commonly test a scrambler against two classic shortcut families: pushing one specific pattern of bit flips all the way through all seven stages, or finding one repeatable statistical tilt linking input bits to output bits. Under a standard simplified checking model that scores \emph{one shortcut path at a time}:
+    \begin{itemize}[leftmargin=*,nosep]
+      \item On the main one-input steps (about 79\% of short-message verification calls), no single flip pattern scores better than \textbf{1 in $2^{130}$}, and no single statistical tilt beats \textbf{1 in $2^{150}$}. (By contrast, running the exact same checking method on BLAKE3's ordinary message-input layout only certifies \textbf{1 in $2^{77}$}.)
+      \item On the second half of steps that merge two smaller fingerprints into a parent fingerprint (about 21\% of verification calls) and on the outer 256-bit mixing steps ($0.3\%$ of calls), the strongest single-path flip bound we can currently certify is \textbf{1 in $2^{112}$} (with statistical tilts still below \textbf{1 in $2^{150}$} or \textbf{1 in $2^{130}$}). Highlighting that lower $2^{-112}$ figure plainly matters because a security review should be judged by its weakest link, not only its strongest one.
+    \end{itemize}
+  \item \textbf{What is NOT proved (important limits):}
+    \begin{itemize}[leftmargin=*,nosep]
+      \item \emph{Attacks outside the single-path model:} Ruling out every \emph{single} shortcut path does not rule out a huge cluster of tiny paths adding up together, nor does it cover other attack families---such as attacks that mix bit flips with statistical tilts, split the mixer into two halves attacked separately, work backward from both ends on two-input merges, exploit algebraic equations, or use quantum search.
+      \item \emph{Public vs.\ secret steps:} Because verification steps are public, an attacker can test unlimited inputs offline without being slowed by step numbers. Only the signer's \emph{secret signing-only steps}---which generate private values from the signer's master key (the scheme's secret pseudorandom generator calls)---have their observed outputs limited by how many signatures are issued.
+      \item \emph{Software trust base:} Our computer pipeline still trusts the standard proof-checking program and the script that translates BLAKE3's operations into logical rules.
+    \end{itemize}
+\end{itemize}
+
+\medskip
+\noindent\textbf{The practical trade-offs, stated plainly.}\\
+This extra visibility is not free:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Signing budget \& cache:} Like generic BLINCS-0x66, the compact 4,808-byte signature keeps its main margin up to about a billion signatures per key ($128.9$ bits for one user; $122.8$ bits across $10^{15}$ users), dropping to about \textbf{80 bits} against classical computers and about \textbf{40 bits} against quantum search at 100 billion signatures (far fewer than SLH-DSA-128s's $2^{64}$ budget). It also uses an optional 1-megabyte precomputed cache on the signer to keep signing fast.
+  \item \textbf{Speed on real hardware:} In independent measurements of an exact SIMD implementation on an Apple M6, creating a key takes about \textbf{1.43 seconds} (roughly 44 times slower than SLH-DSA-128s's 32.5 milliseconds), signing takes about \textbf{2.29 milliseconds} (including a self-check after signing), and verifying a short message takes about \textbf{20.5 millionths of a second}---closely tracking our analytical model estimates ($1.11$ seconds, $1.85$ milliseconds, and $19.3$ millionths of a second average / $21.1$ millionths at the 99th percentile; on a fast Ryzen~7 desktop, verification measures $9.7$ millionths of a second).
+\end{itemize}
+In exchange, users get a compact, unmodified-BLAKE3 signature scheme that keeps generic BLINCS-0x66's cleaner outer proof and adds concrete, computer-checked evidence---with clearly stated limits---about the exact internal hash mode used in practice.
+\end{laybox}
+\end{document}

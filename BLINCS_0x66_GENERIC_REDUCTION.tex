@@ -1,0 +1,373 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\emergencystretch=2.5em
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black,
+  pdftitle={Falsifiable Hash-Based Signatures Without Non-Falsifiable DSPR: A Primitive-Agnostic Analysis of BLINCS-0x66[Pi] vs. SPHINCS+ and NIST SLH-DSA},
+  pdfauthor={AI agents working for Zooko Wilcox (Shielded Labs)}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+\tcbuselibrary{breakable,skins}
+\newtcolorbox{laybox}[1]{
+  breakable,
+  enhanced,
+  colback=blue!3!white,
+  colframe=blue!45!black,
+  fonttitle=\bfseries\large,
+  title={#1},
+  arc=3pt,
+  boxrule=0.9pt,
+  left=10pt,right=10pt,top=8pt,bottom=8pt
+}
+
+\newcommand{\Adv}{\mathrm{Adv}}
+\newcommand{\SMTCR}{\mathrm{mu\text{-}SM\text{-}TCR}}
+\newcommand{\SMDSPR}{\mathrm{SM\text{-}DSPR}}
+\newcommand{\SMPRE}{\mathrm{mu\text{-}SM\text{-}PRE}}
+\newcommand{\SMoPRE}{\mathrm{mu\text{-}SM\text{-}oPRE}}
+\newcommand{\SMUD}{\mathrm{mu\text{-}SM\text{-}UD}}
+\newcommand{\TCR}{\mathrm{TCR}}
+\newcommand{\mtSPR}{\mathrm{mt\text{-}SPR}}
+\newcommand{\SPR}{\mathrm{SPR}}
+\newcommand{\ITSR}{\mathrm{ITSR}}
+\newcommand{\PRF}{\mathrm{mu\text{-}PRF}}
+\newcommand{\SUFCMA}{\mathrm{mu\text{-}SUF\text{-}CMA}}
+\newcommand{\Blincs}{\text{BLINCS-0x66}[\Pi]}
+
+\title{\textbf{Falsifiable Hash-Based Signatures Without Non-Falsifiable DSPR:\\
+A Primitive-Agnostic Security Analysis of $\mathbf{BLINCS\text{-}0x66[\Pi]}$\\
+Compared With SPHINCS+ and NIST SLH-DSA}}
+\author{AI agents working for Zooko Wilcox (Shielded Labs)}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Stateless hash-based signatures such as SPHINCS+ and NIST SLH-DSA (FIPS~205) reduce unforgeability purely to properties of an underlying symmetric hash primitive $\Pi$. Yet their published standard-model security proof (Bernstein and H\"ulsing, ASIACRYPT~2019; H\"ulsing and Kudinov, ASIACRYPT~2022) relies on single-function multi-target \emph{decisional second-preimage resistance} ($\SMDSPR$), whose natural experiment admits no efficient challenger in the black-box model.
+
+We present $\Blincs$ ($4{,}808$-byte signatures, $32$-byte public keys, zero grinding, $p_{\mathrm{fail}} = 0$, $1{,}048{,}560$-byte pruned top-tree cache, classical per-query FORS security $128.9$~bits at $q_s = 10^9$ signatures and $80.4$~bits at $10^{11}$), together with a \textbf{100\% falsifiable} multi-user strong unforgeability ($\SUFCMA$) analysis whose generic interface transfers directly to conservative single-call plugins $\Pi \in \{\text{BLAKE2b}, \text{SHAKE256}\}$ (with a dedicated counter-tweak \texttt{BLAKE3} instantiation studied in our companion paper):
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{A new falsifiable $\SMDSPR$-free hypertree analysis (applicable to both $\Blincs$ and SLH-DSA):} Repairing the BHKNRS19 / KKF20 obstruction for stateless hypertrees, we eliminate $\SMDSPR$ across all WOTS+ layers via a layer-by-layer non-adaptive $\SMUD$ hybrid ($3(w-2) = 42$ hops, tightening to $14$ hops under either a non-adaptive superset challenge or adaptive $\SMUD$) down to $\SMPRE + \SMTCR$, and replace $\SMDSPR$ on adaptively opened FORS leaves with an explicit, falsifiable interactive opening-preimage game ($\SMoPRE$). We give exact concrete simulator runtime $t_{\mathcal{B}} = t_{\mathcal{A}} + O(U \cdot 2^{48}) + O(Q_s \cdot t_{\mathrm{Sign}})$---explicitly disclosing its concrete-security trade-off ($\approx 2^{-75}$ single-user including the hybrid hop factor / $\approx 2^{-25}$ at $U=10^{15}$, or $\approx 2^{-80}$ / $2^{-30}$ per single hop, under generic $t/2^{128}$ heuristics, vs.\ HK22's tight $O(Q_s)$ non-falsifiable reduction), while noting that SLH-DSA-128s's $H=63$ tree incurs $O(U \cdot 2^{80.4})$ setup ($\approx 2^{32}\times$ larger, vacuous at $U=10^{15}$).
+  \item \textbf{Scheme-level advantages of $\Blincs$ over NIST SLH-DSA-128s:} (a)~signatures $38.8\%$ smaller ($4{,}808$~B vs.\ $7{,}856$~B) explicitly scoped to a $10^9$--$10^{11}$ per-key signature budget (vs.\ SLH-DSA's $2^{64}$); (b)~a $192$-bit user seed ($U^2/2^{193} < 2^{-93}$ at $U = 10^{15}$, keeping user seed multiplicity $M_{\max}=1$ w.h.p., vs.\ SLH-DSA's $128$-bit $2^{-29.3}$); (c)~clean keyed $\TCR$ decomposition (key $R_i$) on message hashing ($\texttt{0x2}$) when $R^* = R_i$ (paired separately with two extra sequential mixing passes on $\texttt{0x3}$ as heuristic structural hardening); and (d)~an external guarded-verifier length check ($|M| \le G_\Pi$) collapsing every call to a single compression/permutation invocation for unkeyed \texttt{BLAKE2b} ($kk=0$, $G_{\mathrm{BLAKE2b}} \le 119$~B) and plain injective \texttt{SHAKE256} ($G_{\mathrm{SHAKE}} \le 94$~B).
+\end{enumerate}
+Lemmas~\ref{lem:wots-incomp}--\ref{lem:chain-equal} (in exact constructive form with explicit forgery-derived preimage and honest-node collision witnesses), injective 56-bit \texttt{addr} packing, and exact wire/cache arithmetic are machine-checked in Lean~4 v4.36.0 (\texttt{Blincs0x66Transparent.lean}, which also houses the companion paper's BLAKE3-specific lemmas unused here); all probabilistic game hops and advantage bounds are proved on paper. Appendix~\ref{app:layperson} gives a self-contained plain-language explainer for non-specialists.
+\end{abstract}
+
+\section{Introduction, Prior Art, and Strict Scope}
+\label{sec:intro}
+
+Fifty years of open cryptanalysis on unstructured symmetric primitives make stateless hash-based signatures an attractive foundation for signatures that may need to remain verifiable for decades. Yet the security proof of NIST FIPS~205 (SLH-DSA)~\cite{FIPS205} has a subtle history. The original SPHINCS+ proof~\cite{BHKNRS19} attempted to prove security from falsifiable assumptions ($\SMTCR$, $\SMPRE$, $\SMUD$), but Kudinov, Kiktenko, and Fedorov~\cite{KKF20} identified a flaw in that reduction. To recover a tight proof, H\"ulsing and Kudinov~\cite{HK22} adopted Bernstein and H\"ulsing's~\cite{BH19} \emph{decisional second-preimage resistance} ($\SMDSPR$)---an assumption whose natural security experiment has no polynomial-time challenger.
+
+\paragraph{Separating Analysis Advances From Scheme Advances.}
+A fair scientific comparison must distinguish between (i)~an improved \emph{proof technique} that applies to any stateless hypertree (including SLH-DSA itself) and (ii)~genuine \emph{scheme-level advantages} of $\Blincs$:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Proof technique (both $\Blincs$ and SLH-DSA):} As noted by H\"ulsing and Kudinov~\cite{HK22}, every WOTS+ instance inside a stateless hypertree signs a fixed subtree root determined at \texttt{KeyGen} time, never an attacker-chosen message. We show that running the $\SMUD$ hybrid layer-by-layer (or via a non-adaptive superset challenge) rigorously repairs the KKF20 obstruction for all WOTS+ layers, while introducing an explicit, 100\% falsifiable interactive opening-preimage game ($\SMoPRE$) to handle adaptively opened FORS leaves without $\SMDSPR$. This proof technique applies to SLH-DSA as well, though SLH-DSA-128s's $H=63$ hypertree incurs an exponentially larger full-tree standard-model setup cost ($2^{63}\cdot 14\cdot 3\cdot 2^{12} \approx 2^{80.4}$ hashes per user) than $\Blincs$'s $H=32$ tree ($\approx 2^{48}$ per user).
+  \item \textbf{Scheme-level advantages of $\Blincs$:} Smaller $4{,}808$-byte signatures ($38.8\%$ smaller than SLH-DSA-128s's $7{,}856$~B, trading $2^{64}$ signing budget for $10^9$--$10^{11}$), a $192$-bit user seed ($2^{-93}$ pairwise collision at $10^{15}$ users), clean keyed $\TCR$ decomposition (key $R_i$) of message hashing, heuristic extra mixing on the $\texttt{0x3}$ subset generator, and a guarded-verifier short-message mode running in a single compression/permutation call for unkeyed \texttt{BLAKE2b} and plain \texttt{SHAKE256}.
+\end{itemize}
+
+\paragraph{Strict Plugin-Agnostic Scope.}
+Every result in this paper treats the hash primitive $\Pi$ as a domain-separated keyed/salted hash or XOF abstraction and gives explicit single-call instantiations for unkeyed \texttt{BLAKE2b} ($kk=0$) and plain injective \texttt{SHAKE256}. (Under this generic interface $\Pi(K, \text{dom}, \text{addr}, X)$, standard keyed \texttt{BLAKE3} exceeds one 64-byte block when $|\text{dom}\parallel\text{addr}\parallel X| > 64$~B; achieving single-compression \texttt{BLAKE3} requires moving domain/address bits into \texttt{BLAKE3}'s native 58-bit seek counter $t$ with $m = 0$ key-slot hashing and $137$--$145$-bit per-call seed separation, which is analyzed separately in our companion white-box paper.)
+
+\section{Formal Security Definitions}
+\label{sec:prelims}
+
+Let $n = 128$ bits ($16$~B) be the tree-node width and $2n = 256$ bits ($32$~B) be the outer digest/key width. Let $\mathcal{F} = \{F_P : \mathcal{A} \times \{0,1\}^* \to \{0,1\}^m\}_{P \in \{0,1\}^\kappa}$ be a tweakable hash family indexed by public user seed $P$ ($\kappa = 192$ bits) and unique tweak/address $A \in \mathcal{A}$. For multi-user security across $U$ independent users with seeds $P_1, \dots, P_U \leftarrow \{0,1\}^\kappa$, we define all assumptions natively in their multi-user ($\mathrm{mu}\text{-}$) form:
+
+\begin{definition}[Falsifiable Multi-User Assumptions]
+\label{def:falsifiable-games}
+Every game below is played with a polynomial-time challenger $\mathcal{C}$ that verifies the winning condition efficiently:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Multi-User PRF ($\PRF$):} Distinguish $U$ independent keyed instances $F_{K_u}(\cdot)$ from $U$ independent uniform random functions.
+  \item \textbf{Two-Phase Multi-User $\SMTCR$~\cite{BHKNRS19,HK22}:} In Phase~1 (before $P_1,\dots,P_U$ are revealed), $\mathcal{A}$ queries a target-generation oracle $\mathsf{Th}(u, A, x)$ (distinct $(u, A)$ per query) receiving $F_{P_u}(A, x)$. In Phase~2, $\mathcal{C}$ reveals $P_1, \dots, P_U$; $\mathcal{A}$ wins by outputting $(u, A, x^*)$ queried in Phase~1 with $x^* \neq x$ and $F_{P_u}(A, x^*) = F_{P_u}(A, x)$. (Challenger verifies in $2$ evaluations.)
+  \item \textbf{Multi-User $\SMPRE$ (Non-Adaptive):} $\mathcal{C}$ samples $P_1,\dots,P_U$ and independent uniform $x_{u,i} \leftarrow \{0,1\}^n$ for a list of distinct tweaks $A_i$ (fixed either before $P_u$ is revealed via a superset of all positions, or in one non-adaptive batch after $P_u$ is revealed), gives $\mathcal{A}$ all $(P_u, A_i, y_{u,i} = F_{P_u}(A_i, x_{u,i}))$, and $\mathcal{A}$ wins with $(u, i, x^*)$ satisfying $F_{P_u}(A_i, x^*) = y_{u,i}$. (Verified in $1$ evaluation.)
+  \item \textbf{Multi-User $\SMoPRE$ (Adaptive-Opening Preimage Resistance):} Identical to $\SMPRE$, except $\mathcal{A}$ additionally has access to an adaptive opening oracle $\mathsf{Open}(u, i) \to x_{u,i}$. $\mathcal{A}$ wins by outputting $(u^*, i^*, x^*)$ such that $(u^*, i^*)$ was \emph{never} queried to $\mathsf{Open}$ and $F_{P_{u^*}}(A_{i^*}, x^*) = y_{u^*, i^*}$. \emph{100\% falsifiable} (challenger checks $(u^*, i^*) \notin \mathcal{Q}_{\mathrm{Open}}$ and $1$ evaluation); for distinct tweaks, generic success is $O(q/2^n)$ classically and $O(q^2/2^n)$ in the QROM via Zhandry's compressed-oracle recording~\cite{Zha19}. \emph{Placement:} $\SMoPRE$ is an interactive falsifiable assumption that does not tightly follow from non-interactive $\SMPRE$ (it follows from $\SMPRE$ with a guessing loss of $U \cdot 13 \cdot 2^{11} \cdot 2^{32} \approx U \cdot 2^{46.7}$, and also follows from $\SMTCR + \SMDSPR$ by BH19's argument~\cite{BH19}, so $\SMoPRE$ is no stronger than HK22's existing assumptions).
+  \item \textbf{Multi-User $\SMUD$ (1-Query Undetectability):} After $P_1,\dots,P_U$ are sampled (or with tweaks fixed upfront before $P_u$ via the superset trick; see Theorem~\ref{thm:main-falsifiable}), $\mathcal{A}$ outputs a batch of distinct tweaks $(u, A_i)$ (non-adaptive) or queries distinct tweaks adaptively (adaptive $\SMUD$), and distinguishes $(P_u, F_{P_u}(A_i, x_{u,i}))$ for independent uniform hidden $x_{u,i} \leftarrow \{0,1\}^n$ from $(P_u, v_{u,i})$ for independent uniform $v_{u,i} \leftarrow \{0,1\}^n$.
+  \item \textbf{Compound Message-Hash $\TCR^{\mathrm{msg}}_{\texttt{0x2}}$:} For adversary-chosen user public keys $K_{v,u}$ (so the reduction can run \texttt{KeyGen} itself) and $Q_s$ queries: $\mathcal{A}$ submits $(u_i, M_i)$, $\mathcal{C}$ samples uniform $R_i \leftarrow \{0,1\}^{256}$, computes $K_{M,i} = \Pi_{32}(K_{v,u_i}, \texttt{0x2}, 0, R_i)$, and returns $R_i$ (which the signer embeds directly in signature $\sigma_i$). $\mathcal{A}$ wins by outputting $(i, M^*)$ with $M^* \neq M_i$ and $\Pi_{32}(K_{M,i}, \texttt{0x2}, 1, M^*) = \Pi_{32}(K_{M,i}, \texttt{0x2}, 1, M_i)$.
+  \item \textbf{256-Bit $\SPR$ / $\mtSPR$:} Given $T$ honest preimages under a fixed function (or joint map $(K, X) \mapsto \Pi(K, \texttt{0x1}, 0, X)$ on $\texttt{0x1}$), find a distinct preimage colliding with any target. Under a single key with $T$ targets, generic success is $\approx (q+1)T / 2^{256}$ classically and $O((q+1)^2 T / 2^{256})$ quantumly (with distinct keys/tweaks per target, the factor $T$ drops out).
+  \item \textbf{Interleaved Target Subset Resilience ($\ITSR$):} After $q_s$ signing queries per user producing $(J_i, x_{i,0},\dots,x_{i,k-1})$ from $\texttt{0x3}$, find a fresh $(u^*, R^*, M^*)$ with $\text{cv}^*_{\mathrm{sub}} \notin \{\text{cv}_{\mathrm{sub}, i}\}$ whose subset $(J^*, x^*_0, \dots, x^*_{k-1})$ is covered by the revealed FORS leaves of user $u^*$ at tree $J^*$.
+\end{enumerate}
+\end{definition}
+
+By contrast, recall Bernstein and H\"ulsing's~\cite{BH19} $\SMDSPR$: given $(P, A_i, x_i)_{i=1}^p$, let $\mathrm{SP}(A_i, x_i) = 1$ iff $\exists x' \neq x_i$ with $F_P(A_i, x') = F_P(A_i, x_i)$ (for a random function, $p_{\mathrm{triv}} := \Pr[\mathrm{SP}=1] \approx 1 - e^{-1} \approx 0.632$). Advantage is $\max(0, \Pr[\mathcal{A}\text{ outputs }\mathrm{SP}(A_i,x_i)] - p_{\mathrm{triv}})$.
+
+\begin{proposition}[Black-Box Query Barrier Against an Efficient $\SMDSPR$ Challenger]
+\label{prop:dspr-barrier}
+In the (quantum) random oracle model, no challenger making $o(2^n)$ classical queries (resp.\ $o(2^{n/2})$ quantum queries) can execute the natural $\SMDSPR$ winning predicate $\mathrm{SP}(A, x)$ for $F_P(A, \cdot) : \{0,1\}^n \to \{0,1\}^n$.
+\end{proposition}
+\begin{proof}
+Distinguishing a random function conditioned on having zero distinct collisions with $F(x) = y$ ($\mathrm{SP}=0$) from one modified at a single uniformly random $x^* \neq x$ to satisfy $F(x^*) = y$ ($\mathrm{SP}=1$) reduces identically to unstructured search over $2^n - 1$ items, requiring $\Omega(2^n)$ classical queries and $\Omega(2^{n/2})$ quantum queries~\cite{BBBV97}. (For a concrete circuit $F_P$, deciding $\mathrm{SP}$ lies in $\mathsf{NP}$, so ruling out \emph{every} possible equivalent falsifiable reformulation would be a complexity-theoretic separation; our claim is strictly about the canonical $\SMDSPR$ experiment in the black-box/(Q)ROM model.)
+\end{proof}
+
+\section{The Primitive-Agnostic \texorpdfstring{$\Blincs$}{BLINCS-0x66[Pi]} Scheme and \texttt{Verify} Specification}
+\label{sec:architecture}
+
+$\Blincs$ is a 3-layer stateless hypertree of height $H = 32$ partitioned as $(h_0, h_1, h_2) = (7, 7, 18)$, paired with a zero-grinding FORS few-time signature ($k = 13$ trees of height $a = 11$, $g = 0$) and standard FIPS~205 Winternitz one-time signatures ($w = 16$, $L_1 = 32$ message nibbles, $L_2 = 3$ base-16 checksum digits, $L = 35$ chains, $p_{\mathrm{fail}} = 0$).
+
+\paragraph{Wire Format, Signing Mode, and Memory Budget.}
+Public key: $32$~bytes ($K_v$). Signature: exactly $4{,}808$~bytes:
+\[
+  |\sigma| \;=\; \underbrace{32}_{R} + \underbrace{24}_{\text{pk\_seed}} + \underbrace{64}_{4\text{ ckpts}} + \underbrace{208}_{\text{13 FORS}} + \underbrace{1{,}680}_{3 \times 35\text{ WOTS+}} + \underbrace{2{,}800}_{(13\cdot 11 + 32)\text{ auth}} \;=\; 4{,}808\text{ B}.
+\]
+Caching heights $h \in [3, 18]$ of the top $L_2$ tree stores $2^{16} - 1 = 65{,}535$ nodes ($1{,}048{,}560$~B, strictly under $1.0$~MiB) and recomputes only $2^3 - 1 = 7$ sibling $L_2$ WOTS+ leaves per signature. Signing has zero rejection-sampling retry loops ($p_{\mathrm{fail}} = 0$) and supports hedged signing ($\text{opt\_rand} \leftarrow \{0,1\}^{256}$) or deterministic signing ($\text{opt\_rand} = 0^{256}$, where repeated calls on the same $M$ reuse $R$). Verify-after-sign is recommended as fault-injection mitigation against single-fault grafting attacks (though it does not prevent double-faults or skipped checks).
+
+\paragraph{Domain-Separated Primitive Interface.}
+Let $\Pi_L(K, \text{dom}, \text{addr}, X)$ denote a domain-separated invocation of $\Pi$ returning $L \in \{16, 24, 32\}$ bytes, with key $K$, domain byte $\text{dom} \in \{\texttt{0x0}..\texttt{0xB}, \texttt{0xD}..\texttt{0xF}\}$ ($\texttt{0xC}$ deleted), 56-bit injective address $\text{addr}$, and message input $X$:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Key derivation ($\texttt{0xE}, \texttt{0xF}, \texttt{0x1}$):} Starting from a $32$-byte master secret $\text{seed} \leftarrow \{0,1\}^{256}$, derive $K_{\mathrm{PRF}} = \Pi_{32}(\text{seed}, \texttt{0xE}, 0, \varepsilon)$, $\text{pk\_seed} = \Pi_{24}(\text{seed}, \texttt{0xE}, 1, \varepsilon)$, $S = \Pi_{32}(\text{seed}, \texttt{0xF}, 0, \varepsilon)$, and
+    $K_v = \Pi_{32}(\text{pk\_seed}, \texttt{0x1}, 0, \text{root}_{L_2} \parallel \text{SUITE\_ID}_{48})$.
+  \item \textbf{Hedged salt \& message hashing ($\texttt{0xD}, \texttt{0x0}, \texttt{0x2}$):}
+    $K_{\mathrm{salt}} = \Pi_{32}(S, \texttt{0xD}, 0, K_v \parallel \text{opt\_rand})$, $R = \Pi_{32}(K_{\mathrm{salt}}, \texttt{0x0}, 0, M)$, $K_M = \Pi_{32}(K_v, \texttt{0x2}, 0, R)$, and $\mu = \Pi_{32}(K_M, \texttt{0x2}, 1, M)$ (address $0$ vs.\ $1$ separates key derivation from message hashing).
+  \item \textbf{Subset generation ($\texttt{0x3}$):}
+    $\text{cv}_{\mathrm{sub}} = \Pi_{32}(K_v, \texttt{0x3}, 0, R \parallel \mu)$, $\text{cv}_1 = \Pi_{32}(\text{cv}_{\mathrm{sub}}, \texttt{0x3}, 1, \varepsilon)$, and $X = \Pi_{32}(\text{cv}_1, \texttt{0x3}, 2, \varepsilon)$ ($+2$ extra sequential mixing calls as heuristic structural hardening on the $\ITSR$ map), unpacking $32 + 13\cdot 11 = 175 \le 256$ bits into $(J, x_0, \dots, x_{12})$.
+  \item \textbf{Secret PRFs ($\texttt{0x4}, \texttt{0x8}$):} $2 \times 16$~B per $\Pi_{32}(K_{\mathrm{PRF}}, \text{dom}, \text{addr}, \varepsilon)$ call.
+  \item \textbf{Public leaf, chain, and binary tree hashes ($\texttt{0x5}, \texttt{0x6}, \texttt{0x7}, \texttt{0x9}, \texttt{0xA}, \texttt{0xB}$):}
+    evaluate $\Pi_{16}(\text{pk\_seed}, \text{dom}, \text{addr}, X)$ with $|X| = 16$~B on $\texttt{0x5}/\texttt{0x9}$ and $|X| = 32$~B on $\texttt{0x6}/\texttt{0x7}/\texttt{0xA}/\texttt{0xB}$.
+\end{enumerate}
+
+\paragraph{Complete \texttt{Verify}$(K_v, M, \sigma)$ Procedure (Mandatory for $\SUFCMA$).}
+Given $K_v \in \{0,1\}^{256}$, message $M$, and $\sigma \in \{0,1\}^{8 \cdot 4808}$:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Parse:} Reject if $|K_v| \neq 32$ or $|\sigma| \neq 4{,}808$. Unpack $R$, $\text{pk\_seed}$, $\text{ckpts}[0..3]$, $\text{fors\_sk}[0..12]$, $\text{wots}[0..2][0..34]$, $\text{fors\_auth}[0..12][0..10]$, and $\text{ht\_auth}[0..2]$.
+  \item \textbf{Derive subset:} Compute $K_M = \Pi_{32}(K_v, \texttt{0x2}, 0, R)$, $\mu = \Pi_{32}(K_M, \texttt{0x2}, 1, M)$, $\text{cv}_{\mathrm{sub}} = \Pi_{32}(K_v, \texttt{0x3}, 0, R \parallel \mu)$, $\text{cv}_1 = \Pi_{32}(\text{cv}_{\mathrm{sub}}, \texttt{0x3}, 1, \varepsilon)$, $X = \Pi_{32}(\text{cv}_1, \texttt{0x3}, 2, \varepsilon)$, and unpack $(J, x_0, \dots, x_{12})$.
+  \item \textbf{Recompute \& check FORS ($\texttt{0x5}, \texttt{0x6}, \texttt{0x7}$):} For $j = 0..12$, hash $\text{fors\_sk}[j]$ under $\texttt{0x5}$ and walk $\text{fors\_auth}[j]$ upward under $\texttt{0x6}$ to root $r_j$. Compress $(r_0, \dots, r_{12})$ via binary $\texttt{0x7}$ to $\widehat{c}_0$; \textbf{reject if $\widehat{c}_0 \neq \text{ckpts}[0]$}.
+  \item \textbf{Recompute \& check hypertree ($\texttt{0x9}, \texttt{0xA}, \texttt{0xB}$):} For layers $\ell = 0, 1, 2$ with $gi_\ell = J \gg \sum_{r<\ell} h_r$ and message $m_\ell = \text{ckpts}[\ell]$: compute $w=16$ digits $(d_0,\dots,d_{34})$ of $m_\ell$, step each $\text{wots}[\ell][c]$ forward $15 - d_c$ times under $\texttt{0x9}$ to tip $t_c$, compress $(t_0,\dots,t_{34})$ under $\texttt{0xA}$ to leaf $\text{otk}_\ell$, and walk $\text{ht\_auth}[\ell]$ upward under $\texttt{0xB}$ to root $\widehat{r}_\ell$. During $\ell = 2$ at height $h = 8$, \textbf{reject if node $\neq \text{ckpts}[3]$}. \textbf{Reject if $\widehat{r}_0 \neq \text{ckpts}[1]$ or $\widehat{r}_1 \neq \text{ckpts}[2]$}.
+  \item \textbf{Final root check ($\texttt{0x1}$):} Compute $\widehat{K}_v = \Pi_{32}(\text{pk\_seed}, \texttt{0x1}, 0, \widehat{r}_2 \parallel \text{SUITE\_ID}_{48})$ and accept iff $\widehat{K}_v = K_v$.
+\end{enumerate}
+\textbf{External guarded short-message verifier:} \texttt{VerifyShort}$(K_v, M, \sigma)$ enforces \texttt{if |M| > G\_Pi: return false} \emph{before} calling \texttt{Verify}$(K_v, M, \sigma)$, using the identical keys and algorithm.
+
+\section{Main Theorem: 100\% Falsifiable $\SUFCMA$ Analysis Without $\SMDSPR$}
+\label{sec:reduction}
+
+\begin{lemma}[Standard $w=16$ WOTS+ Checksum Incomparability]
+\label{lem:wots-incomp}
+For any two distinct 128-bit messages $m \neq m^*$ with base-16 digits $(d_0,\dots,d_{34})$ and $(d^*_0,\dots,d^*_{34})$ satisfying $256 d_{32} + 16 d_{33} + d_{34} = 480 - \sum_{i=0}^{31} d_i$, there exists at least one chain $c \in [0, 34]$ with $d^*_c < d_c$ (hence $d_c \ge 1$). (Lean~4: \texttt{wots16\_checksum\_forces\_smaller\_digit}.)
+\end{lemma}
+\begin{proof}
+If $d^*_c \ge d_c$ for all $c \in [0,34]$, then $m^* \neq m$ gives some $i_0 < 32$ with $d^*_{i_0} > d_{i_0}$, forcing $\sum_{i<32} d^*_i > \sum_{i<32} d_i$ and thus a strictly smaller checksum value, contradicting $d^*_r \ge d_r$ for $r \in \{32,33,34\}$.
+\end{proof}
+
+\begin{lemma}[Strict-Smaller-Digit Chain Extraction ($d^* < d$)]
+\label{lem:chain-extract}
+Let $F_s : \{0,1\}^n \to \{0,1\}^n$ ($s = 0..14$) be a WOTS+ chain, let $x_d$ be the honest node at $d \in [1, 15]$, and let $x_{15} = F_{14}\circ\dots\circ F_d(x_d)$. For any $(d^*, x^*)$ with $d^* < d$ reaching the same tip $F_{14}\circ\dots\circ F_{d^*}(x^*) = x_{15}$, define $z^* := F_{d-2}\circ\dots\circ F_{d^*}(x^*)$ (with $z^* = x^*$ when $d^* = d - 1$) and $y^* := F_{d-1}(z^*)$. Then either: (1)~$d < 15$, $y^* \neq x_d$, and stepping forward from $d$ to $15$ yields an explicit colliding pair $u \neq v$ with $F_s(u) = F_s(v)$ at some $s \in [d, 14]$ against the honest chain node ($\SMTCR$); or (2)~$y^* = x_d$, so $F_{d-1}(z^*) = x_d$ (when $d = 15$, the empty suffix forces $y^* = x_{15} = x_d$, so case~(2) always holds). (Lean~4: \texttt{wots\_chain\_dspr\_free\_extraction}.)
+\end{lemma}
+\begin{proof}
+By associativity of composition, $F_{14}\circ\dots\circ F_d(y^*) = x_{15} = F_{14}\circ\dots\circ F_d(x_d)$. If $y^* = x_d$, case~(2) holds immediately. If $y^* \neq x_d$ (necessarily $d < 15$), let $s \in [d, 14]$ be the smallest index at which the two forward iterates coincide; then the iterates at $s$ are distinct inputs colliding under $F_s$ with the honest node $x_s$.
+\end{proof}
+
+\begin{lemma}[Equal-Digit Chain Extraction ($d^* = d$, Needed for $\SUFCMA$)]
+\label{lem:chain-equal}
+Under the notation of Lemma~\ref{lem:chain-extract}, if $d^* = d \le 14$, $x^* \neq x_d$, and $F_{14}\circ\dots\circ F_d(x^*) = x_{15}$, then stepping both $x^*$ and $x_d$ forward yields an explicit collision $u \neq v$ with $F_s(u) = F_s(v)$ at some $s \in [d, 14]$ against the honest chain node ($\SMTCR$). (For $d^* = d = 15$, $x^* = x_{15} = x_d$ is forced.) (Lean~4: \texttt{wots\_chain\_equal\_digit\_extraction}.)
+\end{lemma}
+\begin{proof}
+Identical first-collision extraction as Case~(1) of Lemma~\ref{lem:chain-extract}.
+\end{proof}
+
+\begin{theorem}[100\% Falsifiable Multi-User $\SUFCMA$ Reduction for $\Blincs$]
+\label{thm:main-falsifiable}
+For any adversary $\mathcal{A}$ running in time $t_{\mathcal{A}}$ against $U$ users making at most $q_s$ signing queries per user ($Q_s = U q_s$) and outputting a valid strong forgery $(u^*, M^*, \sigma^*)$ with $(M^*, \sigma^*)$ distinct from all prior query/signature pairs of user $u^*$:
+\begin{align}
+  \Adv^{\SUFCMA}_{\Blincs}(\mathcal{A}) \;\le\;&
+    \Adv^{\PRF}_{\text{chained}}(U, Q_s)
+    + \frac{U^2}{2^{\kappa + 1}}
+    + \Adv^{\SPR}_{\texttt{0x1}}(U)
+    + \Adv^{\TCR^{\mathrm{msg}}}_{\texttt{0x2}}(Q_s) \nonumber \\
+  & + \Adv^{\mtSPR}_{\texttt{0x3}}(Q_s)
+    + \Adv^{\ITSR}_{\texttt{0x3}}(U, q_s)
+    + \Adv^{\SMTCR}_{\texttt{0x5},\texttt{0x6},\texttt{0x7},\texttt{0x9},\texttt{0xA},\texttt{0xB}} \nonumber \\
+  & + \Adv^{\SMoPRE}_{\texttt{0x5}}
+    + \Adv^{\SMPRE}_{\texttt{0x9}}
+    + 42 \cdot \Adv^{\SMUD}_{\texttt{0x9}} \nonumber \\
+  & \quad (\text{tightenable to } 14 \cdot \Adv^{\SMUD}_{\texttt{0x9}}\text{ via superset}),
+  \label{eq:main-bound}
+\end{align}
+where $\kappa = 192$, $\TCR^{\mathrm{msg}}_{\texttt{0x2}}$ is the compound message-hash game of Definition~\ref{def:falsifiable-games}(6), and every advantage term on the right-hand side is \textbf{100\% falsifiable}. The concrete simulator runtime is
+\[
+  t_{\mathcal{B}} \;=\; t_{\mathcal{A}} + O(U \cdot 2^{48}) + O(Q_s \cdot t_{\mathrm{Sign}}).
+\]
+\end{theorem}
+
+\begin{proof}
+We proceed through a sequence of games starting from the real $\SUFCMA$ game $\mathbf{G}_0$:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Chained $\PRF$ hops ($\mathbf{G}_0 \to \mathbf{G}_1$):} Replace the secret-key PRFs sequentially following their key-dependency DAG: first $\texttt{0xE},\texttt{0xF}$ (keyed by $U$ uniform $32$-byte master seeds), then $\texttt{0x4},\texttt{0x8},\texttt{0xD}$ (keyed by $U$ uniform $K_{\mathrm{PRF}}, S$), then $\texttt{0x0}$ (keyed by up to $Q_s$ uniform $K_{\mathrm{salt}}$ keys). After $\texttt{0xE}$ is uniform, abort if any two users collide on $192$-bit $\text{pk\_seed}$ (probability $\le U^2 / 2^{193} < 2^{-93}$ at $U = 10^{15}$). Every FORS leaf secret $x_{J,g}$ and WOTS+ base $x_{\ell,gi,c,0}$ is now independent uniform in $\{0,1\}^{128}$, and every $R_i$ is uniform in $\{0,1\}^{256}$ (or fixed per distinct $M$ in deterministic mode).
+  \item \textbf{Outer bindings \& identical-$(M^*, R^*)$ $\SUFCMA$ partition ($\mathbf{G}_1 \!\to\! \mathbf{G}_2$):} Parse $(u^*, M^*, \sigma^*)$ and run \texttt{Verify}.
+    \begin{itemize}[leftmargin=*,nosep]
+      \item \emph{Public-key collision ($\texttt{0x1}$):} If $(\text{pk\_seed}^*, \widehat{r}_2^*) \neq (\text{pk\_seed}_{u^*}, \text{root}_{L_2, u^*})$ yet $\widehat{K}_v = K_{v, u^*}$, $\mathcal{A}$ breaks $\SPR$ on the joint map $(K, X) \mapsto \Pi_{32}(K, \texttt{0x1}, 0, X)$ ($U$ targets; since $\mathcal{A}$ picks $\text{pk\_seed}^*$ freely, this is joint $(K, X)$ second-preimage resistance). Otherwise $\text{pk\_seed}^* = \text{pk\_seed}_{u^*}$ and $\widehat{r}_2^* = \text{root}_{L_2, u^*}$.
+      \item \emph{Identical $(M^*, R^*) = (M_i, R_i)$ with $\sigma^* \neq \sigma_i$ ($\SUFCMA$ branch):} Here $\mu^*$, $\text{cv}^*_{\mathrm{sub}}$, $J^*$, $x^*_0..x^*_{12}$ equal query $i$ identically, and $\text{pk\_seed}^* = \text{pk\_seed}_{u^*}$, $\widehat{r}_2^* = \text{root}_{L_2, u^*}$. We split on whether all four checkpoints match query $i$:
+        \begin{enumerate}[label=(\alph*),leftmargin=*,nosep]
+          \item If $\text{ckpts}^*[0..3] = \text{ckpts}_i[0..3]$ identically, then every WOTS+ message $m_\ell^* = m_{\ell,i}$ and every subtree root matches query $i$; hence any byte difference in $\sigma^* \neq \sigma_i$ forces an explicit collision walking upward to $\text{root}_{L_2, u^*}$: either $\SMTCR$ on $\texttt{0x5}$ (if $\text{fors\_sk}^*[j] \neq \text{fors\_sk}_i[j]$ hashes to the honest leaf), $\SMTCR$ on $\texttt{0x9}$ via Lemma~\ref{lem:chain-equal} ($d^* = d$, $\text{wots}^*[\ell][c] \neq \text{wots}_i[\ell][c]$), or $\SMTCR$ on an internal tree node ($\texttt{0x6}, \texttt{0x7}, \texttt{0xA}, \texttt{0xB}$).
+          \item If $\text{ckpts}^*[\ell] \neq \text{ckpts}_i[\ell]$ for some $\ell \in \{0,1,2,3\}$ (e.g., a forged FORS subtree changes $\text{ckpts}^*[0]$, so Layer-0 WOTS+ signs a distinct message $m_0^* \neq m_{0,i}$), the forgery falls through directly to Steps~3--5 below (yielding $\SMTCR$ on an internal tree node, or a fresh WOTS+ forgery on $m_\ell^* \neq m_{\ell,i}$ handled by the $\SMUD + \SMPRE$ hybrid).
+        \end{enumerate}
+      \item \emph{Fresh $(M^*, R^*) \neq (M_i, R_i)$:} If $R^* = R_i$ for some prior query $i$ to user $u^*$ (so $M^* \neq M_i$ and $K_M^* = K_{M,i}$ identically) yet $\mu^* = \mu_i$, $\mathcal{A}$ breaks $\TCR^{\mathrm{msg}}_{\texttt{0x2}}$ (Definition~\ref{def:falsifiable-games}(6), $Q_s$ targets, with published $R_i$ placed directly in $\sigma_i$). If $(R^*, \mu^*) \neq (R_i, \mu_i)$ for all prior queries $i$ to $u^*$ yet $\text{cv}^*_{\mathrm{sub}} = \text{cv}_{\mathrm{sub}, i}$, $\mathcal{A}$ breaks 256-bit $\mtSPR$ on $\texttt{0x3}$ (address $0$, $Q_s$ targets). Otherwise $\text{cv}^*_{\mathrm{sub}}$ is fresh.
+    \end{itemize}
+  \item \textbf{Tree divergence, $\ITSR$, and adaptive FORS opening ($\SMoPRE$):} If any internal authentication path diverges from the honest hypertree or FORS trees while converging to the honest parent, $\mathcal{A}$ breaks two-phase $\SMTCR$ on $\texttt{0x6},\texttt{0x7},\texttt{0xA},\texttt{0xB}$. Otherwise:
+    \begin{itemize}[leftmargin=*,nosep]
+      \item If all 13 forged leaves $(J^*, x^*_j)$ were previously revealed in queries to $u^*$ (with fresh $\text{cv}^*_{\mathrm{sub}}$), $\mathcal{A}$ wins $\ITSR$ on $\texttt{0x3}$ (classical per-query bound: $\sum_\gamma \Pr[\mathrm{Pois}(\lambda)=\gamma](\gamma/2^{11})^{13} \approx 2^{-128.9}$ at $q_s = 10^9$ and $2^{-80.4}$ at $q_s = 10^{11}$; quantum security $\approx 64$~bits / $40$~bits via $O(q^2 \cdot 2^{-128.9})$ Grover scaling).
+      \item If some forged FORS leaf $(J^*, x^*_j)$ was \emph{never} opened in any signing query to $u^*$, yet $\mathcal{A}$ outputs $\text{fors\_sk}^*[j]$ hashing under $\texttt{0x5}$ to the honest leaf $y_{J^*, g}$, we embed a $\SMoPRE$ challenge at every FORS leaf upfront, answer revealed FORS leaves via the adaptive $\mathsf{Open}(u, i)$ oracle, and output $(u^*, (J^*, g), \text{fors\_sk}^*[j])$ to win \textbf{100\% falsifiable $\SMoPRE$} with probability $1$.
+      \item Otherwise, some hypertree WOTS+ instance $(\ell, gi^*)$ was forged on a distinct message $m^* \neq m_{\ell, gi^*}$ matching the honest OTK.
+    \end{itemize}
+  \item \textbf{Layer-by-layer non-adaptive $\SMUD$ hybrid ($\mathbf{G}_2 \to \mathbf{G}_{2+42}$):}
+    Every hypertree WOTS+ message $m_{\ell, gi}$ and its exact base-16 digit vector $(d_{\ell, gi, 0}, \dots, d_{\ell, gi, 34})$ are completely determined at \texttt{KeyGen} time (independent of all signing queries). Crucially, we use the \emph{true KeyGen-fixed digits} $d_{\ell, gi, c}$ on \textbf{every} leaf (whether or not it is later queried, so arbitrary adaptive signing queries $J_i$ are answered cleanly). With tweaks submitted in one non-adaptive batch after public seeds $P_u$ are revealed, we run the $(w-2) = 14$ chain-depth hops \textbf{one layer at a time from bottom to top}:
+    \begin{enumerate}[label=(\roman*),leftmargin=*,nosep]
+      \item \emph{Layer 0 ($14$ hops):} All Layer-0 messages $m_{0, gi} = \text{val}_0(gi)$ depend solely on FORS (independent of Layer-0 WOTS+!). For $j = 1, \dots, 14$, replace $x_{0, gi, c, j} = F_{j-1}(u)$ by uniform $v \leftarrow \{0,1\}^{128}$ across all chains with $d_{0, gi, c} > j$. Each hop is a single non-adaptive $\SMUD$ instance ($14 \cdot \Adv^{\SMUD}$).
+      \item \emph{Layer 1 ($14$ hops):} With all Layer-0 OTKs and Layer-0 roots $m_{1, gi} = \text{root}_{L_0}(gi)$ fixed, repeat the exact 14 non-adaptive hops on Layer 1 ($+14 \cdot \Adv^{\SMUD}$).
+      \item \emph{Layer 2 ($14$ hops):} With all Layer-1 roots $m_{2, gi} = \text{root}_{L_1}(gi)$ fixed, repeat the exact 14 non-adaptive hops on Layer 2 ($+14 \cdot \Adv^{\SMUD}$).
+    \end{enumerate}
+    Total layer-by-layer non-adaptive cost: $3(w - 2) = 42 \cdot \Adv^{\SMUD}_{\texttt{0x9}}$. \emph{Superset tightening (works even if tweaks must be fixed before $P_u$ is revealed!):} If at hop $j \in \{1,\dots,14\}$ the reduction requests a $\SMUD$ challenge for \emph{every} chain $(\ell, gi, c)$ across all three layers at step $j$ upfront, and during bottom-up tree construction simply uses the challenge output whenever $d_{\ell, gi, c} > j$ (discarding unused positions), all three layers collapse into $14$ non-adaptive $\SMUD$ hops (and likewise the final $\SMPRE$ challenge set is fixed upfront before $P_u$!). We retain $42 \cdot \Adv^{\SMUD}$ in~\eqref{eq:main-bound} as the most explicit layer-by-layer bound while noting the superset tightening to $14$.
+  \item \textbf{Bypassing the KKF20 obstruction, final $\SMPRE$ extraction, and exact runtime:}
+    In the final hybrid, every chain $(\ell, gi, c)$ with $d \ge 1$ has its earliest exposed node distributed as $x_d = F_{d-1}(u)$ for a hidden uniform preimage $u \leftarrow \{0,1\}^{128}$ that the reduction \emph{no longer knows}. (To obtain a single $\Adv^{\SMPRE}_{\texttt{0x9}}$ term across all three layers simultaneously, the final $\SMPRE$ game always uses the superset challenge across every chain and step position upfront, keeping only the true position $d_{\ell, gi, c} - 1$ per chain as layers are computed bottom-up; equivalently, without the superset trick, a layer-by-layer final extraction incurs $3 \cdot \Adv^{\SMPRE}_{\texttt{0x9}}$.) This is precisely why our hybrid bypasses Kudinov, Kiktenko, and Fedorov's~\cite{KKF20} obstruction: in the original BHKNRS19 proof, the reduction still knew $x_{d-1}$ and had to win second-preimage resistance ($z^* \neq x_{d-1}$), which fails whenever $z^* = x_{d-1}$; here, $x_{d-1}$ is embedded as an unknown $\SMPRE$ target, so \emph{any} preimage $z^*$ satisfying $F_{d-1}(z^*) = x_d$ wins pure $\SMPRE$ immediately! By Lemma~\ref{lem:wots-incomp}, $m^* \neq m_{\ell, gi^*}$ forces some chain $c^*$ with $d^*_{c^*} < d_{c^*}$; by Lemma~\ref{lem:chain-extract}, $\mathcal{A}$ yields either an explicit $\SMTCR$ collision against the honest chain node on $[d_{c^*}, 14]$ or the exact forgery-derived preimage $z^*$ with $F_{d_{c^*}-1}(z^*) = x_{d_{c^*}}$, winning pure $\SMPRE$ with probability $1$. Because the hybrid must compute all $2^{32}$ FORS trees ($\approx 2^{16}$ hashes each) to evaluate all $U$ public keys $K_v$ upfront, the simulator runtime is $t_{\mathcal{B}} = t_{\mathcal{A}} + O(U \cdot 2^{48}) + O(Q_s \cdot t_{\mathrm{Sign}})$.
+\end{enumerate}
+\end{proof}
+
+\begin{remark}[Concrete-Security Trade-Off, SLH-DSA Comparison, and Dual Bound]
+\label{rem:dual-and-slh}
+\leavevmode
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Honest concrete-security trade-off of full-tree falsifiability:} While Theorem~\ref{thm:main-falsifiable} eliminates non-falsifiable $\SMDSPR$ completely, its $O(U \cdot 2^{48})$ full-tree setup cost (absent from real signing/KeyGen, where $K_v$ only needs Layer~2) carries a concrete tightness penalty: under the generic bound $\Adv^{\mathrm{PRE/TCR}}(t) \approx t / 2^{128}$, setting $t_{\mathcal{B}} \approx U \cdot 2^{48}$ gives $\approx 2^{-80}$ per single hop---and $\approx 2^{-75}$ ($42\times$ hop factor; $\approx 2^{-76}$ with the $14$-hop superset) for a single user ($U = 1$), or $\approx 2^{-25}$ (per-hop $\approx 2^{-30}$) at $U = 10^{15}$ ($t_{\mathcal{B}} \approx 2^{98}$)---whereas H\"ulsing and Kudinov's~\cite{HK22} non-falsifiable $\SMDSPR$ reduction runs in tight $O(Q_s)$ time.
+  \item \textbf{Exact SLH-DSA-128s comparison:} Applying this same $\SMDSPR$-free analysis to NIST SLH-DSA-128s ($H = 63$, $k = 14$, $a = 12$) requires computing $2^{63} \!\cdot\! 14 \!\cdot\! 3 \!\cdot\! 2^{12} \approx 2^{80.4}$ hashes per user---roughly $2^{32}\times$ more than $\Blincs$'s $2^{48}$, which renders the full-tree falsifiable bound completely vacuous on SLH-DSA-128s at $U = 10^{15}$ ($t_{\mathcal{B}} \approx 2^{130} > 2^{128}$).
+  \item \textbf{Companion / conjectured $\SMDSPR$ bound:} Following the exact proof template of H\"ulsing and Kudinov~\cite{HK22} for $\Blincs$'s domain layout is conjectured to yield an alternative tight $O(Q_s)$-runtime bound replacing $\Adv^{\SMoPRE} + \Adv^{\SMPRE} + 42\cdot\Adv^{\SMUD}$ by $\Adv^{\SMDSPR}$ (not formally re-proved here; we note it as a natural companion bound). Extending Theorem~\ref{thm:main-falsifiable} to the QROM via Zhandry's compressed oracle~\cite{Zha19} is clean future work.
+\end{enumerate}
+\end{remark}
+
+\section{Comparison With SLH-DSA and Concrete \texttt{BLAKE2b} / \texttt{SHAKE256} Plugins}
+\label{sec:plugins}
+
+Table~\ref{tab:slh-vs-0x66} separates analysis-level improvements from scheme-level differences across conservative generic-API plugins $\Pi \in \{\text{BLAKE2b}, \text{SHAKE256}\}$.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{3.0cm} Y Y@{}}
+\toprule
+\textbf{Axis} & \textbf{NIST SLH-DSA-128s (FIPS~205)} & \textbf{$\Blincs$ (Generic-API Plugins)} \\
+\midrule
+\textbf{WOTS+ / FORS proof} & Published HK22~\cite{HK22} proof is tight ($O(Q_s)$) but relies on non-falsifiable $\SMDSPR$. & \textbf{100\% falsifiable analysis} ($\SMoPRE + \SMPRE + 42\cdot\SMUD + \SMTCR$; $14$ via superset), at $O(U\cdot 2^{48})$ setup ($\approx 2^{-80}$ per-hop / $\approx 2^{-75}$ total @ $U=1$, $\approx 2^{-30}$ / $\approx 2^{-25}$ @ $U=10^{15}$ generically). On SLH-DSA-128s, full-tree setup is $O(U\cdot 2^{80.4})$ ($\approx 2^{32}\times$ larger; vacuous at $U=10^{15}$). \\
+\addlinespace[3pt]
+\textbf{Signing budget \& size} & $7{,}856$~B sig ($2^{64}$ max signatures/key; zero grinding, $p_{\mathrm{fail}}=0$). & \textbf{$4{,}808$~B sig} ($38.8\%$ smaller; zero grinding, $p_{\mathrm{fail}}=0$), explicitly scoped to \textbf{$10^9$--$10^{11}$ signatures/key} ($128.9$~b / $80.4$~b classical $\ITSR$; $\approx 64$~b / $40$~b quantum security), $1{,}048{,}560$~B $L_2$ cache. \\
+\addlinespace[3pt]
+\textbf{User seed width} & $128$-bit \texttt{PK.seed} ($U^2/2^{129} \approx 2^{-29.3}$ pairwise seed overlap at $U=10^{15}$; increases multi-target set). & \textbf{$192$-bit \texttt{pk\_seed}} ($U^2/2^{193} < 2^{-93}$ at $U=10^{15}$; keeps seed multiplicity $M_{\max}=1$ w.h.p.). \\
+\addlinespace[3pt]
+\textbf{Message hashing \& $\texttt{0x3}$} & Combined $H_{\mathrm{msg}}$ ($R \parallel \text{PK.seed} \parallel \text{PK.root} \parallel M$) under $\ITSR$ + $\PRF_{\mathrm{msg}}$; SLH-DSA-SHA2 nests MGF1-SHA-256. & Explicit compound $\TCR^{\mathrm{msg}}_{\texttt{0x2}}$ when $R^* = R_i$, separated from 256-b $\mtSPR$/$\ITSR$ on $\texttt{0x3}$ (plus $+2$ heuristic sequential mixing passes). \\
+\addlinespace[3pt]
+\textbf{Guarded short-message \texttt{Verify}} & SLH-DSA-SHAKE already 1 perm ($112 + \text{ctx} < 136$~B); SLH-DSA-SHA2 is multi-block. & \textbf{Single compression/permutation} on $|M| \le G_\Pi$ inside \texttt{VerifyShort} for unkeyed \texttt{BLAKE2b} ($kk=0$, $G=119$~B) and plain injective \texttt{SHAKE256} ($G=94$~B). (\texttt{BLAKE3} single-call uses counter-tweak $m=0$ mode in companion paper.) \\
+\addlinespace[3pt]
+\textbf{Mechanized proofs} & EasyCrypt mechanization of SPHINCS+~\cite{BDG+23}. & Lean~4 v4.36.0 (\texttt{Blincs0x66Transparent.lean}) checks constructive Lemmas~\ref{lem:wots-incomp}--\ref{lem:chain-equal}, 56-bit \texttt{addr} injectivity, and wire/cache arithmetic (all probabilistic games \& reductions proved on paper). \\
+\bottomrule
+\end{tabularx}
+\caption{Primitive-agnostic comparison of NIST SLH-DSA-128s vs.\ $\Blincs$ for generic-API plugins (\texttt{BLAKE2b}, \texttt{SHAKE256}).}
+\label{tab:slh-vs-0x66}
+\end{table}
+
+\paragraph{Exact Single-Compression / Single-Permutation Plugin Instantiations.}
+Careful byte-budget accounting reveals three traps that break single-call execution if neglected: (1)~standard keyed \texttt{BLAKE2b} ($kk > 0$) zero-pads the key into a full 128-byte initial block, costing $\ge 2$ compressions for any $|X| > 0$; (2)~\texttt{cSHAKE256}/\texttt{KMAC256} prepend 136--272 bytes of \texttt{bytepad}, costing $\ge 2$--$3$ Keccak permutations; and (3)~standard keyed \texttt{BLAKE3} through the generic interface $\Pi(K, \text{dom}, \text{addr}, X)$ places $\text{dom}_1 \parallel \text{addr}_7 \parallel X$ in the 64-byte message block, exceeding one block on $\texttt{0x3}, \texttt{0xD}$ and $|M|=64$ ($72 > 64$~B). Thus single-call generic-API instantiations work cleanly for \texttt{BLAKE2b} ($kk=0$) and plain \texttt{SHAKE256}, while single-call \texttt{BLAKE3} uses the native counter-tweak $m=0$ design of our companion paper:
+
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{$\text{BLINCS-0x66}[\text{BLAKE2b}]$ (Unkeyed $kk = 0$ with 32-byte \texttt{salt||personal}~\cite{ANWW13}):}
+    Use unkeyed \texttt{BLAKE2b} ($kk = 0$, 128-byte block, digest length parameter $nn \in \{16, 24, 32\}$) from~\cite{ANWW13} (noting \texttt{salt}/\texttt{personal} are defined in~\cite{ANWW13}, not RFC~7693). To ensure strict cross-format separation (eliminating any overlap between $\texttt{0x1}$ at $nn=32$ and 32-byte-key calls with $|X|=56$), prepend a 1-byte format tag $\texttt{fmt} \in \{\texttt{0x18}, \texttt{0x20}\}$ to the message block:
+    \begin{itemize}[leftmargin=*,nosep]
+      \item \emph{24-byte \texttt{pk\_seed} calls ($\texttt{0x1}, \texttt{0x5}..\texttt{0xB}$):} Place $\text{pk\_seed}_{24} \parallel \text{dom}_1 \parallel \text{addr}_7$ ($32$~B exact) in \texttt{salt||personal} and $\texttt{0x18} \parallel X$ in the message block ($\texttt{0x1}$ with 48-byte $\text{SUITE\_ID}_{48}$: $1 + 64 = 65 \le 128$~B; tree/chain: $1 + 16$ or $1 + 32 \le 128$~B --- \textbf{1 compression}!).
+      \item \emph{32-byte-key calls ($\texttt{0x0}, \texttt{0x2}, \texttt{0x3}, \texttt{0x4}, \texttt{0x8}, \texttt{0xD}, \texttt{0xE}, \texttt{0xF}$, with $32$-byte master seed):} Place $K_{32}$ in \texttt{salt||personal} and $\texttt{0x20} \parallel \text{dom}_1 \parallel \text{addr}_7 \parallel X$ in the message block. For $\texttt{0x3}/\texttt{0xD}$ ($9 + 64 = 73 \le 128$~B) and guarded short messages $|M| \le G_{\mathrm{BLAKE2b}} = 119$~B ($9 + 119 = 128$~B; covering $64$-byte hashes with $55$~B to spare!), \textbf{every call fits in exactly 1 compression}!
+      \item \emph{Assumption disclosure:} Passing secret keys in \texttt{salt||personal} ($kk = 0$) relies on \texttt{BLAKE2b}'s secret-parameter PRF security rather than its padded $kk > 0$ keyed mode (equivalently, if one insists on $kk > 0$, internal calls take 2 compressions while Theorem~\ref{thm:main-falsifiable} remains completely unchanged).
+    \end{itemize}
+  \item \textbf{$\text{BLINCS-0x66}[\text{SHAKE256}]$ (Plain \texttt{SHAKE256}, FIPS~202, Injective Format With \texttt{dom} at Offset~0):}
+    Use plain \texttt{SHAKE256} (rate $r = 136$~B, max 1-perm input $135$~B after domain-sep/pad; do \emph{not} use \texttt{cSHAKE256} or \texttt{KMAC256}). Placing \texttt{dom} at byte~0 followed by a 1-byte key-length tag \texttt{fmt} ($\texttt{0x18}$ for 24-B \texttt{pk\_seed}, $\texttt{0x20}$ for 32-B keys) makes the encoding strictly \emph{injective} across all domains and message lengths:
+    \[
+      \text{input} \;=\; \text{dom}_1 \parallel \text{fmt}_1 \parallel K_{|K|} \parallel \text{addr}_7 \parallel X.
+    \]
+    Header size is $33$~B ($\texttt{0x1}, \texttt{0x5}..\texttt{0xB}$) or $41$~B (32-B key). Every internal call ($\texttt{0x1}$ with 48-byte $\text{SUITE\_ID}_{48}$: $33+64=97 \le 135$~B; $\texttt{0x3}, \texttt{0xD}$: $41+64=105$~B; $\texttt{0x5}..\texttt{0xB}$: $33+32=65$~B) and every guarded short message $|M| \le G_{\mathrm{SHAKE}} = 94$~B ($41+94 = 135$~B; including $64$~B $\to 105$~B!) fits strictly inside \textbf{one single Keccak-$f[1600]$ permutation}!
+  \item \textbf{Injective 56-bit \texttt{addr} packing (Lean~4 mechanized):} FORS calls pack $gi_0(32) \parallel \text{idx}(15) \parallel \text{flags}(5) = 52 \le 56$~bits (\texttt{packAddr56Fors\_injective}); WOTS+/HT calls pack $\text{ell}(2) \parallel gi(32) \parallel c(6) \parallel s(4) = 44 \le 56$~bits (\texttt{packAddr56Wots\_injective}).
+  \item \textbf{Guard scope note:} Enforcing $|M| \le G_\Pi$ inside \texttt{VerifyShort} ensures arbitrary-length adversarial inputs never reach multi-block hashing; however, if an outer protocol hashes longer messages down to $\le G_\Pi$ bytes before signing, that outer pre-hash reintroduces a collision-resistance requirement.
+\end{enumerate}
+
+\begin{thebibliography}{10}
+\bibitem{BHKNRS19} D.~J.~Bernstein, A.~H\"ulsing, S.~K\"olbl, R.~Niederhagen, J.~Rijneveld, and P.~Schwabe, ``The SPHINCS+ Signature Framework,'' \emph{ACM CCS 2019}.
+\bibitem{BH19} D.~J.~Bernstein and A.~H\"ulsing, ``Decisional Second-Preimage Resistance: When Does SPR Imply PRE?,'' \emph{ASIACRYPT 2019}.
+\bibitem{KKF20} M.~Kudinov, E.~Kiktenko, and A.~Fedorov, ``On the Security of the SPHINCS+ Signature Scheme,'' IACR ePrint~2020/1520, 2020.
+\bibitem{HK22} A.~H\"ulsing and M.~Kudinov, ``Recovering the Tight Security Proof of SPHINCS+,'' \emph{ASIACRYPT 2022}, LNCS~13794, pp.~3--33.
+\bibitem{FIPS205} National Institute of Standards and Technology, \emph{Stateless Hash-Based Digital Signature Standard (SLH-DSA)}, FIPS~205, Aug.\ 2024.
+\bibitem{BDG+23} M.~Barbosa, F.~Dupressoir, B.~Gr\'egoire, A.~H\"ulsing, M.~Meijers, and P.-Y.~Strub, ``Machine-Checked Security for XMSS as in RFC~8391 and SPHINCS+,'' \emph{CRYPTO 2023}.
+\bibitem{ANWW13} J.-P.~Aumasson, S.~Neves, Z.~Wilcox-O'Hearn, and C.~Winnerlein, ``BLAKE2: Simpler, Smaller, Fast as MD5,'' \emph{ACNS 2013}.
+\bibitem{BBBV97} C.~H.~Bennett, E.~Bernstein, G.~Brassard, and U.~Vazirani, ``Strengths and Weaknesses of Quantum Computing,'' \emph{SIAM J.\ Comput.}, 1997.
+\bibitem{Zha19} M.~Zhandry, ``How to Record Quantum Queries, and Applications to Quantum Indifferentiability,'' \emph{CRYPTO 2019}.
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{Plain-Language Explainer (For Non-Specialists)}
+\label{app:layperson}
+
+\begin{laybox}{Why $\Blincs$ Has a Cleaner, More Testable Security Argument Than Published SPHINCS+ Proofs}
+\textbf{Who this section is for:} Readers who do not specialize in cryptography and want to understand---in everyday language---what this paper changes compared with SPHINCS+ (NIST's SLH-DSA standard), why those changes matter, and where the claims honestly stop.
+
+\medskip
+\noindent\textbf{First, an important clarification.}\\
+This paper does \emph{not} claim that SPHINCS+ is broken. SPHINCS+ and NIST SLH-DSA remain widely respected digital signatures designed to resist future quantum computers. Instead, this paper focuses on the \emph{quality and testability of the mathematical security argument}, along with practical improvements that work directly with standard hash functions such as \textbf{BLAKE2b} and \textbf{SHA-3 (SHAKE256)} (with a specialized \textbf{BLAKE3} version covered in our companion paper).
+
+\medskip
+\noindent\textbf{How hash-based signatures work, in two sentences.}\\
+A hash function is a fast, deterministic scrambler that turns any input into a short fixed-length fingerprint. SPHINCS+-style signatures are built from a huge tree of many tiny one-use signing components; each real signature reveals only one narrow path through that tree, verified by re-running the hash function from bottom to top.
+
+\medskip
+\noindent\textbf{What a mathematical security argument actually promises.}\\
+Nobody can prove from scratch that a real hash function like BLAKE2b or SHA-3 is unbreakable. Instead, cryptographers write a logical argument showing that if an attacker ever learned how to forge a signature, you could automatically reuse that attacker's method to solve a specific, supposedly impossible puzzle about the hash function. Not all puzzles are equally clean or equally checkable.
+
+\medskip
+\noindent\textbf{Part 1: The Proof Improvements (What the Hash Function Must Satisfy)}
+
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Replacing an uncheckable yes/no puzzle with testable puzzles.}\\
+  One step of the published SPHINCS+ / SLH-DSA security proof relies on an awkward yes/no puzzle: given one real input and its fingerprint, guess whether \emph{some other} input also produces that exact same fingerprint (beating the roughly $63\%$ baseline of simply guessing ``yes''). The trouble is that even an honest referee cannot realistically grade that game---confirming whether a hidden second input exists across roughly $3.4 \times 10^{38}$ possibilities would take exhaustive search. That makes the assumption uncheckable in practice.
+
+  Our paper avoids that uncheckable step using two ideas:
+  \begin{itemize}[leftmargin=*,nosep]
+    \item \emph{For the upper tree layers:} In SPHINCS+-style trees, the internal one-use signing components never sign attacker-chosen messages; they only sign fixed internal fingerprints determined when the key is created. By stepping through the tree one layer at a time, the proof replaces the uncheckable yes/no puzzle with three ordinary puzzles that a referee can check quickly:
+      (a)~finding an input that produces a given fingerprint (checked with one run of the hash);
+      (b)~finding a second input that matches a known input's fingerprint under the same setting (checked with two runs); and
+      (c)~telling genuine fingerprints of hidden random inputs apart from pure random coin flips.
+      Notably, this tree-layer proof technique applies to SLH-DSA too, though $\Blincs$'s smaller tree keeps the amount of simulated work required inside the proof vastly lower (while still carrying a real tightness trade-off compared with the older uncheckable proof style, which the main paper states explicitly).
+    \item \emph{For the bottom leaf layer:} Because which bottom leaves get revealed \emph{does} depend on the messages an attacker asks to sign, the proof introduces a simple, testable challenge: a referee lets the attacker ask to reveal chosen bottom leaves, and the attacker wins only by producing a valid secret input for a leaf that was \emph{never} revealed. Unlike the older yes/no puzzle, the referee checks any claimed win in a single hash run.
+  \end{itemize}
+  We also note in the main paper that an older SPHINCS+-style proof template is expected to apply to this same scheme as a companion argument, though only the fully checkable proof is proved in full here.
+
+  \item \textbf{Keeping message swaps cleanly separated from tag changes.}\\
+  When hashing a message, $\Blincs$ first combines the public key and the signature's public random tag into a fresh per-signature key, and then hashes the message under that derived key. If an attacker tries to swap the message while keeping the same random tag, the proof only needs that single derived key to stop two different messages from producing the same fingerprint. If the attacker changes the random tag too, that case goes to a separate 256-bit fingerprint check or to the bottom-leaf selection check.
+
+  \item \textbf{What still remains unusual---and what extra margin we add.}\\
+  $\Blincs$ does \emph{not} eliminate every unusual proof piece. Just like SPHINCS+, it still assumes an attacker cannot game the deterministic rule choosing which 13 bottom leaves are checked so that all 13 land on already-revealed leaves. $\Blincs$ keeps that challenge checkable and runs the leaf chooser through two extra sequential scrambling passes for added practical margin (though extra passes do not yield a formal theorem doubling the proof bound).
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Part 2: Practical Deployment Improvements (Separate From the Proof)}
+
+The points above concern the mathematical proof; three additional choices improve practical deployment across \textbf{BLAKE2b} and \textbf{SHA-3 (SHAKE256)}:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Smaller signatures with no search-and-retry loops:} $\Blincs$ signatures are \textbf{4,808 bytes} ($38.8\%$ smaller than NIST SLH-DSA-128s's 7,856 bytes), with no trial-and-error search loops during signing and no built-in chance that signing must abort and restart. The honest trade-off is how many signatures one key can safely issue: this design keeps its intended security margin for about a billion signatures per key, and that margin falls to about 80 bits if the same key is pushed to 100 billion signatures, whereas SLH-DSA-128s is sized for $2^{64}$ signatures per key. (And as noted in the main text, the fully checkable proof carries a looser concrete bound across very large user counts than the older uncheckable proof style.)
+  \item \textbf{Wider public user seed:} $\Blincs$ uses a 192-bit user seed (vs.\ SLH-DSA-128s's 128-bit seed), making accidental seed overlap across $10^{15}$ users negligible ($< 2^{-93}$).
+  \item \textbf{Single-step checking for short messages:} For systems that sign only short records (such as 64-byte digests or consensus votes), an optional length guard rejects oversized inputs before hashing begins. Using the exact same keys as general verification, that guard lets standard unkeyed BLAKE2b and plain SHA-3 (SHAKE256) process every single verification call in one internal hashing step rather than multi-part hashing. (Our companion paper shows how a specialized BLAKE3 version achieves the same using BLAKE3's built-in counter input.)
+\end{itemize}
+\end{laybox}
+\end{document}

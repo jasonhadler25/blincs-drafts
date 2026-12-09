@@ -1,0 +1,133 @@
+=== Timestamp (UTC): 2026-12-09T18:50:21Z ===
+=== SHA-256 Artifact Checksums ===
+df7acf171ead723465c0d6b226ce347c88d46432c287d6d20020a143e83020bb  /Users/jasonhadler/tmp/blincs-0x64-research/blincs_0x66_ref.py
+463e34265ceb12ee8ef1630d5a4683148271e6031283432ee3ea8ade2291988f  /Users/jasonhadler/tmp/breakthrough-fB3/lean-check/Blincs128/Blincs0x66Transparent.lean
+ba991a9574cd5cd6bfc271d51615aabbfd4e7033d1a6bafed464aa0af2383e6f  /Users/jasonhadler/tmp/breakthrough-fB3/lean-check/Blincs128/BitLevelArxBounds.lean
+96294ad6245c5518d8f07846fea50b2d7d309b1f00c435f5dd5227b20bc80e41  /Users/jasonhadler/tmp/breakthrough-fB3/lean-check/Blincs128/AxiomAudit.lean
+0b23608b1c58cf5f2664fe6b3fd2083411f82092956fe2de6e3500a711729f07  /Users/jasonhadler/tmp/arx-sat/CERT_LEDGER_SHA256.txt
+=== lake --version ===
+Lake version 5.0.0-src+611c117 (Lean version 4.36.0)
+=== lake build Blincs128 ===
+✔ [28/32] Built Blincs128.Blincs0x66Transparent (2.1s)
+✔ [30/32] Built Blincs128 (155ms)
+Build completed successfully (32 jobs).
+=== lake env lean Blincs128/AxiomAudit.lean ===
+'Blincs128.sigBytes_eq' does not depend on any axioms
+'Blincs128.packDom_disjoint' depends on axioms: [propext, Quot.sound]
+'Blincs128.raw_chunk_disjoint_from_structured' depends on axioms: [propext, Quot.sound]
+'Blincs128.t_WOTS_CHAIN_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.t_HT_NODE_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.wotsC_antichain' depends on axioms: [propext, Quot.sound]
+'Blincs128.wotsC_requires_inversion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.slice72_card_exact' depends on axioms: [propext]
+'Blincs128.merkle_same_root_imp_eq_or_coll' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.wots_layer_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.fors_forest_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.hypertree_3layer_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.theorem1_euf_cma' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.prop1_1_hybrid_telescope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.prop1_3_itsr_decomposition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.theorem2_qc64_1MiB' does not depend on any axioms
+'Blincs128.theorem2_qc126_1MiB' does not depend on any axioms
+'Blincs128.corollary4_U40_qc64_1MiB' does not depend on any axioms
+'Blincs128.theorem5_U1_Q40_1MiB' does not depend on any axioms
+'Blincs128.theorem5_U1_Q60_64B' does not depend on any axioms
+'Blincs128.theorem5_U40_Q40_64B' does not depend on any axioms
+'Blincs128.suf_cma_diff_partition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.suf_cma_advantage_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.buff_mbs_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.buff_deo_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.fors_bernoulli_nat' depends on axioms: [propext, Quot.sound]
+'Blincs128.fors_0x63_load_bounds' does not depend on any axioms
+'Blincs128.forsExactPr_le_forsBernPr' depends on axioms: [propext, Quot.sound]
+'Blincs128.fors_A1_1e9_le_A1_ub' does not depend on any axioms
+'Blincs128.fors_A1_2e9_lt_inv2p135' does not depend on any axioms
+'Blincs128.fors_A1_1e10_lt_inv2p116' does not depend on any axioms
+'Blincs128.PosFrac.le_ceilPow2' depends on axioms: [propext, Quot.sound]
+'Blincs128.fors_AU40_1e9_le_AU40_ub' does not depend on any axioms
+'Blincs128.VerifyRef.verify0x63_rejects_bad_vk_len' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.VerifyRef.verify0x63_rejects_bad_sig_len' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.VerifyRef.verify0x63_rejects_noncanonical_ctrW' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.eo_ledger_qc0' does not depend on any axioms
+'Blincs128.eo_ledger_qc40' does not depend on any axioms
+'Blincs128.theoremC1_U40_Q40_64B' does not depend on any axioms
+'Blincs128.theoremD3_AIQROM_S40' does not depend on any axioms
+'Blincs128.theoremD3_AIQROM_S60' does not depend on any axioms
+'Blincs128.fors_A1e15_1e9_le_A1e15_ub' does not depend on any axioms
+'Blincs128.corollary4_U1e15_qc64_1MiB' does not depend on any axioms
+'Blincs128.corollary4_U1e15_qc120_1MiB' does not depend on any axioms
+'Blincs128.theorem5_U1e15_Q40_64B' does not depend on any axioms
+'Blincs128.theorem5_U1e15_Q60_64B' does not depend on any axioms
+'Blincs128.theoremC1_U1e15_Q40_64B' does not depend on any axioms
+'Blincs128.theorem2_qc64_1MiB_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.tweakedMerkle_vs_honestTree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.wotsC_exists_pos_digit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.blincs0x63_forgery_forces_blake3_break_or_itsr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.exactBinom_le_series_ub' depends on axioms: [propext, Quot.sound]
+'Blincs128.fors_binom_A1_1e9_le_A1_ub' does not depend on any axioms
+'Blincs128.theorem2_qc64_1MiB_binom_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.BitLevelArx.xdp3_bit_carry_uniformity' depends on axioms: [propext]
+'Blincs128.BitLevelArx.xdp3_bit_all_eq_deterministic' depends on axioms: [propext]
+'Blincs128.BitLevelArx.colDiagInvolution_swaps_col_diag' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.colShift_preserves_rows_and_qrs' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.cnc_tail_cover_unsat' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.cnc_pair_cover_unsat' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.cor_fb3_m0_diff_coll256_ge_128' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.cor_fb3_m0_diff_coll256_ge_130' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.cor_fb3_m0_diff_coll256_ge_132' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.cor_chacha14_diff_coll256_ge_131' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.cor_chacha14_diff_coll256_ge_133' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.cor_chacha14_diff_coll256_ge_135' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.cor_lin14_all5_ge_130' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.cor_20sr_freestart_diff_ge_140' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.cor_20sr_freestart_diff_ge_145' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.cor_20sr_freestart_diff_ge_150' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.cor_20sr_freestart_lin_ge_170' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.cor_chacha14_diff_coll256_ge_137' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.cor_chacha20_freestart_diff_ge_155' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.cor_fb3_fixed_b4_7r_ge_121' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.cor_fb3_fixed_b16_7r_ge_76' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.cor_fb3_fixed_b16_7r_ge_77' depends on axioms: [propext, Quot.sound]
+'Blincs128.BitLevelArx.cor_chacha14_lin_lo256_ge_138' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x65.seek64_lt_u64' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x65.chunk_counter_disjoint_from_dom_seek' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x65.pay0x4_injective' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x65.pay0x6_injective' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x65.pay0xA_injective' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x65.pay0xB_injective' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x65.wire_size_exact_6516' does not depend on any axioms
+'Blincs128.Blincs0x65.verify_calls_short_exact_635' does not depend on any axioms
+'Blincs128.Blincs0x65.guardedShortVerify_unconditional_immunity' does not depend on any axioms
+'Blincs128.Blincs0x65Security.keygen_calls_exact' does not depend on any axioms
+'Blincs128.Blincs0x65Security.verify_calls_1mib_exact' does not depend on any axioms
+'Blincs128.Blincs0x65Security.pkseed_192_mu_collision_lt_2_neg93' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x65Security.kv_mt_spr_margin_gt_206' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x65Security.hsubset_pre_mt_spr_margin_gt_176' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x65Security.ctrf_exhaustion_lt_2_neg1472' depends on axioms: [propext]
+'Blincs128.Blincs0x65Security.blincs0x65_general_extension_bound' does not depend on any axioms
+'Blincs128.Blincs0x66Transparent.subset_bits_fit_single_b3_32' does not depend on any axioms
+'Blincs128.Blincs0x66Transparent.wire_size_0x66_exact_4808' does not depend on any axioms
+'Blincs128.Blincs0x66Transparent.parallel_verify_waves_11' does not depend on any axioms
+'Blincs128.Blincs0x66Transparent.l2_cache_exact_under_1mib' does not depend on any axioms
+'Blincs128.Blincs0x66Transparent.all_0x66_prefix_free_t_and_137bit_pkseed' does not depend on any axioms
+'Blincs128.Blincs0x66Transparent.packT_sub_range_and_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.Blincs0x66Transparent.packT_0x9_range_and_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.Blincs0x66Transparent.packT_0x5_range_and_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.Blincs0x66Transparent.packT_0x6_range_and_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Blincs128.Blincs0x66Transparent.packAddr56Fors_injective' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x66Transparent.packAddr56Wots_injective' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x66Transparent.wots16_checksum_forces_smaller_digit' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Blincs128.Blincs0x66Transparent.wots_chain_dspr_free_extraction' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x66Transparent.wots_chain_equal_digit_extraction' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x66Transparent.two_call_m0_tree_node_cases' does not depend on any axioms
+'Blincs128.Blincs0x66Transparent.two_call_fold_chain_sound_lb' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x66Transparent.cor_0x66_0x3_chain_ge_112' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x66Transparent.cor_0x66_14sr_v03_arb_ge_130' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x66Transparent.cor_0x66_14sr_v07_arb_ge_112' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x66Transparent.cor_0x66_14sr_v03_coll128' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x66Transparent.cor_0x66_14sr_prf_arb_ge_127' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x66Transparent.cor_0x66_14sr_prf_coll256_ge_132' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x66Transparent.cor_0x66_14sr_lin128_ge_150' depends on axioms: [propext, Quot.sound]
+'Blincs128.Blincs0x66Transparent.cor_0x66_14sr_lin256_ge_130' depends on axioms: [propext, Quot.sound]
