@@ -1,0 +1,37 @@
+=== Solving LIN BLAKE class=free r=1 SR (start b=0) ===
+  [lin_blake_free_r1_b0] -> SAT     (0.01s, vars=4016, cls=12434)
+==> EXACT LIN BLAKE free r=1 SR = 0, per_round=[0]
+=== Solving LIN BLAKE class=free r=2 SR (start b=0) ===
+  [lin_blake_free_r2_b0] -> UNSAT   (0.01s, vars=7520, cls=24866)
+  [lin_blake_free_r2_b1] -> SAT     (0.03s, vars=8511, cls=26846)
+    [DRAT-TRIM VERIFIED CERT_lin_blake_free_r2_b0 in 0.03s]
+==> EXACT LIN BLAKE free r=2 SR = 1, per_round=[1, 0]
+=== Solving LIN BLAKE class=free r=3 SR (start b=1) ===
+  [lin_blake_free_r3_b1] -> UNSAT   (0.03s, vars=12511, cls=40271)
+  [lin_blake_free_r3_b2] -> UNSAT   (0.09s, vars=13998, cls=43244)
+  [lin_blake_free_r3_b3] -> UNSAT   (0.25s, vars=15485, cls=46217)
+  [lin_blake_free_r3_b4] -> UNSAT   (0.67s, vars=16972, cls=49190)
+  [lin_blake_free_r3_b5] -> UNSAT   (1.67s, vars=18459, cls=52163)
+  [lin_blake_free_r3_b6] -> SAT     (0.41s, vars=19946, cls=55136)
+    [DRAT-TRIM VERIFIED CERT_lin_blake_free_r3_b5 in 1.70s]
+==> EXACT LIN BLAKE free r=3 SR = 6, per_round=[2, 0, 4]
+=== Solving LIN BLAKE class=free r=4 SR (start b=6) ===
+  [lin_blake_free_r4_b6] -> UNSAT   (0.07s, vars=26426, cls=73521)
+  [lin_blake_free_r4_b7] -> UNSAT   (1.44s, vars=28409, cls=77486)
+  [lin_blake_free_r4_b8] -> UNSAT   (7.51s, vars=30392, cls=81451)
+  [lin_blake_free_r4_b9] -> UNSAT   (15.85s, vars=32375, cls=85416)
+  [lin_blake_free_r4_b10] -> UNSAT   (29.86s, vars=34358, cls=89381)
+  [lin_blake_free_r4_b11] -> UNSAT   (43.17s, vars=36341, cls=93346)
+    [DRAT-TRIM VERIFIED CERT_lin_blake_free_r4_b11 in 35.17s]
+  [lin_blake_free_r4_b12] -> UNSAT   (67.39s, vars=38324, cls=97311)
+    [DRAT-TRIM VERIFIED CERT_lin_blake_free_r4_b12 in 75.50s]
+  [lin_blake_free_r4_b13] -> UNSAT   (158.75s, vars=40307, cls=101276)
+    [DRAT-TRIM VERIFIED CERT_lin_blake_free_r4_b13 in 162.05s]
+  [lin_blake_free_r4_b14] -> UNSAT   (298.25s, vars=42290, cls=105241)
+    [DRAT-TRIM VERIFIED CERT_lin_blake_free_r4_b14 in 246.58s]
+  [lin_blake_free_r4_b15] -> UNSAT   (486.10s, vars=44273, cls=109206)
+    [DRAT-TRIM VERIFIED CERT_lin_blake_free_r4_b15 in 389.27s]
+  [lin_blake_free_r4_b16] -> UNSAT   (791.08s, vars=46256, cls=113171)
+    [DRAT-TRIM VERIFIED CERT_lin_blake_free_r4_b16 in 708.70s]
+  [lin_blake_free_r4_b17] -> TIMEOUT (1200.00s, vars=48239, cls=117136)
+==> BOUND LIN BLAKE free r=4 SR >= 17 (timeout at b=17)

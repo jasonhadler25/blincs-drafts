@@ -1,0 +1,53 @@
+[PASS] Forro primitive add/xor/rotl linear steps verified exhaustively (600 tests, 0 mismatches)
+=== forro14 lin free r=1 SR par=0 (start b=0) ===
+  [CERT_lin_forro14_free_r1_p0_b0] -> SAT     (0.01s, vars=5384, cls=17113, drat=False)
+==> EXACT forro14 lin free r=1 p=0 = 0
+=== forro14 lin free r=1 SR par=1 (start b=0) ===
+  [CERT_lin_forro14_free_r1_p1_b0] -> SAT     (0.01s, vars=5384, cls=17113, drat=False)
+==> EXACT forro14 lin free r=1 p=1 = 0
+=== forro14 lin free r=2 SR par=0 (start b=0) ===
+  [CERT_lin_forro14_free_r2_p0_b0] -> SAT     (0.02s, vars=10256, cls=34225, drat=False)
+==> EXACT forro14 lin free r=2 p=0 = 0
+=== forro14 lin free r=2 SR par=1 (start b=0) ===
+  [CERT_lin_forro14_free_r2_p1_b0] -> SAT     (0.01s, vars=10256, cls=34225, drat=False)
+==> EXACT forro14 lin free r=2 p=1 = 0
+=== forro14 lin free r=3 SR par=0 (start b=0) ===
+    [DRAT-TRIM VERIFIED CERT_lin_forro14_free_r3_p0_b0 in 0.1s]
+  [CERT_lin_forro14_free_r3_p0_b0] -> UNSAT   (0.02s, vars=15128, cls=51337, drat=True)
+    [DRAT-TRIM VERIFIED CERT_lin_forro14_free_r3_p0_b1 in 0.1s]
+  [CERT_lin_forro14_free_r3_p0_b1] -> UNSAT   (0.19s, vars=17359, cls=55797, drat=True)
+    [DRAT-TRIM VERIFIED CERT_lin_forro14_free_r3_p0_b2 in 0.2s]
+  [CERT_lin_forro14_free_r3_p0_b2] -> UNSAT   (0.33s, vars=19590, cls=60258, drat=True)
+    [DRAT-TRIM VERIFIED CERT_lin_forro14_free_r3_p0_b3 in 0.5s]
+  [CERT_lin_forro14_free_r3_p0_b3] -> UNSAT   (0.71s, vars=21821, cls=64719, drat=True)
+    [DRAT-TRIM VERIFIED CERT_lin_forro14_free_r3_p0_b4 in 2.4s]
+  [CERT_lin_forro14_free_r3_p0_b4] -> UNSAT   (3.01s, vars=24052, cls=69180, drat=True)
+    [DRAT-TRIM VERIFIED CERT_lin_forro14_free_r3_p0_b5 in 6.0s]
+  [CERT_lin_forro14_free_r3_p0_b5] -> UNSAT   (4.42s, vars=26283, cls=73641, drat=True)
+    [DRAT-TRIM VERIFIED CERT_lin_forro14_free_r3_p0_b6 in 9.0s]
+  [CERT_lin_forro14_free_r3_p0_b6] -> UNSAT   (8.47s, vars=28514, cls=78102, drat=True)
+    [DRAT-TRIM VERIFIED CERT_lin_forro14_free_r3_p0_b7 in 13.1s]
+  [CERT_lin_forro14_free_r3_p0_b7] -> UNSAT   (15.11s, vars=30745, cls=82563, drat=True)
+    [DRAT-TRIM VERIFIED CERT_lin_forro14_free_r3_p0_b8 in 17.4s]
+  [CERT_lin_forro14_free_r3_p0_b8] -> UNSAT   (17.35s, vars=32976, cls=87024, drat=True)
+    [DRAT-TRIM VERIFIED CERT_lin_forro14_free_r3_p0_b9 in 37.9s]
+  [CERT_lin_forro14_free_r3_p0_b9] -> UNSAT   (42.79s, vars=35207, cls=91485, drat=True)
+  [CERT_lin_forro14_free_r3_p0_b10] -> SAT     (7.50s, vars=37438, cls=95946, drat=False)
+==> EXACT forro14 lin free r=3 p=0 = 10
+=== forro14 lin free r=3 SR par=1 (start b=0) ===
+    [DRAT-TRIM VERIFIED CERT_lin_forro14_free_r3_p1_b0 in 0.1s]
+  [CERT_lin_forro14_free_r3_p1_b0] -> UNSAT   (0.01s, vars=15128, cls=51337, drat=True)
+    [DRAT-TRIM VERIFIED CERT_lin_forro14_free_r3_p1_b1 in 0.1s]
+  [CERT_lin_forro14_free_r3_p1_b1] -> UNSAT   (0.20s, vars=17359, cls=55797, drat=True)
+    [DRAT-TRIM VERIFIED CERT_lin_forro14_free_r3_p1_b2 in 0.3s]
+  [CERT_lin_forro14_free_r3_p1_b2] -> UNSAT   (0.38s, vars=19590, cls=60258, drat=True)
+    [DRAT-TRIM VERIFIED CERT_lin_forro14_free_r3_p1_b3 in 0.5s]
+  [CERT_lin_forro14_free_r3_p1_b3] -> UNSAT   (0.77s, vars=21821, cls=64719, drat=True)
+    [DRAT-TRIM VERIFIED CERT_lin_forro14_free_r3_p1_b4 in 1.9s]
+  [CERT_lin_forro14_free_r3_p1_b4] -> UNSAT   (2.92s, vars=24052, cls=69180, drat=True)
+    [DRAT-TRIM VERIFIED CERT_lin_forro14_free_r3_p1_b5 in 4.4s]
+  [CERT_lin_forro14_free_r3_p1_b5] -> UNSAT   (4.29s, vars=26283, cls=73641, drat=True)
+    [DRAT-TRIM VERIFIED CERT_lin_forro14_free_r3_p1_b6 in 8.6s]
+  [CERT_lin_forro14_free_r3_p1_b6] -> UNSAT   (7.15s, vars=28514, cls=78102, drat=True)
+  [CERT_lin_forro14_free_r3_p1_b7] -> SAT     (1.16s, vars=30745, cls=82563, drat=False)
+==> EXACT forro14 lin free r=3 p=1 = 7

@@ -1,0 +1,37 @@
+  [collout_chacha_chacha_coll_256_r2_b2] -> UNSAT   (0.11s, vars=5534)
+  [collout_chacha_chacha_coll_256_r2_b3] -> UNSAT   (0.12s, vars=6525)
+  [collout_chacha_chacha_coll_256_r2_b4] -> UNSAT   (0.24s, vars=7516)
+  [collout_chacha_chacha_coll_256_r2_b5] -> UNSAT   (0.68s, vars=8507)
+  [collout_chacha_chacha_coll_256_r2_b6] -> SAT     (0.03s, vars=9498)
+    [DRAT-TRIM VERIFIED CERT_collout_chacha_chacha_coll_256_r2_b6_m1 in 0.65s]
+==> EXACT COLL_OUT chacha chacha_coll_256 r=2 = 6, per_r=[6, 0] [DRAT b=5]
+  [collout_chacha_chacha_coll_256_r3_b15] -> UNSAT   (35.79s, vars=27377)
+    [DRAT-TRIM VERIFIED CERT_collout_chacha_chacha_coll_256_r3_b15 in 43.62s]
+  [collout_chacha_chacha_coll_256_r3_b16] -> UNSAT   (44.00s, vars=28864)
+    [DRAT-TRIM VERIFIED CERT_collout_chacha_chacha_coll_256_r3_b16 in 53.19s]
+  [collout_chacha_chacha_coll_256_r3_b17] -> UNSAT   (49.99s, vars=30351)
+    [DRAT-TRIM VERIFIED CERT_collout_chacha_chacha_coll_256_r3_b17 in 62.28s]
+  [collout_chacha_chacha_coll_256_r3_b18] -> UNSAT   (56.61s, vars=31838)
+    [DRAT-TRIM VERIFIED CERT_collout_chacha_chacha_coll_256_r3_b18 in 73.48s]
+  [collout_chacha_chacha_coll_256_r3_b19] -> UNSAT   (62.42s, vars=33325)
+    [DRAT-TRIM VERIFIED CERT_collout_chacha_chacha_coll_256_r3_b19 in 78.71s]
+  [collout_chacha_chacha_coll_256_r3_b20] -> UNSAT   (106.03s, vars=34812)
+    [DRAT-TRIM VERIFIED CERT_collout_chacha_chacha_coll_256_r3_b20 in 118.10s]
+  [collout_chacha_chacha_coll_256_r3_b21] -> UNSAT   (141.85s, vars=36299)
+    [DRAT-TRIM VERIFIED CERT_collout_chacha_chacha_coll_256_r3_b21 in 145.44s]
+  [collout_chacha_chacha_coll_256_r3_b22] -> UNSAT   (157.45s, vars=37786)
+    [DRAT-TRIM VERIFIED CERT_collout_chacha_chacha_coll_256_r3_b22 in 192.61s]
+  [collout_chacha_chacha_coll_256_r3_b23] -> UNSAT   (219.37s, vars=39273)
+    [DRAT-TRIM VERIFIED CERT_collout_chacha_chacha_coll_256_r3_b23 in 219.45s]
+  [collout_chacha_chacha_coll_256_r3_b24] -> UNSAT   (272.67s, vars=40760)
+    [DRAT-TRIM VERIFIED CERT_collout_chacha_chacha_coll_256_r3_b24 in 252.32s]
+  [collout_chacha_chacha_coll_256_r3_b25] -> UNSAT   (350.71s, vars=42247)
+    [DRAT-TRIM VERIFIED CERT_collout_chacha_chacha_coll_256_r3_b25 in 376.70s]
+  [collout_chacha_chacha_coll_256_r3_b26] -> UNSAT   (512.83s, vars=43734)
+    [DRAT-TRIM VERIFIED CERT_collout_chacha_chacha_coll_256_r3_b26 in 482.29s]
+  [collout_chacha_chacha_coll_256_r3_b27] -> UNSAT   (656.07s, vars=45221)
+    [DRAT-TRIM VERIFIED CERT_collout_chacha_chacha_coll_256_r3_b27 in 645.64s]
+  [collout_chacha_chacha_coll_256_r3_b28] -> UNSAT   (793.20s, vars=46708)
+    [DRAT-TRIM VERIFIED CERT_collout_chacha_chacha_coll_256_r3_b28 in 908.88s]
+  [collout_chacha_chacha_coll_256_r3_b29] -> TIMEOUT (900.01s, vars=48195)
+==> BOUND COLL_OUT chacha chacha_coll_256 r=3 >= 29 [DRAT b=28]

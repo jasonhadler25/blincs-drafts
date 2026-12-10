@@ -1,0 +1,37 @@
+  [seg_b64_r56_c256_b1] -> UNSAT   (0.15s, vars=11103)
+  [seg_b64_r56_c256_b2] -> UNSAT   (0.40s, vars=13086)
+  [seg_b64_r56_c256_b3] -> UNSAT   (0.67s, vars=15069)
+  [seg_b64_r56_c256_b4] -> UNSAT   (3.61s, vars=17052)
+  [seg_b64_r56_c256_b5] -> UNSAT   (8.31s, vars=19035)
+  [seg_b64_r56_c256_b6] -> SAT     (0.08s, vars=21018)
+    [DRAT-TRIM VERIFIED CERT_seg_b64_r56_c256_b6_m1 in 15.87s]
+==> EXACT SEG b64_r56_c256 = 6, per_hr=[6, 0, 0, 0] [DRAT b=5]
+  [seg_b32_r24_b15] -> UNSAT   (137.80s, vars=56281)
+    [DRAT-TRIM VERIFIED CERT_seg_b32_r24_b15 in 245.22s]
+  [seg_b32_r24_b16] -> UNSAT   (179.30s, vars=59256)
+    [DRAT-TRIM VERIFIED CERT_seg_b32_r24_b16 in 347.01s]
+  [seg_b32_r24_b17] -> UNSAT   (246.18s, vars=62231)
+    [DRAT-TRIM VERIFIED CERT_seg_b32_r24_b17 in 433.82s]
+  [seg_b32_r24_b18] -> UNSAT   (267.29s, vars=65206)
+    [DRAT-TRIM VERIFIED CERT_seg_b32_r24_b18 in 449.11s]
+  [seg_b32_r24_b19] -> SAT     (21.57s, vars=68181)
+    [DRAT-TRIM VERIFIED CERT_seg_b32_r24_b19_m1 in 466.08s]
+==> EXACT SEG b32_r24 = 19, per_hr=[17, 1, 0, 0, 0, 1] [DRAT b=18]
+  [seg_b32_r46_c128_b15] -> UNSAT   (88.43s, vars=56281)
+    [DRAT-TRIM VERIFIED CERT_seg_b32_r46_c128_b15 in 228.66s]
+  [seg_b32_r46_c128_b16] -> UNSAT   (136.87s, vars=59256)
+    [DRAT-TRIM VERIFIED CERT_seg_b32_r46_c128_b16 in 294.18s]
+  [seg_b32_r46_c128_b17] -> UNSAT   (152.54s, vars=62231)
+    [DRAT-TRIM VERIFIED CERT_seg_b32_r46_c128_b17 in 304.63s]
+  [seg_b32_r46_c128_b18] -> UNSAT   (269.45s, vars=65206)
+    [DRAT-TRIM VERIFIED CERT_seg_b32_r46_c128_b18 in 487.19s]
+  [seg_b32_r46_c128_b19] -> UNSAT   (352.69s, vars=68181)
+    [DRAT-TRIM VERIFIED CERT_seg_b32_r46_c128_b19 in 515.73s]
+  [seg_b32_r46_c128_b20] -> UNSAT   (397.09s, vars=71156)
+    [DRAT-TRIM VERIFIED CERT_seg_b32_r46_c128_b20 in 532.07s]
+  [seg_b32_r46_c128_b21] -> UNSAT   (521.88s, vars=74131)
+    [DRAT-TRIM VERIFIED CERT_seg_b32_r46_c128_b21 in 758.58s]
+  [seg_b32_r46_c128_b22] -> UNSAT   (581.45s, vars=77106)
+    [DRAT-TRIM VERIFIED CERT_seg_b32_r46_c128_b22 in 866.24s]
+  [seg_b32_r46_c128_b23] -> TIMEOUT (900.01s, vars=80081)
+==> BOUND SEG b32_r46_c128 >= 23 [DRAT b=22]

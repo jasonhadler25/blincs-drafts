@@ -1,0 +1,4 @@
+  [diff_blake_K_r3p_b33] -> TIMEOUT (600.02s, vars=88329)
+==> BOUND DIFF blake K r=3 >= 33 [DRAT b=None]
+  [diff_chacha_K_r3p_b33] -> TIMEOUT (600.01s, vars=88329)
+==> BOUND DIFF chacha K r=3 >= 33 [DRAT b=None]

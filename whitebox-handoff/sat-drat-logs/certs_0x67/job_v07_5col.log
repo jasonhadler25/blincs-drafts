@@ -1,0 +1,12 @@
+=== v07 r=3 5-col split (probe B=38..45) ===
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v07_r3_B36_c1 in 46.2s] (kissat 41.5s)
+  [v07 r=3 B=36 c1] -> UNSAT (41.5s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v07_r3_B38_c1 in 58.3s] (kissat 48.5s)
+  [v07 r=3 B=38 c1] -> UNSAT (48.5s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v07_r3_B40_c1 in 76.4s] (kissat 68.7s)
+  [v07 r=3 B=40 c1] -> UNSAT (68.7s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v07_r3_B42_c1 in 96.0s] (kissat 82.2s)
+  [v07 r=3 B=42 c1] -> UNSAT (82.2s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v07_r3_B43_c1 in 133.4s] (kissat 107.6s)
+  [v07 r=3 B=43 c1] -> UNSAT (107.6s, drat=True)
+Terminated: 15             bash -c "$PI_BG_CMD"

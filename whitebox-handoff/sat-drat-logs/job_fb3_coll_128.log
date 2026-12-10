@@ -1,0 +1,16 @@
+  [fb3_collout_b16_c128_R2_b1] -> UNSAT   (0.07s, vars=9591)
+  [fb3_collout_b16_c128_R2_b2] -> UNSAT   (0.12s, vars=11574)
+  [fb3_collout_b16_c128_R2_b3] -> UNSAT   (0.49s, vars=13557)
+  [fb3_collout_b16_c128_R2_b4] -> UNSAT   (1.36s, vars=15540)
+  [fb3_collout_b16_c128_R2_b5] -> UNSAT   (2.47s, vars=17523)
+  [fb3_collout_b16_c128_R2_b6] -> SAT     (0.09s, vars=19506)
+    [DRAT-TRIM VERIFIED CERT_fb3_collout_b16_c128_R2_b6_m1 in 2.86s]
+==> EXACT FB3_COLL_OUT b16_c128 last_R=2 = 6, per_hr=[6, 0, 0, 0] [DRAT b=5]
+  [fb3_collout_b32_c128_R2_b1] -> UNSAT   (0.10s, vars=10095)
+  [fb3_collout_b32_c128_R2_b2] -> UNSAT   (0.18s, vars=12078)
+  [fb3_collout_b32_c128_R2_b3] -> UNSAT   (0.56s, vars=14061)
+  [fb3_collout_b32_c128_R2_b4] -> UNSAT   (1.72s, vars=16044)
+  [fb3_collout_b32_c128_R2_b5] -> UNSAT   (6.15s, vars=18027)
+  [fb3_collout_b32_c128_R2_b6] -> SAT     (0.08s, vars=20010)
+    [DRAT-TRIM VERIFIED CERT_fb3_collout_b32_c128_R2_b6_m1 in 12.69s]
+==> EXACT FB3_COLL_OUT b32_c128 last_R=2 = 6, per_hr=[6, 0, 0, 0] [DRAT b=5]

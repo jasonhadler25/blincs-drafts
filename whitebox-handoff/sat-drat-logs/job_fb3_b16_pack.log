@@ -1,0 +1,44 @@
+  [seg_b16_r23_b1] -> SAT     (0.06s, vars=9591)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r23_b1_m1 in 0.04s]
+==> EXACT SEG b16_r23 = 1, per_hr=[0, 0, 0, 1] [DRAT b=0]
+  [seg_b16_r46_c128_b15] -> UNSAT   (70.79s, vars=55525)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r46_c128_b15 in 154.64s]
+  [seg_b16_r46_c128_b16] -> UNSAT   (64.05s, vars=58500)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r46_c128_b16 in 162.37s]
+  [seg_b16_r46_c128_b17] -> UNSAT   (129.35s, vars=61475)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r46_c128_b17 in 270.17s]
+  [seg_b16_r46_c128_b18] -> UNSAT   (122.01s, vars=64450)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r46_c128_b18 in 261.03s]
+  [seg_b16_r46_c128_b19] -> UNSAT   (187.23s, vars=67425)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r46_c128_b19 in 351.77s]
+  [seg_b16_r46_c128_b20] -> UNSAT   (229.66s, vars=70400)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r46_c128_b20 in 439.12s]
+  [seg_b16_r46_c128_b21] -> UNSAT   (259.14s, vars=73375)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r46_c128_b21 in 450.76s]
+  [seg_b16_r46_c128_b22] -> UNSAT   (354.04s, vars=76350)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r46_c128_b22 in 550.08s]
+  [seg_b16_r46_c128_b23] -> UNSAT   (452.67s, vars=79325)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r46_c128_b23 in 775.18s]
+  [seg_b16_r46_c128_b24] -> UNSAT   (664.49s, vars=82300)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r46_c128_b24 in 793.96s]
+  [seg_b16_r46_c128_b25] -> UNSAT   (571.21s, vars=85275)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r46_c128_b25 in 764.36s]
+  [seg_b16_r46_c128_b26] -> UNSAT   (674.57s, vars=88250)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r46_c128_b26 in 886.46s]
+  [seg_b16_r46_c128_b27] -> UNSAT   (874.40s, vars=91225)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r46_c128_b27 in 802.29s]
+  [seg_b16_r46_c128_b28] -> UNSAT   (815.45s, vars=94200)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r46_c128_b28 in 990.81s]
+  [seg_b16_r46_c128_b29] -> TIMEOUT (900.00s, vars=97175)
+==> BOUND SEG b16_r46_c128 >= 29 [DRAT b=28]
+  [seg_b16_r24_b15] -> UNSAT   (43.38s, vars=55525)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r24_b15 in 99.16s]
+  [seg_b16_r24_b16] -> UNSAT   (74.74s, vars=58500)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r24_b16 in 153.65s]
+  [seg_b16_r24_b17] -> UNSAT   (70.85s, vars=61475)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r24_b17 in 124.05s]
+  [seg_b16_r24_b18] -> UNSAT   (104.14s, vars=64450)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r24_b18 in 194.08s]
+  [seg_b16_r24_b19] -> SAT     (6.91s, vars=67425)
+    [DRAT-TRIM VERIFIED CERT_seg_b16_r24_b19_m1 in 200.29s]
+==> EXACT SEG b16_r24 = 19, per_hr=[17, 1, 0, 0, 0, 1] [DRAT b=18]

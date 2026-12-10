@@ -1,0 +1,3 @@
+=== CnC DIFF blake free r=4 B=30 (27 exhaustive cubes, hardest-first) ===
+  [CNC_diff_blake_free_r4_B30_k15] -> TIMEOUT (750.01s, drat=False)
+==> TIMEOUT at B=30 in CNC_diff_blake_free_r4_B30_k15

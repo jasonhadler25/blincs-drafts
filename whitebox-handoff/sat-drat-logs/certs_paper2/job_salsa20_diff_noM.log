@@ -1,0 +1,44 @@
+[PASS] Salsa20 diff & lin ARX step verified against exact brute-force sums (700 tests, 0 mismatches)
+[PASS] BLAKE2b/BLAKE3 ROTR linear ARX step verified against exact brute-force sums (400 tests, 0 mismatches)
+=== salsa20 diff_noM free r=1 SR (start b=0, matsui={}) ===
+  [CERT_diff_noM_salsa20_free_r1_b0] -> SAT     (0.01s, vars=4016, cls=12433, drat=False)
+==> EXACT salsa20 diff_noM free r=1 SR = 0 (DRAT-verified b=None)
+=== salsa20 diff_noM free r=2 SR (start b=0, matsui={1: 0}) ===
+    [DRAT-TRIM VERIFIED CERT_diff_noM_salsa20_free_r2_b0 in 0.0s]
+  [CERT_diff_noM_salsa20_free_r2_b0] -> UNSAT   (0.01s, vars=7520, cls=24865, drat=True)
+  [CERT_diff_noM_salsa20_free_r2_b1] -> SAT     (0.04s, vars=8511, cls=26845, drat=False)
+==> EXACT salsa20 diff_noM free r=2 SR = 1 (DRAT-verified b=0)
+=== salsa20 diff_noM free r=3 SR (start b=1, matsui={1: 0, 2: 1}) ===
+    [DRAT-TRIM VERIFIED CERT_diff_noM_salsa20_free_r3_b1 in 0.0s]
+  [CERT_diff_noM_salsa20_free_r3_b1] -> UNSAT   (0.02s, vars=12511, cls=41261, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_noM_salsa20_free_r3_b2 in 0.3s]
+  [CERT_diff_noM_salsa20_free_r3_b2] -> UNSAT   (0.31s, vars=14988, cls=46210, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_noM_salsa20_free_r3_b3 in 0.8s]
+  [CERT_diff_noM_salsa20_free_r3_b3] -> UNSAT   (1.14s, vars=17465, cls=51161, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_noM_salsa20_free_r3_b4 in 3.2s]
+  [CERT_diff_noM_salsa20_free_r3_b4] -> UNSAT   (3.29s, vars=19942, cls=56112, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_noM_salsa20_free_r3_b5 in 5.9s]
+  [CERT_diff_noM_salsa20_free_r3_b5] -> UNSAT   (5.89s, vars=22419, cls=61063, drat=True)
+  [CERT_diff_noM_salsa20_free_r3_b6] -> SAT     (0.25s, vars=24896, cls=66014, drat=False)
+==> EXACT salsa20 diff_noM free r=3 SR = 6 (DRAT-verified b=5)
+=== salsa20 diff_noM free r=4 SR (start b=6, matsui={1: 0, 2: 1, 3: 6}) ===
+    [DRAT-TRIM VERIFIED CERT_diff_noM_salsa20_free_r4_b6 in 0.1s]
+  [CERT_diff_noM_salsa20_free_r4_b6] -> UNSAT   (0.09s, vars=36336, cls=96302, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_noM_salsa20_free_r4_b7 in 15.2s]
+  [CERT_diff_noM_salsa20_free_r4_b7] -> UNSAT   (4.89s, vars=41291, cls=106205, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_noM_salsa20_free_r4_b8 in 32.8s]
+  [CERT_diff_noM_salsa20_free_r4_b8] -> UNSAT   (19.07s, vars=46246, cls=116110, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_noM_salsa20_free_r4_b9 in 52.2s]
+  [CERT_diff_noM_salsa20_free_r4_b9] -> UNSAT   (33.19s, vars=51201, cls=126015, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_noM_salsa20_free_r4_b10 in 82.2s]
+  [CERT_diff_noM_salsa20_free_r4_b10] -> UNSAT   (62.21s, vars=56156, cls=135920, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_noM_salsa20_free_r4_b11 in 128.2s]
+  [CERT_diff_noM_salsa20_free_r4_b11] -> UNSAT   (91.45s, vars=61111, cls=145825, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_noM_salsa20_free_r4_b12 in 171.4s]
+  [CERT_diff_noM_salsa20_free_r4_b12] -> UNSAT   (161.27s, vars=66066, cls=155730, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_noM_salsa20_free_r4_b13 in 264.6s]
+  [CERT_diff_noM_salsa20_free_r4_b13] -> UNSAT   (236.95s, vars=71021, cls=165635, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_noM_salsa20_free_r4_b14 in 471.5s]
+  [CERT_diff_noM_salsa20_free_r4_b14] -> UNSAT   (464.98s, vars=75976, cls=175540, drat=True)
+  [CERT_diff_noM_salsa20_free_r4_b15] -> TIMEOUT (600.00s, vars=80931, cls=185445, drat=False)
+==> BOUND salsa20 diff_noM free r=4 SR >= 15 (DRAT-verified b=14)

@@ -1,0 +1,45 @@
+  [linout_blake_blake_128_r2_b15] -> UNSAT   (31.83s, vars=22385)
+    [DRAT-TRIM VERIFIED CERT_blake_blake_128_r2_b15 in 27.64s]
+  [linout_blake_blake_128_r2_b16] -> UNSAT   (48.64s, vars=23376)
+  [linout_blake_blake_128_r2_b17] -> UNSAT   (76.91s, vars=24367)
+    [DRAT-TRIM VERIFIED CERT_blake_blake_128_r2_b17 in 60.16s]
+  [linout_blake_blake_128_r2_b18] -> UNSAT   (97.16s, vars=25358)
+  [linout_blake_blake_128_r2_b19] -> UNSAT   (124.88s, vars=26349)
+    [DRAT-TRIM VERIFIED CERT_blake_blake_128_r2_b19 in 100.59s]
+  [linout_blake_blake_128_r2_b20] -> UNSAT   (224.29s, vars=27340)
+    [DRAT-TRIM VERIFIED CERT_blake_blake_128_r2_b20 in 168.91s]
+  [linout_blake_blake_128_r2_b21] -> UNSAT   (324.82s, vars=28331)
+  [linout_blake_blake_128_r2_b22] -> UNSAT   (459.45s, vars=29322)
+    [DRAT-TRIM VERIFIED CERT_blake_blake_128_r2_b22 in 392.49s]
+  [linout_blake_blake_128_r2_b23] -> UNSAT   (555.84s, vars=30313)
+  [linout_blake_blake_128_r2_b24] -> TIMEOUT (900.00s, vars=31304)
+    [DRAT-TRIM VERIFIED CERT_blake_blake_128_r2_b23 in 414.81s]
+==> BOUND LIN_OUT blake blake_128 r=2 >= 24 [DRAT b=23]
+  [linout_blake_blake_f128_r2_b15] -> UNSAT   (36.73s, vars=22385)
+    [DRAT-TRIM VERIFIED CERT_blake_blake_f128_r2_b15 in 29.48s]
+  [linout_blake_blake_f128_r2_b16] -> UNSAT   (87.92s, vars=23376)
+  [linout_blake_blake_f128_r2_b17] -> UNSAT   (133.42s, vars=24367)
+    [DRAT-TRIM VERIFIED CERT_blake_blake_f128_r2_b17 in 102.26s]
+  [linout_blake_blake_f128_r2_b18] -> UNSAT   (226.13s, vars=25358)
+  [linout_blake_blake_f128_r2_b19] -> UNSAT   (348.06s, vars=26349)
+    [DRAT-TRIM VERIFIED CERT_blake_blake_f128_r2_b19 in 259.84s]
+  [linout_blake_blake_f128_r2_b20] -> UNSAT   (659.28s, vars=27340)
+    [DRAT-TRIM VERIFIED CERT_blake_blake_f128_r2_b20 in 560.28s]
+  [linout_blake_blake_f128_r2_b21] -> TIMEOUT (900.01s, vars=28331)
+==> BOUND LIN_OUT blake blake_f128 r=2 >= 21 [DRAT b=20]
+  [linout_blake_blake_256_r2_b1] -> UNSAT   (0.06s, vars=8511)
+  [linout_blake_blake_256_r2_b2] -> UNSAT   (0.09s, vars=9502)
+  [linout_blake_blake_256_r2_b3] -> UNSAT   (0.71s, vars=10493)
+  [linout_blake_blake_256_r2_b4] -> UNSAT   (1.58s, vars=11484)
+  [linout_blake_blake_256_r2_b5] -> UNSAT   (2.85s, vars=12475)
+  [linout_blake_blake_256_r2_b6] -> UNSAT   (5.41s, vars=13466)
+  [linout_blake_blake_256_r2_b7] -> UNSAT   (15.02s, vars=14457)
+  [linout_blake_blake_256_r2_b8] -> UNSAT   (29.53s, vars=15448)
+  [linout_blake_blake_256_r2_b9] -> UNSAT   (43.06s, vars=16439)
+  [linout_blake_blake_256_r2_b10] -> UNSAT   (84.58s, vars=17430)
+  [linout_blake_blake_256_r2_b11] -> UNSAT   (141.34s, vars=18421)
+  [linout_blake_blake_256_r2_b12] -> UNSAT   (240.30s, vars=19412)
+  [linout_blake_blake_256_r2_b13] -> UNSAT   (499.39s, vars=20403)
+  [linout_blake_blake_256_r2_b14] -> TIMEOUT (900.00s, vars=21394)
+    [DRAT-TRIM VERIFIED CERT_blake_blake_256_r2_b13 in 418.25s]
+==> BOUND LIN_OUT blake blake_256 r=2 >= 14 [DRAT b=13]

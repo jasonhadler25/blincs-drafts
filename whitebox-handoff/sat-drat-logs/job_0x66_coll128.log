@@ -1,0 +1,33 @@
+[coll128 r=1] b= 0 -> SAT     (0.01s) drat=False
+  per_round: [0]
+    [DRAT-TRIM VERIFIED CERT_coll128_r2_b4 in 0.52s]
+[coll128 r=2] b= 4 -> UNSAT   (0.84s) drat=True
+    [DRAT-TRIM VERIFIED CERT_coll128_r2_b5 in 1.53s]
+[coll128 r=2] b= 5 -> UNSAT   (1.62s) drat=True
+    [DRAT-TRIM VERIFIED CERT_coll128_r2_b6 in 2.78s]
+[coll128 r=2] b= 6 -> UNSAT   (2.75s) drat=True
+    [DRAT-TRIM VERIFIED CERT_coll128_r2_b7 in 4.93s]
+[coll128 r=2] b= 7 -> UNSAT   (5.09s) drat=True
+[coll128 r=2] b= 8 -> SAT     (0.17s) drat=False
+  per_round: [7, 1]
+    [DRAT-TRIM VERIFIED CERT_coll128_r3_b14 in 50.52s]
+[coll128 r=3] b=14 -> UNSAT   (51.20s) drat=True
+    [DRAT-TRIM VERIFIED CERT_coll128_r3_b15 in 56.66s]
+[coll128 r=3] b=15 -> UNSAT   (61.61s) drat=True
+    [DRAT-TRIM VERIFIED CERT_coll128_r3_b16 in 76.46s]
+[coll128 r=3] b=16 -> UNSAT   (73.49s) drat=True
+    [DRAT-TRIM VERIFIED CERT_coll128_r3_b17 in 82.31s]
+[coll128 r=3] b=17 -> UNSAT   (106.62s) drat=True
+    [DRAT-TRIM VERIFIED CERT_coll128_r3_b18 in 130.57s]
+[coll128 r=3] b=18 -> UNSAT   (125.82s) drat=True
+    [DRAT-TRIM VERIFIED CERT_coll128_r3_b19 in 171.45s]
+[coll128 r=3] b=19 -> UNSAT   (176.87s) drat=True
+    [DRAT-TRIM VERIFIED CERT_coll128_r3_b20 in 236.23s]
+[coll128 r=3] b=20 -> UNSAT   (253.43s) drat=True
+    [DRAT-TRIM VERIFIED CERT_coll128_r3_b21 in 306.43s]
+[coll128 r=3] b=21 -> UNSAT   (309.78s) drat=True
+    [DRAT-TRIM VERIFIED CERT_coll128_r3_b22 in 388.19s]
+[coll128 r=3] b=22 -> UNSAT   (370.53s) drat=True
+    [DRAT-TRIM VERIFIED CERT_coll128_r3_b23 in 535.75s]
+[coll128 r=3] b=23 -> UNSAT   (580.90s) drat=True
+[coll128 r=3] b=24 -> TIMEOUT (600.00s) drat=False

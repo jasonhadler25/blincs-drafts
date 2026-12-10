@@ -1,0 +1,14 @@
+[PASS] Salsa20 diff & lin ARX step verified against exact brute-force sums (700 tests, 0 mismatches)
+[PASS] BLAKE2b/BLAKE3 ROTR linear ARX step verified against exact brute-force sums (400 tests, 0 mismatches)
+=== salsa20 diff free r=1 SR (start b=0, matsui={}) ===
+  [CERT_diff_salsa20_free_r1_b0] -> SAT     (0.00s, vars=2032, cls=9553, drat=False)
+==> EXACT salsa20 diff free r=1 SR = 0 (DRAT-verified b=None)
+=== salsa20 diff free r=2 SR (start b=0, matsui={1: 0}) ===
+  [CERT_diff_salsa20_free_r2_b0] -> SAT     (0.00s, vars=3552, cls=19105, drat=False)
+==> EXACT salsa20 diff free r=2 SR = 0 (DRAT-verified b=None)
+=== salsa20 diff free r=3 SR (start b=0, matsui={1: 0, 2: 0}) ===
+  [CERT_diff_salsa20_free_r3_b0] -> SAT     (0.01s, vars=5072, cls=28657, drat=False)
+==> EXACT salsa20 diff free r=3 SR = 0 (DRAT-verified b=None)
+=== salsa20 diff free r=4 SR (start b=0, matsui={1: 0, 2: 0, 3: 0}) ===
+  [CERT_diff_salsa20_free_r4_b0] -> SAT     (0.01s, vars=6592, cls=38209, drat=False)
+==> EXACT salsa20 diff free r=4 SR = 0 (DRAT-verified b=None)

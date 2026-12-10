@@ -1,0 +1,12 @@
+  [diff_blake_T_r3_b38] -> UNSAT   (1.99s, vars=96758)
+  [diff_blake_T_r3_b39] -> UNSAT   (4.19s, vars=99731)
+  [diff_blake_T_r3_b40] -> UNSAT   (9.18s, vars=102704)
+  [diff_blake_T_r3_b41] -> UNSAT   (16.88s, vars=105677)
+  [diff_blake_T_r3_b42] -> UNSAT   (50.87s, vars=108650)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_T_r3_b42 in 115.68s]
+  [diff_blake_T_r3_b43] -> UNSAT   (145.61s, vars=111623)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_T_r3_b43 in 213.30s]
+  [diff_blake_T_r3_b44] -> UNSAT   (404.21s, vars=114596)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_T_r3_b44 in 422.29s]
+  [diff_blake_T_r3_b45] -> TIMEOUT (600.01s, vars=117569)
+==> BOUND DIFF blake T r=3 >= 45 [DRAT b=44]

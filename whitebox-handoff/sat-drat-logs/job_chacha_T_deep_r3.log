@@ -1,0 +1,48 @@
+=== CnC-DEEP DIFF chacha T r=2 B=36 (K_split=22) ===
+  [CNC_diff_chacha_T_r2_B36_w0_3eq] -> REUSED EXISTING DRAT CERT
+  [CNC_diff_chacha_T_r2_B36_w0_4eq] -> REUSED EXISTING DRAT CERT
+  [CNC_diff_chacha_T_r2_B36_w0_5eq] -> REUSED EXISTING DRAT CERT
+  [CNC_diff_chacha_T_r2_B36_w0_6eq] -> REUSED EXISTING DRAT CERT
+  [CNC_diff_chacha_T_r2_B36_w0_7eq] -> REUSED EXISTING DRAT CERT
+  [CNC_diff_chacha_T_r2_B36_w0_8eq] -> REUSED EXISTING DRAT CERT
+  [CNC_diff_chacha_T_r2_B36_w0_9eq] -> REUSED EXISTING DRAT CERT
+  [CNC_diff_chacha_T_r2_B36_w0_10eq] -> REUSED EXISTING DRAT CERT
+  [CNC_diff_chacha_T_r2_B36_w0_11eq] -> REUSED EXISTING DRAT CERT
+  [CNC_diff_chacha_T_r2_B36_w0_12eq] -> REUSED EXISTING DRAT CERT
+  [CNC_diff_chacha_T_r2_B36_w0_13eq] -> REUSED EXISTING DRAT CERT
+  [CNC_diff_chacha_T_r2_B36_w0_14eq] -> REUSED EXISTING DRAT CERT
+    [DRAT-TRIM VERIFIED CNC_diff_chacha_T_r2_B36_w0_15eq in 109.06s]
+  [CNC_diff_chacha_T_r2_B36_w0_15eq] -> UNSAT   (134.29s, drat=True)
+    [DRAT-TRIM VERIFIED CNC_diff_chacha_T_r2_B36_w0_16eq in 76.67s]
+  [CNC_diff_chacha_T_r2_B36_w0_16eq] -> UNSAT   (114.52s, drat=True)
+    [DRAT-TRIM VERIFIED CNC_diff_chacha_T_r2_B36_w0_17eq in 89.11s]
+  [CNC_diff_chacha_T_r2_B36_w0_17eq] -> UNSAT   (120.93s, drat=True)
+    [DRAT-TRIM VERIFIED CNC_diff_chacha_T_r2_B36_w0_18eq in 59.79s]
+  [CNC_diff_chacha_T_r2_B36_w0_18eq] -> UNSAT   (99.08s, drat=True)
+    [DRAT-TRIM VERIFIED CNC_diff_chacha_T_r2_B36_w0_19eq in 99.18s]
+  [CNC_diff_chacha_T_r2_B36_w0_19eq] -> UNSAT   (147.07s, drat=True)
+    [DRAT-TRIM VERIFIED CNC_diff_chacha_T_r2_B36_w0_20eq in 102.80s]
+  [CNC_diff_chacha_T_r2_B36_w0_20eq] -> UNSAT   (131.08s, drat=True)
+    [DRAT-TRIM VERIFIED CNC_diff_chacha_T_r2_B36_w0_21eq in 44.57s]
+  [CNC_diff_chacha_T_r2_B36_w0_21eq] -> UNSAT   (58.59s, drat=True)
+    [DRAT-TRIM VERIFIED CNC_diff_chacha_T_r2_B36_w0_22ge in 38.49s]
+  [CNC_diff_chacha_T_r2_B36_w0_22ge] -> UNSAT   (45.59s, drat=True)
+==> DRAT-TRIM CNC VERIFIED DIFF chacha T r=2 B=36 UNSAT in 1471.4s (=> W >= 37)!
+=== CnC-DEEP DIFF chacha T r=2 B=37 (K_split=22) ===
+    [DRAT-TRIM VERIFIED CNC_diff_chacha_T_r2_B37_w0_3eq in 0.14s]
+  [CNC_diff_chacha_T_r2_B37_w0_3eq] -> UNSAT   (0.36s, drat=True)
+  [CNC_diff_chacha_T_r2_B37_w0_4eq] -> SAT     (0.38s, drat=False)
+==> EXACT DIFF chacha T r=2 = 37 (SAT in CNC_diff_chacha_T_r2_B37_w0_4eq!)
+  [diff_chacha_T_r3_b38] -> UNSAT   (0.54s, vars=96758)
+  [diff_chacha_T_r3_b39] -> UNSAT   (1.55s, vars=99731)
+  [diff_chacha_T_r3_b40] -> UNSAT   (3.74s, vars=102704)
+  [diff_chacha_T_r3_b41] -> UNSAT   (8.08s, vars=105677)
+  [diff_chacha_T_r3_b42] -> UNSAT   (15.32s, vars=108650)
+  [diff_chacha_T_r3_b43] -> UNSAT   (47.65s, vars=111623)
+    [DRAT-TRIM VERIFIED CERT_diff_chacha_T_r3_b43 in 90.28s]
+  [diff_chacha_T_r3_b44] -> UNSAT   (132.56s, vars=114596)
+    [DRAT-TRIM VERIFIED CERT_diff_chacha_T_r3_b44 in 174.26s]
+  [diff_chacha_T_r3_b45] -> UNSAT   (537.58s, vars=117569)
+    [DRAT-TRIM VERIFIED CERT_diff_chacha_T_r3_b45 in 592.89s]
+  [diff_chacha_T_r3_b46] -> TIMEOUT (600.01s, vars=120542)
+==> BOUND DIFF chacha T r=3 >= 46 [DRAT b=45]

@@ -1,0 +1,2 @@
+  [B=40 k=30 (r2<=10)] -> TIMEOUT (900.00s)
+==> Stopped at B=40 (not all UNSAT).

@@ -1,0 +1,49 @@
+=== Solving DIFF BLAKE class=free r=1 SR (start b=0) ===
+  [diff_blake_free_r1_b0] -> SAT     (0.00s, vars=2032, cls=9554)
+==> EXACT DIFF BLAKE free r=1 SR = 0, per_round=[0]
+=== Solving DIFF BLAKE class=free r=2 SR (start b=0) ===
+  [diff_blake_free_r2_b0] -> UNSAT   (0.00s, vars=3552, cls=19106)
+  [diff_blake_free_r2_b1] -> UNSAT   (0.03s, vars=4543, cls=21086)
+  [diff_blake_free_r2_b2] -> SAT     (0.03s, vars=5534, cls=23067)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_free_r2_b1 in 0.03s]
+==> EXACT DIFF BLAKE free r=2 SR = 2, per_round=[1, 1]
+=== Solving DIFF BLAKE class=free r=3 SR (start b=2) ===
+  [diff_blake_free_r3_b2] -> UNSAT   (0.06s, vars=8046, cls=34604)
+  [diff_blake_free_r3_b3] -> UNSAT   (0.09s, vars=9533, cls=37577)
+  [diff_blake_free_r3_b4] -> UNSAT   (0.39s, vars=11020, cls=40550)
+  [diff_blake_free_r3_b5] -> UNSAT   (0.91s, vars=12507, cls=43523)
+  [diff_blake_free_r3_b6] -> UNSAT   (2.14s, vars=13994, cls=46496)
+  [diff_blake_free_r3_b7] -> UNSAT   (3.84s, vars=15481, cls=49469)
+  [diff_blake_free_r3_b8] -> UNSAT   (5.25s, vars=16968, cls=52442)
+  [diff_blake_free_r3_b9] -> UNSAT   (9.83s, vars=18455, cls=55415)
+  [diff_blake_free_r3_b10] -> UNSAT   (14.78s, vars=19942, cls=58388)
+  [diff_blake_free_r3_b11] -> UNSAT   (19.04s, vars=21429, cls=61361)
+  [diff_blake_free_r3_b12] -> SAT     (2.97s, vars=22916, cls=64334)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_free_r3_b11 in 19.82s]
+==> EXACT DIFF BLAKE free r=3 SR = 12, per_round=[6, 0, 6]
+=== Solving DIFF BLAKE class=free r=4 SR (start b=12) ===
+  [diff_blake_free_r4_b12] -> UNSAT   (0.20s, vars=30388, cls=85791)
+  [diff_blake_free_r4_b13] -> UNSAT   (0.72s, vars=32371, cls=89756)
+  [diff_blake_free_r4_b14] -> UNSAT   (2.31s, vars=34354, cls=93721)
+  [diff_blake_free_r4_b15] -> UNSAT   (6.87s, vars=36337, cls=97686)
+  [diff_blake_free_r4_b16] -> UNSAT   (17.71s, vars=38320, cls=101651)
+  [diff_blake_free_r4_b17] -> UNSAT   (45.76s, vars=40303, cls=105616)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_free_r4_b17 in 81.31s]
+  [diff_blake_free_r4_b18] -> UNSAT   (115.24s, vars=42286, cls=109581)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_free_r4_b18 in 166.59s]
+  [diff_blake_free_r4_b19] -> UNSAT   (151.35s, vars=44269, cls=113546)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_free_r4_b19 in 210.55s]
+  [diff_blake_free_r4_b20] -> UNSAT   (195.22s, vars=46252, cls=117511)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_free_r4_b20 in 247.76s]
+  [diff_blake_free_r4_b21] -> UNSAT   (257.13s, vars=48235, cls=121476)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_free_r4_b21 in 363.08s]
+  [diff_blake_free_r4_b22] -> UNSAT   (419.26s, vars=50218, cls=125441)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_free_r4_b22 in 413.80s]
+  [diff_blake_free_r4_b23] -> UNSAT   (478.98s, vars=52201, cls=129406)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_free_r4_b23 in 641.84s]
+  [diff_blake_free_r4_b24] -> UNSAT   (599.29s, vars=54184, cls=133371)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_free_r4_b24 in 740.94s]
+  [diff_blake_free_r4_b25] -> UNSAT   (966.18s, vars=56167, cls=137336)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_free_r4_b25 in 1153.25s]
+  [diff_blake_free_r4_b26] -> TIMEOUT (1200.00s, vars=58150, cls=141301)
+==> BOUND DIFF BLAKE free r=4 SR >= 26 (timeout at b=26)

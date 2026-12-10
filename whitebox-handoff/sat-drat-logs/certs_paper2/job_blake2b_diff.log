@@ -1,0 +1,54 @@
+[PASS] Salsa20 diff & lin ARX step verified against exact brute-force sums (700 tests, 0 mismatches)
+[PASS] BLAKE2b/BLAKE3 ROTR linear ARX step verified against exact brute-force sums (400 tests, 0 mismatches)
+=== blake2b diff free r=1 SR (start b=0, matsui={}) ===
+  [CERT_diff_blake2b_free_r1_b0] -> SAT     (0.00s, vars=4080, cls=19281, drat=False)
+==> EXACT blake2b diff free r=1 SR = 0 (DRAT-verified b=None)
+=== blake2b diff free r=2 SR (start b=0, matsui={1: 0}) ===
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r2_b0 in 0.0s]
+  [CERT_diff_blake2b_free_r2_b0] -> UNSAT   (0.01s, vars=7136, cls=38561, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r2_b1 in 0.1s]
+  [CERT_diff_blake2b_free_r2_b1] -> UNSAT   (0.08s, vars=9151, cls=42589, drat=True)
+  [CERT_diff_blake2b_free_r2_b2] -> SAT     (0.05s, vars=11166, cls=46618, drat=False)
+==> EXACT blake2b diff free r=2 SR = 2 (DRAT-verified b=1)
+=== blake2b diff free r=3 SR (start b=2, matsui={1: 0, 2: 2}) ===
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r3_b2 in 0.1s]
+  [CERT_diff_blake2b_free_r3_b2] -> UNSAT   (0.18s, vars=16238, cls=71946, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r3_b3 in 0.2s]
+  [CERT_diff_blake2b_free_r3_b3] -> UNSAT   (0.33s, vars=21275, cls=82015, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r3_b4 in 9.4s]
+  [CERT_diff_blake2b_free_r3_b4] -> UNSAT   (3.85s, vars=26312, cls=92086, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r3_b5 in 26.8s]
+  [CERT_diff_blake2b_free_r3_b5] -> UNSAT   (10.97s, vars=31349, cls=102157, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r3_b6 in 26.4s]
+  [CERT_diff_blake2b_free_r3_b6] -> UNSAT   (14.31s, vars=36386, cls=112228, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r3_b7 in 32.1s]
+  [CERT_diff_blake2b_free_r3_b7] -> UNSAT   (15.41s, vars=41423, cls=122299, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r3_b8 in 42.8s]
+  [CERT_diff_blake2b_free_r3_b8] -> UNSAT   (20.48s, vars=46460, cls=132370, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r3_b9 in 85.6s]
+  [CERT_diff_blake2b_free_r3_b9] -> UNSAT   (48.03s, vars=51497, cls=142441, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r3_b10 in 110.4s]
+  [CERT_diff_blake2b_free_r3_b10] -> UNSAT   (63.70s, vars=56534, cls=152512, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r3_b11 in 132.8s]
+  [CERT_diff_blake2b_free_r3_b11] -> UNSAT   (87.62s, vars=61571, cls=162583, drat=True)
+  [CERT_diff_blake2b_free_r3_b12] -> SAT     (39.44s, vars=66608, cls=172654, drat=False)
+==> EXACT blake2b diff free r=3 SR = 12 (DRAT-verified b=11)
+=== blake2b diff free r=4 SR (start b=12, matsui={1: 0, 2: 2, 3: 12}) ===
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r4_b12 in 0.2s]
+  [CERT_diff_blake2b_free_r4_b12] -> UNSAT   (0.10s, vars=101920, cls=260478, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r4_b13 in 0.6s]
+  [CERT_diff_blake2b_free_r4_b13] -> UNSAT   (1.66s, vars=111995, cls=280621, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r4_b14 in 102.6s]
+  [CERT_diff_blake2b_free_r4_b14] -> UNSAT   (13.80s, vars=122070, cls=300766, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r4_b15 in 251.7s]
+  [CERT_diff_blake2b_free_r4_b15] -> UNSAT   (47.05s, vars=132145, cls=320911, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r4_b16 in 547.8s]
+  [CERT_diff_blake2b_free_r4_b16] -> UNSAT   (210.50s, vars=142220, cls=341056, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r4_b17 in 743.9s]
+  [CERT_diff_blake2b_free_r4_b17] -> UNSAT   (433.04s, vars=152295, cls=361201, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r4_b18 in 615.3s]
+  [CERT_diff_blake2b_free_r4_b18] -> UNSAT   (498.34s, vars=162370, cls=381346, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake2b_free_r4_b19 in 761.0s]
+  [CERT_diff_blake2b_free_r4_b19] -> UNSAT   (505.89s, vars=172445, cls=401491, drat=True)
+  [CERT_diff_blake2b_free_r4_b20] -> TIMEOUT (600.00s, vars=182520, cls=421636, drat=False)
+==> BOUND blake2b diff free r=4 SR >= 20 (DRAT-verified b=19)

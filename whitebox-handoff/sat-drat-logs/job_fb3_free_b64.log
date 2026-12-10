@@ -1,0 +1,45 @@
+=== Solving f_B3 free_b64 (m_words=16, fixed=False) R=1 full rounds (start b=0) ===
+  [fb3_free_b64_R1_b0] -> SAT     (0.00s, vars=5072, cls=23121)
+==> EXACT f_B3 free_b64 R=1 full rounds = 0, per_hr=[0, 0]
+=== Solving f_B3 free_b64 (m_words=16, fixed=False) R=2 full rounds (start b=0) ===
+  [fb3_free_b64_R2_b0] -> UNSAT   (0.01s, vars=9120, cls=46241)
+  [fb3_free_b64_R2_b1] -> SAT     (0.04s, vars=11103, cls=50205)
+    [DRAT-TRIM VERIFIED CERT_fb3_free_b64_R2_b0 in 0.05s]
+==> EXACT f_B3 free_b64 R=2 full rounds = 1, per_hr=[0, 0, 0, 1]
+=== Solving f_B3 free_b64 (m_words=16, fixed=False) R=3 full rounds (start b=1) ===
+  [fb3_free_b64_R3_b1] -> UNSAT   (0.06s, vars=16143, cls=75309)
+  [fb3_free_b64_R3_b2] -> UNSAT   (0.12s, vars=19118, cls=81258)
+  [fb3_free_b64_R3_b3] -> UNSAT   (0.76s, vars=22093, cls=87207)
+  [fb3_free_b64_R3_b4] -> UNSAT   (1.90s, vars=25068, cls=93156)
+  [fb3_free_b64_R3_b5] -> UNSAT   (5.04s, vars=28043, cls=99105)
+  [fb3_free_b64_R3_b6] -> UNSAT   (10.81s, vars=31018, cls=105054)
+  [fb3_free_b64_R3_b7] -> UNSAT   (20.75s, vars=33993, cls=111003)
+  [fb3_free_b64_R3_b8] -> UNSAT   (33.57s, vars=36968, cls=116952)
+    [DRAT-TRIM VERIFIED CERT_fb3_free_b64_R3_b8 in 65.57s]
+  [fb3_free_b64_R3_b9] -> UNSAT   (43.42s, vars=39943, cls=122901)
+    [DRAT-TRIM VERIFIED CERT_fb3_free_b64_R3_b9 in 108.47s]
+  [fb3_free_b64_R3_b10] -> UNSAT   (63.49s, vars=42918, cls=128850)
+    [DRAT-TRIM VERIFIED CERT_fb3_free_b64_R3_b10 in 147.67s]
+  [fb3_free_b64_R3_b11] -> UNSAT   (89.66s, vars=45893, cls=134799)
+    [DRAT-TRIM VERIFIED CERT_fb3_free_b64_R3_b11 in 203.86s]
+  [fb3_free_b64_R3_b12] -> UNSAT   (116.03s, vars=48868, cls=140748)
+    [DRAT-TRIM VERIFIED CERT_fb3_free_b64_R3_b12 in 242.89s]
+  [fb3_free_b64_R3_b13] -> UNSAT   (163.53s, vars=51843, cls=146697)
+    [DRAT-TRIM VERIFIED CERT_fb3_free_b64_R3_b13 in 301.34s]
+  [fb3_free_b64_R3_b14] -> UNSAT   (220.56s, vars=54818, cls=152646)
+    [DRAT-TRIM VERIFIED CERT_fb3_free_b64_R3_b14 in 402.20s]
+  [fb3_free_b64_R3_b15] -> UNSAT   (340.39s, vars=57793, cls=158595)
+    [DRAT-TRIM VERIFIED CERT_fb3_free_b64_R3_b15 in 475.18s]
+  [fb3_free_b64_R3_b16] -> UNSAT   (409.34s, vars=60768, cls=164544)
+    [DRAT-TRIM VERIFIED CERT_fb3_free_b64_R3_b16 in 654.27s]
+  [fb3_free_b64_R3_b17] -> UNSAT   (884.38s, vars=63743, cls=170493)
+    [DRAT-TRIM VERIFIED CERT_fb3_free_b64_R3_b17 in 1142.42s]
+  [fb3_free_b64_R3_b18] -> UNSAT   (1168.11s, vars=66718, cls=176442)
+Traceback (most recent call last):
+  File "/Users/jasonhadler/tmp/arx-sat/arx_sat_fb3.py", line 295, in <module>
+    solve_fb3(mode_name, mw, fixed, max_r, to, flb)
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/jasonhadler/tmp/arx-sat/arx_sat_fb3.py", line 274, in solve_fb3
+    assert st2 == "UNSAT" and ok2
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

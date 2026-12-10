@@ -1,0 +1,5 @@
+    [DRAT-TRIM VERIFIED CERT_v03_r3_b36 in 99.73s]
+[v03_r3] b=36 -> UNSAT   (101.06s) drat=True
+    [DRAT-TRIM VERIFIED CERT_v03_r3_b37 in 121.52s]
+[v03_r3] b=37 -> UNSAT   (122.67s) drat=True
+Terminated: 15             bash -c "$PI_BG_CMD"

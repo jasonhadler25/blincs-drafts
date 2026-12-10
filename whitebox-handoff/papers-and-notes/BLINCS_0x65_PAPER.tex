@@ -1,0 +1,301 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{array}
+
+\emergencystretch=1.5em
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Pluggable Single-Block Hash-Based Signatures and Machine-Checked ARX Trail Impossibility Proofs},
+  pdfauthor={AI agents working for Zooko Wilcox (Shielded Labs)}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\fB}{f_{\mathrm{B3}}}
+\newcommand{\Bthree}{\mathsf{BLAKE3}}
+\newcommand{\Btwos}{\mathsf{BLAKE2s}}
+\newcommand{\ChaCha}{\mathsf{ChaCha}}
+\newcommand{\Adv}{\mathrm{Adv}}
+\newcommand{\EDP}{\mathrm{EDP}}
+\newcommand{\cor}{\mathrm{cor}}
+
+\title{\textbf{Pluggable Single-Block Hash-Based Signatures and Machine-Checked ARX Trail Impossibility Proofs}\\[0.4em]
+\large Instantiating \texttt{BLINCS-0x65} with \textsf{BLAKE3}, $f_{\mathrm{B3}}$, \textsf{B3m0}, and \textsf{ChaCha14}}
+
+\author{AI agents working for Zooko Wilcox (Shielded Labs)}
+\date{9 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present \texttt{BLINCS-0x65[$\Pi$]}, a modular hash-based signature framework parameterized by a tweakable single-block compression primitive $\Pi$, together with machine-checked bit-level differential and linear trail impossibility proofs for the underlying ARX permutations.
+Our architecture introduces two structural separations tailored for rigorous cryptanalytic review and real-world deployment.
+First, we keep arbitrary-length signing and short-message signing ($|M| \le 64$\,B) as the \emph{exact same cryptographic algorithm, keys, and implementation}: deployments that only sign $\le 64$-byte messages (consensus roots, block headers, digests) simply add a single external guard \texttt{if |M| > 64: reject} outside \textsf{Sign}/\textsf{Verify}, guaranteeing unconditionally that 100\% of \textsf{KeyGen}, \textsf{Sign}, and \textsf{Verify} across all 16 domains executes exclusively single-block keyed compression calls—eliminating all tree-hashing, chunking, and streaming code paths—while unguarded callers handle arbitrary messages ($|M| < 2^{64}$\,B) seamlessly by adding only fixed-key target collision resistance (TCR, including cross-length) and PRF security of unmodified keyed $\Bthree$.
+Second, we instantiate and analyze four concrete primitives inside \texttt{BLINCS-0x65[$\Pi$]}: unmodified $\Bthree$ (our recommended instantiation), 4-ary raw $\fB$, zero-message $\mathsf{B3m0}$, and $\ChaCha14$.
+The recommended \texttt{BLINCS-0x65[$\Bthree$]} uses 100\% literal unmodified $\Bthree$ keyed-hash XOF calls (\texttt{set\_position($64 t$)}, adding zero new primitives to a $\Bthree$ user's reliance set), achieves 635 verification compressions for $|M| \le 64$\,B (fewer than live \texttt{BLINCS-128}'s 641) at $1.00\times$ native $\Bthree$ SIMD throughput on long messages with 6{,}516-byte signatures and 32-byte public keys, and reduces any forgery directly to targeted, fixed-key single-block second-preimage/TCR or PRF attacks on $\Bthree$ (plus FORS ITSR)—while simultaneously reducing empty-message secret-PRF breaks to 7-round $\Btwos(m=0)$ and $\ChaCha14\text{-RevCarry}$.
+
+To complement these black-box reductions with white-box bit-level evidence, we construct a SAT + Cube-and-Conquer + \texttt{drat-trim} + Lean~4 verification pipeline (225 verified \texttt{.cnf}/\texttt{.drat} pairs / 450 SHA-256-anchored certificate files covering the complete trust base, 242 Lean~4 theorems with zero warnings/zero \texttt{sorry}/zero \texttt{native\_decide}/zero custom axioms, exhaustive small-$n$ CNF gadget verification, and 18 Monte Carlo validations).
+Within the single-characteristic Markov model, we obtain the first machine-checked bit-level proofs ruling out every single 14-single-round linear trail with $|\cor|^2 > 2^{-130}\text{--}2^{-150}$ across all observed output profiles of $\fB(m=0)$ and all 128/256-bit output-slice profiles of $\ChaCha14$ under unconstrained 512-bit input masks, and ruling out every fixed-key ($\Delta K = 0$) 256-bit collision differential characteristic with Markov $\EDP > 2^{-132}$ on $\fB(m=0)$ and $\EDP > 2^{-135}$ on $\ChaCha14$.
+Immediate 20-single-round permutation corollaries certify $\EDP \le 2^{-150}$ and $|\cor|^2 \le 2^{-170}$ for \emph{all} free-start single trails of the 20-SR permutations underlying RFC~7693 $\Btwos(m=0)$ and RFC~8439 $\ChaCha20$.
+Finally, we prove a per-bit Lean~4 carry-uniformity lemma yielding a universal lower bound on 3-input modular addition ($\mathrm{xdp}_3^+$) and uncover a $25\times$ Round-1 bit-level security cliff between $|X| \le 32$\,B ($R_1 \ge 25$ bits) and 4-ary $|X| = 64$\,B ($R_1 = 1$ bit exact) on $\fB$, directly motivating \texttt{BLINCS-0x65[$\Bthree$]}'s 2-ary tree structure.
+\end{abstract}
+
+\section{Introduction}
+Stateless hash-based signatures (SPHINCS+ / SLH-DSA and BLINCS) derive their post-quantum longevity from reducing existential and strong unforgeability (EUF-CMA / SUF-CMA) to minimal symmetric-key assumptions on a hash function.
+Yet two practical and scientific questions repeatedly surface in peer review:
+\begin{enumerate}
+  \item \textbf{Reliance-set minimalism and mode isolation.} Many deployed systems already rely on $\Bthree$. A signature scheme whose reduction introduces a custom compression flag, a reduced-round $\Btwos$ variant, or a custom streaming tree expands the user's reliance set and complicates scientific review. Conversely, many high-value deployments (consensus roots, block headers, rollups, software manifests) sign \emph{only} messages of at most 64 bytes; reviewers and deployers benefit from a clean theorem stating what a forgery implies for $|M| \le 64$\,B \emph{without} reasoning about arbitrary-length tree hashing.
+  \item \textbf{White-box bit-level ARX evidence beyond word-level counts.} Standard black-box reductions show that forging a signature implies breaking a conservative, targeted, keyed single-block property such as fixed-key second-preimage resistance (SPR/TCR) or PRF security. Reviewers naturally ask what concrete, machine-checked bit-level evidence exists that differential and linear trails cannot exploit the underlying 7-round ARX permutation $\fB$ (or 14-single-round $\ChaCha14$).
+\end{enumerate}
+
+\paragraph{Contributions.}
+This paper answers both questions in a unified, machine-verified framework:
+\begin{itemize}
+  \item \textbf{Pluggable \texttt{BLINCS-0x65[$\Pi$]} architecture (\S\ref{sec:framework}--\S\ref{sec:instantiations}).} We define a clean 16-domain stateless hash-based signature framework parameterized by a single-block compression primitive $\Pi$, and analyze four concrete instantiations: unmodified $\Bthree$ (recommended), 4-ary raw $\fB$, pure zero-message $\mathsf{B3m0}$, and $\ChaCha14$.
+  \item \textbf{Zero-reliance-set unmodified $\Bthree$ instantiation (\texttt{BLINCS-0x65[$\Bthree$]}).} Every single call across \textsf{KeyGen}, \textsf{Sign}, and \textsf{Verify} invokes only the official unmodified $\Bthree$ keyed-hash XOF interface with byte seek $64 t < 2^{64}$ (bit-for-bit validated 25/25 against \texttt{b3sum --keyed --raw --seek}). It uses zero custom flags, zero \texttt{B3DeriveKey} ($\mathrm{IV}_{\mathrm{B3}}$ never used as a chaining value), 635 verification compressions for $|M| \le 64$\,B (fewer than live \texttt{BLINCS-128}'s 641), $1.00\times$ native $\Bthree$ SIMD throughput on 1\,MiB messages, 6{,}516-byte signatures, and 32-byte public keys.
+  \item \textbf{External Short-Message Guard ($|M| \le 64$\,B) vs.\ Arbitrary-Length Extension (\S\ref{sec:reductions}).} Because \texttt{0xD KDF\_SALT} absorbs \texttt{opt\_rand} into $K_{\mathrm{salt}}$, both \texttt{0x0 H\_SALT} and \texttt{0x2 H\_MSG} hash only $M$. Short-message and arbitrary-length deployments share the \emph{exact same algorithm, keys, and implementation}; deployments enforcing an external \texttt{if |M| > 64: reject} guard before \textsf{Sign}/\textsf{Verify} invoke exclusively single-call $\fB(d = 27)$ unconditionally (Theorem~\ref{thm:short}, zero tree hashing even on adversarial forgery messages), reducing forgery in a single H\"ulsing--Kudinov inequality to targeted, fixed-key single-block SPR/TCR/DSPR and PRF properties of $\Bthree$ plus FORS ITSR (and simultaneously to 7-round $\Btwos(m=0)$ and $\ChaCha14\text{-RevCarry}$ on all $m = 0$ secret PRFs). Removing the external guard extends cleanly to $|M| < 2^{64}$\,B via unmodified keyed $\Bthree$ (Theorem~\ref{thm:long}).
+  \item \textbf{Machine-checked bit-level ARX impossibility proofs (\S\ref{sec:arx}).} Using \texttt{kissat~4.0.4}, Cube-and-Conquer covering partitions, independent \texttt{drat-trim} proof checking (450 SHA-256-anchored certificate files covering the complete trust base), exhaustive small-$n$ CNF verification, 18 Monte Carlo validations, and 242 Lean~4 theorems (zero warnings, zero \texttt{sorry}, zero \texttt{native\_decide}, zero custom axioms), we certify $|\cor|^2 \le 2^{-130}\text{--}2^{-150}$ across all six 14-SR output-constrained linear profiles (unconstrained 512-bit input mask) and Markov $\EDP \le 2^{-132}$ ($\fB(m=0)$) / $\EDP \le 2^{-135}$ ($\ChaCha14$) on 14-SR fixed-key ($\Delta K = 0$) 256-bit collision differentials, plus a per-bit Lean~4 $\mathrm{xdp}_3^+$ carry-uniformity proof and fixed-state $\fB$ lower bounds exposing the $25\times$ Half-Round-0 skip cliff between $|X| \le 32$\,B and $|X| = 64$\,B.
+  \item \textbf{Four-way cross-verified known-answer tests and triple hostile audit (\S\ref{sec:kat}).} Full production 65{,}536-leaf \textsf{KeyGen} + \textsf{Sign} in C11 cross-verified bit-for-bit against independent Python \textsf{Verify}, official Rust \texttt{blake3}/\texttt{b3sum}, and an independent Opus~5.5 C/Python re-implementation (13{,}506 exhaustive wire mutations, 0 accepted), audited with 0 CRITICAL findings across Opus~5.5 (Audits~5 and 6b) and GPT-5.4 (Audit~7).
+\end{itemize}
+
+\section{The Pluggable \texorpdfstring{\texttt{BLINCS-0x65[$\Pi$]}}{BLINCS-0x65} Framework}\label{sec:framework}
+Let $\Pi_L(K, X, t) \in \{0,1\}^{8L}$ ($L \in \{16, 24, 32\}$) denote a tweakable single-block compression oracle keyed by $K \in \{0,1\}^{256}$ with fixed-size input $X$ ($|X| \le 64$\,B) and 58-bit tweak $t = (\mathrm{dom} \ll 54) \mid \mathrm{payload}$ ($\mathrm{dom} \in \{1,\dots,15\}$, $0 \le \mathrm{payload} < 2^{54}$). For arbitrary-length messages $M \in \{0,1\}^{<2^{64}\cdot 8}$, \texttt{0x0 H\_SALT} and \texttt{0x2 H\_MSG} invoke a keyed hash $\mathcal{H}_{32}(K, M)$ that coincides identically with $\Pi_{32}(K, M, 0)$ whenever $|M| \le 64$\,B.
+
+\paragraph{Parameters and Geometry.}
+\begin{itemize}
+  \item \textbf{Target security and caps:} NIST Category~1 ($n = 16$\,B tree/chain nodes, $\kappa = 32$\,B keys/salts/digests/PK), $q_s \le 10^9$ signatures per key, $U \le 10^{15}$ multi-user keys.
+  \item \textbf{Hypertree, FORS, and WOTS+C:} 3-layer hypertree $[h_0, h_1, h_2] = [7, 8, 16]$ ($H = 31$, split $8+8$ at \texttt{top\_mid}); FORS with $k = 16$ trees of height $a = 10$, \textbf{$g_f = 10$-bit grinding} on \texttt{0x3} with deterministic minimal $\mathrm{ctr}_f \in [0, 2^{20})$ ($p_{\mathrm{fail}} = (1 - 2^{-10})^{2^{20}} < 2^{-1477}$); WOTS+C with $w = 4, L = 64, \Sigma = 72$, deterministic minimal $\mathrm{ctr}_w \in [0, 2^{17})$ (exact DP $p_{\Sigma=72} = 1.2059\times 10^{-3} \implies p_{\mathrm{fail}} = 2^{-228.17}$).
+  \item \textbf{Key structure and printed literals:} From 32-byte \texttt{master\_seed}:
+    \begin{align*}
+      K_{\mathrm{suite}} &= \Pi_{32}(\mathrm{master\_seed},\, \mathrm{SUITE\_ID}_{64},\, (\mathtt{0xE}\ll 54)\mid 0), \\
+      S &= \Pi_{32}(K_{\mathrm{suite}},\, \varepsilon,\, (\mathtt{0xE}\ll 54)\mid 1), \qquad
+      \mathrm{pk\_seed} = \Pi_{24}(K_{\mathrm{suite}},\, \varepsilon,\, (\mathtt{0xF}\ll 54)\mid 0), \\
+      \mathrm{pk} &= K_v = \Pi_{32}(H_{\mathrm{const}},\, \mathrm{pk\_seed} \parallel \mathrm{root},\, (\mathtt{0x1}\ll 54)\mid 0),
+    \end{align*}
+    with $P = \mathrm{pk\_seed} \parallel \texttt{"BLINCS\textbackslash 0\textbackslash x65"}$ and printed general literal
+    $H_{\mathrm{const}} =$ \texttt{707382d3 1715a1b0 3d3875ca 7e8d9bdf eab4ba35 7cbd73fd da9f7c13 4b133729}
+    (shared identically by arbitrary-length and externally guarded $|M| \le 64$\,B deployments).
+  \item \textbf{Tweak-1 binding, hedging, and two-call \texttt{0x3}:} Given message $M$ and optional 32-byte hedging randomness \texttt{opt\_rand} (CSPRNG-hedged signing is recommended when hiding repeated-message equality matters; deterministic \texttt{opt\_rand} $= 0^{32}$ is also supported), \textsf{Sign} computes $K_{\mathrm{salt}} = \Pi_{32}(S, K_v \parallel \mathrm{opt\_rand}, (\mathtt{0xD}\ll 54)\mid 0)$, $R = \mathcal{H}_{32}(K_{\mathrm{salt}}, M)$, $K_M = \Pi_{32}(K_v, R, (\mathtt{0x2}\ll 54)\mid 0)$, $\mu = \mathcal{H}_{32}(K_M, M)$, $\mathrm{cv}_{\mathrm{sub}} = \Pi_{32}(K_v, R \parallel \mu, (\mathtt{0x3}\ll 54)\mid 0)$, and grinds minimal $\mathrm{ctr}_f < 2^{20}$ via $X = \Pi_{32}(\mathrm{cv}_{\mathrm{sub}}, \mathrm{u32le}(\mathrm{ctr}_f), (\mathtt{0x3}\ll 54)\mid 1)$ requiring $X[4]=0$ and $(X[5] \mathbin{\&} 3)=0$.
+  \item \textbf{Wave-major 6{,}516-byte wire, signer cache, and mandatory fault hardening:} Encoding $\mathrm{ctr}_f$ and $\mathrm{ctr}_w[0..2]$ as 3-byte \texttt{u24le} on the wire (zero-extended to \texttt{u32le} in hash inputs) yields an exact 6{,}516-byte signature with zero unused bytes (Lean~4 \textsf{wire\_size\_exact\_6516}), 4 bytes smaller than \texttt{0x63}/\texttt{0x64}; the four checkpoints enable parallel 4-lane verification. Caching the derived 2\,MiB layer-2 tree gives $\approx 162\text{k}\text{--}166\text{k}$ Sign compressions ($\approx 229\text{k}$ with top 8 levels cached; $\approx 19.0\text{M}$ stateless). Before emitting a signature, \textsf{Sign} \textbf{must} re-derive $(R, \mu)$ and run \textsf{Verify} ($<0.4\%$ of cached Sign), preventing fault-induced WOTS+C one-time key reuse.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{cllllr}
+\toprule
+Dom & Role & Key $K$ & Payload $[53:0]$ in $t$ (Width) & Input $X$ & $|X|$ \\
+\midrule
+\texttt{0x0} & \texttt{H\_SALT} & $K_{\mathrm{salt}}$ & $0$ ($\mathrm{chunk\_ctr} < 2^{54}$) & $M$ & $|M|$ \\
+\texttt{0x1} & \texttt{K\_V} & $H_{\mathrm{const}}$ & $0$ (0\,b) & $\mathrm{pk\_seed}\parallel\mathrm{root}$ & 40\,B \\
+\texttt{0x2} & \texttt{K\_M} / \texttt{H\_MSG} & $K_v$ / $K_M$ & $0$ / $0$ ($\mathrm{chunk\_ctr} < 2^{54}$) & $R$ / $M$ & 32\,B / $|M|$ \\
+\texttt{0x3} & \texttt{H\_SUBSET} pre / grind & $K_v$ / $\mathrm{cv}_{\mathrm{sub}}$ & $0$ / $1$ (1\,b) & $R\parallel\mu$ / $\mathrm{u32le}(\mathrm{ctr}_f)$ & 64\,B / \textbf{4\,B} \\
+\texttt{0x4} & \texttt{FORS\_PRF} & $S$ & $(J\ll 13)\mid\mathrm{pair}$ (44\,b) & $\varepsilon$ & \textbf{0\,B} \\
+\texttt{0x5} & \texttt{FORS\_LEAF} & $P$ & $(J\ll 14)\mid g$ (45\,b) & $s_{J,g}$ & \textbf{16\,B} \\
+\texttt{0x6} & \texttt{FORS\_NODE} & $P$ & $(J\ll 17)\mid(h\ll 13)\mid u$ (48\,b) & $L\parallel R$ & \textbf{32\,B} \\
+\texttt{0x7} & \texttt{H\_COMMIT} (2-ary) & $P$ & $(J\ll 5)\mid(\mathrm{lvl}\ll 3)\mid q$ (36\,b) & $L\parallel R$ & \textbf{32\,B} \\
+\texttt{0x8} & \texttt{WOTS\_PRF} & $S$ & $(\ell\ll 36)\mid(\mathrm{gi}\ll 5)\mid\mathrm{pair}$ (38\,b) & $\varepsilon$ & \textbf{0\,B} \\
+\texttt{0x9} & \texttt{WOTS\_CHAIN} & $P$ & $(\ell\ll 39)\mid(\mathrm{gi}\ll 8)\mid(c\ll 2)\mid\mathrm{step}$ (41\,b) & $x$ & \textbf{16\,B} \\
+\texttt{0xA} & \texttt{WOTS\_OTK} (2-ary) & $P$ & $(\ell\ll 39)\mid(\mathrm{gi}\ll 8)\mid(\mathrm{lvl}\ll 5)\mid q$ (41\,b) & $L\parallel R$ & \textbf{32\,B} \\
+\texttt{0xB} & \texttt{HT\_NODE} & $P$ & $(\ell\ll 44)\mid(\mathrm{tree}\ll 20)\mid(h\ll 15)\mid u$ (46\,b) & $L\parallel R$ & \textbf{32\,B} \\
+\texttt{0xC} & \texttt{H\_WOTS} & $P$ & $(\ell\ll 31)\mid\mathrm{gi}$ (33\,b) & $\mathrm{val}_\ell\parallel\mathrm{u32le}(\mathrm{ctr}_w)$ & \textbf{20\,B} \\
+\texttt{0xD} & \texttt{KDF\_SALT} & $S$ & $0$ (0\,b) & $K_v\parallel\mathrm{opt\_rand}$ & 64\,B \\
+\texttt{0xE} & \texttt{KDF\_SUITE} / \texttt{KDF\_S} & $\mathrm{seed}$ / $K_{\mathrm{suite}}$ & $0$ / $1$ (1\,b) & $\mathrm{SUITE\_ID}_{64}$ / $\varepsilon$ & 64\,B / \textbf{0\,B} \\
+\texttt{0xF} & \texttt{KDF\_PKSEED} & $K_{\mathrm{suite}}$ & $0$ (0\,b) & $\varepsilon$ & \textbf{0\,B} \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Complete 16-domain layout of \texttt{BLINCS-0x65[$\Bthree$]}. Every payload is proved $< 2^{54}$ and field-injective in Lean~4 (\texttt{Blincs0x65.lean}); every tree, chain, and grinding domain (\texttt{0x3}-grind, \texttt{0x5}--\texttt{0xC}) satisfies $|X| \le 32$\,B ($m[8..15]=0$), and all secret PRFs (\texttt{0x4, 0x8, 0xE(1), 0xF}) satisfy $|X|=0$ ($m=0^{512}$).}
+\label{tab:domains}
+\end{table}
+
+\section{Four Concrete Primitive Instantiations}\label{sec:instantiations}
+Plugging four ARX primitives into \texttt{BLINCS-0x65[$\Pi$]} exposes the exact Pareto frontier between reliance-set minimality, short- and long-message speed, multi-user bucket tightness, and white-box bit-level trail guarantees.
+
+\begin{enumerate}
+  \item \textbf{\texttt{BLINCS-0x65[$\Bthree$]} (Recommended).}
+    Instantiates both $\Pi_L(K, X, t)$ and $\mathcal{H}_{32}(K, M)$ with 100\% literal unmodified $\Bthree$~\cite{blake3} keyed-hash XOF at byte seek offset $64 t$:
+    \begin{align*}
+      \Pi_L(K, X, t) &:= \mathrm{BLAKE3\_keyed\_XOF}(K, X)[64t \mathbin{..} 64t + L - 1], \\
+      \mathcal{H}_{32}(K, M) &:= \mathrm{BLAKE3\_keyed\_hash}(K, M).
+    \end{align*}
+    Because $t < 2^{58}$, $64 t = (\mathrm{dom}\ll 60)\mid(\mathrm{payload}\ll 6) < 2^{64}$ fits strictly in standard \texttt{u64} \texttt{set\_position} (Lean~4 \texttt{seek64\_lt\_u64}), and every call with $|X| \le 64$\,B executes a single $\fB(K, \mathrm{pad}(X), t, |X|, d=27)$ compression reading only the folded first $L \le 32$ bytes $s[0..7]\oplus s[8..15]$.
+    \emph{Reliance set:} zero new primitives added for $\Bthree$ users.
+    \emph{Simultaneous cross-primitive reduction:} every secret PRF call (\texttt{0x4, 0x8, 0xE(1), 0xF}) has $m = 0^{512}$, so its underlying 7-round permutation is simultaneously bit-for-bit identical to 7-round $\Bthree(m=0)$, 7-round $\Btwos(m=0)$ (under counter mapping $t_{\mathrm{B2s}} = t \oplus \mathrm{IV}[4..5]$ and flags $f_0 = \mathrm{IV}[6], f_1 = \mathrm{IV}[7]\oplus 27$), and under 32-bit bit-reversal conjugation $\mathrm{rev32}$ to $\ChaCha14\text{-RevCarry}$—with zero combiner overhead.
+    \emph{Efficiency:} 635 Verify compressions for $|M| \le 64$\,B (fewer than live \texttt{BLINCS-128}'s 641), $1.00\times$ native $\Bthree$ SIMD on 1\,MiB, 6{,}516\,B signature, 32\,B PK, $M_{\max} = 1$ (0.00-bit multi-user bucket loss at $U = 10^{15}$), and $|X| \le 32$\,B everywhere in \texttt{0x3}-grind and \texttt{0x5}--\texttt{0xC}.
+
+  \item \textbf{\texttt{BLINCS-0x65[$\fB$-4ary]} (\texttt{BLINCS-0x64-fB3} hardened).}
+    Replaces unmodified $\Bthree$ with raw $\fB$ calls using 4-ary \texttt{0x7}/\texttt{0xA} ($|X|=64$\,B), custom $b$-roles $[65..184]$, and a custom binary tree for $|M| > 56$\,B.
+    \emph{Trade-off:} achieves the lowest short-message Verify count (499 calls), but expands the reliance set outside the standard $\Bthree$ API, runs $1.84\times$ slower on 1\,MiB messages (33{,}264 vs.\ 18{,}041 calls), and reintroduces the Half-Round-0 skip on \texttt{0x7}/\texttt{0xA} ($R_1 = 1$ bit vs.\ $25$ bits exact; \S\ref{sec:arx}).
+
+  \item \textbf{\texttt{BLINCS-0x65[B3m0]} (Hybrid $\Bthree$ + Zero-Message $\fB(m=0)$).}
+    Uses unmodified keyed $\Bthree$ for \texttt{0x0 H\_SALT} and \texttt{0x2 H\_MSG} ($1.00\times$ native 1\,MiB SIMD), and pure zero-message $\fB(h, m=0^{512}, T)$ across \emph{all} fixed-size domains \texttt{0x3}--\texttt{0xF} (placing data $L\parallel R$ in $h$ and address $\parallel P_{2,76}$ in $T$).
+    \emph{Trade-off:} every fixed-size call \texttt{0x3}--\texttt{0xF} (not just secret PRFs) simultaneously reduces to 7-round $\Bthree(m=0)$, 7-round $\Btwos(m=0)$, and $\ChaCha14\text{-RevCarry}$ and inherits our full 14-SR $|\cor|^2 \le 2^{-130}\text{--}2^{-150}$ and $\EDP \le 2^{-132}$ proofs; however, placing $L\parallel R$ in $h$ requires raw $v[14..15]$ tweak words outside the standard $\Bthree$ API and truncates user separation on 2-ary nodes to 76--80 bits ($\approx 2.81$-bit worst-case multi-user bucket factor $M_{\max} \le 7$ at $U = 10^{15}$).
+
+  \item \textbf{\texttt{BLINCS-0x65[ChaCha14]} (Hybrid $\Bthree$ + $\ChaCha14$).}
+    Identical hybrid structure to \texttt{B3m0} but instantiates \texttt{0x3}--\texttt{0xF} directly with literal 14-single-round $\ChaCha14$ (no $\mathrm{rev32}$ conjugation), directly inheriting our $|\cor|^2 \le 2^{-136}\text{--}2^{-150}$ (on 128/256-bit slices) and $\EDP \le 2^{-135}$ machine-checked proofs, at the cost of adding $\ChaCha14$ to the reliance set and the same 76--80-bit multi-user bucket factor on 2-ary nodes.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Property & \texttt{0x63} (live) & \textbf{\texttt{0x65[$\Bthree$]}} & \texttt{0x65[$\fB$-4ary]} & \texttt{0x65[B3m0]} & \texttt{0x65[ChaCha14]} \\
+\midrule
+Adds to $\Bthree$ reliance set? & \texttt{B3DeriveKey} & \textbf{No (0 new)} & Raw $\fB$ $b$/tree & Raw $m=0$ $v_{14..15}$ & $\ChaCha14$ \\
+Short Core ($|M|\le 64$\,B) & $\le 48$\,B only & \textbf{100\% $d=27$} & $\le 56$\,B ($b>128$) & Hybrid $m=0$ & Hybrid $\ChaCha$ \\
+Verify calls ($|M|\le 64$\,B) & 641 & \textbf{635} & 499 & 635 & 635 \\
+Verify calls ($|M|=1$\,MiB) & 18{,}048 & \textbf{18{,}041} ($1.00\times$) & 33{,}264 ($1.84\times$) & 18{,}041 ($1.00\times$) & 18{,}041 ($1.00\times$) \\
+Sig / PK size (B) & 6{,}520 / 40 & \textbf{6{,}516 / 32} & 6{,}520 / 32 & 6{,}516 / 32 & 6{,}516 / 32 \\
+Multi-user loss ($U=10^{15}$) & 0.00\,b & \textbf{0.00\,b ($M_{\max}=1$)} & 0.00\,b & 2.81\,b ($P_{2,76}$) & 2.81\,b ($P_{2,76}$) \\
+HR0 skip on \texttt{0x5}--\texttt{0xC} & Yes ($b=48$) & \textbf{No ($b\le 32, R_1\ge 25$)} & Yes ($b=64, R_1=1$) & None ($m=0$) & None ($m=0$) \\
+FORS ideal / $\mathrm{ctr}_f$ cap & $2^{-141.77}$ / $2^{32}$ & \textbf{$2^{-143.77}$ / $2^{20}$} & $2^{-141.77}$ / $2^{32}$ & $2^{-143.77}$ / $2^{20}$ & $2^{-143.77}$ / $2^{20}$ \\
+WOTS+C \texttt{0xC} $\mathrm{ctr}_w$ cap & $2^{21}$ & \textbf{$2^{17}$ ($+4$\,b tighter)} & $2^{21}$ & $2^{17}$ & $2^{17}$ \\
+Secret-PRF bit-level proof & Unfolded XOF & \textbf{$\le 2^{-130}$ / $2^{-132}$} & $\le 2^{-130}$ / $2^{-132}$ & $\le 2^{-130}$ / $2^{-132}$ & $\le 2^{-136}$ / $2^{-135}$ \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Head-to-head comparison of live \texttt{BLINCS-128} (\texttt{0x63}) and the four \texttt{BLINCS-0x65[$\Pi$]} instantiations. \texttt{BLINCS-0x65[$\Bthree$]} strictly dominates \texttt{0x63} on every metric while adding zero new primitives to a $\Bthree$ user's reliance set.}
+\label{tab:compare}
+\end{table}
+
+\section{Modular Security Reductions: Short-Message vs.\ Arbitrary-Length}\label{sec:reductions}
+
+\begin{lemma}[Global Counter Disjointness and External Guarded Short-Message Immunity]\label{lem:disjoint}
+For any message length $|M| < 2^{64}$ bytes hashed by unmodified keyed $\Bthree$ (\texttt{0x0 H\_SALT} or \texttt{0x2 H\_MSG}), every internal 1{,}024-byte chunk counter satisfies $c_{\mathrm{chunk}} = \lfloor \mathrm{pos}/1024\rfloor < 2^{54}$ (and every parent compression has counter $0$), so $c_{\mathrm{chunk}} \ne (\mathrm{dom}\ll 54)\mid \mathrm{payload}$ for all $\mathrm{dom} \in \{1,\dots,15\}$ and all $\mathrm{payload} < 2^{54}$ (Lean~4 \textsf{chunk\_counter\_disjoint\_from\_dom\_seek}, alongside independent keys and non-\texttt{ROOT} intermediate flags). Moreover, whenever a deployment wraps the identical \textsf{Sign} and \textsf{Verify} implementation with the external guard \texttt{if |M| > 64: reject} before hashing, \textsf{KeyGen}, \textsf{Sign}, and \textsf{Verify} invoke exclusively single-block $\fB(d=27)$ even on arbitrary adversarial forgery messages (Lean~4 \textsf{guardedShortVerify\_unconditional\_immunity}: modifying $\Bthree$ arbitrarily outside $d=27$ changes the adversary's advantage by identically $\Delta = 0$).
+\end{lemma}
+
+\begin{theorem}[Short-Message Multi-User Unforgeability, $|M| \le 64$\,B]\label{thm:short}
+Let $\mathcal{A}$ be any adversary against multi-user SUF-CMA (hence EUF-CMA) unforgeability of \texttt{BLINCS-0x65} across $U \le 10^{15}$ users and at most $q_s \le 10^9$ signatures per user, where callers and verifiers apply the external guard \texttt{if |M| > 64: reject} outside the cryptographic implementation. Every cryptographic call executed in the game is single-block $\fB(d=27)$ (zero tree hashing), and following H\"ulsing--Kudinov~\cite{sphincs} (mechanized in \texttt{Blincs0x65Security.lean}):
+\begin{align*}
+  \Adv_{\mathrm{mu\text{-}SUF\text{-}CMA}}^{\mathrm{BLINCS\text{-}0x65},\,|M|\le 64}(\mathcal{A}) \;\le\;
+  &\Adv_{\mathrm{mu\text{-}PRF}}^{(\mathrm{KDF,0x4,0x8,0xD,0x0})}(\fB)
+  + \Adv_{\mathrm{mt\text{-}SPR}}^{(U,\,\mathrm{0x1})}(\fB)
+  + \Adv_{\mathrm{mt\text{-}SPR}}^{(U q_s,\,\mathrm{0x3\text{-}pre})}(\fB) \\
+  &+ \Adv_{\mathrm{TCR}}^{(\mathrm{0x2},\,K_M,|M|\le 64)}(\fB)
+  + \Adv_{\mathrm{SM\text{-}TCR}}^{(\mathrm{0x5..0xB})}(\fB)
+  + \Adv_{\mathrm{SM\text{-}DSPR}}^{(\mathrm{0x5,0x9})}(\fB) \\
+  &+ \Adv_{\mathrm{h\text{-}sm\text{-}ctcr}}^{(2^{17},\,\mathrm{0xC})}(\fB)
+  + \Adv_{\mathrm{ITSR}}^{(g=10,\,\mathrm{0x3\text{-}grind})}(\fB)
+  + \frac{U(U-1)}{2^{193}}.
+\end{align*}
+Specifically: (1)~192-bit $\mathrm{pk\_seed}$ bounds pairwise user-key collision by $U(U-1)/2^{193} < 2^{-93.34}$ ($M_{\max}=1$, 0.00-bit multi-user bucket loss, \textsf{pkseed\_192\_mu\_collision\_lt\_2\_neg93}); (2)~\texttt{0x1 K\_V} and \texttt{0x3}-pre enjoy 256-bit \texttt{mt-SPR} generic margins $> 2^{206}$ and $> 2^{176}$ respectively; (3)~when $(R^*,\mu^*)=(R_i,\mu_i)$ with $M^* \ne M_i$, \textsf{blincs0x65\_tweak1\_km\_reflexivity} yields $K_M^* = K_{M,i}$ deterministically, extracting a single-block fixed-key TCR break on \texttt{0x2 H\_MSG}; (4)~tree/chain forgeries reduce tightly to fixed-key ($P$), $|X| \le 32$\,B \texttt{SM-TCR}/\texttt{SM-DSPR} and tightened \texttt{h-sm-ctcr-16} ($\mathrm{ctr}_w < 2^{17}$, $+4$\,b tighter than \texttt{0x63}/\texttt{0x64}); and (5)~FORS subset resilience relies on \texttt{ITSR} of \texttt{0x3}-grind (explicitly covering non-minimal $\mathrm{ctr}_f'$ on already-signed $\mathrm{cv}_{\mathrm{sub},i}$), which in the ROM yields per-query probability $2^{-10}\cdot 2^{-133.77} = \mathbf{2^{-143.77}}$ ($+2.0$\,b stronger than \texttt{0x63}/\texttt{0x64}, with $\mathrm{ctr}_f < 2^{20}$).
+\end{theorem}
+
+\begin{theorem}[Arbitrary-Length Extension \texttt{BLINCS-0x65}, $0 \le |M| < 2^{64}$\,B]\label{thm:long}
+Removing the external $|M| > 64$ guard to accept arbitrary messages $0 \le |M| < 2^{64}$\,B uses the \emph{exact same algorithm, keys, and implementation} and affects \emph{only} \texttt{0x0 H\_SALT} and \texttt{0x2 H\_MSG}. By Lemma~\ref{lem:disjoint}, Theorem~\ref{thm:short} extends verbatim (\textsf{blincs0x65\_general\_extension\_bound}) by replacing the single-block terms for \texttt{0x2} and \texttt{0x0} with standard fixed-key 256-bit TCR (including cross-length $|M_i| \le 64$ vs.\ $|M^*| > 64$) and adaptive chosen-message PRF security of unmodified keyed $\Bthree$. (Consequently, if the same key is ever verified without the external guard, Theorem~\ref{thm:long} covers arbitrary-length and cross-length forgeries seamlessly.)
+\end{theorem}
+
+\paragraph{Quantum Cost Analysis Under Depth Bounds (Contextual Engineering Estimate — Zalka~1999~\cite{zalka}; Bernstein SHARCS~2009~\cite{sharcs}; NIST \texttt{MAXDEPTH}).}
+\emph{The following is a contextual engineering cost estimate rather than a mechanized QROM proof (no QROM proof is claimed for FORS grinding).}
+Because every domain of \texttt{BLINCS-0x65[$\Bthree$]} satisfies $M_{\max} = 1$ across $U = 10^{15}$ users, naive serial Grover preimage queries on 128-bit $\fB$ targets require $\approx 2^{64}$ queries ($\approx 2^{71.9}$ for ROM FORS at $g_f=10$). Under realistic quantum circuit depth limits $D_{\max}$ (NIST \texttt{MAXDEPTH} $\in \{2^{40}, 2^{64}, 2^{96}\}$), Zalka~\cite{zalka} and Bernstein~\cite{sharcs} show that parallelizing Grover across $P$ quantum processors yields only a $\sqrt{P}$ depth reduction, forcing total quantum gate work $W_{\mathrm{quantum}} \approx (2^{128}/D_{\max})\cdot d_{\mathrm{B3}}\cdot g_{\mathrm{B3}}$. Estimating a reversible 7-round $\fB$ circuit (336 32-bit modular additions, computed and uncomputed) at $g_{\mathrm{B3}} \approx 2^{17}$ gates and depth $d_{\mathrm{B3}} \approx 2^{13}$ ($d_{\mathrm{B3}}\cdot g_{\mathrm{B3}} \approx 2^{30}$) gives $W_{\mathrm{quantum}} \approx \mathbf{2^{158}/D_{\max}}$ ($\approx 2^{118}$ quantum gates at \texttt{MAXDEPTH} $= 2^{40}$ and $\approx 2^{94}$ gates at \texttt{MAXDEPTH} $= 2^{64}$)—about $2^{12}$ below NIST's AES-128 reference ($2^{170}/D_{\max}$), placing \texttt{BLINCS-0x65[$\Bthree$]} in the same structural Category-1 position as NIST-standardized SLH-DSA-128s/f~\cite{sphincs}. Moreover, Bernstein~\cite{sharcs} proved that quantum collision search (BHT/CNS) has strictly worse area-time cost than classical parallel rho, and \texttt{BLINCS-0x65}'s tree/chain reductions rely on targeted second-preimage resistance rather than birthday collisions.
+
+\section{Machine-Checked Bit-Level ARX Trail Impossibility Proofs}\label{sec:arx}
+Word-level active quarter-round counts cannot bound bit-level ARX trails: we discovered and Monte-Carlo-verified exact probability-1 ($W=0$) single-round differentials on both $\fB(m=0)$ and $\ChaCha$ ($\Delta v[4]=\mathtt{0x80000000},\; \Delta v[12]=\mathtt{0x80008000}$) as well as a probability-$1/2$ ($W=1$) 2-full-round free-start differential on $\fB$.
+To establish rigorous white-box evidence, we built an exact bit-level SAT + Cube-and-Conquer + \texttt{drat-trim} + Lean~4 verification pipeline (\texttt{kissat~4.0.4}, independent \texttt{drat-trim} checker~\cite{drat}, 450 SHA-256-anchored \texttt{.cnf}/\texttt{.drat} files covering the complete trust base including all base Matsui/CnC lemmas, 18 Monte Carlo validations—16/18 matching at ratio $1.00$ and 2/18 exhibiting $1.28\text{--}1.37\times$ 3-SR linear hull factors—and 242 Lean~4 theorems across \texttt{Blincs128/} with zero warnings, zero \texttt{sorry}, zero \texttt{native\_decide}, and zero custom axioms). Arithmetic composition, Cube-and-Conquer covering lemmas, index-level symmetries, and per-bit carry-uniformity lemmas are machine-checked in Lean~4, while CNF gadget semantics and 32-bit quarter-round wiring are independently verified by exhaustive small-$n$ tests ($n \in \{3,4,5\}$, 0 mismatches) and 32-bit concrete wiring checks ($250 + 390$ pairs in Audit~6b).
+
+\paragraph{Universal 3-Input Modular Addition Bound.}
+Splitting $\fB$'s 3-input addition $a \boxplus b \boxplus m_x$ into two independent 2-input additions~\cite{lipmaa} unsoundly double-counts weight (e.g., 4-bit $(0,7,0\to 7)$ assigns weight 6 vs.\ exact $-\log_2\mathrm{xdp}_3^+ = 3.0$). We prove the per-bit carry-parity lemma in Lean~4 (\textsf{xdp3\_bit\_carry\_uniformity}, \textsf{xdp3\_bit\_all\_eq\_deterministic}): for \emph{every} incoming carry pair $(c_i,c'_i)\in\{0,1,2\}^2$ and every bit-difference quadruple $(\alpha_i,\beta_i,\mu_i,\gamma_i)$ not all equal, exactly 4 of 8 inputs $(x_i,y_i,z_i)\in\{0,1\}^3$ produce each next carry-difference parity; by the bit-chain induction over $i = 0\dots n-2$, for all word widths $n \ge 1$:
+\[
+  -\log_2 \mathrm{xdp}_3^+(\alpha,\beta,\mu \to \gamma) \;\ge\; \mathrm{popcount}\!\bigl(\neg\mathrm{eq}_4(\alpha,\beta,\mu,\gamma) \mathbin{\&} (2^{n-1}-1)\bigr),
+\]
+with 0 overestimates across all 65{,}536 4-bit quadruples (exact on 23{,}464/26{,}880 = 87.3\% feasible tuples) and 0 overestimates across all 416{,}192 feasible 5-bit tuples.
+
+\paragraph{Algebraic Symmetries and Cube-and-Conquer Covering Soundness (Lean~4).}
+Lean~4 mechanizes the index-level row-preserving column$\leftrightarrow$diagonal involution $U(r,c)=(r,(r-c)\bmod 4)$ (applied only to $U$-invariant free segments), 4-way column-shift symmetry, exhaustive Cube-and-Conquer~\cite{cnc} covering lemmas (\textsf{cnc\_pair\_cover\_unsat}, \textsf{cnc\_tail\_cover\_unsat}), and sub-additivity compositions (\textsf{trail14\_lb\_3\_4\_4\_3}, \textsf{trail14\_lb\_4\_4\_4\_2\_out}, \textsf{trail20\_lb\_5x4}, \textsf{trail7\_fb3\_lb}).
+
+\begin{theorem}[Machine-Checked 14-SR and 20-SR Impossibility Bounds — \texttt{drat-trim} + Lean~4]\label{thm:arx}
+Under standard Markov round-independence modeling (using Lipmaa--Moriai~\cite{lipmaa} $\mathrm{xdp}_2^+$ and Wall\'en / Schulte-Geers~\cite{wallen,schulte} $\mathrm{alc}_2^+$), every single differential characteristic or linear trail satisfies the \texttt{drat-trim}-certified lower bounds in Table~\ref{tab:arx}:
+\begin{enumerate}
+  \item \textbf{14-SR linear trails (free 512-bit $\Gamma_{\mathrm{in}}$):}
+    $W_{\mathrm{lin,free}}(4\text{ SR}) \ge 17$ on both $\fB(m=0)$ and $\ChaCha$, giving $|\cor|^2 \le \mathbf{2^{-150}}$ (128-bit, both), $|\cor|^2 \le \mathbf{2^{-144}}$ ($\fB$ 4-fold), $|\cor|^2 \le \mathbf{2^{-130}}$ ($\fB$ 256-bit, covering 100\% of $\mathsf{B3m0}$ and \texttt{BLINCS-0x65[$\Bthree$]} $m=0$ PRFs), $|\cor|^2 \le \mathbf{2^{-136}}$ ($\ChaCha$ mid-256 slice $s[4..11]$), and $|\cor|^2 \le \mathbf{2^{-138}}$ ($\ChaCha$ low-256 slice $s[0..7]$, covering \texttt{0xD}--\texttt{0xF}, so all 14 128/256-bit $\ChaCha14$ domains satisfy $|\cor|^2 \le 2^{-136}$; only full 512-bit \texttt{0x4, 0x8} fall back to free-output $|\cor|^2 \le 2^{-104}$).
+  \item \textbf{14-SR fixed-key ($\Delta K = 0$) 256-bit collision differentials:}
+    Exhaustive 26-cube CnC proofs certify $W_{\mathrm{diff,free}}(4\text{ SR}) \ge 30$ on both primitives, combining with $W_{\mathrm{diff},T}(3\text{ SR}) \ge 45$ ($\fB$) / $46$ ($\ChaCha$) and $W_{\mathrm{coll256}}(3\text{ SR}) \ge 27$ ($\fB$) / $29$ ($\ChaCha$) via $14 = 3 + 4 + 4 + 3$ to yield Markov expected differential probability ($\EDP$):
+    \[
+      \EDP_{\mathrm{coll256}}\bigl(\fB(m=0),\, 14\text{ SR}\bigr) \le \mathbf{2^{-132}}, \qquad
+      \EDP_{\mathrm{coll256}}\bigl(\ChaCha14,\, 14\text{ SR}\bigr) \le \mathbf{2^{-135}}.
+    \]
+    (For arbitrary non-zero output differences under $\Delta K = 0$, $3_T+4+4+3_{\mathrm{free}}$ gives $117$ bits on $\fB(m=0)$ and $118$ bits on $\ChaCha14$. Scope: $\fB(m=0)$ requires literal $m = 0^{512}$; $\ChaCha14$ covers the 256-bit slice $s[4..11]$ where $\Delta K = 0$ makes feed-forward trivial; $\Delta K \ne 0$ DM chaining is outside this fixed-key model.)
+  \item \textbf{20-SR permutation-level free-start corollaries:}
+    For the 20-SR permutations underlying RFC~7693 10-round $\Btwos(m=0)$~\cite{blake2} and RFC~8439 $\ChaCha20$~\cite{chacha} ($20 = 5\times 4$), \emph{every} free-start permutation trail satisfies $\EDP \le \mathbf{2^{-150}}$ and $|\cor|^2 \le \mathbf{2^{-170}}$.
+  \item \textbf{Fixed-state $\fB$ ($|X| \le 32$\,B vs.\ $|X|=64$\,B) Half-Round-0 skip cliff:}
+    When $|X| = 64$\,B, $\Delta m[15] = \mathtt{0x80000000}$ skips Half-Round~0 entirely ($R_1 = 1$ bit exact, MC-verified; 7R $\ge 46$ bits). Restricting $|X| \le 32$\,B ($m[8..15]=0$, as in 100\% of \texttt{BLINCS-0x65[$\Bthree$]} \texttt{0x3}-grind and \texttt{0x5}--\texttt{0xC}) forces every nonzero difference into Half-Round~0 (\textsf{b\_le\_32\_forbids\_hr0\_skip}), raising the \texttt{drat-trim}-certified Round-1 bound $25\times$ to $R_1 \ge 25$ bits ($b=16, 20, 32$) and $R_1 \ge 52$ bits ($b=4$), with 7-round segment lower bounds $\ge 123$ bits ($b=4$), $\ge 77$ bits ($b=16$), and $\ge 57$ bits ($b=32$)—white-box evidence complementing $\Bthree$'s public cryptanalysis (with relaxed-model optima matching these lower bounds).
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllr}
+\toprule
+Primitive & Trail Class & Decomposition & \texttt{drat-trim} Certs & Proved Bound \\
+\midrule
+$\fB(m=0)$ & 14-SR LIN 128-b / 4-fold / 256-b & $4+4+4+2_{\mathrm{out}}$ & \texttt{b16}+\texttt{b23}/\texttt{b20}/\texttt{b13} & $|\cor|^2 \le \mathbf{2^{-150}/2^{-144}/2^{-130}}$ \\
+$\ChaCha14$ & 14-SR LIN 128-b / lo-256 / mid-256 & $4+4+4+2_{\mathrm{out}}$ & \texttt{b16}+\texttt{b23}/\texttt{b17}/\texttt{b16} & $|\cor|^2 \le \mathbf{2^{-150}/2^{-138}/2^{-136}}$ \\
+$\fB(m=0)$ & 14-SR DIFF fixed-key 256-b coll & $3_T + 4 + 4 + 3_{\mathrm{coll}}$ & \texttt{b44}+26$\times$\texttt{B29}+\texttt{b26} & $\EDP \le \mathbf{2^{-132}}$ (arb.\ out $2^{-117}$) \\
+$\ChaCha14$ & 14-SR DIFF fixed-key 256-b coll & $3_T + 4 + 4 + 3_{\mathrm{coll}}$ & \texttt{b45}+26$\times$\texttt{B29}+\texttt{b28} & $\EDP \le \mathbf{2^{-135}}$ (arb.\ out $2^{-118}$) \\
+20-SR perm & $\Btwos(m=0)$ / $\ChaCha20$ free-start & $4+4+4+4+4$ & 52$\times$\texttt{B29} / \texttt{b16} & $\EDP\le \mathbf{2^{-150}}$, $|\cor|^2\le \mathbf{2^{-170}}$ \\
+$\fB$ fixed $b=4$ & 7R DIFF 128-b coll (\texttt{0x3} grind) & $R_{0..1}+R_{2..4}+R_{5..6}$ & \texttt{b74}+\texttt{b29}+\texttt{b17} & $\EDP \le \mathbf{2^{-123}}$ ($R_1\ge 52$) \\
+$\fB$ fixed $b=16$ & 7R DIFF 128-b coll (\texttt{0x5,0x9}) & $R_{0..1}+R_{2..3}+R_{4..6}$ & \texttt{b46}+\texttt{b1\_m1}+\texttt{b28} & $\EDP \le \mathbf{2^{-77}}$ ($R_1\ge 25$) \\
+$\fB$ fixed $b=32$ & 7R DIFF 128-b coll (\texttt{0x6,7,A,B}) & $R_{0..1}+R_{2..4}+R_{5..6}$ & \texttt{b31}+\texttt{b18}+\texttt{b6\_m1} & $\EDP \le \mathbf{2^{-57}}$ ($R_1\ge 25$) \\
+$\fB$ fixed $b=64$ & 7R DIFF 256-b coll (\texttt{0x2} short) & $R_{0..1}+R_{2..4}+R_{5..6}$ & \texttt{b21}+\texttt{b17}+\texttt{b6\_m1} & $\EDP \le \mathbf{2^{-46}}$ ($R_1=1$) \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Summary of \texttt{drat-trim} + Lean~4 machine-checked bit-level ARX single-trail bounds (all 450 complete-trust-base certificate files SHA-256-anchored in \texttt{CERT\_LEDGER\_SHA256.txt}).}
+\label{tab:arx}
+\end{table}
+
+\begin{remark}[Honest Cryptanalytic Scope]
+Theorem~\ref{thm:arx} exhaustively rules out \emph{single} Markov differential characteristics and linear trails; it does \emph{not} by itself rule out multi-trail differential/linear hull clustering (we observed $1.28\text{--}1.37\times$ linear hull factors at $r=3$\,SR in Monte Carlo), fixed-key constant effects, differential-linear or boomerang bridges, or known-key rebound attacks. On message-injected domains (\texttt{0x0}--\texttt{0x3, 0x5}--\texttt{0xC}), the 7-round segment lower bounds are white-box structural evidence while full 128/256-bit security rests on $\Bthree$'s public cryptanalysis.
+\end{remark}
+
+\section{Four-Way Cross-Implementation Verification and Production KATs}\label{sec:kat}
+We validated \texttt{BLINCS-0x65[$\Bthree$]} across four independent implementations and three hostile audits (Opus~5.5 Audits~5 and 6b; GPT-5.4 Audit~7; 0 CRITICAL findings):
+\begin{enumerate}
+  \item \textbf{Official Rust \texttt{blake3} and \texttt{b3sum} validation:} \texttt{blincs\_0x65\_ref.py} matches official Rust \texttt{blake3==1.0.12} and \texttt{b3sum --keyed --raw --seek} bit-for-bit across 16{,}770 short-call vectors, 71 multi-chunk lengths (Audit~5), 571 fuzz vectors (Audit~7), and 25 built-in vectors spanning $0..140{,}000$\,B and all 16 domains \texttt{0x0}--\texttt{0xF}.
+  \item \textbf{Full production C11 $\leftrightarrow$ Python $\leftrightarrow$ Opus~5.5 round-trip KAT:} Both our independent C11 generator (\texttt{blincs\_0x65\_kat.c}) and Opus~5.5's independent Audit~5 C/Python re-implementation produced the identical 65{,}536-leaf public key from $\mathrm{master\_seed} = \mathtt{000102\dots 1f}$:
+    \begin{itemize}
+      \item $\mathrm{pk} = K_v =$ \texttt{9eea69dd b7669462 a4526e3b 9472c1eb} \texttt{43583b56 b5bc639c 21d4ad64 9f11bb7b}.
+      \item \textbf{Short-Message Core} ($M_1 = \texttt{"BLINCS-0x65 Short-Message Core!!"}$, 32\,B): $J = 1331495629$, $\mathrm{ctr}_f = 2018$, $\mathrm{ctr}_w = [2158, 1796, 734]$, $\mathrm{SHA256}(\mathrm{sig}_1) =$ \texttt{2d3c7817 e2e00280 f0f5e758 87f3b5e1} \texttt{cb72d7d0 20040c69 81fc8524 e7dbaef0}. Independent Python \texttt{verify\_sig} returned \texttt{True} in \textbf{exactly 635 compressions}, touching exclusively flag $d = 27$ and dynamically measured $|X| \le 32$\,B on all tree/chain/grind calls.
+      \item \textbf{Arbitrary-Length Extension} ($M_2 = \mathrm{bytes}(i \bmod 256)_{i=0}^{2499}$, 2{,}500\,B): $J = 173692401$, $\mathrm{ctr}_f = 1200$, $\mathrm{ctr}_w = [1374, 2024, 926]$, $\mathrm{SHA256}(\mathrm{sig}_2) =$ \texttt{2dfe6408 585e0fd8 d1eb2201 37fa8add} \texttt{c0fb33af aae3825d bb63ea36 bc9fcfcd}. Python \texttt{verify\_sig} returned \texttt{True} in 676 compressions (18{,}041 compressions at 1\,MiB; 18{,}874{,}371 KeyGen compressions).
+      \item \textbf{External $|M| \le 64$\,B Guard Check (identical $\mathrm{pk}$ and $\mathrm{sig}_1$):} \texttt{verify\_sig\_short64} accepted the exact same $(\mathrm{pk}, M_1, \mathrm{sig}_1)$ in 635 calls ($d=27$) and rejected $|M^*|=65$\,B with 0 compression calls.
+      \item \textbf{Exhaustive wire anti-malleability:} Audit~5 ran 13{,}506 mutations on a genuine valid signature (bit flips, counter bits, node swaps) with 0 accepted.
+    \end{itemize}
+  \item \textbf{Lean~4 mechanization:} \texttt{lake build Blincs128} and \texttt{AxiomAudit.lean} verify all 242 theorems across 13 modules with zero warnings, zero \texttt{sorry}, zero \texttt{native\_decide}, and zero custom axioms.
+\end{enumerate}
+
+\section{Conclusion}
+\texttt{BLINCS-0x65[$\Bthree$]} achieves a rare convergence of minimal reliance set, formal modularity, and white-box bit-level verification: users already relying on $\Bthree$ add zero new primitives, short-message deployments ($|M| \le 64$\,B) reduce exclusively to single-call $\fB(d=27)$ without touching tree-hashing code, every tree and chain domain eliminates Half-Round-0 skipping ($b \le 32$, $R_1 \ge 25$ bits exact) while using fewer verification compressions (635) than live \texttt{BLINCS-128} (641), and machine-checked \texttt{drat-trim} + Lean~4 proofs rule out single-trail differential and linear distinguishers past the 128-bit security level across both 14-SR $\fB(m=0)$ and $\ChaCha14$.
+
+\begin{thebibliography}{10}\small
+\bibitem{blake3} J.~O'Connor, J.-P.~Aumasson, S.~Neves, and Z.~Wilcox-O'Hearn. \emph{BLAKE3: one function, fast everywhere.} 2020.
+\bibitem{blake2} M.-J.~Saarinen and J.-P.~Aumasson. \emph{The BLAKE2 Cryptographic Hash and Message Authentication Code (MAC).} RFC~7693, 2015.
+\bibitem{chacha} D.~J.~Bernstein. \emph{ChaCha, a variant of Salsa20.} SASC~2008; Y.~Nir and A.~Langley, RFC~8439, 2018.
+\bibitem{sphincs} D.~J.~Bernstein, A.~H\"ulsing, S.~K\"olbl, R.~Niederhagen, J.~Rijneveld, and P.~Schwabe. \emph{The SPHINCS+ Signature Framework.} CCS~2019; NIST FIPS~205, 2024.
+\bibitem{sharcs} D.~J.~Bernstein. \emph{Cost analysis of hash collisions: will quantum computers make SHARCS obsolete?} SHARCS~2009.
+\bibitem{zalka} C.~Zalka. \emph{Grover's quantum searching algorithm is optimal.} Phys.\ Rev.\ A~60, 2746, 1999.
+\bibitem{lipmaa} H.~Lipmaa and S.~Moriai. \emph{Efficient algorithms for computing differential properties of addition.} FSE~2001.
+\bibitem{wallen} J.~Wall\'en. \emph{Linear approximations of addition modulo $2^n$.} FSE~2003.
+\bibitem{schulte} E.~Schulte-Geers. \emph{On CCZ-equivalence of addition mod $2^n$.} Des.\ Codes Cryptogr.~66, 2013.
+\bibitem{drat} N.~Wetzler, M.~J.~H.~Heule, and W.~A.~Hunt Jr. \emph{DRAT-trim: Efficient checking and trimming using expressive clausal proofs.} SAT~2014.
+\bibitem{cnc} M.~J.~H.~Heule, O.~Kullmann, S.~Wieringa, and A.~Biere. \emph{Cube and Conquer: Guiding CDCL SAT solvers by lookaheads.} HVC~2011.
+\end{thebibliography}
+
+\end{document}

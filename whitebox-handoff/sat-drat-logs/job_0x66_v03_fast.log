@@ -1,0 +1,29 @@
+    [DRAT-TRIM VERIFIED CERT_v03_r2_b27 in 22.01s]
+[v03 r=2] b=27 -> UNSAT   (18.65s) drat=True
+    [DRAT-TRIM VERIFIED CERT_v03_r2_b28 in 26.43s]
+[v03 r=2] b=28 -> UNSAT   (25.89s) drat=True
+    [DRAT-TRIM VERIFIED CERT_v03_r2_b29 in 36.13s]
+[v03 r=2] b=29 -> UNSAT   (32.38s) drat=True
+    [DRAT-TRIM VERIFIED CERT_v03_r2_b30 in 38.89s]
+[v03 r=2] b=30 -> UNSAT   (36.55s) drat=True
+    [DRAT-TRIM VERIFIED CERT_v03_r2_b31 in 36.38s]
+[v03 r=2] b=31 -> UNSAT   (41.30s) drat=True
+    [DRAT-TRIM VERIFIED CERT_v03_r2_b32 in 61.60s]
+[v03 r=2] b=32 -> UNSAT   (66.47s) drat=True
+    [DRAT-TRIM VERIFIED CERT_v03_r2_b33 in 66.93s]
+[v03 r=2] b=33 -> UNSAT   (88.15s) drat=True
+    [DRAT-TRIM VERIFIED CERT_v03_r2_b34 in 59.37s]
+[v03 r=2] b=34 -> UNSAT   (64.89s) drat=True
+    [DRAT-TRIM VERIFIED CERT_v03_r2_b35 in 93.03s]
+[v03 r=2] b=35 -> UNSAT   (98.54s) drat=True
+    [DRAT-TRIM VERIFIED CERT_v03_r2_b36 in 90.89s]
+[v03 r=2] b=36 -> UNSAT   (113.53s) drat=True
+    [DRAT-TRIM VERIFIED CERT_v03_r2_b37 in 123.03s]
+[v03 r=2] b=37 -> UNSAT   (163.83s) drat=True
+    [DRAT-TRIM VERIFIED CERT_v03_r2_b38 in 138.25s]
+[v03 r=2] b=38 -> UNSAT   (188.36s) drat=True
+    [DRAT-TRIM VERIFIED CERT_v03_r2_b39 in 158.69s]
+[v03 r=2] b=39 -> UNSAT   (230.29s) drat=True
+[v03 r=2] b=40 -> TIMEOUT (300.01s) drat=False
+==> Proceeding to v03 r=3 with certified prefix_lb={1: 6, 2: 40}!
+[v03 r=3 prefixed] b=52 -> TIMEOUT (600.01s) drat=False

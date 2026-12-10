@@ -1,0 +1,71 @@
+=== v47 r=1 DRAT ===
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r1_b3 in 0.0s] (kissat 0.0s)
+  v47 r=1 b=3 -> UNSAT (0.04s, drat=True)
+=== v47 r=2 DRAT (b=25) ===
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r2_b25 in 30.7s] (kissat 29.2s)
+  v47 r=2 b=25 -> UNSAT (29.19s, drat=True)
+=== v47 r=3 5-col split ===
+--- Testing v47 r=3 B=42 (target >= 43) ---
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B42_c1 in 46.3s] (kissat 37.5s)
+  [v47 r=3 B=42 c1] -> UNSAT (37.5s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B42_c2adj in 119.0s] (kissat 109.6s)
+  [v47 r=3 B=42 c2adj] -> UNSAT (109.6s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B42_c2opp in 161.4s] (kissat 99.9s)
+  [v47 r=3 B=42 c2opp] -> UNSAT (99.9s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B42_c3 in 137.6s] (kissat 131.1s)
+  [v47 r=3 B=42 c3] -> UNSAT (131.1s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B42_c4 in 85.9s] (kissat 53.0s)
+  [v47 r=3 B=42 c4] -> UNSAT (53.0s, drat=True)
+==> DRAT-VERIFIED BOUND v47 r=3 >= 43 (all 5 column cases UNSAT)!!
+--- Testing v47 r=3 B=43 (target >= 44) ---
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B43_c1 in 69.3s] (kissat 48.8s)
+  [v47 r=3 B=43 c1] -> UNSAT (48.8s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B43_c2adj in 99.0s] (kissat 107.0s)
+  [v47 r=3 B=43 c2adj] -> UNSAT (107.0s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B43_c2opp in 82.5s] (kissat 106.4s)
+  [v47 r=3 B=43 c2opp] -> UNSAT (106.4s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B43_c3 in 106.0s] (kissat 100.8s)
+  [v47 r=3 B=43 c3] -> UNSAT (100.8s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B43_c4 in 77.2s] (kissat 51.5s)
+  [v47 r=3 B=43 c4] -> UNSAT (51.5s, drat=True)
+==> DRAT-VERIFIED BOUND v47 r=3 >= 44 (all 5 column cases UNSAT)!!
+--- Testing v47 r=3 B=44 (target >= 45) ---
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B44_c1 in 60.5s] (kissat 53.8s)
+  [v47 r=3 B=44 c1] -> UNSAT (53.8s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B44_c2adj in 108.6s] (kissat 114.8s)
+  [v47 r=3 B=44 c2adj] -> UNSAT (114.8s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B44_c2opp in 111.9s] (kissat 128.7s)
+  [v47 r=3 B=44 c2opp] -> UNSAT (128.7s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B44_c3 in 120.4s] (kissat 115.4s)
+  [v47 r=3 B=44 c3] -> UNSAT (115.4s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B44_c4 in 94.1s] (kissat 67.9s)
+  [v47 r=3 B=44 c4] -> UNSAT (67.9s, drat=True)
+==> DRAT-VERIFIED BOUND v47 r=3 >= 45 (all 5 column cases UNSAT)!!
+--- Testing v47 r=3 B=45 (target >= 46) ---
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B45_c1 in 66.9s] (kissat 54.7s)
+  [v47 r=3 B=45 c1] -> UNSAT (54.7s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B45_c2adj in 133.7s] (kissat 138.2s)
+  [v47 r=3 B=45 c2adj] -> UNSAT (138.2s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B45_c2opp in 123.9s] (kissat 148.0s)
+  [v47 r=3 B=45 c2opp] -> UNSAT (148.0s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B45_c3 in 133.0s] (kissat 110.5s)
+  [v47 r=3 B=45 c3] -> UNSAT (110.5s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B45_c4 in 86.8s] (kissat 72.8s)
+  [v47 r=3 B=45 c4] -> UNSAT (72.8s, drat=True)
+==> DRAT-VERIFIED BOUND v47 r=3 >= 46 (all 5 column cases UNSAT)!!
+--- Testing v47 r=3 B=46 (target >= 47) ---
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B46_c1 in 57.8s] (kissat 55.8s)
+  [v47 r=3 B=46 c1] -> UNSAT (55.8s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B46_c2adj in 117.7s] (kissat 138.5s)
+  [v47 r=3 B=46 c2adj] -> UNSAT (138.5s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B46_c2opp in 133.2s] (kissat 124.9s)
+  [v47 r=3 B=46 c2opp] -> UNSAT (124.9s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B46_c3 in 117.4s] (kissat 132.2s)
+  [v47 r=3 B=46 c3] -> UNSAT (132.2s, drat=True)
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B46_c4 in 104.4s] (kissat 93.1s)
+  [v47 r=3 B=46 c4] -> UNSAT (93.1s, drat=True)
+==> DRAT-VERIFIED BOUND v47 r=3 >= 47 (all 5 column cases UNSAT)!!
+--- Testing v47 r=3 B=47 (target >= 48) ---
+    [DRAT-TRIM VERIFIED CERT_diff_blake_v47_r3_B47_c1 in 74.0s] (kissat 65.7s)
+  [v47 r=3 B=47 c1] -> UNSAT (65.7s, drat=True)
+Terminated: 15             bash -c "$PI_BG_CMD"

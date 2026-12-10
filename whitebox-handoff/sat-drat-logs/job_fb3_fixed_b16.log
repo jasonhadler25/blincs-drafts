@@ -1,0 +1,87 @@
+=== Solving f_B3 fixed_b16 (m_words=4, fixed=True) R=1 full rounds (start b=0) ===
+  [fb3_fixed_b16_R1_b0] -> UNSAT   (0.00s, vars=4316, cls=21005)
+  [fb3_fixed_b16_R1_b1] -> UNSAT   (0.00s, vars=5307, cls=22985)
+  [fb3_fixed_b16_R1_b2] -> UNSAT   (0.04s, vars=6298, cls=24966)
+  [fb3_fixed_b16_R1_b3] -> UNSAT   (0.04s, vars=7289, cls=26947)
+  [fb3_fixed_b16_R1_b4] -> UNSAT   (0.05s, vars=8280, cls=28928)
+  [fb3_fixed_b16_R1_b5] -> UNSAT   (0.13s, vars=9271, cls=30909)
+  [fb3_fixed_b16_R1_b6] -> UNSAT   (0.16s, vars=10262, cls=32890)
+  [fb3_fixed_b16_R1_b7] -> UNSAT   (0.21s, vars=11253, cls=34871)
+  [fb3_fixed_b16_R1_b8] -> UNSAT   (0.45s, vars=12244, cls=36852)
+  [fb3_fixed_b16_R1_b9] -> UNSAT   (0.98s, vars=13235, cls=38833)
+  [fb3_fixed_b16_R1_b10] -> UNSAT   (1.16s, vars=14226, cls=40814)
+  [fb3_fixed_b16_R1_b11] -> UNSAT   (1.76s, vars=15217, cls=42795)
+  [fb3_fixed_b16_R1_b12] -> UNSAT   (2.36s, vars=16208, cls=44776)
+  [fb3_fixed_b16_R1_b13] -> UNSAT   (3.16s, vars=17199, cls=46757)
+  [fb3_fixed_b16_R1_b14] -> UNSAT   (4.17s, vars=18190, cls=48738)
+  [fb3_fixed_b16_R1_b15] -> UNSAT   (5.74s, vars=19181, cls=50719)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R1_b15 in 4.74s]
+  [fb3_fixed_b16_R1_b16] -> UNSAT   (6.50s, vars=20172, cls=52700)
+  [fb3_fixed_b16_R1_b17] -> UNSAT   (7.15s, vars=21163, cls=54681)
+  [fb3_fixed_b16_R1_b18] -> UNSAT   (10.52s, vars=22154, cls=56662)
+  [fb3_fixed_b16_R1_b19] -> UNSAT   (16.39s, vars=23145, cls=58643)
+  [fb3_fixed_b16_R1_b20] -> UNSAT   (18.91s, vars=24136, cls=60624)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R1_b20 in 18.90s]
+  [fb3_fixed_b16_R1_b21] -> UNSAT   (22.24s, vars=25127, cls=62605)
+  [fb3_fixed_b16_R1_b22] -> UNSAT   (21.93s, vars=26118, cls=64586)
+  [fb3_fixed_b16_R1_b23] -> UNSAT   (31.55s, vars=27109, cls=66567)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R1_b23 in 30.43s]
+  [fb3_fixed_b16_R1_b24] -> UNSAT   (49.15s, vars=28100, cls=68548)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R1_b24 in 45.05s]
+  [fb3_fixed_b16_R1_b25] -> SAT     (0.01s, vars=29091, cls=70529)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R1_b24 in 43.16s]
+==> EXACT f_B3 fixed_b16 R=1 full rounds = 25, per_hr=[1, 24]
+=== Solving f_B3 fixed_b16 (m_words=4, fixed=True) R=2 full rounds (start b=25) ===
+  [fb3_fixed_b16_R2_b25] -> UNSAT   (32.46s, vars=57183, cls=140237)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b25 in 58.86s]
+  [fb3_fixed_b16_R2_b26] -> UNSAT   (32.09s, vars=59166, cls=144202)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b26 in 55.69s]
+  [fb3_fixed_b16_R2_b27] -> UNSAT   (50.54s, vars=61149, cls=148167)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b27 in 82.90s]
+  [fb3_fixed_b16_R2_b28] -> UNSAT   (61.25s, vars=63132, cls=152132)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b28 in 70.03s]
+  [fb3_fixed_b16_R2_b29] -> UNSAT   (61.95s, vars=65115, cls=156097)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b29 in 89.54s]
+  [fb3_fixed_b16_R2_b30] -> UNSAT   (85.91s, vars=67098, cls=160062)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b30 in 128.30s]
+  [fb3_fixed_b16_R2_b31] -> UNSAT   (89.11s, vars=69081, cls=164027)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b31 in 129.99s]
+  [fb3_fixed_b16_R2_b32] -> UNSAT   (98.13s, vars=71064, cls=167992)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b32 in 143.83s]
+  [fb3_fixed_b16_R2_b33] -> UNSAT   (125.95s, vars=73047, cls=171957)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b33 in 167.47s]
+  [fb3_fixed_b16_R2_b34] -> UNSAT   (162.42s, vars=75030, cls=175922)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b34 in 198.66s]
+  [fb3_fixed_b16_R2_b35] -> UNSAT   (181.57s, vars=77013, cls=179887)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b35 in 237.48s]
+  [fb3_fixed_b16_R2_b36] -> UNSAT   (208.17s, vars=78996, cls=183852)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b36 in 258.14s]
+  [fb3_fixed_b16_R2_b37] -> UNSAT   (192.33s, vars=80979, cls=187817)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b37 in 276.79s]
+  [fb3_fixed_b16_R2_b38] -> UNSAT   (325.09s, vars=82962, cls=191782)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b38 in 318.46s]
+  [fb3_fixed_b16_R2_b39] -> UNSAT   (338.29s, vars=84945, cls=195747)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b39 in 416.03s]
+  [fb3_fixed_b16_R2_b40] -> UNSAT   (419.14s, vars=86928, cls=199712)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b40 in 424.91s]
+  [fb3_fixed_b16_R2_b41] -> UNSAT   (423.32s, vars=88911, cls=203677)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b41 in 518.93s]
+  [fb3_fixed_b16_R2_b42] -> UNSAT   (605.49s, vars=90894, cls=207642)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b42 in 560.62s]
+  [fb3_fixed_b16_R2_b43] -> UNSAT   (711.61s, vars=92877, cls=211607)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b43 in 710.28s]
+  [fb3_fixed_b16_R2_b44] -> UNSAT   (865.13s, vars=94860, cls=215572)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b44 in 822.83s]
+  [fb3_fixed_b16_R2_b45] -> UNSAT   (993.52s, vars=96843, cls=219537)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b45 in 973.24s]
+  [fb3_fixed_b16_R2_b46] -> UNSAT   (1082.43s, vars=98826, cls=223502)
+    [DRAT-TRIM VERIFIED CERT_fb3_fixed_b16_R2_b46 in 942.80s]
+  [fb3_fixed_b16_R2_b47] -> UNSAT   (1180.16s, vars=100809, cls=227467)
+Traceback (most recent call last):
+  File "/Users/jasonhadler/tmp/arx-sat/arx_sat_fb3.py", line 295, in <module>
+    solve_fb3(mode_name, mw, fixed, max_r, to, flb)
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/jasonhadler/tmp/arx-sat/arx_sat_fb3.py", line 274, in solve_fb3
+    assert st2 == "UNSAT" and ok2
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
