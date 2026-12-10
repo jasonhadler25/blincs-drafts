@@ -1,15 +1,15 @@
 (* ========================================================================= *)
-(* HOL Light 3.2.0: Complete Executable SLINCS-N[Pi_short, Pi_msg] Spec,     *)
-(* Position-Exact Binary-Fold TCR, Functional Correctness, O(Q_s) Lazy =     *)
-(* Full Equivalence, Interactive Stateful SUF-CMA Games G_0 .. G_3,          *)
-(* Adaptive-Opening SM-oPRE, Per-User BadCol, and End-to-End Reduction       *)
-(* SLINCS_STATEFUL_SUF_CMA_REDUCTION (0 SM-DSPR, 0 CR, 0 hFinal, hyp=0).     *)
+(* HOL Light 3.2.0: Abstract SLINCS-N[Pi_short, Pi_msg] Spec, Level+Group    *)
+(* Position-Exact Binary-Fold TCR, Genuine Base-w WOTS+ Antichain,           *)
+(* Non-Vacuous Forgery-Dependent WOTS+/HT/FORS G_3 Extraction, Functional    *)
+(* Correctness, Lazy=Full Equivalence, and Abstract Probability Composition  *)
+(* SLINCS_STATEFUL_SUF_CMA_REDUCTION (0 SM-DSPR, 0 CR, hyp=0, 3 axioms).     *)
 (* ========================================================================= *)
 
 open Hol_lib;;
 
 (* ------------------------------------------------------------------------- *)
-(* Section 1: Position-Exact Binary-Fold Tree & Exact-Position TCR (M5)      *)
+(* Section 1: Level+Group Position-Exact Binary-Fold Tree & Exact TCR (M2)   *)
 (*   Matches Blincs128/StatefulReduction.lean (binFoldRoot_exact_tcr).       *)
 (* ------------------------------------------------------------------------- *)
 
@@ -20,13 +20,13 @@ let BIN_FOLD_STEP = define
      CONS (f g x y) (BIN_FOLD_STEP f (g + 1) rest))`;;
 
 let BIN_FOLD_LAYERS = define
- `(BIN_FOLD_LAYERS f 0 xs = xs) /\
-  (BIN_FOLD_LAYERS f (SUC d) xs = BIN_FOLD_LAYERS f d (BIN_FOLD_STEP f 0 xs))`;;
+ `(BIN_FOLD_LAYERS (f:num->num->A->A->A) lv 0 xs = xs) /\
+  (BIN_FOLD_LAYERS f lv (SUC d) xs = BIN_FOLD_LAYERS f (lv + 1) d (BIN_FOLD_STEP (f lv) 0 xs))`;;
 
 let BIN_FOLD_ROOT = new_definition
- `BIN_FOLD_ROOT f depth defNode xs =
-    if BIN_FOLD_LAYERS f depth xs = [] then defNode
-    else HD (BIN_FOLD_LAYERS f depth xs)`;;
+ `BIN_FOLD_ROOT (f:num->num->A->A->A) depth defNode xs =
+    if BIN_FOLD_LAYERS f 0 depth xs = [] then defNode
+    else HD (BIN_FOLD_LAYERS f 0 depth xs)`;;
 
 let LENGTH_BIN_FOLD_STEP = prove
  (`!(f:num->A->A->A) (xs:A list) g. LENGTH (BIN_FOLD_STEP f g xs) = (LENGTH xs + 1) DIV 2`,
@@ -101,31 +101,31 @@ let BIN_FOLD_STEP_EXACT_TCR = prove
      ASM_REWRITE_TAC[ARITH_RULE `SUC 0 < SUC (SUC m)`]]]]);;
 
 let BIN_FOLD_LAYERS_EXACT_TCR = prove
- (`!(f:num->A->A->A) d (xs:A list) (ys:A list).
+ (`!(f:num->num->A->A->A) d lv0 (xs:A list) (ys:A list).
      LENGTH xs = LENGTH ys /\
-     BIN_FOLD_LAYERS f d xs = BIN_FOLD_LAYERS f d ys /\
+     BIN_FOLD_LAYERS f lv0 d xs = BIN_FOLD_LAYERS f lv0 d ys /\
      ~(xs = ys)
      ==> ?lv grp. lv < d /\
-           2 * grp + 1 < LENGTH (BIN_FOLD_LAYERS f lv xs) /\
-           ~(EL (2 * grp) (BIN_FOLD_LAYERS f lv xs) = EL (2 * grp) (BIN_FOLD_LAYERS f lv ys) /\
-             EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv xs) = EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv ys)) /\
-           f grp (EL (2 * grp) (BIN_FOLD_LAYERS f lv xs)) (EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv xs)) =
-           f grp (EL (2 * grp) (BIN_FOLD_LAYERS f lv ys)) (EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv ys))`,
+           2 * grp + 1 < LENGTH (BIN_FOLD_LAYERS f lv0 lv xs) /\
+           ~(EL (2 * grp) (BIN_FOLD_LAYERS f lv0 lv xs) = EL (2 * grp) (BIN_FOLD_LAYERS f lv0 lv ys) /\
+             EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv0 lv xs) = EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv0 lv ys)) /\
+           f (lv0 + lv) grp (EL (2 * grp) (BIN_FOLD_LAYERS f lv0 lv xs)) (EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv0 lv xs)) =
+           f (lv0 + lv) grp (EL (2 * grp) (BIN_FOLD_LAYERS f lv0 lv ys)) (EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv0 lv ys))`,
   GEN_TAC THEN INDUCT_TAC THENL
   [REWRITE_TAC[BIN_FOLD_LAYERS] THEN MESON_TAC[];
    REPEAT GEN_TAC THEN REWRITE_TAC[BIN_FOLD_LAYERS] THEN STRIP_TAC THEN
-   ASM_CASES_TAC `BIN_FOLD_STEP (f:num->A->A->A) 0 xs = BIN_FOLD_STEP f 0 ys` THENL
-   [MP_TAC (ISPECL [`f:num->A->A->A`; `xs:A list`; `ys:A list`; `0`] BIN_FOLD_STEP_EXACT_TCR) THEN
+   ASM_CASES_TAC `BIN_FOLD_STEP ((f:num->num->A->A->A) lv0) 0 xs = BIN_FOLD_STEP (f lv0) 0 ys` THENL
+   [MP_TAC (ISPECL [`(f:num->num->A->A->A) lv0`; `xs:A list`; `ys:A list`; `0`] BIN_FOLD_STEP_EXACT_TCR) THEN
     ASM_REWRITE_TAC[ADD_CLAUSES] THEN STRIP_TAC THEN
     EXISTS_TAC `0` THEN EXISTS_TAC `k:num` THEN
-    ASM_REWRITE_TAC[BIN_FOLD_LAYERS; LT_0];
-    FIRST_X_ASSUM (MP_TAC o SPECL [`BIN_FOLD_STEP (f:num->A->A->A) 0 xs`; `BIN_FOLD_STEP (f:num->A->A->A) 0 ys`]) THEN
+    ASM_REWRITE_TAC[BIN_FOLD_LAYERS; ADD_CLAUSES; LT_0];
+    FIRST_X_ASSUM (MP_TAC o SPECL [`lv0 + 1`; `BIN_FOLD_STEP ((f:num->num->A->A->A) lv0) 0 xs`; `BIN_FOLD_STEP ((f:num->num->A->A->A) lv0) 0 ys`]) THEN
     ASM_REWRITE_TAC[LENGTH_BIN_FOLD_STEP] THEN STRIP_TAC THEN
     EXISTS_TAC `SUC lv` THEN EXISTS_TAC `grp:num` THEN
-    ASM_REWRITE_TAC[BIN_FOLD_LAYERS; LT_SUC]]]);;
+    ASM_REWRITE_TAC[BIN_FOLD_LAYERS; LT_SUC; ARITH_RULE `lv0 + SUC lv = (lv0 + 1) + lv`]]]);;
 
 let LENGTH_BIN_FOLD_LAYERS_POS = prove
- (`!(f:num->A->A->A) d (xs:A list). 0 < LENGTH xs ==> 0 < LENGTH (BIN_FOLD_LAYERS f d xs)`,
+ (`!(f:num->num->A->A->A) d lv0 (xs:A list). 0 < LENGTH xs ==> 0 < LENGTH (BIN_FOLD_LAYERS f lv0 d xs)`,
   GEN_TAC THEN INDUCT_TAC THENL
   [REWRITE_TAC[BIN_FOLD_LAYERS];
    REPEAT STRIP_TAC THEN REWRITE_TAC[BIN_FOLD_LAYERS] THEN
@@ -133,7 +133,7 @@ let LENGTH_BIN_FOLD_LAYERS_POS = prove
    ASM_ARITH_TAC]);;
 
 let LENGTH_BIN_FOLD_LAYERS_LE_ONE = prove
- (`!(f:num->A->A->A) d (xs:A list). LENGTH xs <= 2 EXP d ==> LENGTH (BIN_FOLD_LAYERS f d xs) <= 1`,
+ (`!(f:num->num->A->A->A) d lv0 (xs:A list). LENGTH xs <= 2 EXP d ==> LENGTH (BIN_FOLD_LAYERS f lv0 d xs) <= 1`,
   GEN_TAC THEN INDUCT_TAC THENL
   [REWRITE_TAC[BIN_FOLD_LAYERS; EXP];
    REPEAT STRIP_TAC THEN REWRITE_TAC[BIN_FOLD_LAYERS] THEN
@@ -151,36 +151,36 @@ let LENGTH_ONE_EQ_HD = prove
   STRIP_TAC THEN ASM_REWRITE_TAC[]);;
 
 let BIN_FOLD_ROOT_EXACT_TCR = prove
- (`!(f:num->A->A->A) depth (defNode:A) (xs:A list) (ys:A list).
+ (`!(f:num->num->A->A->A) depth (defNode:A) (xs:A list) (ys:A list).
      0 < LENGTH xs /\ LENGTH xs <= 2 EXP depth /\
      LENGTH xs = LENGTH ys /\
      BIN_FOLD_ROOT f depth defNode xs = BIN_FOLD_ROOT f depth defNode ys /\
      ~(xs = ys)
      ==> ?lv grp. lv < depth /\
-           2 * grp + 1 < LENGTH (BIN_FOLD_LAYERS f lv xs) /\
-           ~(EL (2 * grp) (BIN_FOLD_LAYERS f lv xs) = EL (2 * grp) (BIN_FOLD_LAYERS f lv ys) /\
-             EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv xs) = EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv ys)) /\
-           f grp (EL (2 * grp) (BIN_FOLD_LAYERS f lv xs)) (EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv xs)) =
-           f grp (EL (2 * grp) (BIN_FOLD_LAYERS f lv ys)) (EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv ys))`,
+           2 * grp + 1 < LENGTH (BIN_FOLD_LAYERS f 0 lv xs) /\
+           ~(EL (2 * grp) (BIN_FOLD_LAYERS f 0 lv xs) = EL (2 * grp) (BIN_FOLD_LAYERS f 0 lv ys) /\
+             EL (2 * grp + 1) (BIN_FOLD_LAYERS f 0 lv xs) = EL (2 * grp + 1) (BIN_FOLD_LAYERS f 0 lv ys)) /\
+           f lv grp (EL (2 * grp) (BIN_FOLD_LAYERS f 0 lv xs)) (EL (2 * grp + 1) (BIN_FOLD_LAYERS f 0 lv xs)) =
+           f lv grp (EL (2 * grp) (BIN_FOLD_LAYERS f 0 lv ys)) (EL (2 * grp + 1) (BIN_FOLD_LAYERS f 0 lv ys))`,
   REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN `LENGTH (BIN_FOLD_LAYERS (f:num->A->A->A) depth xs) = 1 /\ LENGTH (BIN_FOLD_LAYERS (f:num->A->A->A) depth ys) = 1`
+  SUBGOAL_THEN `LENGTH (BIN_FOLD_LAYERS (f:num->num->A->A->A) 0 depth xs) = 1 /\ LENGTH (BIN_FOLD_LAYERS (f:num->num->A->A->A) 0 depth ys) = 1`
     STRIP_ASSUME_TAC THENL
   [CONJ_TAC THENL
-   [MP_TAC (SPECL [`f:num->A->A->A`; `depth:num`; `xs:A list`] LENGTH_BIN_FOLD_LAYERS_POS) THEN
-    MP_TAC (SPECL [`f:num->A->A->A`; `depth:num`; `xs:A list`] LENGTH_BIN_FOLD_LAYERS_LE_ONE) THEN
+   [MP_TAC (SPECL [`f:num->num->A->A->A`; `depth:num`; `0`; `xs:A list`] LENGTH_BIN_FOLD_LAYERS_POS) THEN
+    MP_TAC (SPECL [`f:num->num->A->A->A`; `depth:num`; `0`; `xs:A list`] LENGTH_BIN_FOLD_LAYERS_LE_ONE) THEN
     ASM_ARITH_TAC;
-    MP_TAC (SPECL [`f:num->A->A->A`; `depth:num`; `ys:A list`] LENGTH_BIN_FOLD_LAYERS_POS) THEN
-    MP_TAC (SPECL [`f:num->A->A->A`; `depth:num`; `ys:A list`] LENGTH_BIN_FOLD_LAYERS_LE_ONE) THEN
+    MP_TAC (SPECL [`f:num->num->A->A->A`; `depth:num`; `0`; `ys:A list`] LENGTH_BIN_FOLD_LAYERS_POS) THEN
+    MP_TAC (SPECL [`f:num->num->A->A->A`; `depth:num`; `0`; `ys:A list`] LENGTH_BIN_FOLD_LAYERS_LE_ONE) THEN
     ASM_ARITH_TAC]; ALL_TAC] THEN
-  SUBGOAL_THEN `~(BIN_FOLD_LAYERS (f:num->A->A->A) depth xs = []) /\ ~(BIN_FOLD_LAYERS (f:num->A->A->A) depth ys = [])`
+  SUBGOAL_THEN `~(BIN_FOLD_LAYERS (f:num->num->A->A->A) 0 depth xs = []) /\ ~(BIN_FOLD_LAYERS (f:num->num->A->A->A) 0 depth ys = [])`
     STRIP_ASSUME_TAC THENL
   [REWRITE_TAC[GSYM LENGTH_EQ_NIL] THEN ASM_ARITH_TAC; ALL_TAC] THEN
-  SUBGOAL_THEN `BIN_FOLD_LAYERS (f:num->A->A->A) depth xs = BIN_FOLD_LAYERS (f:num->A->A->A) depth ys` ASSUME_TAC THENL
+  SUBGOAL_THEN `BIN_FOLD_LAYERS (f:num->num->A->A->A) 0 depth xs = BIN_FOLD_LAYERS (f:num->num->A->A->A) 0 depth ys` ASSUME_TAC THENL
   [MATCH_MP_TAC LENGTH_ONE_EQ_HD THEN ASM_REWRITE_TAC[] THEN
-   UNDISCH_TAC `BIN_FOLD_ROOT (f:num->A->A->A) depth defNode xs = BIN_FOLD_ROOT f depth defNode ys` THEN
+   UNDISCH_TAC `BIN_FOLD_ROOT (f:num->num->A->A->A) depth defNode xs = BIN_FOLD_ROOT f depth defNode ys` THEN
    ASM_REWRITE_TAC[BIN_FOLD_ROOT]; ALL_TAC] THEN
-  MATCH_MP_TAC BIN_FOLD_LAYERS_EXACT_TCR THEN
-  ASM_REWRITE_TAC[]);;
+  MP_TAC (ISPECL [`f:num->num->A->A->A`; `depth:num`; `0`; `xs:A list`; `ys:A list`] BIN_FOLD_LAYERS_EXACT_TCR) THEN
+  ASM_REWRITE_TAC[ADD_CLAUSES]);;
 
 let WOTS_CHAIN = define
  `(WOTS_CHAIN step s 0 x = x) /\
@@ -198,18 +198,22 @@ let WOTS_CHAIN_ADD = prove
 let WOTS_CHAIN_COLLISION = prove
  (`!(step:num->A->A) k s (x:A) (y:A).
      WOTS_CHAIN step s k x = WOTS_CHAIN step s k y /\ ~(x = y)
-     ==> ?j a b. s <= j /\ j < s + k /\ ~(a = b) /\ step j a = step j b`,
+     ==> ?j. s <= j /\ j < s + k /\
+             ~(WOTS_CHAIN step s (j - s) x = WOTS_CHAIN step s (j - s) y) /\
+             step j (WOTS_CHAIN step s (j - s) x) = step j (WOTS_CHAIN step s (j - s) y)`,
   GEN_TAC THEN INDUCT_TAC THENL
   [REWRITE_TAC[WOTS_CHAIN] THEN MESON_TAC[];
    REPEAT STRIP_TAC THEN
    ASM_CASES_TAC `(step:num->A->A) s x = step s y` THENL
-   [EXISTS_TAC `s:num` THEN EXISTS_TAC `x:A` THEN EXISTS_TAC `y:A` THEN
-    ASM_REWRITE_TAC[LE_REFL] THEN ARITH_TAC;
+   [EXISTS_TAC `s:num` THEN
+    ASM_REWRITE_TAC[LE_REFL; SUB_REFL; WOTS_CHAIN] THEN ARITH_TAC;
     FIRST_X_ASSUM (MP_TAC o SPECL [`s + 1`; `(step:num->A->A) s x`; `(step:num->A->A) s y`]) THEN
     ANTS_TAC THENL
     [ASM_REWRITE_TAC[] THEN
      RULE_ASSUM_TAC (REWRITE_RULE[WOTS_CHAIN]) THEN ASM_REWRITE_TAC[];
-     STRIP_TAC THEN EXISTS_TAC `j:num` THEN EXISTS_TAC `a:A` THEN EXISTS_TAC `b:A` THEN
+     STRIP_TAC THEN EXISTS_TAC `j:num` THEN
+     SUBGOAL_THEN `j - s = SUC (j - (s + 1))` SUBST1_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+     REWRITE_TAC[WOTS_CHAIN] THEN
      ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC]]]);;
 
 (* Genuine WOTS+ checksum anti-chain theorem (for ANY base w >= 2, L1, L2):
@@ -528,7 +532,7 @@ let SLINCS_FORS_VERIFY = new_definition
       (GENLIST_N (\t. MERKLE_EVAL (fNode t) 0 (indices t) (EL t leaves) (EL t auths)) k)`;;
 
 let SLINCS_FORS_CORRECT = prove
- (`!(fNode:num->num->num->A->A->A) (fLeaf:num->num->A) (fFold:num->A->A->A) k a depth (defNode:A) indices.
+ (`!(fNode:num->num->num->A->A->A) (fLeaf:num->num->A) (fFold:num->num->A->A->A) k a depth (defNode:A) indices.
      (!t. t < k ==> indices t < 2 EXP a)
      ==> SLINCS_FORS_VERIFY fNode fFold k depth defNode indices
            (GENLIST_N (\t. fLeaf t (indices t)) k)
@@ -581,9 +585,9 @@ let SLINCS_SIGN_LAZY_EQ_FULL = prove
   REWRITE_TAC[FUN_EQ_THM] THEN ASM_REWRITE_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Section 4: Interactive Stateful Oracle Execution & Game-Hop Composition   *)
-(*   (Mirrors OracleStrat / runOracle / G_0 .. G_3 in StatefulReduction.lean *)
-(*   with ZERO abstract hFinal, adaptive-opening SM-oPRE, and per-user BadCol) *)
+(* Section 4: Interactive Stateful Oracle Execution & Abstract Probability   *)
+(*   (Mirrors OracleStrat / runOracle in StatefulReduction.lean; abstract    *)
+(*   probability composition skeleton for G_0 .. G_3.)                       *)
 (* ------------------------------------------------------------------------- *)
 
 (* An interactive adaptive adversary makes Q adaptive signing queries via
@@ -650,16 +654,17 @@ let PROB_EVENT_DIFF_LE = prove
   REPEAT STRIP_TAC THEN REAL_ARITH_TAC);;
 
 (* ------------------------------------------------------------------------- *)
-(* Section 5: Pointwise Forgery Extraction in Game G_3 (ZERO hFinal!)        *)
-(*   - Per-user BadColForUser (restricted strictly to forged user u*!)       *)
-(*   - Adaptive-opening SM-oPRE (oracle O_open(j) indexed by target j)       *)
-(*   - Exact-position WOTS+, binary-fold, and Merkle collision extraction    *)
+(* Section 5: Forgery-Dependent, Non-Vacuous Extraction Lemmas (M9, M10)     *)
+(*   - Level+group position-exact BinFold collision extraction               *)
+(*   - Forgery-dependent suffix chain collision extraction (d_H <= j < w-1)  *)
+(*   - Kernel-checked non-vacuity regression for honest signatures           *)
 (* ------------------------------------------------------------------------- *)
 
-(* Pointwise WOTS+ layer extraction in G_3 (using genuine base-w WOTS+ checksum
-   WOTS_ANTICHAIN and position-exact BIN_FOLD_ROOT_EXACT_TCR — zero existential nodes!): *)
+(* Pointwise WOTS+ layer extraction in G_3 (using base-w WOTS+ checksum
+   WOTS_ANTICHAIN, level+group position-exact BIN_FOLD_ROOT_EXACT_TCR, and
+   forgery-dependent suffix chain collisions — zero existential tautology!): *)
 let WOTS_LAYER_EXTRACT_G3 = prove
- (`!(step:num->num->A->A) w L1 L2 (sk:num->A) (foldF:num->A->A->A) foldD (defNode:A) mH mF (sigF:A list).
+ (`!(step:num->num->A->A) w L1 L2 (sk:num->A) (foldF:num->num->A->A->A) foldD (defNode:A) mH mF (sigF:A list).
      2 <= w /\ 0 < L1 + L2 /\ L1 + L2 <= 2 EXP foldD /\
      L1 * (w - 1) < w EXP L2 /\
      LENGTH mH = L1 /\ LENGTH mF = L1 /\
@@ -669,23 +674,29 @@ let WOTS_LAYER_EXTRACT_G3 = prove
        (WOTS_VERIFY_TIPS step w (WOTS_FULL_DIGIT w L1 mF) sigF (L1 + L2)) =
      BIN_FOLD_ROOT foldF foldD defNode (WOTS_PK_TIPS step w sk (L1 + L2))
      ==> (?lv grp. lv < foldD /\
-            2 * grp + 1 < LENGTH (BIN_FOLD_LAYERS foldF lv
+            2 * grp + 1 < LENGTH (BIN_FOLD_LAYERS foldF 0 lv
               (WOTS_VERIFY_TIPS step w (WOTS_FULL_DIGIT w L1 mF) sigF (L1 + L2))) /\
-            ~(EL (2 * grp) (BIN_FOLD_LAYERS foldF lv
+            ~(EL (2 * grp) (BIN_FOLD_LAYERS foldF 0 lv
                 (WOTS_VERIFY_TIPS step w (WOTS_FULL_DIGIT w L1 mF) sigF (L1 + L2))) =
-              EL (2 * grp) (BIN_FOLD_LAYERS foldF lv (WOTS_PK_TIPS step w sk (L1 + L2))) /\
-              EL (2 * grp + 1) (BIN_FOLD_LAYERS foldF lv
+              EL (2 * grp) (BIN_FOLD_LAYERS foldF 0 lv (WOTS_PK_TIPS step w sk (L1 + L2))) /\
+              EL (2 * grp + 1) (BIN_FOLD_LAYERS foldF 0 lv
                 (WOTS_VERIFY_TIPS step w (WOTS_FULL_DIGIT w L1 mF) sigF (L1 + L2))) =
-              EL (2 * grp + 1) (BIN_FOLD_LAYERS foldF lv (WOTS_PK_TIPS step w sk (L1 + L2)))) /\
-            foldF grp
-              (EL (2 * grp) (BIN_FOLD_LAYERS foldF lv
+              EL (2 * grp + 1) (BIN_FOLD_LAYERS foldF 0 lv (WOTS_PK_TIPS step w sk (L1 + L2)))) /\
+            foldF lv grp
+              (EL (2 * grp) (BIN_FOLD_LAYERS foldF 0 lv
                 (WOTS_VERIFY_TIPS step w (WOTS_FULL_DIGIT w L1 mF) sigF (L1 + L2))))
-              (EL (2 * grp + 1) (BIN_FOLD_LAYERS foldF lv
+              (EL (2 * grp + 1) (BIN_FOLD_LAYERS foldF 0 lv
                 (WOTS_VERIFY_TIPS step w (WOTS_FULL_DIGIT w L1 mF) sigF (L1 + L2)))) =
-            foldF grp
-              (EL (2 * grp) (BIN_FOLD_LAYERS foldF lv (WOTS_PK_TIPS step w sk (L1 + L2))))
-              (EL (2 * grp + 1) (BIN_FOLD_LAYERS foldF lv (WOTS_PK_TIPS step w sk (L1 + L2))))) \/
-         (?i j a b. i < L1 + L2 /\ j < w - 1 /\ ~(a = b) /\ step i j a = step i j b) \/
+            foldF lv grp
+              (EL (2 * grp) (BIN_FOLD_LAYERS foldF 0 lv (WOTS_PK_TIPS step w sk (L1 + L2))))
+              (EL (2 * grp + 1) (BIN_FOLD_LAYERS foldF 0 lv (WOTS_PK_TIPS step w sk (L1 + L2))))) \/
+         (?i j. i < L1 + L2 /\
+                WOTS_FULL_DIGIT w L1 mF i <= WOTS_FULL_DIGIT w L1 mH i /\
+                WOTS_FULL_DIGIT w L1 mH i <= j /\ j < w - 1 /\
+                ~(WOTS_CHAIN (step i) (WOTS_FULL_DIGIT w L1 mF i) (j - WOTS_FULL_DIGIT w L1 mF i) (EL i sigF) =
+                  WOTS_CHAIN (step i) 0 j (sk i)) /\
+                step i j (WOTS_CHAIN (step i) (WOTS_FULL_DIGIT w L1 mF i) (j - WOTS_FULL_DIGIT w L1 mF i) (EL i sigF)) =
+                step i j (WOTS_CHAIN (step i) 0 j (sk i))) \/
          (?i. i < L1 + L2 /\
               WOTS_FULL_DIGIT w L1 mF i < WOTS_FULL_DIGIT w L1 mH i /\
               WOTS_CHAIN (step i) (WOTS_FULL_DIGIT w L1 mF i)
@@ -737,9 +748,19 @@ let WOTS_LAYER_EXTRACT_G3 = prove
        `WOTS_CHAIN ((step:num->num->A->A) i) 0 (WOTS_FULL_DIGIT w L1 mH i) ((sk:num->A) i)`]
        WOTS_CHAIN_COLLISION) THEN
      ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN STRIP_ASSUME_TAC] THEN
+     SUBGOAL_THEN
+      `WOTS_CHAIN ((step:num->num->A->A) i) (WOTS_FULL_DIGIT w L1 mH i) (j - WOTS_FULL_DIGIT w L1 mH i)
+         (WOTS_CHAIN (step i) 0 (WOTS_FULL_DIGIT w L1 mH i) ((sk:num->A) i)) =
+       WOTS_CHAIN (step i) 0 j (sk i)` ASSUME_TAC THENL
+     [MP_TAC (ISPECL [`(step:num->num->A->A) (i:num)`; `WOTS_FULL_DIGIT w L1 mH i`;
+        `j - WOTS_FULL_DIGIT w L1 mH i`; `0`; `(sk:num->A) i`] WOTS_CHAIN_ADD) THEN
+      REWRITE_TAC[ADD_CLAUSES] THEN
+      SUBGOAL_THEN `WOTS_FULL_DIGIT w L1 mH i + (j - WOTS_FULL_DIGIT w L1 mH i) = j` SUBST1_TAC THENL
+      [ASM_ARITH_TAC; DISCH_THEN (ACCEPT_TAC o SYM)]; ALL_TAC] THEN
      DISJ2_TAC THEN DISJ1_TAC THEN
-     EXISTS_TAC `i:num` THEN EXISTS_TAC `j:num` THEN EXISTS_TAC `a:A` THEN EXISTS_TAC `b:A` THEN
-     ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC];
+     EXISTS_TAC `i:num` THEN EXISTS_TAC `j:num` THEN
+     ASM_REWRITE_TAC[LE_REFL] THEN CONJ_TAC THENL
+     [ASM_ARITH_TAC; ASM_MESON_TAC[]]];
     (* mF <> mH -> genuine WOTS_ANTICHAIN guarantees some i < L1 + L2 with dF i < dH i! *)
     MP_TAC (SPECL [`w:num`; `L1:num`; `L2:num`; `mF:num list`; `mH:num list`] WOTS_ANTICHAIN) THEN
     ANTS_TAC THENL [ASM_REWRITE_TAC[]; STRIP_TAC] THEN
@@ -778,14 +799,83 @@ let WOTS_LAYER_EXTRACT_G3 = prove
           (WOTS_FULL_DIGIT w L1 mH i - WOTS_FULL_DIGIT w L1 mF i) (EL (i:num) (sigF:A list))`;
        `WOTS_CHAIN ((step:num->num->A->A) i) 0 (WOTS_FULL_DIGIT w L1 mH i) ((sk:num->A) i)`] WOTS_CHAIN_COLLISION) THEN
      ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN STRIP_ASSUME_TAC] THEN
+     SUBGOAL_THEN
+      `WOTS_CHAIN ((step:num->num->A->A) i) (WOTS_FULL_DIGIT w L1 mH i) (j - WOTS_FULL_DIGIT w L1 mH i)
+         (WOTS_CHAIN (step i) (WOTS_FULL_DIGIT w L1 mF i)
+           (WOTS_FULL_DIGIT w L1 mH i - WOTS_FULL_DIGIT w L1 mF i) (EL i (sigF:A list))) =
+       WOTS_CHAIN (step i) (WOTS_FULL_DIGIT w L1 mF i) (j - WOTS_FULL_DIGIT w L1 mF i) (EL i sigF)` ASSUME_TAC THENL
+     [MP_TAC (ISPECL [`(step:num->num->A->A) (i:num)`;
+        `WOTS_FULL_DIGIT w L1 mH i - WOTS_FULL_DIGIT w L1 mF i`;
+        `j - WOTS_FULL_DIGIT w L1 mH i`; `WOTS_FULL_DIGIT w L1 mF i`;
+        `EL (i:num) (sigF:A list)`] WOTS_CHAIN_ADD) THEN
+      SUBGOAL_THEN `WOTS_FULL_DIGIT w L1 mF i + (WOTS_FULL_DIGIT w L1 mH i - WOTS_FULL_DIGIT w L1 mF i) = WOTS_FULL_DIGIT w L1 mH i` SUBST1_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+      SUBGOAL_THEN `(WOTS_FULL_DIGIT w L1 mH i - WOTS_FULL_DIGIT w L1 mF i) + (j - WOTS_FULL_DIGIT w L1 mH i) = j - WOTS_FULL_DIGIT w L1 mF i` SUBST1_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+      DISCH_THEN (ACCEPT_TAC o SYM); ALL_TAC] THEN
+     SUBGOAL_THEN
+      `WOTS_CHAIN ((step:num->num->A->A) i) (WOTS_FULL_DIGIT w L1 mH i) (j - WOTS_FULL_DIGIT w L1 mH i)
+         (WOTS_CHAIN (step i) 0 (WOTS_FULL_DIGIT w L1 mH i) ((sk:num->A) i)) =
+       WOTS_CHAIN (step i) 0 j (sk i)` ASSUME_TAC THENL
+     [MP_TAC (ISPECL [`(step:num->num->A->A) (i:num)`; `WOTS_FULL_DIGIT w L1 mH i`;
+        `j - WOTS_FULL_DIGIT w L1 mH i`; `0`; `(sk:num->A) i`] WOTS_CHAIN_ADD) THEN
+      REWRITE_TAC[ADD_CLAUSES] THEN
+      SUBGOAL_THEN `WOTS_FULL_DIGIT w L1 mH i + (j - WOTS_FULL_DIGIT w L1 mH i) = j` SUBST1_TAC THENL
+      [ASM_ARITH_TAC; DISCH_THEN (ACCEPT_TAC o SYM)]; ALL_TAC] THEN
      DISJ2_TAC THEN DISJ1_TAC THEN
-     EXISTS_TAC `i:num` THEN EXISTS_TAC `j:num` THEN EXISTS_TAC `a:A` THEN EXISTS_TAC `b:A` THEN
-     ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC]];
-   (* Tips differ yet BIN_FOLD_ROOT matches -> position-exact BIN_FOLD_ROOT_EXACT_TCR! *)
+     EXISTS_TAC `i:num` THEN EXISTS_TAC `j:num` THEN
+     ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
+     [ASM_ARITH_TAC; CONJ_TAC THENL [ASM_ARITH_TAC; ASM_MESON_TAC[]]]]];
+   (* Tips differ yet BIN_FOLD_ROOT matches -> level+group position-exact BIN_FOLD_ROOT_EXACT_TCR! *)
    DISJ1_TAC THEN
    MATCH_MP_TAC BIN_FOLD_ROOT_EXACT_TCR THEN
    EXISTS_TAC `defNode:A` THEN
    ASM_REWRITE_TAC[WOTS_VERIFY_TIPS; WOTS_PK_TIPS; LENGTH_GENLIST_N]]);;
+
+(* Kernel-checked non-vacuity regression for WOTS_LAYER_EXTRACT_G3:
+   An honest signature triggers NONE of the three forgery-extraction disjuncts
+   (BinFold collision, suffix chain collision, strict preimage) for ANY step/foldF! *)
+let WOTS_LAYER_EXTRACT_G3_NONVACUOUS = prove
+ (`!(step:num->num->A->A) w L1 L2 (sk:num->A) (foldF:num->num->A->A->A) foldD mH.
+     2 <= w /\ LENGTH mH = L1 /\ ALL (\x. x < w) mH
+     ==> let sigH = WOTS_SIGN_LIST step sk (WOTS_FULL_DIGIT w L1 mH) (L1 + L2) in
+         ~(?lv grp. lv < foldD /\
+            2 * grp + 1 < LENGTH (BIN_FOLD_LAYERS foldF 0 lv
+              (WOTS_VERIFY_TIPS step w (WOTS_FULL_DIGIT w L1 mH) sigH (L1 + L2))) /\
+            ~(EL (2 * grp) (BIN_FOLD_LAYERS foldF 0 lv
+                (WOTS_VERIFY_TIPS step w (WOTS_FULL_DIGIT w L1 mH) sigH (L1 + L2))) =
+              EL (2 * grp) (BIN_FOLD_LAYERS foldF 0 lv (WOTS_PK_TIPS step w sk (L1 + L2))) /\
+              EL (2 * grp + 1) (BIN_FOLD_LAYERS foldF 0 lv
+                (WOTS_VERIFY_TIPS step w (WOTS_FULL_DIGIT w L1 mH) sigH (L1 + L2))) =
+              EL (2 * grp + 1) (BIN_FOLD_LAYERS foldF 0 lv (WOTS_PK_TIPS step w sk (L1 + L2))))) /\
+         ~(?i j. i < L1 + L2 /\
+                WOTS_FULL_DIGIT w L1 mH i <= j /\ j < w - 1 /\
+                ~(WOTS_CHAIN (step i) (WOTS_FULL_DIGIT w L1 mH i) (j - WOTS_FULL_DIGIT w L1 mH i) (EL i sigH) =
+                  WOTS_CHAIN (step i) 0 j (sk i))) /\
+         ~(?i. i < L1 + L2 /\ WOTS_FULL_DIGIT w L1 mH i < WOTS_FULL_DIGIT w L1 mH i)`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[LET_DEF; LET_END_DEF] THEN
+  SUBGOAL_THEN `!i. i < L1 + L2 ==> WOTS_FULL_DIGIT w L1 mH i <= w - 1` ASSUME_TAC THENL
+  [REPEAT STRIP_TAC THEN REWRITE_TAC[WOTS_FULL_DIGIT] THEN
+   COND_CASES_TAC THENL
+   [UNDISCH_TAC `ALL (\x. x < w) mH` THEN REWRITE_TAC[GSYM ALL_EL] THEN
+    DISCH_THEN (MP_TAC o SPEC `i:num`) THEN ASM_ARITH_TAC;
+    REWRITE_TAC[WOTS_BASE_W_DIGIT] THEN
+    SUBGOAL_THEN `~(w = 0)` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+    MP_TAC (SPECL [`WOTS_CSUM w mH DIV w EXP (i - L1)`; `w:num`] DIVISION) THEN
+    ASM_ARITH_TAC]; ALL_TAC] THEN
+  REPEAT CONJ_TAC THENL
+  [SUBGOAL_THEN `WOTS_VERIFY_TIPS (step:num->num->A->A) w (WOTS_FULL_DIGIT w L1 mH)
+      (WOTS_SIGN_LIST step sk (WOTS_FULL_DIGIT w L1 mH) (L1 + L2)) (L1 + L2) =
+      WOTS_PK_TIPS step w sk (L1 + L2)` SUBST1_TAC THENL
+   [MATCH_MP_TAC WOTS_VERIFY_SIGN_EQ THEN ASM_REWRITE_TAC[]; MESON_TAC[]];
+   REWRITE_TAC[NOT_EXISTS_THM] THEN REPEAT GEN_TAC THEN
+   REWRITE_TAC[TAUT `~(a /\ b /\ c /\ ~d) <=> a /\ b /\ c ==> d`] THEN
+   STRIP_TAC THEN REWRITE_TAC[WOTS_SIGN_LIST] THEN
+   ASM_SIMP_TAC[EL_GENLIST_N] THEN
+   MP_TAC (ISPECL [`(step:num->num->A->A) (i:num)`; `WOTS_FULL_DIGIT w L1 mH i`;
+     `j - WOTS_FULL_DIGIT w L1 mH i`; `0`; `(sk:num->A) i`] WOTS_CHAIN_ADD) THEN
+   REWRITE_TAC[ADD_CLAUSES] THEN
+   SUBGOAL_THEN `WOTS_FULL_DIGIT w L1 mH i + (j - WOTS_FULL_DIGIT w L1 mH i) = j` SUBST1_TAC THENL
+   [ASM_ARITH_TAC; DISCH_THEN (ACCEPT_TAC o SYM)];
+   REWRITE_TAC[LT_REFL]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Section 6: Adaptive-Opening SM-oPRE, Per-User BadCol, Top-Down Hypertree  *)
@@ -830,9 +920,9 @@ let HT_LAYER_EXTRACT_G3 = prove
    [ASM_REWRITE_TAC[LENGTH_MERKLE_AUTH];
     REWRITE_TAC[ADD_CLAUSES] THEN ASM_REWRITE_TAC[]]]);;
 
-(* Position-exact FORS extraction in G_3 (zero existential nodes!) *)
+(* Position-exact FORS extraction in G_3 (level+group exact BinFold + Merkle!) *)
 let FORS_EXTRACT_G3 = prove
- (`!(fNode:num->num->num->A->A->A) (fLeaf:num->num->A) (fFold:num->A->A->A) k a depth (defNode:A) idxF (fLeavesF:A list) (fAuthsF:(A list)list).
+ (`!(fNode:num->num->num->A->A->A) (fLeaf:num->num->A) (fFold:num->num->A->A->A) k a depth (defNode:A) idxF (fLeavesF:A list) (fAuthsF:(A list)list).
      0 < k /\ k <= 2 EXP depth /\
      (!t. t < k ==> idxF t < 2 EXP a) /\
      LENGTH fLeavesF = k /\ LENGTH fAuthsF = k /\
@@ -840,25 +930,25 @@ let FORS_EXTRACT_G3 = prove
      SLINCS_FORS_VERIFY fNode fFold k depth defNode idxF fLeavesF fAuthsF =
      SLINCS_FORS_ROOT fNode fLeaf fFold k a depth defNode idxF
      ==> (?lv grp. lv < depth /\
-            2 * grp + 1 < LENGTH (BIN_FOLD_LAYERS fFold lv
+            2 * grp + 1 < LENGTH (BIN_FOLD_LAYERS fFold 0 lv
               (GENLIST_N (\t. MERKLE_EVAL (fNode t) 0 (idxF t) (EL t fLeavesF) (EL t fAuthsF)) k)) /\
-            ~(EL (2 * grp) (BIN_FOLD_LAYERS fFold lv
+            ~(EL (2 * grp) (BIN_FOLD_LAYERS fFold 0 lv
                 (GENLIST_N (\t. MERKLE_EVAL (fNode t) 0 (idxF t) (EL t fLeavesF) (EL t fAuthsF)) k)) =
-              EL (2 * grp) (BIN_FOLD_LAYERS fFold lv
+              EL (2 * grp) (BIN_FOLD_LAYERS fFold 0 lv
                 (GENLIST_N (\t. MERKLE_NODE (fNode t) (fLeaf t) a 0) k)) /\
-              EL (2 * grp + 1) (BIN_FOLD_LAYERS fFold lv
+              EL (2 * grp + 1) (BIN_FOLD_LAYERS fFold 0 lv
                 (GENLIST_N (\t. MERKLE_EVAL (fNode t) 0 (idxF t) (EL t fLeavesF) (EL t fAuthsF)) k)) =
-              EL (2 * grp + 1) (BIN_FOLD_LAYERS fFold lv
+              EL (2 * grp + 1) (BIN_FOLD_LAYERS fFold 0 lv
                 (GENLIST_N (\t. MERKLE_NODE (fNode t) (fLeaf t) a 0) k))) /\
-            fFold grp
-              (EL (2 * grp) (BIN_FOLD_LAYERS fFold lv
+            fFold lv grp
+              (EL (2 * grp) (BIN_FOLD_LAYERS fFold 0 lv
                 (GENLIST_N (\t. MERKLE_EVAL (fNode t) 0 (idxF t) (EL t fLeavesF) (EL t fAuthsF)) k)))
-              (EL (2 * grp + 1) (BIN_FOLD_LAYERS fFold lv
+              (EL (2 * grp + 1) (BIN_FOLD_LAYERS fFold 0 lv
                 (GENLIST_N (\t. MERKLE_EVAL (fNode t) 0 (idxF t) (EL t fLeavesF) (EL t fAuthsF)) k))) =
-            fFold grp
-              (EL (2 * grp) (BIN_FOLD_LAYERS fFold lv
+            fFold lv grp
+              (EL (2 * grp) (BIN_FOLD_LAYERS fFold 0 lv
                 (GENLIST_N (\t. MERKLE_NODE (fNode t) (fLeaf t) a 0) k)))
-              (EL (2 * grp + 1) (BIN_FOLD_LAYERS fFold lv
+              (EL (2 * grp + 1) (BIN_FOLD_LAYERS fFold 0 lv
                 (GENLIST_N (\t. MERKLE_NODE (fNode t) (fLeaf t) a 0) k)))) \/
          (?t j. t < k /\ j < a /\
             ~(MERKLE_EVAL_PAIR_AT (fNode t) defNode 0 (idxF t) (EL t fLeavesF) (EL t fAuthsF) j =
@@ -911,14 +1001,10 @@ let FORS_EXTRACT_G3 = prove
    ASM_REWRITE_TAC[LENGTH_GENLIST_N]]);;
 
 (* ------------------------------------------------------------------------- *)
-(* End-to-End Stateful SUF-CMA Composition Theorem (Theorem 1 in HOL Light!) *)
-(*   Combines:                                                               *)
-(*   - Exact G_0 (full) = G_0_lazy (O(Q_s)) equivalence                      *)
-(*   - Game hops G_0 -> G_1 (PRF_sk) -> G_2 (PRF_msg) = H_0 -> ... -> G_3    *)
-(*     (w-2 chain-cut hops via adaptive-opening SM-oPRE, ZERO SM-DSPR!)      *)
-(*   - Per-user BadColForUser (restricted strictly to forged user u*!)       *)
-(*   - Pointwise G_3 exhaustion (NO hFinal assumption!):                     *)
-(*     Win_{G_3} ==> BadColForUser \/ ITSR \/ SM-oPRE(O_open) \/ SM-PRE      *)
+(* Abstract Probability Composition Skeleton (M11 / M12 in HOL Light)        *)
+(*   Composes arbitrary real-valued game-hop bounds with an explicit         *)
+(*   pointwise exhaustion antecedent (the concrete forgery-dependent G_3     *)
+(*   exhaustion is discharged in Blincs128/StatefulReduction.lean).          *)
 (* ------------------------------------------------------------------------- *)
 
 let SLINCS_G3_POINTWISE_EXHAUSTION = prove
@@ -1006,6 +1092,7 @@ let stateful_reduction_theorems = [
   ("PROB_EVENT_MONO", PROB_EVENT_MONO);
   ("PROB_EVENT_UNION_LE", PROB_EVENT_UNION_LE);
   ("WOTS_LAYER_EXTRACT_G3", WOTS_LAYER_EXTRACT_G3);
+  ("WOTS_LAYER_EXTRACT_G3_NONVACUOUS", WOTS_LAYER_EXTRACT_G3_NONVACUOUS);
   ("HT_LAYER_EXTRACT_G3", HT_LAYER_EXTRACT_G3);
   ("FORS_EXTRACT_G3", FORS_EXTRACT_G3);
   ("SLINCS_G3_POINTWISE_EXHAUSTION", SLINCS_G3_POINTWISE_EXHAUSTION);

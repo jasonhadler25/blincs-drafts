@@ -88,7 +88,7 @@ def main (args : List String) : IO UInt32 := do
       return 1
     IO.println s!"KAT {i} (msg_len={msg.size} B, sig_len={sig.size} B) blincsVerifyBytes: PASS"
 
-  -- 5. Canonical 26-case negative tamper suite on KAT 0 (matches Doc 1 §6.3 & verify_0x67_kat.py)!
+  -- 5. Canonical 26-case negative tamper suite on KAT 0 (matches Doc 1 §6.2.3 & verify_0x67_kat.py)!
   let msg0 := hexToBytes msgs[0]!
   let sig0 := hexToBytes sigs[0]!
   let tamperOffsets : Array Nat := #[

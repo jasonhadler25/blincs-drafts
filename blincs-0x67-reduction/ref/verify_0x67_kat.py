@@ -224,7 +224,7 @@ def main():
         assert sig[:32] == R_exp, f"Vec {vec['id']} R mismatch!"
         print(f"[PASS] Vec {vec['id']} (len={len(msg):4d} B): verified OK, Pi calls={cnt}, R matches!")
 
-    # 4. Canonical 26-case negative / tamper suite on Vec 0 (matches Doc 1 §6.3 & slincs-verified-kat)
+    # 4. Canonical 26-case negative / tamper suite on Vec 0 (matches Doc 1 §6.2.3 & slincs-verified-kat)
     v0 = kat["vectors"][0]
     m0 = bytes.fromhex(v0["msg"])
     s0 = bytes.fromhex(v0["sig"])
