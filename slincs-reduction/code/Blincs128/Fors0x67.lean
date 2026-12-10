@@ -876,8 +876,8 @@ theorem fors_slincs_160_binom_100x_gt_135p91 :
     (by decide)
 
 set_option exponentiation.threshold 512 in
-/-- **Multi-User `pk_seed` Isolation Separation (`U = 10^{15}`):**
-`BLINCS-0x67[Π, N]`'s 256-bit `P` achieves pairwise `U^2 / 2^{257} < 2^{-157}` (`157.34` bits)
+/-- **Multi-User `P` Isolation Separation (`U = 10^{15}`):**
+`SLINCS-N[Π_short, Π_msg]`'s 256-bit `P` achieves pairwise `U^2 / 2^{257} < 2^{-157}` (`157.34` bits)
 and bounded-multiplicity (`ω = 2`) triple collision `U^3 / (6 * 2^{512}) < 2^{-365}` (`365.09` bits,
 covering `N = 160` at `U = 10^{15}`), whereas `SLH-DSA-128`'s 128-bit `PK.seed` loses
 `U^2 / 2^{129} > 2^{-30}` (`29.34` bits) in pairwise-distinct reductions. -/

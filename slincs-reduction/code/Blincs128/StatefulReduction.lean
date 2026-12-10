@@ -451,17 +451,41 @@ theorem merkleAuth_length {α : Type} (H : Nat → Nat → α → α → α) :
   | 0, _, _, _ => rfl
   | h + 1, lvl, leafFn, idx => by simp [merkleAuth, merkleAuth_length]
 
-/-- Exact honest-path collision extraction for index-tagged `merklePathEval` (distinct leaves OR distinct paths!). -/
-theorem merklePathEval_collision {α : Type} [DecidableEq α]
-    (H : Nat → Nat → α → α → α) :
+/-- Exact deterministic `(left, right)` child pair evaluated at step `k` (level `lvl + k`,
+node index `idx / 2^(k + 1)`) during `merklePathEval`. -/
+def merkleEvalPairAt {α : Type} (H : Nat → Nat → α → α → α) (defNode : α)
+    (lvl idx : Nat) (x : α) (auth : List α) (k : Nat) : α × α :=
+  let cur := merklePathEval H lvl idx x (auth.take k)
+  let sib := auth.getD k defNode
+  if (idx / 2 ^ k) % 2 = 0 then (cur, sib) else (sib, cur)
+
+private theorem merkleEvalPairAt_succ {α : Type} (H : Nat → Nat → α → α → α) (defNode : α)
+    (lvl idx : Nat) (x sx : α) (rx : List α) (k : Nat) :
+    merkleEvalPairAt H defNode lvl idx x (sx :: rx) (k + 1) =
+      merkleEvalPairAt H defNode (lvl + 1) (idx / 2)
+        (if idx % 2 = 0 then H lvl (idx / 2) x sx else H lvl (idx / 2) sx x) rx k := by
+  unfold merkleEvalPairAt
+  simp only [List.take_succ_cons, merklePathEval, List.getD_cons_succ]
+  have hdiv : idx / 2 ^ (k + 1) = (idx / 2) / 2 ^ k := by
+    rw [Nat.div_div_eq_div_mul, Nat.pow_succ, Nat.mul_comm]
+  rw [hdiv]
+
+/-- **Position-Exact Merkle `SM-TCR` Extraction (`merklePathEval_exact_tcr`):**
+If `(x, ax)` and `(y, ay)` differ while evaluating to the same Merkle root, then at an exact
+step `k < ax.length` (level `lvl + k`, node index `idx / 2^(k+1)`), the deterministic pair
+`merkleEvalPairAt ... x ax k` differs from `merkleEvalPairAt ... y ay k` and collides under `H`! -/
+theorem merklePathEval_exact_tcr {α : Type} [DecidableEq α]
+    (H : Nat → Nat → α → α → α) (defNode : α) :
     ∀ (lvl idx : Nat) (x y : α) (ax ay : List α),
       ax.length = ay.length →
       (x ≠ y ∨ ax ≠ ay) →
       merklePathEval H lvl idx x ax = merklePathEval H lvl idx y ay →
-      ∃ j u L1 R1 L2 R2,
-        lvl ≤ j ∧ j < lvl + ax.length ∧
-        (L1 ≠ L2 ∨ R1 ≠ R2) ∧
-        H j u L1 R1 = H j u L2 R2 := by
+      ∃ k < ax.length,
+        let p1 := merkleEvalPairAt H defNode lvl idx x ax k
+        let p2 := merkleEvalPairAt H defNode lvl idx y ay k
+        (p1.1 ≠ p2.1 ∨ p1.2 ≠ p2.2) ∧
+        H (lvl + k) (idx / 2 ^ (k + 1)) p1.1 p1.2 =
+          H (lvl + k) (idx / 2 ^ (k + 1)) p2.1 p2.2 := by
   intro lvl idx x y ax
   induction ax generalizing lvl idx x y with
   | nil =>
@@ -488,24 +512,55 @@ theorem merklePathEval_collision {α : Type} [DecidableEq α]
                 rcases hne with hxy | hax
                 · exact absurd rfl hxy
                 · intro hr; apply hax; rw [hr]
-              obtain ⟨j, u, L1, R1, L2, R2, hlo, hhi, hdiff, hcol⟩ :=
+              obtain ⟨k, hk, hdiff, hcol⟩ :=
                 ih (lvl + 1) (idx / 2) p1 p2 ry (by simpa using hlen) (Or.inr hne_r) heq
-              exact ⟨j, u, L1, R1, L2, R2, by omega, by simp; omega, hdiff, hcol⟩
-            · -- Direct collision at level `lvl`, node `idx / 2`!
-              by_cases he : idx % 2 = 0
-              · have hp' : H lvl (idx / 2) x sx = H lvl (idx / 2) y sy := by simpa [p1, p2, he] using hp
-                refine ⟨lvl, idx / 2, x, sx, y, sy, Nat.le_refl _, by simp, ?_, hp'⟩
-                by_cases hxy : x = y
-                · exact Or.inr (fun hs => hsame ⟨hxy, hs⟩)
-                · exact Or.inl hxy
-              · have hp' : H lvl (idx / 2) sx x = H lvl (idx / 2) sy y := by simpa [p1, p2, he] using hp
-                refine ⟨lvl, idx / 2, sx, x, sy, y, Nat.le_refl _, by simp, ?_, hp'⟩
-                by_cases hs : sx = sy
-                · exact Or.inr (fun hxy => hsame ⟨hxy, hs⟩)
-                · exact Or.inl hs
-          · obtain ⟨j, u, L1, R1, L2, R2, hlo, hhi, hdiff, hcol⟩ :=
+              refine ⟨k + 1, by simp; omega, ?_, ?_⟩
+              · rw [merkleEvalPairAt_succ, merkleEvalPairAt_succ]; exact hdiff
+              · rw [merkleEvalPairAt_succ, merkleEvalPairAt_succ]
+                have hl : lvl + (k + 1) = (lvl + 1) + k := by omega
+                have hd : idx / 2 ^ (k + 1 + 1) = (idx / 2) / 2 ^ (k + 1) := by
+                  rw [Nat.div_div_eq_div_mul, Nat.pow_succ, Nat.mul_comm]
+                rw [hl, hd]; exact hcol
+            · refine ⟨0, Nat.zero_lt_succ _, ?_, ?_⟩
+              · unfold merkleEvalPairAt
+                simp only [List.take_zero, merklePathEval, List.getD_cons_zero, Nat.pow_zero, Nat.div_one]
+                by_cases he : idx % 2 = 0
+                · simp only [he, ↓reduceIte]
+                  by_cases hxy : x = y
+                  · exact Or.inr (fun hs => hsame ⟨hxy, hs⟩)
+                  · exact Or.inl hxy
+                · simp only [he, ↓reduceIte]
+                  by_cases hs : sx = sy
+                  · exact Or.inr (fun hxy => hsame ⟨hxy, hs⟩)
+                  · exact Or.inl hs
+              · unfold merkleEvalPairAt
+                simp only [List.take_zero, merklePathEval, List.getD_cons_zero, Nat.pow_zero,
+                  Nat.div_one, Nat.add_zero]
+                by_cases he : idx % 2 = 0 <;> simpa [p1, p2, he] using hp
+          · obtain ⟨k, hk, hdiff, hcol⟩ :=
               ih (lvl + 1) (idx / 2) p1 p2 ry (by simpa using hlen) (Or.inl hp) heq
-            exact ⟨j, u, L1, R1, L2, R2, by omega, by simp; omega, hdiff, hcol⟩
+            refine ⟨k + 1, by simp; omega, ?_, ?_⟩
+            · rw [merkleEvalPairAt_succ, merkleEvalPairAt_succ]; exact hdiff
+            · rw [merkleEvalPairAt_succ, merkleEvalPairAt_succ]
+              have hl : lvl + (k + 1) = (lvl + 1) + k := by omega
+              have hd : idx / 2 ^ (k + 1 + 1) = (idx / 2) / 2 ^ (k + 1) := by
+                rw [Nat.div_div_eq_div_mul, Nat.pow_succ, Nat.mul_comm]
+              rw [hl, hd]; exact hcol
+
+/-- Corollary: existential form of `merklePathEval_exact_tcr`. -/
+theorem merklePathEval_collision {α : Type} [DecidableEq α]
+    (H : Nat → Nat → α → α → α) :
+    ∀ (lvl idx : Nat) (x y : α) (ax ay : List α),
+      ax.length = ay.length →
+      (x ≠ y ∨ ax ≠ ay) →
+      merklePathEval H lvl idx x ax = merklePathEval H lvl idx y ay →
+      ∃ j u L1 R1 L2 R2,
+        lvl ≤ j ∧ j < lvl + ax.length ∧
+        (L1 ≠ L2 ∨ R1 ≠ R2) ∧
+        H j u L1 R1 = H j u L2 R2 := by
+  intro lvl idx x y ax ay hlen hne heq
+  obtain ⟨k, hk, hdiff, hcol⟩ := merklePathEval_exact_tcr H x lvl idx x y ax ay hlen hne heq
+  exact ⟨lvl + k, idx / 2 ^ (k + 1), _, _, _, _, by omega, by omega, hdiff, hcol⟩
 
 /-! ## 4. Complete Executable `SLINCS-N[Π]` Scheme (`KeyGen`, `Sign`, `SignLazy`, `Verify`) -/
 
@@ -1260,9 +1315,21 @@ theorem wotsChainRun_collision {Node Seed Root32 Msg Opt Rand : Type} {cfg : SLI
           rw [hidx]
           simpa [wotsChainRun] using hcol
 
-/-- Exact top-layer (`0xC` + `0xB`) collision extractor: if `htTopVerify` reproduces the honest
-32-byte `root32` while either the leaf `otk` or the auth path `auth` differs from the honest
-values, either the `0xC` root compression OR a `0xB` Merkle node at layer `d - 1` collides! -/
+/-- Exact deterministic `(left, right)` child pair fed into the top-layer `0xC` merge
+during `htTopVerify`. -/
+def htTopMergePair {Node Seed Root32 Msg Opt Rand : Type} {cfg : SLINCSCfg}
+    (Pi : PrimFor cfg Node Seed Root32 Msg Opt Rand) (defNode : Node) (P : Seed)
+    (idx : Nat) (otk : Node) (auth : List Node) : Node × Node :=
+  let lTop := cfg.d - 1
+  let hTop := cfg.layers.getD lTop 0
+  let sub := merklePathEval (htNodeH Pi P lTop 0) 1 idx otk (auth.take (hTop - 1))
+  let sib := auth.getD (hTop - 1) defNode
+  if (idx / 2 ^ (hTop - 1)) % 2 = 0 then (sub, sib) else (sib, sub)
+
+/-- Exact top-layer (`0xC` + `0xB`) position-exact collision extractor (ZERO existential nodes!):
+if `htTopVerify` reproduces the honest 32-byte `root32` while either `otk` or `auth` differs from
+the honest values, then EITHER `htTopMergePair` collides with `(leftC, rightC)` under `0xC`, OR
+`merkleEvalPairAt` collides with the honest Merkle pair at an exact step `k < hTop - 1` under `0xB`! -/
 theorem htTopVerify_collision {Node Seed Root32 Msg Opt Rand : Type} [DecidableEq Node] {cfg : SLINCSCfg}
     (Pi : PrimFor cfg Node Seed Root32 Msg Opt Rand) (defNode : Node) (P : Seed)
     (spec : WotsCutSpec Node) (idx : Nat) (otk : Node) (auth : List Node)
@@ -1271,18 +1338,23 @@ theorem htTopVerify_collision {Node Seed Root32 Msg Opt Rand : Type} [DecidableE
     (hver : htTopVerify Pi defNode P idx otk auth = htTopRoot32FromCut Pi defNode P spec)
     (hne : otk ≠ htLeafFromCut Pi defNode P spec (cfg.d - 1) 0 idx ∨
            auth ≠ htTopAuthFromCut Pi defNode P spec idx) :
-    (∃ a1 b1 : Node,
+    (let lTop := cfg.d - 1
+     let hTop := cfg.layers.getD lTop 0
+     let p := htTopMergePair Pi defNode P idx otk auth
+     let leftC := merkleRootAt (htNodeH Pi P lTop 0) (htLeafFromCut Pi defNode P spec lTop 0) 1 (hTop - 1) 0
+     let rightC := merkleRootAt (htNodeH Pi P lTop 0) (htLeafFromCut Pi defNode P spec lTop 0) 1 (hTop - 1) 1
+     (p.1 ≠ leftC ∨ p.2 ≠ rightC) ∧
+     Pi.c2Root P p.1 p.2 (packSimple64 cfg.pid 0xC 0) = Pi.c2Root P leftC rightC (packSimple64 cfg.pid 0xC 0))
+    ∨
+    (∃ k < cfg.layers.getD (cfg.d - 1) 0 - 1,
       let lTop := cfg.d - 1
       let hTop := cfg.layers.getD lTop 0
-      let leftC := merkleRootAt (htNodeH Pi P lTop 0) (htLeafFromCut Pi defNode P spec lTop 0) 1 (hTop - 1) 0
-      let rightC := merkleRootAt (htNodeH Pi P lTop 0) (htLeafFromCut Pi defNode P spec lTop 0) 1 (hTop - 1) 1
-      (a1 ≠ leftC ∨ b1 ≠ rightC) ∧
-      Pi.c2Root P a1 b1 (packSimple64 cfg.pid 0xC 0) = Pi.c2Root P leftC rightC (packSimple64 cfg.pid 0xC 0))
-    ∨
-    (∃ j u, ∃ L1 R1 L2 R2 : Node,
-      1 ≤ j ∧ j < cfg.layers.getD (cfg.d - 1) 0 ∧
-      (L1 ≠ L2 ∨ R1 ≠ R2) ∧
-      htNodeH Pi P (cfg.d - 1) 0 j u L1 R1 = htNodeH Pi P (cfg.d - 1) 0 j u L2 R2) := by
+      let H := htNodeH Pi P lTop 0
+      let lf := htLeafFromCut Pi defNode P spec lTop 0
+      let p1 := merkleEvalPairAt H defNode 1 idx otk (auth.take (hTop - 1)) k
+      let p2 := merkleEvalPairAt H defNode 1 idx (lf idx) (merkleAuth H lf 1 (hTop - 1) idx) k
+      (p1.1 ≠ p2.1 ∨ p1.2 ≠ p2.2) ∧
+      H (1 + k) (idx / 2 ^ (k + 1)) p1.1 p1.2 = H (1 + k) (idx / 2 ^ (k + 1)) p2.1 p2.2) := by
   unfold htTopVerify htTopRoot32FromCut htTopAuthFromCut at *
   dsimp only at *
   have hlTop_lt : cfg.d - 1 < cfg.layers.length := by have := cfg.h_d.1; unfold SLINCSCfg.d at *; omega
@@ -1301,26 +1373,31 @@ theorem htTopVerify_collision {Node Seed Root32 Msg Opt Rand : Type} [DecidableE
   let sib := auth.getD (cfg.layers.getD (cfg.d - 1) 0 - 1) defNode
   let leftC := merkleRootAt H lf 1 (cfg.layers.getD (cfg.d - 1) 0 - 1) 0
   let rightC := merkleRootAt H lf 1 (cfg.layers.getD (cfg.d - 1) 0 - 1) 1
-  let a1 := if idx / 2 ^ (cfg.layers.getD (cfg.d - 1) 0 - 1) % 2 = 0 then sub else sib
-  let b1 := if idx / 2 ^ (cfg.layers.getD (cfg.d - 1) 0 - 1) % 2 = 0 then sib else sub
-  by_cases hpair : a1 = leftC ∧ b1 = rightC
+  let p := htTopMergePair Pi defNode P idx otk auth
+  have hp1 : p.1 = if idx / 2 ^ (cfg.layers.getD (cfg.d - 1) 0 - 1) % 2 = 0 then sub else sib := by
+    dsimp [p, htTopMergePair, sub, sib, H]
+    split <;> rfl
+  have hp2 : p.2 = if idx / 2 ^ (cfg.layers.getD (cfg.d - 1) 0 - 1) % 2 = 0 then sib else sub := by
+    dsimp [p, htTopMergePair, sub, sib, H]
+    split <;> rfl
+  by_cases hpair : p.1 = leftC ∧ p.2 = rightC
   · have hsub_eq : sub = merkleRootAt H lf 1 (cfg.layers.getD (cfg.d - 1) 0 - 1)
         (idx / 2 ^ (cfg.layers.getD (cfg.d - 1) 0 - 1)) := by
       by_cases hb : idx / 2 ^ (cfg.layers.getD (cfg.d - 1) 0 - 1) = 0
-      · have ha : a1 = sub := by dsimp [a1]; rw [hb]; simp
+      · have ha : p.1 = sub := by rw [hp1, hb]; simp
         rw [hb]; exact ha.symm.trans hpair.1
       · have hb1 : idx / 2 ^ (cfg.layers.getD (cfg.d - 1) 0 - 1) = 1 :=
           Nat.le_antisymm (Nat.le_of_lt_succ hbit_lt) (Nat.pos_of_ne_zero hb)
-        have hb' : b1 = sub := by dsimp [b1]; rw [hb1]; simp
+        have hb' : p.2 = sub := by rw [hp2, hb1]; simp
         rw [hb1]; exact hb'.symm.trans hpair.2
     have hsib_eq : sib = merkleRootAt H lf 1 (cfg.layers.getD (cfg.d - 1) 0 - 1)
         (sibIdx (idx / 2 ^ (cfg.layers.getD (cfg.d - 1) 0 - 1))) := by
       by_cases hb : idx / 2 ^ (cfg.layers.getD (cfg.d - 1) 0 - 1) = 0
-      · have hb' : b1 = sib := by dsimp [b1]; rw [hb]; simp
+      · have hb' : p.2 = sib := by rw [hp2, hb]; simp
         rw [hb]; exact hb'.symm.trans hpair.2
       · have hb1 : idx / 2 ^ (cfg.layers.getD (cfg.d - 1) 0 - 1) = 1 :=
           Nat.le_antisymm (Nat.le_of_lt_succ hbit_lt) (Nat.pos_of_ne_zero hb)
-        have ha : a1 = sib := by dsimp [a1]; rw [hb1]; simp
+        have ha : p.1 = sib := by rw [hp1, hb1]; simp
         rw [hb1]; exact ha.symm.trans hpair.1
     have htake_len : (auth.take (cfg.layers.getD (cfg.d - 1) 0 - 1)).length =
         (merkleAuth H lf 1 (cfg.layers.getD (cfg.d - 1) 0 - 1) idx).length := by
@@ -1361,19 +1438,21 @@ theorem htTopVerify_collision {Node Seed Root32 Msg Opt Rand : Type} [DecidableE
     have hpeq : merklePathEval H 1 idx otk (auth.take (cfg.layers.getD (cfg.d - 1) 0 - 1)) =
         merklePathEval H 1 idx (lf idx) (merkleAuth H lf 1 (cfg.layers.getD (cfg.d - 1) 0 - 1) idx) := by
       rw [merklePathEval_merkleAuth]; exact hsub_eq
-    obtain ⟨j, u, L1, R1, L2, R2, hj1, hj2, hdiff, hcol⟩ :=
-      merklePathEval_collision H 1 idx otk (lf idx)
+    obtain ⟨k, hk, hdiff, hcol⟩ :=
+      merklePathEval_exact_tcr H defNode 1 idx otk (lf idx)
         (auth.take (cfg.layers.getD (cfg.d - 1) 0 - 1))
         (merkleAuth H lf 1 (cfg.layers.getD (cfg.d - 1) 0 - 1) idx) htake_len hne_low hpeq
     right
-    rw [List.length_take] at hj2
-    exact ⟨j, u, L1, R1, L2, R2, hj1, by omega, hdiff, hcol⟩
+    rw [List.length_take] at hk
+    exact ⟨k, by omega, hdiff, hcol⟩
   · left
-    refine ⟨a1, b1, ?_, ?_⟩
-    · by_cases ha : a1 = leftC
+    refine ⟨?_, ?_⟩
+    · by_cases ha : p.1 = leftC
       · right; intro hb; exact hpair ⟨ha, hb⟩
       · left; exact ha
-    · dsimp only [a1, b1, sub, sib, H, lf, leftC, rightC] at *
+    · dsimp only [leftC, rightC] at *
+      rw [hp1, hp2]
+      dsimp only [sub, sib, H, lf] at *
       by_cases hm : idx / 2 ^ (cfg.layers.getD (cfg.d - 1) 0 - 1) % 2 = 0 <;>
         simp only [hm, ↓reduceIte] at hver ⊢ <;> exact hver
 
@@ -1491,56 +1570,105 @@ theorem honestCkptFromCut_eq_fixed {Node Seed Root32 Msg Opt Rand : Type} {cfg :
   | 0 => by simp [honestCkptFromCut, fixedWotsMsgFromCut, layerGkp, layerShift]
   | l + 1 => by rfl
 
-/-- Exact compression collision predicate for user `u*`'s own honest evaluation (fixing `opus-5.5` M2!).
-Inspects strictly steps `s ≥ d_hon` on WOTS+ chains and strictly OPENED FORS leaves on `0x5`! -/
+/-- **Forgery-Dependent Position-Exact Compression Collision Predicate (`BadColForUser`)**
+for user `u*`'s OWN honest tree evaluation — **ZERO existential node quantifiers!**
+Every one of the 7 clauses compares the **exact deterministic input evaluated by `slincsVerify` on
+the adversary's candidate forgery `sig`** against `u*`'s exact honest input at that exact address!
+Moreover:
+- Clause 4 (`0x9`) inspects strictly steps `dh ≤ s < w - 1` (never hidden `s < dh` hybrid steps),
+- Clause 7 (`0x5`) inspects strictly FORS leaves opened in `Q` (never unopened `SM-oPRE` leaves).
+As proved by `honest_sig_not_badCol`, an honest signature NEVER triggers `BadColForUser` even for
+an arbitrary colliding primitive `Pi`! -/
 def BadColForUser {Node Seed Root32 Msg Opt Rand : Type} {cfg : SLINCSCfg}
     (Pi : PrimFor cfg Node Seed Root32 Msg Opt Rand) (defNode : Node) (P : Seed)
     (forsSk : Nat → Nat → Nat → Node) (spec : WotsCutSpec Node)
-    (Q : List (Msg × Sig Node Rand)) (leaf : Nat) (idxs : List Nat) : Prop :=
-  (∃ a1 b1 : Node,
-    let lTop := cfg.d - 1
-    let hTop := cfg.layers.getD lTop 0
-    let leftC := merkleRootAt (htNodeH Pi P lTop 0) (htLeafFromCut Pi defNode P spec lTop 0) 1 (hTop - 1) 0
-    let rightC := merkleRootAt (htNodeH Pi P lTop 0) (htLeafFromCut Pi defNode P spec lTop 0) 1 (hTop - 1) 1
-    (a1 ≠ leftC ∨ b1 ≠ rightC) ∧
-    Pi.c2Root P a1 b1 (packSimple64 cfg.pid 0xC 0) = Pi.c2Root P leftC rightC (packSimple64 cfg.pid 0xC 0))
+    (Q : List (Msg × Sig Node Rand)) (leaf : Nat) (idxs : List Nat) (sig : Sig Node Rand) : Prop :=
+  -- 1. 0xC top-layer root merge: exact forged pair from `sig` vs honest `(leftC, rightC)`
+  (let lTop := cfg.d - 1
+   let hTop := cfg.layers.getD lTop 0
+   let otk := wotsVerifyOf Pi defNode P lTop (layerGkp cfg.layers leaf lTop)
+     (sig.ckpts.getD lTop defNode) (sig.wotsSigs.getD lTop [])
+   let p := htTopMergePair Pi defNode P (layerLocalLeaf cfg.layers leaf lTop) otk (sig.htAuths.getD lTop [])
+   let leftC := merkleRootAt (htNodeH Pi P lTop 0) (htLeafFromCut Pi defNode P spec lTop 0) 1 (hTop - 1) 0
+   let rightC := merkleRootAt (htNodeH Pi P lTop 0) (htLeafFromCut Pi defNode P spec lTop 0) 1 (hTop - 1) 1
+   (p.1 ≠ leftC ∨ p.2 ≠ rightC) ∧
+   Pi.c2Root P p.1 p.2 (packSimple64 cfg.pid 0xC 0) = Pi.c2Root P leftC rightC (packSimple64 cfg.pid 0xC 0))
   ∨
-  (∃ l < cfg.d, ∃ j u, ∃ L1 R1 L2 R2 : Node,
-    1 ≤ j ∧ j ≤ cfg.layers.getD l 0 ∧
-    (L1 ≠ L2 ∨ R1 ≠ R2) ∧
-    htNodeH Pi P l (layerTree cfg.layers leaf l) j u L1 R1 =
-      htNodeH Pi P l (layerTree cfg.layers leaf l) j u L2 R2)
+  -- 2. 0xB HT Merkle merge: exact forged step-`k` pair from `sig` vs exact honest pair at `(l, tree, 1+k, loc/2^(k+1))`
+  (∃ l < cfg.d, ∃ k < (if l + 1 = cfg.d then cfg.layers.getD l 0 - 1 else cfg.layers.getD l 0),
+    let tree := layerTree cfg.layers leaf l
+    let loc := layerLocalLeaf cfg.layers leaf l
+    let hEff := if l + 1 = cfg.d then cfg.layers.getD l 0 - 1 else cfg.layers.getD l 0
+    let H := htNodeH Pi P l tree
+    let lf := htLeafFromCut Pi defNode P spec l tree
+    let otk := wotsVerifyOf Pi defNode P l (layerGkp cfg.layers leaf l)
+      (sig.ckpts.getD l defNode) (sig.wotsSigs.getD l [])
+    let authStar := if l + 1 = cfg.d then (sig.htAuths.getD l []).take hEff else sig.htAuths.getD l []
+    let p1 := merkleEvalPairAt H defNode 1 loc otk authStar k
+    let p2 := merkleEvalPairAt H defNode 1 loc (lf loc) (merkleAuth H lf 1 hEff loc) k
+    (p1.1 ≠ p2.1 ∨ p1.2 ≠ p2.2) ∧
+    H (1 + k) (loc / 2 ^ (k + 1)) p1.1 p1.2 = H (1 + k) (loc / 2 ^ (k + 1)) p2.1 p2.2)
   ∨
-  (∃ l < cfg.d, ∃ lv grp, ∃ a1 b1 a2 b2 : Node,
-    (a1 ≠ a2 ∨ b1 ≠ b2) ∧
-    Pi.c2 P a1 b1 (packWotsOtk64 cfg.pid l (layerGkp cfg.layers leaf l) lv grp) =
-      Pi.c2 P a2 b2 (packWotsOtk64 cfg.pid l (layerGkp cfg.layers leaf l) lv grp))
+  -- 3. 0xA WOTS+ OTK BinFold: exact forged `(lv, grp)` pair from `endsStar(sig)` vs `endsHon(spec)`
+  (∃ l < cfg.d, ∃ lv < binFoldSteps cfg.L, ∃ grp,
+    let gkp := layerGkp cfg.layers leaf l
+    let H := fun lv' grp' a b => Pi.c2 P a b (packWotsOtk64 cfg.pid l gkp lv' grp')
+    let endsStar := (List.range cfg.L).map (fun c =>
+      let ds := (wotsAllDigits Pi (sig.ckpts.getD l defNode)).getD c 0
+      wotsChainRun Pi P l gkp c ds (cfg.w - 1 - ds) ((sig.wotsSigs.getD l []).getD c defNode))
+    let endsHon := (List.range cfg.L).map (fun c => wotsNodeFromCut Pi P spec l gkp c (cfg.w - 1))
+    let l1 := binFoldLift H lv 0 endsStar
+    let l2 := binFoldLift H lv 0 endsHon
+    2 * grp + 1 < l1.length ∧ 2 * grp + 1 < l2.length ∧
+    (l1.getD (2 * grp) defNode ≠ l2.getD (2 * grp) defNode ∨
+     l1.getD (2 * grp + 1) defNode ≠ l2.getD (2 * grp + 1) defNode) ∧
+    H lv grp (l1.getD (2 * grp) defNode) (l1.getD (2 * grp + 1) defNode) =
+      H lv grp (l2.getD (2 * grp) defNode) (l2.getD (2 * grp + 1) defNode))
   ∨
+  -- 4. 0x9 WOTS+ chain step `dh ≤ s < w - 1`: exact forged chain value from `sig` vs `wotsNodeFromCut`
   (∃ l < cfg.d, ∃ c < cfg.L, ∃ s,
     let gkp := layerGkp cfg.layers leaf l
+    let ds := (wotsAllDigits Pi (sig.ckpts.getD l defNode)).getD c 0
     let dh := (wotsAllDigits Pi (fixedWotsMsgFromCut Pi defNode P forsSk spec l gkp)).getD c 0
-    dh ≤ s ∧ s < cfg.w - 1 ∧
-    ∃ a : Node,
-      let b := wotsNodeFromCut Pi P spec l gkp c s
-      a ≠ b ∧ Pi.c1 P a (packWots64 cfg.pid 0x9 l gkp c s) = Pi.c1 P b (packWots64 cfg.pid 0x9 l gkp c s))
+    ds ≤ dh ∧ dh ≤ s ∧ s < cfg.w - 1 ∧
+    let a := wotsChainRun Pi P l gkp c ds (s - ds) ((sig.wotsSigs.getD l []).getD c defNode)
+    let b := wotsNodeFromCut Pi P spec l gkp c s
+    a ≠ b ∧ Pi.c1 P a (packWots64 cfg.pid 0x9 l gkp c s) = Pi.c1 P b (packWots64 cfg.pid 0x9 l gkp c s))
   ∨
-  (∃ lv grp, ∃ a1 b1 a2 b2 : Node,
-    (a1 ≠ a2 ∨ b1 ≠ b2) ∧
-    Pi.c2 P a1 b1 (packFors64 cfg.pid 0x7 leaf lv grp) =
-      Pi.c2 P a2 b2 (packFors64 cfg.pid 0x7 leaf lv grp))
+  -- 5. 0x7 FORS root BinFold: exact forged `(lv, grp)` pair from `fRootsStar(sig)` vs `fRootsHon(spec)`
+  (∃ lv < binFoldSteps cfg.k, ∃ grp,
+    let H := fun lv' grp' a b => Pi.c2 P a b (packFors64 cfg.pid 0x7 leaf lv' grp')
+    let fRootsStar := (List.range cfg.k).map (fun r =>
+      merklePathEval (forsNodeH Pi P leaf r) 1 (idxs.getD r 0)
+        (Pi.c1 P (sig.forsSk.getD r defNode) (packFors64 cfg.pid 0x5 leaf r (idxs.getD r 0)))
+        (sig.forsAuth.getD r []))
+    let fRootsHon := (List.range cfg.k).map (fun r => forsTreeRootOf Pi P forsSk leaf r)
+    let l1 := binFoldLift H lv 0 fRootsStar
+    let l2 := binFoldLift H lv 0 fRootsHon
+    2 * grp + 1 < l1.length ∧ 2 * grp + 1 < l2.length ∧
+    (l1.getD (2 * grp) defNode ≠ l2.getD (2 * grp) defNode ∨
+     l1.getD (2 * grp + 1) defNode ≠ l2.getD (2 * grp + 1) defNode) ∧
+    H lv grp (l1.getD (2 * grp) defNode) (l1.getD (2 * grp + 1) defNode) =
+      H lv grp (l2.getD (2 * grp) defNode) (l2.getD (2 * grp + 1) defNode))
   ∨
-  (∃ r < cfg.k, ∃ j u, ∃ L1 R1 L2 R2 : Node,
-    1 ≤ j ∧ j ≤ cfg.a ∧
-    (L1 ≠ L2 ∨ R1 ≠ R2) ∧
-    forsNodeH Pi P leaf r j u L1 R1 = forsNodeH Pi P leaf r j u L2 R2)
+  -- 6. 0x6 FORS Merkle merge: exact forged step-`j` pair from `sig` vs exact honest pair at `(leaf, r, 1+j, idx/2^(j+1))`
+  (∃ r < cfg.k, ∃ j < cfg.a,
+    let H := forsNodeH Pi P leaf r
+    let idx := idxs.getD r 0
+    let leafStar := Pi.c1 P (sig.forsSk.getD r defNode) (packFors64 cfg.pid 0x5 leaf r idx)
+    let lf := forsLeafOf Pi P forsSk leaf r
+    let p1 := merkleEvalPairAt H defNode 1 idx leafStar (sig.forsAuth.getD r []) j
+    let p2 := merkleEvalPairAt H defNode 1 idx (lf idx) (merkleAuth H lf 1 cfg.a idx) j
+    (p1.1 ≠ p2.1 ∨ p1.2 ≠ p2.2) ∧
+    H (1 + j) (idx / 2 ^ (j + 1)) p1.1 p1.2 = H (1 + j) (idx / 2 ^ (j + 1)) p2.1 p2.2)
   ∨
+  -- 7. 0x5 opened FORS leaf: exact forged `sig.forsSk[r]` vs honest `forsSk` on an OPENED leaf
   (∃ r < cfg.k, ∃ q ∈ Q,
     (Pi.hMsg P q.2.R q.1).1 = leaf ∧
     (Pi.hMsg P q.2.R q.1).2.getD r 0 = idxs.getD r 0 ∧
-    ∃ s' : Node,
-      s' ≠ forsSk leaf r (idxs.getD r 0) ∧
-      Pi.c1 P s' (packFors64 cfg.pid 0x5 leaf r (idxs.getD r 0)) =
-        forsLeafOf Pi P forsSk leaf r (idxs.getD r 0))
+    sig.forsSk.getD r defNode ≠ forsSk leaf r (idxs.getD r 0) ∧
+    Pi.c1 P (sig.forsSk.getD r defNode) (packFors64 cfg.pid 0x5 leaf r (idxs.getD r 0)) =
+      forsLeafOf Pi P forsSk leaf r (idxs.getD r 0))
 
 /-- Predicate: FORS leaf `(leaf, r, idx)` was opened by some signing query `q ∈ Q`. -/
 def ForsLeafOpened {Node Seed Root32 Msg Opt Rand : Type} {cfg : SLINCSCfg}
@@ -1555,7 +1683,8 @@ def IsITSRWin {Node Seed Root32 Msg Opt Rand : Type} {cfg : SLINCSCfg}
   (∀ q ∈ Q, ¬(q.2.R = Rstar ∧ q.1 = Mstar)) ∧
   ∀ r < cfg.k, ForsLeafOpened Pi P Q (Pi.hMsg P Rstar Mstar).1 r ((Pi.hMsg P Rstar Mstar).2.getD r 0)
 
-/-- Case 2a (Adaptive-Opening `SM-oPRE`, fixing `opus-5.5` C1!): an UNOPENED FORS leaf preimage! -/
+/-- Case 2a (Adaptive-Opening `SM-oPRE`, fixing `opus-5.5` C1!): an UNOPENED FORS leaf preimage
+computed directly from `sig.forsSk[r]`! -/
 def IsOPreWin {Node Seed Root32 Msg Opt Rand : Type} {cfg : SLINCSCfg}
     (Pi : PrimFor cfg Node Seed Root32 Msg Opt Rand) (P : Seed)
     (forsSk : Nat → Nat → Nat → Node) (Q : List (Msg × Sig Node Rand))
@@ -1565,40 +1694,51 @@ def IsOPreWin {Node Seed Root32 Msg Opt Rand : Type} {cfg : SLINCSCfg}
     Pi.c1 P (sig.forsSk.getD r defNode) (packFors64 cfg.pid 0x5 leaf r (idxs.getD r 0)) =
       forsLeafOf Pi P forsSk leaf r (idxs.getD r 0)
 
-/-- Case 2b (`SM-PRE` on `G_3` uniform hidden `cutNode`): concrete preimage of `C_1(P, cutNode, A_{dh-1})`! -/
+/-- Case 2b (Non-Vacuous Forgery-Dependent `SM-PRE` on `G_3` uniform hidden `cutNode`):
+`sig.ckpts[l]` has a strictly smaller digit `ds < dh` on chain `c`, and advancing the forged
+signature element `sig.wotsSigs[l][c]` from `ds` to `dh - 1` produces a concrete preimage `xPre`
+of `C_1(P, cutNode, A_{dh-1})`! ZERO existential `xPre`; provably `False` on every honest signature
+(`honest_sig_not_preWin`)! -/
 def IsPreWin {Node Seed Root32 Msg Opt Rand : Type} {cfg : SLINCSCfg}
     (Pi : PrimFor cfg Node Seed Root32 Msg Opt Rand) (defNode : Node) (P : Seed)
-    (forsSk : Nat → Nat → Nat → Node) (spec : WotsCutSpec Node) (leaf : Nat) : Prop :=
+    (forsSk : Nat → Nat → Nat → Node) (spec : WotsCutSpec Node)
+    (leaf : Nat) (sig : Sig Node Rand) : Prop :=
   ∃ l < cfg.d, ∃ c < cfg.L,
     let gkp := layerGkp cfg.layers leaf l
     let dh := (wotsAllDigits Pi (fixedWotsMsgFromCut Pi defNode P forsSk spec l gkp)).getD c 0
-    1 ≤ dh ∧ spec.cutStep l gkp c = dh - 1 ∧
-    ∃ xPre : Node,
-      Pi.c1 P xPre (packWots64 cfg.pid 0x9 l gkp c (dh - 1)) =
-        Pi.c1 P (spec.cutNode l gkp c) (packWots64 cfg.pid 0x9 l gkp c (dh - 1))
+    let ds := (wotsAllDigits Pi (sig.ckpts.getD l defNode)).getD c 0
+    ds < dh ∧ spec.cutStep l gkp c = dh - 1 ∧
+    let xPre := wotsChainRun Pi P l gkp c ds (dh - 1 - ds) ((sig.wotsSigs.getD l []).getD c defNode)
+    Pi.c1 P xPre (packWots64 cfg.pid 0x9 l gkp c (dh - 1)) =
+      Pi.c1 P (spec.cutNode l gkp c) (packWots64 cfg.pid 0x9 l gkp c (dh - 1))
 
 /-- **WOTS+ Layer Extraction Lemma (`G_3`):**
-If `wotsVerifyOf` reproduces the honest OTK `wotsPkFromCut` at `(l, gkp)` under `¬BadColForUser`
-in `G_3`, then EITHER `IsPreWin` holds (if `m* ≠ m_hon`), OR `m* = m_hon` AND `wsig* = wotsSignFromCut`! -/
+If `wotsVerifyOf` on `(sig.ckpts[l], sig.wotsSigs[l])` reproduces the honest OTK `wotsPkFromCut`
+at `(l, gkp)` under `¬BadColForUser ... sig` in `G_3`, then EITHER `IsPreWin ... sig` holds
+(if `m* ≠ m_hon`), OR `m* = m_hon` AND `wsig* = wotsSignFromCut`! -/
 theorem wots_layer_extract_g3 {Node Seed Root32 Msg Opt Rand : Type} [DecidableEq Node] {cfg : SLINCSCfg}
     (Pi : PrimFor cfg Node Seed Root32 Msg Opt Rand) (defNode : Node) (P : Seed)
     (forsSk : Nat → Nat → Nat → Node) (wotsSk : Nat → Nat → Nat → Node)
     (zRand : Nat → Nat → Nat → Nat → Node)
-    (Q : List (Msg × Sig Node Rand)) (leaf : Nat) (idxs : List Nat)
-    (l : Nat) (hl : l < cfg.d) (mStar : Node) (wsig : List Node)
-    (hlen : wsig.length = cfg.L)
-    (hotk : wotsVerifyOf Pi defNode P l (layerGkp cfg.layers leaf l) mStar wsig =
+    (Q : List (Msg × Sig Node Rand)) (leaf : Nat) (idxs : List Nat) (sig : Sig Node Rand)
+    (l : Nat) (hl : l < cfg.d)
+    (hlen : (sig.wotsSigs.getD l []).length = cfg.L)
+    (hotk : wotsVerifyOf Pi defNode P l (layerGkp cfg.layers leaf l)
+              (sig.ckpts.getD l defNode) (sig.wotsSigs.getD l []) =
               wotsPkFromCut Pi defNode P (hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2))
                 l (layerGkp cfg.layers leaf l))
     (hnbad : ¬ BadColForUser Pi defNode P forsSk
-              (hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)) Q leaf idxs) :
-    IsPreWin Pi defNode P forsSk (hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)) leaf ∨
-    (mStar = fixedWotsMsgFromCut Pi defNode P forsSk
+              (hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)) Q leaf idxs sig) :
+    IsPreWin Pi defNode P forsSk (hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)) leaf sig ∨
+    (sig.ckpts.getD l defNode = fixedWotsMsgFromCut Pi defNode P forsSk
         (hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)) l (layerGkp cfg.layers leaf l) ∧
-     wsig = wotsSignFromCut Pi P
-        (hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)) l (layerGkp cfg.layers leaf l) mStar) := by
+     sig.wotsSigs.getD l [] = wotsSignFromCut Pi P
+        (hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)) l (layerGkp cfg.layers leaf l)
+        (sig.ckpts.getD l defNode)) := by
   let spec := hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)
   let gkp := layerGkp cfg.layers leaf l
+  let mStar := sig.ckpts.getD l defNode
+  let wsig := sig.wotsSigs.getD l []
   let mHon := fixedWotsMsgFromCut Pi defNode P forsSk spec l gkp
   let endsStar := (List.range cfg.L).map (fun c =>
     let d := (wotsAllDigits Pi mStar).getD c 0
@@ -1612,10 +1752,17 @@ theorem wots_layer_extract_g3 {Node Seed Root32 Msg Opt Rand : Type} [DecidableE
         simp only [endsStar, List.length_map, List.length_range, SLINCSCfg.L]
         have := cfg.h_L1; omega
       have hL_eq : endsStar.length = endsHon.length := by simp [endsStar, endsHon]
-      obtain ⟨lv, _, grp, ha, hb, hdiff, hcol⟩ :=
+      obtain ⟨lv, hlv, grp, ha, hb, hdiff, hcol⟩ :=
         binFoldRoot_exact_tcr (fun lv grp a b => Pi.c2 P a b (packWotsOtk64 cfg.pid l gkp lv grp))
           defNode endsStar endsHon hL_eq hL_pos he hotk
-      exact hnbad (Or.inr (Or.inr (Or.inl ⟨l, hl, lv, grp, _, _, _, _, hdiff, hcol⟩)))
+      have hlv' : lv < binFoldSteps cfg.L := by simpa [endsStar] using hlv
+      have ha0 : 2 * grp < (binFoldLift (fun lv grp a b => Pi.c2 P a b (packWotsOtk64 cfg.pid l gkp lv grp)) lv 0 endsStar).length := by omega
+      have hb0 : 2 * grp < (binFoldLift (fun lv grp a b => Pi.c2 P a b (packWotsOtk64 cfg.pid l gkp lv grp)) lv 0 endsHon).length := by omega
+      have hget : ∀ (xs : List Node) (i : Nat) (hi : i < xs.length), xs.getD i defNode = xs[i]'hi := by
+        intro xs i hi; rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; rfl
+      refine hnbad (Or.inr (Or.inr (Or.inl ⟨l, hl, lv, hlv', grp, ha, hb, ?_, ?_⟩)))
+      · rw [hget _ _ ha0, hget _ _ hb0, hget _ _ ha, hget _ _ hb]; exact hdiff
+      · rw [hget _ _ ha0, hget _ _ hb0, hget _ _ ha, hget _ _ hb]; exact hcol
   have hend_c : ∀ c (hc : c < cfg.L),
       let ds := (wotsAllDigits Pi mStar).getD c 0
       wotsChainRun Pi P l gkp c ds (cfg.w - 1 - ds) (wsig.getD c defNode) =
@@ -1636,7 +1783,7 @@ theorem wots_layer_extract_g3 {Node Seed Root32 Msg Opt Rand : Type} [DecidableE
   · right
     refine ⟨hm, ?_⟩
     apply List.ext_getElem
-    · simp [wotsSignFromCut, hlen]
+    · simp only [wotsSignFromCut, List.length_map, List.length_range]; exact hlen
     · intro c hc1 hc2
       have hc : c < cfg.L := by omega
       have hws : wsig[c]'hc1 = wsig.getD c defNode := by
@@ -1682,9 +1829,16 @@ theorem wots_layer_extract_g3 {Node Seed Root32 Msg Opt Rand : Type} [DecidableE
           symm
           rw [← hsum, ← wotsChainRun_add, hadd]
         rw [hstep_hon] at hne_off hcol_off
-        exact hnbad (Or.inr (Or.inr (Or.inr (Or.inl
-          ⟨l, hl, c, hc, d + off, by change (wotsAllDigits Pi mHon).getD c 0 ≤ d + off; omega, by omega,
-            _, hne_off, hcol_off⟩))))
+        have hsub : (d + off) - d = off := by omega
+        refine hnbad (Or.inr (Or.inr (Or.inr (Or.inl
+          ⟨l, hl, c, hc, d + off, ?_, ?_, ?_, ?_, ?_⟩))))
+        · change d ≤ (wotsAllDigits Pi mHon).getD c 0; omega
+        · change (wotsAllDigits Pi mHon).getD c 0 ≤ d + off; omega
+        · omega
+        · change wotsChainRun Pi P l gkp c d ((d + off) - d) (wsig.getD c defNode) ≠ wotsNodeFromCut Pi P spec l gkp c (d + off)
+          rw [hsub]; exact hne_off
+        · change Pi.c1 P (wotsChainRun Pi P l gkp c d ((d + off) - d) (wsig.getD c defNode)) _ = _
+          rw [hsub]; exact hcol_off
   · left
     obtain ⟨c, hc1, hc2, hlt⟩ := wots_antichain Pi mHon mStar (Ne.symm hm)
     have hlen1 := wotsAllDigits_length Pi mHon
@@ -1736,10 +1890,17 @@ theorem wots_layer_extract_g3 {Node Seed Root32 Msg Opt Rand : Type} [DecidableE
         wotsChainRun Pi P l gkp c dh (cfg.w - 1 - dh) xDhHon := by
       rw [← hstar_end, ← hhon_end]; exact hend_c c hc
     by_cases hmatch : xDhStar = xDhHon
-    · exact ⟨l, hl, c, hc, by change 1 ≤ dh; omega, hcut_dh, xPre, hmatch⟩
+    · exact ⟨l, hl, c, hc, hds_lt_dh, hcut_dh, hmatch⟩
     · exfalso
       obtain ⟨off, hoff, hne_off, hcol_off⟩ :=
         wotsChainRun_collision Pi P l gkp c (cfg.w - 1 - dh) dh xDhStar xDhHon hmatch heq_dh_end
+      have hstep_star : wotsChainRun Pi P l gkp c dh off xDhStar =
+          wotsChainRun Pi P l gkp c ds ((dh + off) - ds) (wsig.getD c defNode) := by
+        have hsum : (dh + off) - ds = ((dh - 1 - ds) + 1) + off := by omega
+        have hadd1 : ds + (dh - 1 - ds) = dh - 1 := by omega
+        have hadd2 : ds + ((dh - 1 - ds) + 1) = dh := by omega
+        symm
+        rw [hsum, ← wotsChainRun_add, hadd2, ← wotsChainRun_add, hadd1]; rfl
       have hstep_hon : wotsChainRun Pi P l gkp c dh off xDhHon =
           wotsNodeFromCut Pi P spec l gkp c (dh + off) := by
         rw [hxDhHon_eq]
@@ -1750,9 +1911,12 @@ theorem wots_layer_extract_g3 {Node Seed Root32 Msg Opt Rand : Type} [DecidableE
         have hadd : (dh - 1) + (dh - (dh - 1)) = dh := by omega
         symm
         rw [← hsum, ← wotsChainRun_add, hadd]
-      rw [hstep_hon] at hne_off hcol_off
-      exact hnbad (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨l, hl, c, hc, dh + off, by change dh ≤ dh + off; omega, by omega, _, hne_off, hcol_off⟩))))
+      rw [hstep_star, hstep_hon] at hne_off hcol_off
+      refine hnbad (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨l, hl, c, hc, dh + off, ?_, ?_, ?_, hne_off, hcol_off⟩))))
+      · change ds ≤ dh; omega
+      · change dh ≤ dh + off; omega
+      · omega
 
 /-- **Hypertree Top-Down Extraction (`0xC` → `0xB` → `0xA` → `0x9`):**
 Under `¬BadColForUser` in `G_3`, if all `d` hypertree checks in `slincsVerify` pass, then
@@ -1781,9 +1945,9 @@ theorem ht_top_down_extract_g3
         merklePathEval (htNodeH Pi P l tree) 1 loc otk (sig.htAuths.getD l []) =
           sig.ckpts.getD (l + 1) defNode)
     (hnbad : ¬ BadColForUser Pi defNode P forsSk
-        (hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)) Q leaf idxs) :
+        (hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)) Q leaf idxs sig) :
     IsPreWin Pi defNode P forsSk
-        (hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)) leaf ∨
+        (hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)) leaf sig ∨
     ∀ l < cfg.d,
       let spec := hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)
       sig.ckpts.getD l defNode = honestCkptFromCut Pi defNode P forsSk spec leaf l ∧
@@ -1796,7 +1960,7 @@ theorem ht_top_down_extract_g3
           (cfg.layers.getD l 0) (layerLocalLeaf cfg.layers leaf l) := by
   let spec := hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)
   suffices hstep : ∀ gap, gap < cfg.d →
-      IsPreWin Pi defNode P forsSk spec leaf ∨
+      IsPreWin Pi defNode P forsSk spec leaf sig ∨
       ∀ k ≤ gap,
         let l := cfg.d - 1 - k
         sig.ckpts.getD l defNode = honestCkptFromCut Pi defNode P forsSk spec leaf l ∧
@@ -1861,17 +2025,18 @@ theorem ht_top_down_extract_g3
               (sig.htAuths.getD lTop []) hloc_lt hauth_len htop_ver hne with
           | inl hc => exact hnbad (Or.inl hc)
           | inr hb =>
-              obtain ⟨j, u, L1, R1, L2, R2, hj1, hj2, hdiff, hcol⟩ := hb
-              exact hnbad (Or.inr (Or.inl ⟨lTop, hlTop, j, u, L1, R1, L2, R2, hj1, by dsimp [lTop]; omega, hdiff,
-                by rw [htree0]; exact hcol⟩))
+              obtain ⟨k, hk, hdiff, hcol⟩ := hb
+              refine hnbad (Or.inr (Or.inl ⟨lTop, hlTop, k, ?_, ?_, ?_⟩))
+              · simp only [htop_eq, ↓reduceIte]; exact hk
+              · simp only [htop_eq, ↓reduceIte, htree0]; exact hdiff
+              · simp only [htop_eq, ↓reduceIte, htree0]; exact hcol
       have hleaf_eq : htLeafFromCut Pi defNode P spec lTop 0 (layerLocalLeaf cfg.layers leaf lTop) =
           wotsPkFromCut Pi defNode P spec lTop (layerGkp cfg.layers leaf lTop) := by
         unfold htLeafFromCut
         have hd := layerGkp_decomp cfg.layers leaf lTop hlTop
         rw [htree0] at hd; rw [hd]
-      cases wots_layer_extract_g3 Pi defNode P forsSk wotsSk zRand Q leaf idxs
-          lTop hlTop (sig.ckpts.getD lTop defNode) (sig.wotsSigs.getD lTop [])
-          (h_ws_i lTop hlTop) (hotk_auth.1.trans hleaf_eq) hnbad with
+      cases wots_layer_extract_g3 Pi defNode P forsSk wotsSk zRand Q leaf idxs sig
+          lTop hlTop (h_ws_i lTop hlTop) (hotk_auth.1.trans hleaf_eq) hnbad with
       | inl hpre => exact Or.inl hpre
       | inr hok =>
           right
@@ -1949,18 +2114,20 @@ theorem ht_top_down_extract_g3
                     (htLeafFromCut Pi defNode P spec l (layerTree cfg.layers leaf l)) 1
                     (cfg.layers.getD l 0) (layerLocalLeaf cfg.layers leaf l)).length := by
                 rw [h_ht_i l hl, merkleAuth_length]
-              obtain ⟨j, u, L1, R1, L2, R2, hj1, hj2, hdiff, hcol⟩ :=
-                merklePathEval_collision (htNodeH Pi P l (layerTree cfg.layers leaf l)) 1
+              obtain ⟨k, hk, hdiff, hcol⟩ :=
+                merklePathEval_exact_tcr (htNodeH Pi P l (layerTree cfg.layers leaf l)) defNode 1
                   (layerLocalLeaf cfg.layers leaf l) _ _ _ _ hlen_eq hne (hmerkle_ver.trans hhon_eval.symm)
-              rw [h_ht_i l hl] at hj2
-              exact hnbad (Or.inr (Or.inl ⟨l, hl, j, u, L1, R1, L2, R2, hj1, by omega, hdiff, hcol⟩))
+              rw [h_ht_i l hl] at hk
+              refine hnbad (Or.inr (Or.inl ⟨l, hl, k, ?_, ?_, ?_⟩))
+              · simp only [hl_not_top, ↓reduceIte]; exact hk
+              · simp only [hl_not_top, ↓reduceIte]; exact hdiff
+              · simp only [hl_not_top, ↓reduceIte]; exact hcol
           have hleaf_eq :
               htLeafFromCut Pi defNode P spec l (layerTree cfg.layers leaf l) (layerLocalLeaf cfg.layers leaf l) =
               wotsPkFromCut Pi defNode P spec l (layerGkp cfg.layers leaf l) := by
             unfold htLeafFromCut; rw [layerGkp_decomp cfg.layers leaf l hl]
-          cases wots_layer_extract_g3 Pi defNode P forsSk wotsSk zRand Q leaf idxs
-              l hl (sig.ckpts.getD l defNode) (sig.wotsSigs.getD l [])
-              (h_ws_i l hl) (hotk_auth.1.trans hleaf_eq) hnbad with
+          cases wots_layer_extract_g3 Pi defNode P forsSk wotsSk zRand Q leaf idxs sig
+              l hl (h_ws_i l hl) (hotk_auth.1.trans hleaf_eq) hnbad with
           | inl hpre => exact Or.inl hpre
           | inr hok =>
               right
@@ -1997,11 +2164,11 @@ theorem g3_win_not_badcol_implies_itsr_or_opre_or_pre
     (hfresh : ∀ q ∈ Q, ¬(q.1 = Mstar ∧ q.2 = sig))
     (hnbad : ¬ BadColForUser Pi defNode P forsSk
         (hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2))
-        Q (Pi.hMsg P sig.R Mstar).1 (Pi.hMsg P sig.R Mstar).2) :
+        Q (Pi.hMsg P sig.R Mstar).1 (Pi.hMsg P sig.R Mstar).2 sig) :
     IsITSRWin Pi P Q Mstar sig.R ∨
     IsOPreWin Pi P forsSk Q (Pi.hMsg P sig.R Mstar).1 (Pi.hMsg P sig.R Mstar).2 sig defNode ∨
     IsPreWin Pi defNode P forsSk
-        (hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)) (Pi.hMsg P sig.R Mstar).1 := by
+        (hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)) (Pi.hMsg P sig.R Mstar).1 sig := by
   let spec := hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)
   let leaf := (Pi.hMsg P sig.R Mstar).1
   let idxs := (Pi.hMsg P sig.R Mstar).2
@@ -2051,10 +2218,17 @@ theorem g3_win_not_badcol_implies_itsr_or_opre_or_pre
               defNode fRootsStar =
               binFoldRoot (fun lv grp a b => Pi.c2 P a b (packFors64 cfg.pid 0x7 leaf lv grp))
               defNode fRootsHon := h_fors_ok.trans hck0
-          obtain ⟨lv, _, grp, ha, hb, hdiff, hcol⟩ :=
+          obtain ⟨lv, hlv, grp, ha, hb, hdiff, hcol⟩ :=
             binFoldRoot_exact_tcr (fun lv grp a b => Pi.c2 P a b (packFors64 cfg.pid 0x7 leaf lv grp))
               defNode fRootsStar fRootsHon hk_eq hk_pos he hfr_eq
-          exact hnbad (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨lv, grp, _, _, _, _, hdiff, hcol⟩)))))
+          have hlv' : lv < binFoldSteps cfg.k := by simpa [fRootsStar] using hlv
+          have ha0 : 2 * grp < (binFoldLift (fun lv grp a b => Pi.c2 P a b (packFors64 cfg.pid 0x7 leaf lv grp)) lv 0 fRootsStar).length := by omega
+          have hb0 : 2 * grp < (binFoldLift (fun lv grp a b => Pi.c2 P a b (packFors64 cfg.pid 0x7 leaf lv grp)) lv 0 fRootsHon).length := by omega
+          have hget : ∀ (xs : List Node) (i : Nat) (hi : i < xs.length), xs.getD i defNode = xs[i]'hi := by
+            intro xs i hi; rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; rfl
+          refine hnbad (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨lv, hlv', grp, ha, hb, ?_, ?_⟩)))))
+          · rw [hget _ _ ha0, hget _ _ hb0, hget _ _ ha, hget _ _ hb]; exact hdiff
+          · rw [hget _ _ ha0, hget _ _ hb0, hget _ _ ha, hget _ _ hb]; exact hcol
       have hfors_r : ∀ r (hr : r < cfg.k),
           Pi.c1 P (sig.forsSk.getD r defNode) (packFors64 cfg.pid 0x5 leaf r (idxs.getD r 0)) =
             forsLeafOf Pi P forsSk leaf r (idxs.getD r 0) ∧
@@ -2101,11 +2275,11 @@ theorem g3_win_not_badcol_implies_itsr_or_opre_or_pre
           have hlen_r : (sig.forsAuth.getD r []).length =
               (merkleAuth (forsNodeH Pi P leaf r) (forsLeafOf Pi P forsSk leaf r) 1 cfg.a (idxs.getD r 0)).length := by
             rw [h_fauth_i r hr, merkleAuth_length]
-          obtain ⟨j, u, L1, R1, L2, R2, hj1, hj2, hdiff, hcol⟩ :=
-            merklePathEval_collision (forsNodeH Pi P leaf r) 1 (idxs.getD r 0) _ _ _ _
+          obtain ⟨j, hj, hdiff, hcol⟩ :=
+            merklePathEval_exact_tcr (forsNodeH Pi P leaf r) defNode 1 (idxs.getD r 0) _ _ _ _
               hlen_r hne (hroot_r.trans hhon_r.symm)
-          rw [h_fauth_i r hr] at hj2
-          exact hnbad (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨r, hr, j, u, L1, R1, L2, R2, hj1, by omega, hdiff, hcol⟩))))))
+          rw [h_fauth_i r hr] at hj
+          exact hnbad (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨r, hr, j, hj, hdiff, hcol⟩))))))
       by_cases hunopen : ∃ r < cfg.k, ¬ ForsLeafOpened Pi P Q leaf r (idxs.getD r 0)
       · obtain ⟨r, hr, hnot⟩ := hunopen
         exact Or.inr (Or.inl ⟨r, hr, hnot, (hfors_r r hr).1⟩)
@@ -2133,7 +2307,7 @@ theorem g3_win_not_badcol_implies_itsr_or_opre_or_pre
               · exfalso
                 obtain ⟨q', hq'Q, hq'L, hq'I⟩ := hall_open r hr
                 exact hnbad (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-                  ⟨r, hr, q', hq'Q, hq'L, hq'I, sig.forsSk.getD r defNode, heq, (hfors_r r hr).1⟩))))))
+                  ⟨r, hr, q', hq'Q, hq'L, hq'I, heq, (hfors_r r hr).1⟩))))))
           have hck_eq : sig.ckpts = (List.range cfg.d).map (fun l => honestCkptFromCut Pi defNode P forsSk spec leaf l) := by
             apply List.ext_getElem
             · simp [h_ck_len]
@@ -2417,12 +2591,12 @@ theorem g3_pointwise_exhaustion
     let leaf := (Pi.hMsg (P uStar) sigStar.R MStar).1
     let idxs := (Pi.hMsg (P uStar) sigStar.R MStar).2
     SufWin Pi defNode vk exec →
-    BadColForUser Pi defNode (P uStar) (forsSk uStar) spec Q leaf idxs ∨
+    BadColForUser Pi defNode (P uStar) (forsSk uStar) spec Q leaf idxs sigStar ∨
     IsITSRWin Pi (P uStar) Q MStar sigStar.R ∨
     IsOPreWin Pi (P uStar) (forsSk uStar) Q leaf idxs sigStar defNode ∨
-    IsPreWin Pi defNode (P uStar) (forsSk uStar) spec leaf := by
+    IsPreWin Pi defNode (P uStar) (forsSk uStar) spec leaf sigStar := by
   intro exec vk uStar MStar sigStar Q spec leaf idxs hwin
-  by_cases hbad : BadColForUser Pi defNode (P uStar) (forsSk uStar) spec Q leaf idxs
+  by_cases hbad : BadColForUser Pi defNode (P uStar) (forsSk uStar) spec Q leaf idxs sigStar
   · exact Or.inl hbad
   · right
     have hQ_honest : ∀ q ∈ Q, q.2 = slincsSignFromCut Pi defNode (P uStar) (forsSk uStar) spec q.2.R q.1 := by
@@ -2437,18 +2611,14 @@ theorem g3_pointwise_exhaustion
     exact g3_win_not_badcol_implies_itsr_or_opre_or_pre Pi defNode (P uStar) (forsSk uStar)
       (wotsSk uStar) (zRand uStar) Q hQ_honest MStar sigStar hwin.1 hwin.2 hbad
 
-/-- **End-to-End Machine-Checked Multi-User Stateful `MU-SUF-CMA` Security Reduction
+/-- **End-to-End Machine-Checked Multi-User Stateful Event-Level `MU-SUF-CMA` Composition
 (`slincs_stateful_suf_cma_reduction`) for `SLINCS-N[Π_short, Π_msg]` (`N ∈ {128, 144, 160}`):**
-Over ANY finite probability space `Fin N`, for ANY `SLINCS` config `cfg`, ANY primitive pair
-`Pi = (Π_short, Π_msg)`, ANY number of users `U`, and ANY adaptive multi-user adversary
-`A : OracleStrat (Fin U × Msg) (Sig Node Rand) (Fin U × Msg × Sig Node Rand)` interacting with
-the real stateful signing oracle (`g0RespFull`, proven equal to the `O(Q_s)` visited-only lazy
-oracle `g0RespLazy`):
-  `countProp winG0 ≤ natDist (winG0) (winG1) + natDist (winG1) (winG2)`
-  `  + Σ_{r=0}^{w-3} natDist (winH_r) (winH_{r+1})`
-  `  + countProp badColG3 + countProp itsrG3 + countProp opreG3 + countProp preG3`
-with ZERO `sorry`, ZERO custom axioms, ZERO abstract `hFinal` assumption, ZERO `SM-DSPR`,
-ZERO `CR`, adaptive-opening `SM-oPRE`, and per-user `BadCol`! -/
+Matches the exact game ordering of Theorem 1:
+- `G_0 → G_1 → G_2 = H_0`,
+- Charge forgery-dependent `BadColForUser` in `G_2` BEFORE the `(w - 2)` `SM-UD` hybrids,
+- Telescope `winHrNoBad r := winHr r ∧ ¬badColHr r` across `H_0 → ... → H_{w-2} = G_3`,
+- Exhaust `winHrNoBad (w - 2)` constructively into `IsITSRWin ∨ IsOPreWin ∨ IsPreWin`
+  with ZERO abstract `hFinal`, ZERO existential nodes, and machine-checked non-vacuity! -/
 theorem slincs_stateful_suf_cma_reduction
     {N U : Nat} {Node Seed Root32 Msg Opt Rand : Type} [DecidableEq Node] [DecidableEq Root32]
     {cfg : SLINCSCfg}
@@ -2465,63 +2635,372 @@ theorem slincs_stateful_suf_cma_reduction
       SufWin Pi defNode (fun u => ⟨P ω u, htTopRoot32FromCut Pi defNode (P ω u)
           (hybridCutSpec Pi defNode (P ω u) (forsSk ω u) (wotsSk ω u) (zRand ω u) 0)⟩)
         (runOracle (logOracle (g1Resp Pi defNode (P ω) (skPrf ω) (forsSk ω) (wotsSk ω) (zRand ω) (opt ω))) (0, []) (A ω))
+    let execHr : Nat → Fin N → (Nat × List ((Fin U × Msg) × Sig Node Rand)) × (Fin U × Msg × Sig Node Rand) :=
+      fun r ω => runOracle (logOracle (hrResp Pi defNode (P ω) (forsSk ω) (wotsSk ω) (zRand ω) (randR ω) r)) (0, []) (A ω)
     let winHr : Nat → Fin N → Prop := fun r ω =>
       SufWin Pi defNode (fun u => ⟨P ω u, htTopRoot32FromCut Pi defNode (P ω u)
           (hybridCutSpec Pi defNode (P ω u) (forsSk ω u) (wotsSk ω u) (zRand ω u) r)⟩)
-        (runOracle (logOracle (hrResp Pi defNode (P ω) (forsSk ω) (wotsSk ω) (zRand ω) (randR ω) r)) (0, []) (A ω))
-    let execG3 : Fin N → (Nat × List ((Fin U × Msg) × Sig Node Rand)) × (Fin U × Msg × Sig Node Rand) :=
-      fun ω => runOracle (logOracle (hrResp Pi defNode (P ω) (forsSk ω) (wotsSk ω) (zRand ω) (randR ω) (cfg.w - 2))) (0, []) (A ω)
-    let badColG3 : Fin N → Prop := fun ω =>
-      let e := execG3 ω; let u := e.2.1; let M := e.2.2.1; let σ := e.2.2.2
-      let spec := hybridCutSpec Pi defNode (P ω u) (forsSk ω u) (wotsSk ω u) (zRand ω u) (cfg.w - 2)
+        (execHr r ω)
+    let badColHr : Nat → Fin N → Prop := fun r ω =>
+      let e := execHr r ω; let u := e.2.1; let M := e.2.2.1; let σ := e.2.2.2
+      let spec := hybridCutSpec Pi defNode (P ω u) (forsSk ω u) (wotsSk ω u) (zRand ω u) r
       BadColForUser Pi defNode (P ω u) (forsSk ω u) spec (userHistory e.1.2 u)
-        (Pi.hMsg (P ω u) σ.R M).1 (Pi.hMsg (P ω u) σ.R M).2
+        (Pi.hMsg (P ω u) σ.R M).1 (Pi.hMsg (P ω u) σ.R M).2 σ
+    let winHrNoBad : Nat → Fin N → Prop := fun r ω => winHr r ω ∧ ¬ badColHr r ω
+    let badColG2 : Fin N → Prop := fun ω => winHr 0 ω ∧ badColHr 0 ω
     let itsrG3 : Fin N → Prop := fun ω =>
-      let e := execG3 ω; let u := e.2.1; let M := e.2.2.1; let σ := e.2.2.2
+      let e := execHr (cfg.w - 2) ω; let u := e.2.1; let M := e.2.2.1; let σ := e.2.2.2
       IsITSRWin Pi (P ω u) (userHistory e.1.2 u) M σ.R
     let opreG3 : Fin N → Prop := fun ω =>
-      let e := execG3 ω; let u := e.2.1; let M := e.2.2.1; let σ := e.2.2.2
+      let e := execHr (cfg.w - 2) ω; let u := e.2.1; let M := e.2.2.1; let σ := e.2.2.2
       IsOPreWin Pi (P ω u) (forsSk ω u) (userHistory e.1.2 u)
         (Pi.hMsg (P ω u) σ.R M).1 (Pi.hMsg (P ω u) σ.R M).2 σ defNode
     let preG3 : Fin N → Prop := fun ω =>
-      let e := execG3 ω; let u := e.2.1; let M := e.2.2.1; let σ := e.2.2.2
+      let e := execHr (cfg.w - 2) ω; let u := e.2.1; let M := e.2.2.1; let σ := e.2.2.2
       let spec := hybridCutSpec Pi defNode (P ω u) (forsSk ω u) (wotsSk ω u) (zRand ω u) (cfg.w - 2)
-      IsPreWin Pi defNode (P ω u) (forsSk ω u) spec (Pi.hMsg (P ω u) σ.R M).1
+      IsPreWin Pi defNode (P ω u) (forsSk ω u) spec (Pi.hMsg (P ω u) σ.R M).1 σ
     countProp winG0 ≤
       natDist (countProp winG0) (countProp winG1) +
       natDist (countProp winG1) (countProp (winHr 0)) +
+      countProp badColG2 +
       ((List.range (cfg.w - 2)).map (fun r =>
-        natDist (countProp (winHr r)) (countProp (winHr (r + 1))))).sum +
-      countProp badColG3 + countProp itsrG3 + countProp opreG3 + countProp preG3 := by
-  intro winG0 winG1 winHr execG3 badColG3 itsrG3 opreG3 preG3
+        natDist (countProp (winHrNoBad r)) (countProp (winHrNoBad (r + 1))))).sum +
+      countProp itsrG3 + countProp opreG3 + countProp preG3 := by
+  intro winG0 winG1 execHr winHr badColHr winHrNoBad badColG2 itsrG3 opreG3 preG3
   have hhop01 : countProp winG0 ≤ natDist (countProp winG0) (countProp winG1) + countProp winG1 := by
     unfold natDist; split <;> omega
   have hhop12 : countProp winG1 ≤ natDist (countProp winG1) (countProp (winHr 0)) + countProp (winHr 0) := by
     unfold natDist; split <;> omega
-  have hhyb : ∀ m, countProp (winHr 0) ≤
-      ((List.range m).map (fun r => natDist (countProp (winHr r)) (countProp (winHr (r + 1))))).sum +
-      countProp (winHr m) := by
+  have hsplitG2 : countProp (winHr 0) ≤ countProp badColG2 + countProp (winHrNoBad 0) := by
+    have hpt : ∀ ω : Fin N, winHr 0 ω → badColG2 ω ∨ winHrNoBad 0 ω := by
+      intro ω hw
+      by_cases hb : badColHr 0 ω
+      · exact Or.inl ⟨hw, hb⟩
+      · exact Or.inr ⟨hw, hb⟩
+    exact Nat.le_trans (countProp_mono hpt) (countProp_or_le badColG2 (winHrNoBad 0))
+  have hhyb : ∀ m, countProp (winHrNoBad 0) ≤
+      ((List.range m).map (fun r => natDist (countProp (winHrNoBad r)) (countProp (winHrNoBad (r + 1))))).sum +
+      countProp (winHrNoBad m) := by
     intro m
     induction m with
     | zero => simp
     | succ m ih =>
         rw [List.range_succ, List.map_append, List.sum_append, List.map_singleton, List.sum_singleton]
-        have hstep : countProp (winHr m) ≤
-            natDist (countProp (winHr m)) (countProp (winHr (m + 1))) + countProp (winHr (m + 1)) := by
+        have hstep : countProp (winHrNoBad m) ≤
+            natDist (countProp (winHrNoBad m)) (countProp (winHrNoBad (m + 1))) + countProp (winHrNoBad (m + 1)) := by
           unfold natDist; split <;> omega
         omega
-  have hg3_bound : countProp (winHr (cfg.w - 2)) ≤
-      countProp badColG3 + countProp itsrG3 + countProp opreG3 + countProp preG3 := by
-    have hpt : ∀ ω : Fin N, winHr (cfg.w - 2) ω →
-        badColG3 ω ∨ (itsrG3 ω ∨ (opreG3 ω ∨ preG3 ω)) := by
-      intro ω hwin
-      exact g3_pointwise_exhaustion Pi defNode (P ω) (forsSk ω) (wotsSk ω) (zRand ω) (randR ω) (A ω) hwin
+  have hg3_bound : countProp (winHrNoBad (cfg.w - 2)) ≤
+      countProp itsrG3 + countProp opreG3 + countProp preG3 := by
+    have hpt : ∀ ω : Fin N, winHrNoBad (cfg.w - 2) ω →
+        itsrG3 ω ∨ (opreG3 ω ∨ preG3 ω) := by
+      intro ω ⟨hwin, hnbad⟩
+      have hex := g3_pointwise_exhaustion Pi defNode (P ω) (forsSk ω) (wotsSk ω) (zRand ω) (randR ω) (A ω) hwin
+      rcases hex with hbad | hrest
+      · exact absurd hbad hnbad
+      · exact hrest
     have hmono := countProp_mono hpt
-    have hu1 := countProp_or_le badColG3 (fun ω => itsrG3 ω ∨ (opreG3 ω ∨ preG3 ω))
-    have hu2 := countProp_or_le itsrG3 (fun ω => opreG3 ω ∨ preG3 ω)
-    have hu3 := countProp_or_le opreG3 preG3
+    have hu1 := countProp_or_le itsrG3 (fun ω => opreG3 ω ∨ preG3 ω)
+    have hu2 := countProp_or_le opreG3 preG3
     omega
   have hhyb_end := hhyb (cfg.w - 2)
   omega
+
+/-! ## §6.5 Machine-Checked Non-Vacuity Regression Theorems
+Proves inside Lean's kernel that for EVERY primitive `Pi` (even a constant colliding function!),
+an honest `G_3` signature `sig := slincsSignFromCut ... spec R M` NEVER triggers `IsPreWin`,
+NEVER triggers `BadColForUser`, and (once logged in `Q`) NEVER triggers `IsOPreWin`! -/
+
+/-- **Non-Vacuity Theorem 1 (`honest_sig_not_preWin`):**
+No honest signature EVER triggers `IsPreWin` (since every layer's checkpoint equals `mHon`,
+so `ds = dh` on every chain `c`). -/
+theorem honest_sig_not_preWin
+    {Node Seed Root32 Msg Opt Rand : Type} {cfg : SLINCSCfg}
+    (Pi : PrimFor cfg Node Seed Root32 Msg Opt Rand) (defNode : Node) (P : Seed)
+    (forsSk : Nat → Nat → Nat → Node) (spec : WotsCutSpec Node) (R : Rand) (M : Msg) :
+    let leaf := (Pi.hMsg P R M).1
+    let sig := slincsSignFromCut Pi defNode P forsSk spec R M
+    ¬ IsPreWin Pi defNode P forsSk spec leaf sig := by
+  intro leaf sig ⟨l, hl, c, hc, hlt, _, _⟩
+  have hck : sig.ckpts.getD l defNode = honestCkptFromCut Pi defNode P forsSk spec leaf l := by
+    dsimp [sig, slincsSignFromCut]
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp; exact hl)]; simp [leaf]
+  have hfix : honestCkptFromCut Pi defNode P forsSk spec leaf l =
+      fixedWotsMsgFromCut Pi defNode P forsSk spec l (layerGkp cfg.layers leaf l) :=
+    honestCkptFromCut_eq_fixed Pi defNode P forsSk spec leaf l
+  rw [hck, hfix] at hlt
+  exact Nat.lt_irrefl _ hlt
+
+/-- **Non-Vacuity Theorem 2 (`honest_sig_not_opreWin`):**
+Any honest signature already recorded in `Q` NEVER triggers `IsOPreWin`. -/
+theorem honest_sig_not_opreWin
+    {Node Seed Root32 Msg Opt Rand : Type} {cfg : SLINCSCfg}
+    (Pi : PrimFor cfg Node Seed Root32 Msg Opt Rand) (defNode : Node) (P : Seed)
+    (forsSk : Nat → Nat → Nat → Node) (spec : WotsCutSpec Node)
+    (Q : List (Msg × Sig Node Rand)) (R : Rand) (M : Msg)
+    (hmem : (M, slincsSignFromCut Pi defNode P forsSk spec R M) ∈ Q) :
+    let leaf := (Pi.hMsg P R M).1
+    let idxs := (Pi.hMsg P R M).2
+    let sig := slincsSignFromCut Pi defNode P forsSk spec R M
+    ¬ IsOPreWin Pi P forsSk Q leaf idxs sig defNode := by
+  intro leaf idxs sig ⟨r, _, hnot, _⟩
+  exact hnot ⟨(M, sig), hmem, rfl, rfl⟩
+
+/-- **Non-Vacuity Theorem 3 (`honest_sig_not_badCol`):**
+In `G_3` (for ANY primitive `Pi`, even a constant colliding function!), no honest signature
+`sig = slincsSignFromCut ... spec R M` EVER triggers `BadColForUser`! -/
+theorem honest_sig_not_badCol
+    {Node Seed Root32 Msg Opt Rand : Type} {cfg : SLINCSCfg}
+    (Pi : PrimFor cfg Node Seed Root32 Msg Opt Rand) (defNode : Node) (P : Seed)
+    (forsSk wotsSk : Nat → Nat → Nat → Node) (zRand : Nat → Nat → Nat → Nat → Node)
+    (Q : List (Msg × Sig Node Rand)) (R : Rand) (M : Msg) :
+    let spec := hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)
+    let leaf := (Pi.hMsg P R M).1
+    let idxs := (Pi.hMsg P R M).2
+    let sig := slincsSignFromCut Pi defNode P forsSk spec R M
+    ¬ BadColForUser Pi defNode P forsSk spec Q leaf idxs sig := by
+  intro spec leaf idxs sig hbad
+  have hvalid := Pi.hMsg_valid P R M
+  have hleaf_lt : leaf < 2 ^ cfg.H := hvalid.1
+  have hck : ∀ l < cfg.d, sig.ckpts.getD l defNode =
+      fixedWotsMsgFromCut Pi defNode P forsSk spec l (layerGkp cfg.layers leaf l) := by
+    intro l hl
+    have h1 : sig.ckpts.getD l defNode = honestCkptFromCut Pi defNode P forsSk spec leaf l := by
+      dsimp [sig, slincsSignFromCut]
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp; exact hl)]; simp [leaf]
+    rw [h1, honestCkptFromCut_eq_fixed]
+  have hws : ∀ l < cfg.d, sig.wotsSigs.getD l [] =
+      wotsSignFromCut Pi P spec l (layerGkp cfg.layers leaf l)
+        (fixedWotsMsgFromCut Pi defNode P forsSk spec l (layerGkp cfg.layers leaf l)) := by
+    intro l hl
+    have h1 : sig.wotsSigs.getD l [] =
+        wotsSignFromCut Pi P spec l (layerGkp cfg.layers leaf l) (sig.ckpts.getD l defNode) := by
+      dsimp [sig, slincsSignFromCut]
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp; exact hl)]; simp [leaf]
+    rw [h1, hck l hl]
+  have hcut_le : ∀ l < cfg.d, ∀ c < cfg.L,
+      spec.cutStep l (layerGkp cfg.layers leaf l) c ≤
+      (wotsAllDigits Pi (fixedWotsMsgFromCut Pi defNode P forsSk spec l (layerGkp cfg.layers leaf l))).getD c 0 := by
+    intro l hl c hc
+    have hc_eq := hybridCutSpec_g3_cutStep Pi defNode P forsSk wotsSk zRand l (layerGkp cfg.layers leaf l) c hl hc
+    dsimp only at hc_eq
+    change (hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)).cutStep l _ c ≤
+      (wotsAllDigits Pi (fixedWotsMsgFromCut Pi defNode P forsSk
+        (hybridCutSpec Pi defNode P forsSk wotsSk zRand (cfg.w - 2)) l (layerGkp cfg.layers leaf l))).getD c 0
+    rw [hc_eq]; split <;> omega
+  have hends_eq : ∀ l < cfg.d,
+      ((List.range cfg.L).map (fun c =>
+        let ds := (wotsAllDigits Pi (sig.ckpts.getD l defNode)).getD c 0
+        wotsChainRun Pi P l (layerGkp cfg.layers leaf l) c ds (cfg.w - 1 - ds)
+          ((sig.wotsSigs.getD l []).getD c defNode))) =
+      ((List.range cfg.L).map (fun c => wotsNodeFromCut Pi P spec l (layerGkp cfg.layers leaf l) c (cfg.w - 1))) := by
+    intro l hl
+    apply List.map_congr_left
+    intro c hc_mem
+    have hc : c < cfg.L := List.mem_range.mp hc_mem
+    rw [hck l hl, hws l hl]
+    let d := (wotsAllDigits Pi (fixedWotsMsgFromCut Pi defNode P forsSk spec l (layerGkp cfg.layers leaf l))).getD c 0
+    let k := spec.cutStep l (layerGkp cfg.layers leaf l) c
+    have hws_c : (wotsSignFromCut Pi P spec l (layerGkp cfg.layers leaf l)
+        (fixedWotsMsgFromCut Pi defNode P forsSk spec l (layerGkp cfg.layers leaf l))).getD c defNode =
+        wotsNodeFromCut Pi P spec l (layerGkp cfg.layers leaf l) c d := by
+      unfold wotsSignFromCut
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp; exact hc)]; simp [d]
+    change wotsChainRun Pi P l (layerGkp cfg.layers leaf l) c d (cfg.w - 1 - d) _ =
+      wotsNodeFromCut Pi P spec l (layerGkp cfg.layers leaf l) c (cfg.w - 1)
+    rw [hws_c]
+    unfold wotsNodeFromCut
+    change wotsChainRun Pi P l (layerGkp cfg.layers leaf l) c d (cfg.w - 1 - d)
+        (wotsChainRun Pi P l (layerGkp cfg.layers leaf l) c k (d - k) (spec.cutNode l (layerGkp cfg.layers leaf l) c)) =
+      wotsChainRun Pi P l (layerGkp cfg.layers leaf l) c k (cfg.w - 1 - k) (spec.cutNode l (layerGkp cfg.layers leaf l) c)
+    have hcl : k ≤ d := hcut_le l hl c hc
+    have hdh_lt : d < cfg.w := by
+      have hlenD := wotsAllDigits_length Pi (fixedWotsMsgFromCut Pi defNode P forsSk spec l (layerGkp cfg.layers leaf l))
+      dsimp [d]
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]
+      exact wotsAllDigits_lt Pi _ _ (List.getElem_mem (by omega))
+    have hadd : k + (d - k) = d := by omega
+    have hsum : cfg.w - 1 - k = (d - k) + (cfg.w - 1 - d) := by omega
+    rw [hsum, ← wotsChainRun_add, hadd]
+  have hotk_eq : ∀ l < cfg.d,
+      wotsVerifyOf Pi defNode P l (layerGkp cfg.layers leaf l)
+        (sig.ckpts.getD l defNode) (sig.wotsSigs.getD l []) =
+      htLeafFromCut Pi defNode P spec l (layerTree cfg.layers leaf l) (layerLocalLeaf cfg.layers leaf l) := by
+    intro l hl
+    unfold wotsVerifyOf htLeafFromCut wotsPkFromCut
+    dsimp only
+    rw [hends_eq l hl, layerGkp_decomp cfg.layers leaf l hl]
+  have hauth_eq : ∀ l < cfg.d, sig.htAuths.getD l [] =
+      if l + 1 = cfg.d then htTopAuthFromCut Pi defNode P spec (layerLocalLeaf cfg.layers leaf l)
+      else merkleAuth (htNodeH Pi P l (layerTree cfg.layers leaf l))
+        (htLeafFromCut Pi defNode P spec l (layerTree cfg.layers leaf l)) 1
+        (cfg.layers.getD l 0) (layerLocalLeaf cfg.layers leaf l) := by
+    intro l hl
+    dsimp [sig, slincsSignFromCut]
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp; exact hl)]; simp [leaf]
+  have hfsk_eq : ∀ r < cfg.k, sig.forsSk.getD r defNode = forsSk leaf r (idxs.getD r 0) := by
+    intro r hr
+    dsimp [sig, slincsSignFromCut]
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp; exact hr)]; simp [leaf, idxs]
+  have hfauth_eq : ∀ r < cfg.k, sig.forsAuth.getD r [] =
+      merkleAuth (forsNodeH Pi P leaf r) (forsLeafOf Pi P forsSk leaf r) 1 cfg.a (idxs.getD r 0) := by
+    intro r hr
+    dsimp [sig, slincsSignFromCut]
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp; exact hr)]; simp [leaf, idxs]
+  rcases hbad with h1 | h2 | h3 | h4 | h5 | h6 | h7
+  · let lTop := cfg.d - 1
+    have hd_pos : 0 < cfg.d := cfg.h_d.1
+    have hlTop : lTop < cfg.d := Nat.sub_lt hd_pos Nat.zero_lt_one
+    have htop_eq : lTop + 1 = cfg.d := Nat.sub_add_cancel hd_pos
+    have htree0 : layerTree cfg.layers leaf lTop = 0 := by
+      unfold layerTree layerShift
+      have htake : cfg.layers.take (lTop + 1) = cfg.layers := by
+        apply List.take_of_length_le; rw [htop_eq]; exact Nat.le_refl _
+      rw [htake]; exact Nat.div_eq_of_lt hleaf_lt
+    have hotk0 := hotk_eq lTop hlTop
+    rw [htree0] at hotk0
+    have hauth0 := hauth_eq lTop hlTop
+    rw [ite_eq_left_iff.mpr (fun h => absurd htop_eq h)] at hauth0
+    have hpair_eq : htTopMergePair Pi defNode P (layerLocalLeaf cfg.layers leaf lTop)
+        (wotsVerifyOf Pi defNode P lTop (layerGkp cfg.layers leaf lTop)
+          (sig.ckpts.getD lTop defNode) (sig.wotsSigs.getD lTop []))
+        (sig.htAuths.getD lTop []) =
+        (merkleRootAt (htNodeH Pi P lTop 0) (htLeafFromCut Pi defNode P spec lTop 0) 1 (cfg.layers.getD lTop 0 - 1) 0,
+         merkleRootAt (htNodeH Pi P lTop 0) (htLeafFromCut Pi defNode P spec lTop 0) 1 (cfg.layers.getD lTop 0 - 1) 1) := by
+      rw [hotk0, hauth0]
+      unfold htTopMergePair htTopAuthFromCut
+      have hlTop_lt : lTop < cfg.layers.length := by unfold SLINCSCfg.d at *; omega
+      have hTop_pos : 0 < cfg.layers.getD lTop 0 := by
+        have hg : cfg.layers.getD lTop 0 = cfg.layers[lTop]'hlTop_lt := by
+          rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlTop_lt]; rfl
+        rw [hg]; exact (cfg.h_layers_pos _ (List.getElem_mem hlTop_lt)).1
+      have hloc_lt : layerLocalLeaf cfg.layers leaf lTop < 2 ^ cfg.layers.getD lTop 0 :=
+        Nat.mod_lt _ (Nat.two_pow_pos _)
+      have hpow : 2 ^ cfg.layers.getD lTop 0 = 2 ^ (cfg.layers.getD lTop 0 - 1) * 2 := by
+        have heq : cfg.layers.getD lTop 0 = (cfg.layers.getD lTop 0 - 1) + 1 := by omega
+        conv => lhs; rw [heq, Nat.pow_succ]
+      have hbit_lt : layerLocalLeaf cfg.layers leaf lTop / 2 ^ (cfg.layers.getD lTop 0 - 1) < 2 :=
+        Nat.div_lt_of_lt_mul (by rw [← hpow]; exact hloc_lt)
+      let mA := merkleAuth (htNodeH Pi P lTop 0) (htLeafFromCut Pi defNode P spec lTop 0) 1
+        (cfg.layers.getD lTop 0 - 1) (layerLocalLeaf cfg.layers leaf lTop)
+      let topS := merkleRootAt (htNodeH Pi P lTop 0) (htLeafFromCut Pi defNode P spec lTop 0) 1
+        (cfg.layers.getD lTop 0 - 1) (sibIdx (layerLocalLeaf cfg.layers leaf lTop / 2 ^ (cfg.layers.getD lTop 0 - 1)))
+      have hlen_m : mA.length = cfg.layers.getD lTop 0 - 1 :=
+        merkleAuth_length _ _ _ _ _
+      have htake : (mA ++ [topS]).take (cfg.layers.getD lTop 0 - 1) = mA := by
+        rw [List.take_append_of_le_length (by omega), List.take_of_length_le (by omega)]
+      have hget : (mA ++ [topS]).getD (cfg.layers.getD lTop 0 - 1) defNode = topS := by
+        rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega), hlen_m, Nat.sub_self]; rfl
+      dsimp only
+      change (let sub := merklePathEval (htNodeH Pi P lTop 0) 1 (layerLocalLeaf cfg.layers leaf lTop)
+                (htLeafFromCut Pi defNode P spec lTop 0 (layerLocalLeaf cfg.layers leaf lTop))
+                ((mA ++ [topS]).take (cfg.layers.getD lTop 0 - 1))
+              let sib := (mA ++ [topS]).getD (cfg.layers.getD lTop 0 - 1) defNode
+              if (layerLocalLeaf cfg.layers leaf lTop / 2 ^ (cfg.layers.getD lTop 0 - 1)) % 2 = 0
+              then (sub, sib) else (sib, sub)) = _
+      rw [htake, hget]
+      dsimp only [mA, topS]
+      rw [merklePathEval_merkleAuth]
+      by_cases hb : layerLocalLeaf cfg.layers leaf lTop / 2 ^ (cfg.layers.getD lTop 0 - 1) = 0
+      · rw [hb]; simp [sibIdx]
+      · have hb1 : layerLocalLeaf cfg.layers leaf lTop / 2 ^ (cfg.layers.getD lTop 0 - 1) = 1 :=
+          Nat.le_antisymm (Nat.le_of_lt_succ hbit_lt) (Nat.pos_of_ne_zero hb)
+        rw [hb1]; simp [sibIdx]
+    rcases h1.1 with hne1 | hne2
+    · exact hne1 (congrArg Prod.fst hpair_eq)
+    · exact hne2 (congrArg Prod.snd hpair_eq)
+  · rcases h2 with ⟨l, hl, k, _, hdiff, _⟩
+    have hotk_l := hotk_eq l hl
+    have hauth_l := hauth_eq l hl
+    have hp_eq :
+        (if l + 1 = cfg.d then (sig.htAuths.getD l []).take (cfg.layers.getD l 0 - 1) else sig.htAuths.getD l []) =
+        merkleAuth (htNodeH Pi P l (layerTree cfg.layers leaf l))
+          (htLeafFromCut Pi defNode P spec l (layerTree cfg.layers leaf l)) 1
+          (if l + 1 = cfg.d then cfg.layers.getD l 0 - 1 else cfg.layers.getD l 0)
+          (layerLocalLeaf cfg.layers leaf l) := by
+      rw [hauth_l]
+      by_cases htop : l + 1 = cfg.d
+      · simp only [htop, ↓reduceIte]
+        have htree0 : layerTree cfg.layers leaf l = 0 := by
+          unfold layerTree layerShift
+          have htake : cfg.layers.take (l + 1) = cfg.layers := by
+            apply List.take_of_length_le; rw [htop]; exact Nat.le_refl _
+          rw [htake]; exact Nat.div_eq_of_lt hleaf_lt
+        have hl_eq : l = cfg.d - 1 := by omega
+        rw [htree0, hl_eq]
+        unfold htTopAuthFromCut
+        have hlen_m := merkleAuth_length (htNodeH Pi P (cfg.d - 1) 0)
+          (cfg.layers.getD (cfg.d - 1) 0 - 1) 1
+          (htLeafFromCut Pi defNode P spec (cfg.d - 1) 0) (layerLocalLeaf cfg.layers leaf (cfg.d - 1))
+        rw [List.take_append_of_le_length (by omega), List.take_of_length_le (by omega)]
+      · simp only [htop, ↓reduceIte]
+    rw [hotk_l] at hdiff
+    have heq_p :
+        merkleEvalPairAt (htNodeH Pi P l (layerTree cfg.layers leaf l)) defNode 1 (layerLocalLeaf cfg.layers leaf l)
+          (htLeafFromCut Pi defNode P spec l (layerTree cfg.layers leaf l) (layerLocalLeaf cfg.layers leaf l))
+          (if l + 1 = cfg.d then (sig.htAuths.getD l []).take (if l + 1 = cfg.d then cfg.layers.getD l 0 - 1 else cfg.layers.getD l 0)
+           else sig.htAuths.getD l []) k =
+        merkleEvalPairAt (htNodeH Pi P l (layerTree cfg.layers leaf l)) defNode 1 (layerLocalLeaf cfg.layers leaf l)
+          (htLeafFromCut Pi defNode P spec l (layerTree cfg.layers leaf l) (layerLocalLeaf cfg.layers leaf l))
+          (merkleAuth (htNodeH Pi P l (layerTree cfg.layers leaf l))
+            (htLeafFromCut Pi defNode P spec l (layerTree cfg.layers leaf l)) 1
+            (if l + 1 = cfg.d then cfg.layers.getD l 0 - 1 else cfg.layers.getD l 0)
+            (layerLocalLeaf cfg.layers leaf l)) k := by
+      congr 1
+      by_cases htop : l + 1 = cfg.d <;> simpa [htop] using hp_eq
+    rw [heq_p] at hdiff
+    rcases hdiff with h | h <;> exact h rfl
+  · rcases h3 with ⟨l, hl, lv, _, grp, _, _, hdiff, _⟩
+    rw [hends_eq l hl] at hdiff
+    rcases hdiff with h | h <;> exact h rfl
+  · rcases h4 with ⟨l, hl, c, hc, s, _, hle_s, _, hne, _⟩
+    rw [hck l hl, hws l hl] at hne
+    have hws_c : (wotsSignFromCut Pi P spec l (layerGkp cfg.layers leaf l)
+        (fixedWotsMsgFromCut Pi defNode P forsSk spec l (layerGkp cfg.layers leaf l))).getD c defNode =
+        wotsNodeFromCut Pi P spec l (layerGkp cfg.layers leaf l) c
+          ((wotsAllDigits Pi (fixedWotsMsgFromCut Pi defNode P forsSk spec l (layerGkp cfg.layers leaf l))).getD c 0) := by
+      unfold wotsSignFromCut
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp; exact hc)]; simp
+    rw [hws_c] at hne
+    unfold wotsNodeFromCut at hne
+    dsimp only at hne
+    have hcl := hcut_le l hl c hc
+    have hadd : spec.cutStep l (layerGkp cfg.layers leaf l) c +
+        ((wotsAllDigits Pi (fixedWotsMsgFromCut Pi defNode P forsSk spec l (layerGkp cfg.layers leaf l))).getD c 0 -
+         spec.cutStep l (layerGkp cfg.layers leaf l) c) =
+        (wotsAllDigits Pi (fixedWotsMsgFromCut Pi defNode P forsSk spec l (layerGkp cfg.layers leaf l))).getD c 0 := by omega
+    have hsum : s - spec.cutStep l (layerGkp cfg.layers leaf l) c =
+        ((wotsAllDigits Pi (fixedWotsMsgFromCut Pi defNode P forsSk spec l (layerGkp cfg.layers leaf l))).getD c 0 -
+         spec.cutStep l (layerGkp cfg.layers leaf l) c) +
+        (s - (wotsAllDigits Pi (fixedWotsMsgFromCut Pi defNode P forsSk spec l (layerGkp cfg.layers leaf l))).getD c 0) := by omega
+    rw [hsum, ← wotsChainRun_add, hadd] at hne
+    exact hne rfl
+  · rcases h5 with ⟨lv, _, grp, _, _, hdiff, _⟩
+    have hfroots_eq :
+        ((List.range cfg.k).map (fun r =>
+          merklePathEval (forsNodeH Pi P leaf r) 1 (idxs.getD r 0)
+            (Pi.c1 P (sig.forsSk.getD r defNode) (packFors64 cfg.pid 0x5 leaf r (idxs.getD r 0)))
+            (sig.forsAuth.getD r []))) =
+        ((List.range cfg.k).map (fun r => forsTreeRootOf Pi P forsSk leaf r)) := by
+      apply List.map_congr_left
+      intro r hr_mem
+      have hr : r < cfg.k := List.mem_range.mp hr_mem
+      rw [hfsk_eq r hr, hfauth_eq r hr]
+      have hidx_lt : idxs.getD r 0 < 2 ^ cfg.a := by
+        have hlen_i : idxs.length = cfg.k := hvalid.2.1
+        have hrl : r < idxs.length := by omega
+        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hrl]
+        exact hvalid.2.2 _ (List.getElem_mem hrl)
+      change merklePathEval (forsNodeH Pi P leaf r) 1 (idxs.getD r 0)
+        (forsLeafOf Pi P forsSk leaf r (idxs.getD r 0))
+        (merkleAuth (forsNodeH Pi P leaf r) (forsLeafOf Pi P forsSk leaf r) 1 cfg.a (idxs.getD r 0)) = _
+      rw [merklePathEval_merkleAuth, Nat.div_eq_of_lt hidx_lt]; rfl
+    rw [hfroots_eq] at hdiff
+    rcases hdiff with h | h <;> exact h rfl
+  · rcases h6 with ⟨r, hr, j, _, hdiff, _⟩
+    rw [hfsk_eq r hr, hfauth_eq r hr] at hdiff
+    rcases hdiff with h | h <;> exact h rfl
+  · rcases h7 with ⟨r, hr, _, _, _, _, hne, _⟩
+    exact hne (hfsk_eq r hr)
 
 end Blincs128.StatefulReduction

@@ -52,16 +52,20 @@ let BIN_FOLD_STEP_EXACT_TCR = prove
      LENGTH xs = LENGTH ys /\
      BIN_FOLD_STEP f g xs = BIN_FOLD_STEP f g ys /\
      ~(xs = ys)
-     ==> ?g0 x1 y1 x2 y2.
-           ~(x1 = x2 /\ y1 = y2) /\
-           f g0 x1 y1 = f g0 x2 y2`,
+     ==> ?k. 2 * k + 1 < LENGTH xs /\
+             ~(EL (2 * k) xs = EL (2 * k) ys /\ EL (2 * k + 1) xs = EL (2 * k + 1) ys) /\
+             f (g + k) (EL (2 * k) xs) (EL (2 * k + 1) xs) =
+             f (g + k) (EL (2 * k) ys) (EL (2 * k + 1) ys)`,
   GEN_TAC THEN
   SUBGOAL_THEN
    `!n (xs:A list) (ys:A list) g.
       LENGTH xs <= n /\ LENGTH xs = LENGTH ys /\
       BIN_FOLD_STEP f g xs = BIN_FOLD_STEP f g ys /\ ~(xs = ys)
-      ==> ?g0 x1 y1 x2 y2. ~(x1 = x2 /\ y1 = y2) /\ f g0 x1 y1 = f g0 x2 y2`
-   (fun th -> MESON_TAC[th; LE_REFL]) THEN
+      ==> ?k. 2 * k + 1 < LENGTH xs /\
+              ~(EL (2 * k) xs = EL (2 * k) ys /\ EL (2 * k + 1) xs = EL (2 * k + 1) ys) /\
+              f (g + k) (EL (2 * k) xs) (EL (2 * k + 1) xs) =
+              f (g + k) (EL (2 * k) ys) (EL (2 * k + 1) ys)`
+   (fun th -> REPEAT STRIP_TAC THEN MATCH_MP_TAC (SPEC `LENGTH (xs:A list)` th) THEN ASM_REWRITE_TAC[LE_REFL]) THEN
   INDUCT_TAC THENL
   [REPEAT GEN_TAC THEN
    STRUCT_CASES_TAC (SPEC `xs:A list` list_CASES) THEN
@@ -85,26 +89,40 @@ let BIN_FOLD_STEP_EXACT_TCR = prove
        ASM_CASES_TAC `t'':A list = t` THEN ASM_REWRITE_TAC[] THEN
        FIRST_X_ASSUM (MP_TAC o check (is_neg o concl)) THEN
        ASM_REWRITE_TAC[]];
-      REWRITE_TAC[]];
-     EXISTS_TAC `g:num` THEN EXISTS_TAC `h:A` THEN EXISTS_TAC `h'':A` THEN
-     EXISTS_TAC `h':A` THEN EXISTS_TAC `h''':A` THEN ASM_REWRITE_TAC[]]]]);;
+      STRIP_TAC THEN EXISTS_TAC `SUC k` THEN
+      REWRITE_TAC[ARITH_RULE `2 * SUC k = SUC (SUC (2 * k))`;
+                  ARITH_RULE `SUC (SUC m) + 1 = SUC (SUC (m + 1))`;
+                  ARITH_RULE `g + SUC k = (g + 1) + k`;
+                  EL; TL; LT_SUC] THEN
+      ASM_REWRITE_TAC[]];
+     EXISTS_TAC `0` THEN
+     REWRITE_TAC[ARITH_RULE `2 * 0 = 0`; ARITH_RULE `0 + 1 = SUC 0`;
+                 ADD_CLAUSES; EL; HD; TL] THEN
+     ASM_REWRITE_TAC[ARITH_RULE `SUC 0 < SUC (SUC m)`]]]]);;
 
 let BIN_FOLD_LAYERS_EXACT_TCR = prove
  (`!(f:num->A->A->A) d (xs:A list) (ys:A list).
      LENGTH xs = LENGTH ys /\
      BIN_FOLD_LAYERS f d xs = BIN_FOLD_LAYERS f d ys /\
      ~(xs = ys)
-     ==> ?g0 x1 y1 x2 y2.
-           ~(x1 = x2 /\ y1 = y2) /\ f g0 x1 y1 = f g0 x2 y2`,
+     ==> ?lv grp. lv < d /\
+           2 * grp + 1 < LENGTH (BIN_FOLD_LAYERS f lv xs) /\
+           ~(EL (2 * grp) (BIN_FOLD_LAYERS f lv xs) = EL (2 * grp) (BIN_FOLD_LAYERS f lv ys) /\
+             EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv xs) = EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv ys)) /\
+           f grp (EL (2 * grp) (BIN_FOLD_LAYERS f lv xs)) (EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv xs)) =
+           f grp (EL (2 * grp) (BIN_FOLD_LAYERS f lv ys)) (EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv ys))`,
   GEN_TAC THEN INDUCT_TAC THENL
   [REWRITE_TAC[BIN_FOLD_LAYERS] THEN MESON_TAC[];
    REPEAT GEN_TAC THEN REWRITE_TAC[BIN_FOLD_LAYERS] THEN STRIP_TAC THEN
    ASM_CASES_TAC `BIN_FOLD_STEP (f:num->A->A->A) 0 xs = BIN_FOLD_STEP f 0 ys` THENL
-   [MATCH_MP_TAC BIN_FOLD_STEP_EXACT_TCR THEN
-    EXISTS_TAC `xs:A list` THEN EXISTS_TAC `ys:A list` THEN EXISTS_TAC `0` THEN
-    ASM_REWRITE_TAC[];
+   [MP_TAC (ISPECL [`f:num->A->A->A`; `xs:A list`; `ys:A list`; `0`] BIN_FOLD_STEP_EXACT_TCR) THEN
+    ASM_REWRITE_TAC[ADD_CLAUSES] THEN STRIP_TAC THEN
+    EXISTS_TAC `0` THEN EXISTS_TAC `k:num` THEN
+    ASM_REWRITE_TAC[BIN_FOLD_LAYERS; LT_0];
     FIRST_X_ASSUM (MP_TAC o SPECL [`BIN_FOLD_STEP (f:num->A->A->A) 0 xs`; `BIN_FOLD_STEP (f:num->A->A->A) 0 ys`]) THEN
-    ASM_REWRITE_TAC[LENGTH_BIN_FOLD_STEP]]]);;
+    ASM_REWRITE_TAC[LENGTH_BIN_FOLD_STEP] THEN STRIP_TAC THEN
+    EXISTS_TAC `SUC lv` THEN EXISTS_TAC `grp:num` THEN
+    ASM_REWRITE_TAC[BIN_FOLD_LAYERS; LT_SUC]]]);;
 
 let LENGTH_BIN_FOLD_LAYERS_POS = prove
  (`!(f:num->A->A->A) d (xs:A list). 0 < LENGTH xs ==> 0 < LENGTH (BIN_FOLD_LAYERS f d xs)`,
@@ -138,8 +156,12 @@ let BIN_FOLD_ROOT_EXACT_TCR = prove
      LENGTH xs = LENGTH ys /\
      BIN_FOLD_ROOT f depth defNode xs = BIN_FOLD_ROOT f depth defNode ys /\
      ~(xs = ys)
-     ==> ?g0 x1 y1 x2 y2.
-           ~(x1 = x2 /\ y1 = y2) /\ f g0 x1 y1 = f g0 x2 y2`,
+     ==> ?lv grp. lv < depth /\
+           2 * grp + 1 < LENGTH (BIN_FOLD_LAYERS f lv xs) /\
+           ~(EL (2 * grp) (BIN_FOLD_LAYERS f lv xs) = EL (2 * grp) (BIN_FOLD_LAYERS f lv ys) /\
+             EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv xs) = EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv ys)) /\
+           f grp (EL (2 * grp) (BIN_FOLD_LAYERS f lv xs)) (EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv xs)) =
+           f grp (EL (2 * grp) (BIN_FOLD_LAYERS f lv ys)) (EL (2 * grp + 1) (BIN_FOLD_LAYERS f lv ys))`,
   REPEAT STRIP_TAC THEN
   SUBGOAL_THEN `LENGTH (BIN_FOLD_LAYERS (f:num->A->A->A) depth xs) = 1 /\ LENGTH (BIN_FOLD_LAYERS (f:num->A->A->A) depth ys) = 1`
     STRIP_ASSUME_TAC THENL
@@ -158,7 +180,6 @@ let BIN_FOLD_ROOT_EXACT_TCR = prove
    UNDISCH_TAC `BIN_FOLD_ROOT (f:num->A->A->A) depth defNode xs = BIN_FOLD_ROOT f depth defNode ys` THEN
    ASM_REWRITE_TAC[BIN_FOLD_ROOT]; ALL_TAC] THEN
   MATCH_MP_TAC BIN_FOLD_LAYERS_EXACT_TCR THEN
-  EXISTS_TAC `depth:num` THEN EXISTS_TAC `xs:A list` THEN EXISTS_TAC `ys:A list` THEN
   ASM_REWRITE_TAC[]);;
 
 let WOTS_CHAIN = define
@@ -191,85 +212,115 @@ let WOTS_CHAIN_COLLISION = prove
      STRIP_TAC THEN EXISTS_TAC `j:num` THEN EXISTS_TAC `a:A` THEN EXISTS_TAC `b:A` THEN
      ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC]]]);;
 
-(* WOTS+ checksum anti-chain theorem: distinct message digit lists d1 <> d2
-   with matching checksums imply some chain index i has d1[i] < d2[i]. *)
-let WOTS_SUM_DIGITS = define
- `(WOTS_SUM_DIGITS [] = 0) /\
-  (WOTS_SUM_DIGITS (CONS a rest) = a + WOTS_SUM_DIGITS rest)`;;
+(* Genuine WOTS+ checksum anti-chain theorem (for ANY base w >= 2, L1, L2):
+   For distinct message digit lists m1 <> m2 of length L1 (all digits < w) with
+   L1 * (w - 1) < w^L2, appending the L2 base-w checksum digits of
+   WOTS_CSUM w m = sum_{i < L1} (w - 1 - m[i]) produces full digit vectors
+   where SOME coordinate i < L1 + L2 satisfies full(m1)[i] < full(m2)[i]! *)
+let WOTS_CSUM = define
+ `(WOTS_CSUM w [] = 0) /\
+  (WOTS_CSUM w (CONS d rest) = (w - 1 - d) + WOTS_CSUM w rest)`;;
 
-let WOTS_SUM_LE = prove
- (`!xs ys.
-     LENGTH xs = LENGTH ys /\
-     (!i. i < LENGTH xs ==> EL i ys <= EL i xs) /\
-     (?j. j < LENGTH xs /\ EL j ys < EL j xs)
-     ==> WOTS_SUM_DIGITS ys < WOTS_SUM_DIGITS xs`,
-  SUBGOAL_THEN
-   `!n xs ys.
-      LENGTH xs = n /\ LENGTH ys = n /\
-      (!i. i < n ==> EL i ys <= EL i xs)
-      ==> WOTS_SUM_DIGITS ys <= WOTS_SUM_DIGITS xs /\
-          ((?j. j < n /\ EL j ys < EL j xs) ==> WOTS_SUM_DIGITS ys < WOTS_SUM_DIGITS xs)`
-   (fun th -> MESON_TAC[th]) THEN
-  INDUCT_TAC THENL
-  [REPEAT GEN_TAC THEN REWRITE_TAC[LENGTH_EQ_NIL] THEN STRIP_TAC THEN
-   ASM_REWRITE_TAC[WOTS_SUM_DIGITS; LE_REFL] THEN MESON_TAC[LT];
-   REPEAT GEN_TAC THEN
-   STRUCT_CASES_TAC (ISPEC `xs:num list` list_CASES) THEN
-   STRUCT_CASES_TAC (ISPEC `ys:num list` list_CASES) THEN
-   REWRITE_TAC[LENGTH; NOT_SUC; SUC_INJ; WOTS_SUM_DIGITS] THEN
-   STRIP_TAC THEN
-   FIRST_X_ASSUM (MP_TAC o SPECL [`t:num list`; `t':num list`]) THEN
-   ANTS_TAC THENL
-   [ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
-    FIRST_X_ASSUM (MP_TAC o SPEC `SUC i`) THEN
-    REWRITE_TAC[EL; TL; LT_SUC] THEN DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
-   STRIP_TAC THEN
-   SUBGOAL_THEN `h' <= h` ASSUME_TAC THENL
-   [FIRST_X_ASSUM (MP_TAC o SPEC `0`) THEN REWRITE_TAC[EL; HD; LT_0]; ALL_TAC] THEN
-   CONJ_TAC THENL
-   [ASM_ARITH_TAC;
-    STRIP_TAC THEN
-    ASM_CASES_TAC `j = 0` THENL
-    [UNDISCH_TAC `EL j (CONS h' t') < EL j (CONS h t)` THEN
-     ASM_REWRITE_TAC[EL; HD] THEN ASM_ARITH_TAC;
-     SUBGOAL_THEN `?k. k < n /\ EL k t' < EL k t` ASSUME_TAC THENL
-     [EXISTS_TAC `j - 1` THEN
-      SUBGOAL_THEN `j = SUC (j - 1)` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
-      CONJ_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
-      SUBGOAL_THEN `EL (SUC (j - 1)) (CONS h' t') < EL (SUC (j - 1)) (CONS h t)` MP_TAC THENL
-      [ASM_MESON_TAC[]; REWRITE_TAC[EL; TL]]; ALL_TAC] THEN
-     SUBGOAL_THEN `WOTS_SUM_DIGITS t' < WOTS_SUM_DIGITS t` ASSUME_TAC THENL
-     [FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
-      UNDISCH_TAC `h' <= h` THEN
-      UNDISCH_TAC `WOTS_SUM_DIGITS t' < WOTS_SUM_DIGITS t` THEN
-      ARITH_TAC]]]]);;
+let WOTS_BASE_W_DIGIT = new_definition
+ `WOTS_BASE_W_DIGIT w v j = (v DIV (w EXP j)) MOD w`;;
+
+let WOTS_FULL_DIGIT = new_definition
+ `WOTS_FULL_DIGIT w L1 m i =
+    if i < L1 then EL i m else WOTS_BASE_W_DIGIT w (WOTS_CSUM w m) (i - L1)`;;
+
+let WOTS_CSUM_LE_MAX = prove
+ (`!w xs. WOTS_CSUM w xs <= LENGTH xs * (w - 1)`,
+  GEN_TAC THEN LIST_INDUCT_TAC THENL
+  [REWRITE_TAC[WOTS_CSUM; LENGTH] THEN ARITH_TAC;
+   REWRITE_TAC[WOTS_CSUM; LENGTH; MULT_CLAUSES] THEN ASM_ARITH_TAC]);;
+
+let WOTS_CSUM_STRICT_DROP = prove
+ (`!w m1 m2.
+     LENGTH m1 = LENGTH m2 /\
+     ALL (\x. x < w) m1 /\ ALL (\x. x < w) m2 /\
+     (!i. i < LENGTH m1 ==> EL i m2 <= EL i m1) /\
+     ~(m1 = m2)
+     ==> WOTS_CSUM w m1 < WOTS_CSUM w m2`,
+  GEN_TAC THEN LIST_INDUCT_TAC THENL
+  [GEN_TAC THEN STRUCT_CASES_TAC (ISPEC `m2:num list` list_CASES) THEN
+   REWRITE_TAC[LENGTH; NOT_SUC];
+   GEN_TAC THEN STRUCT_CASES_TAC (ISPEC `m2:num list` list_CASES) THENL
+   [REWRITE_TAC[LENGTH] THEN ARITH_TAC;
+    REWRITE_TAC[LENGTH; ALL; WOTS_CSUM; CONS_11; SUC_INJ] THEN
+    REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN `h' <= h` ASSUME_TAC THENL
+    [FIRST_X_ASSUM (MP_TAC o SPEC `0`) THEN REWRITE_TAC[EL; HD; LT_0]; ALL_TAC] THEN
+    SUBGOAL_THEN `!i. i < LENGTH t ==> EL i t' <= EL i t` ASSUME_TAC THENL
+    [GEN_TAC THEN DISCH_TAC THEN
+     FIRST_X_ASSUM (MP_TAC o SPEC `SUC i`) THEN
+     ASM_REWRITE_TAC[LT_SUC; EL; TL]; ALL_TAC] THEN
+    ASM_CASES_TAC `h:num = h'` THENL
+    [SUBGOAL_THEN `~(t:num list = t')` ASSUME_TAC THENL
+     [UNDISCH_TAC `~(h:num = h' /\ t:num list = t')` THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+     SUBGOAL_THEN `WOTS_CSUM w t < WOTS_CSUM w t'` MP_TAC THENL
+     [FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]; ASM_ARITH_TAC];
+     SUBGOAL_THEN `WOTS_CSUM w t <= WOTS_CSUM w t'` MP_TAC THENL
+     [ASM_CASES_TAC `t:num list = t'` THENL
+      [ASM_REWRITE_TAC[LE_REFL];
+       MATCH_MP_TAC LT_IMP_LE THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]];
+      ASM_ARITH_TAC]]]]);;
+
+let EXISTS_BASE_W_DIGIT_LT = prove
+ (`!w. 2 <= w ==>
+   !k a b. a < b /\ b < w EXP k ==>
+     ?j. j < k /\ WOTS_BASE_W_DIGIT w a j < WOTS_BASE_W_DIGIT w b j`,
+  GEN_TAC THEN DISCH_TAC THEN INDUCT_TAC THENL
+  [REWRITE_TAC[EXP] THEN ARITH_TAC;
+   REPEAT STRIP_TAC THEN
+   SUBGOAL_THEN `~(w = 0)` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+   SUBGOAL_THEN `b DIV w < w EXP k` ASSUME_TAC THENL
+   [ASM_SIMP_TAC[RDIV_LT_EQ] THEN
+    UNDISCH_TAC `b < w EXP SUC k` THEN REWRITE_TAC[EXP] THEN ARITH_TAC; ALL_TAC] THEN
+   ASM_CASES_TAC `a DIV w < b DIV w` THENL
+   [FIRST_X_ASSUM (MP_TAC o SPECL [`a DIV w`; `b DIV w`]) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN (X_CHOOSE_THEN `j:num` STRIP_ASSUME_TAC) THEN
+    EXISTS_TAC `SUC j` THEN ASM_REWRITE_TAC[LT_SUC] THEN
+    UNDISCH_TAC `WOTS_BASE_W_DIGIT w (a DIV w) j < WOTS_BASE_W_DIGIT w (b DIV w) j` THEN
+    ASM_SIMP_TAC[WOTS_BASE_W_DIGIT; EXP; DIV_DIV];
+    SUBGOAL_THEN `a DIV w = b DIV w` ASSUME_TAC THENL
+    [MP_TAC (SPECL [`a:num`; `b:num`; `w:num`] DIV_MONO) THEN ASM_ARITH_TAC; ALL_TAC] THEN
+    EXISTS_TAC `0` THEN REWRITE_TAC[LT_0; WOTS_BASE_W_DIGIT; EXP; DIV_1] THEN
+    MP_TAC (SPECL [`a:num`; `w:num`] DIVISION) THEN
+    MP_TAC (SPECL [`b:num`; `w:num`] DIVISION) THEN
+    ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC]]);;
 
 let WOTS_ANTICHAIN = prove
- (`!d1 d2.
-     LENGTH d1 = LENGTH d2 /\
-     WOTS_SUM_DIGITS d1 = WOTS_SUM_DIGITS d2 /\
-     ~(d1 = d2)
-     ==> ?i. i < LENGTH d1 /\ EL i d1 < EL i d2`,
+ (`!w L1 L2 m1 m2.
+     2 <= w /\ L1 * (w - 1) < w EXP L2 /\
+     LENGTH m1 = L1 /\ LENGTH m2 = L1 /\
+     ALL (\x. x < w) m1 /\ ALL (\x. x < w) m2 /\
+     ~(m1 = m2)
+     ==> ?i. i < L1 + L2 /\ WOTS_FULL_DIGIT w L1 m1 i < WOTS_FULL_DIGIT w L1 m2 i`,
   REPEAT STRIP_TAC THEN
-  ONCE_REWRITE_TAC[TAUT `p <=> ~ ~p`] THEN DISCH_THEN (LABEL_TAC "hnot") THEN
-  SUBGOAL_THEN `!i. i < LENGTH d1 ==> EL i d2 <= EL i d1` (LABEL_TAC "hle") THENL
-  [REPEAT STRIP_TAC THEN
-   USE_THEN "hnot" (MP_TAC o REWRITE_RULE[NOT_EXISTS_THM]) THEN
-   DISCH_THEN (MP_TAC o SPEC `i:num`) THEN ASM_ARITH_TAC; ALL_TAC] THEN
-  SUBGOAL_THEN `?j. j < LENGTH (d1:num list) /\ ~(EL j d1 = EL j d2)` STRIP_ASSUME_TAC THENL
-  [ONCE_REWRITE_TAC[TAUT `p <=> ~ ~p`] THEN DISCH_THEN (LABEL_TAC "heq") THEN
-   UNDISCH_TAC `~(d1:num list = d2)` THEN REWRITE_TAC[] THEN
-   REWRITE_TAC[LIST_EQ] THEN ASM_REWRITE_TAC[] THEN
-   REPEAT STRIP_TAC THEN
-   USE_THEN "heq" (MP_TAC o REWRITE_RULE[NOT_EXISTS_THM]) THEN
-   DISCH_THEN (MP_TAC o SPEC `n:num`) THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
-  SUBGOAL_THEN `WOTS_SUM_DIGITS d2 < WOTS_SUM_DIGITS d1` MP_TAC THENL
-  [MATCH_MP_TAC WOTS_SUM_LE THEN ASM_REWRITE_TAC[] THEN
-   EXISTS_TAC `j:num` THEN CONJ_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
-   USE_THEN "hle" (MP_TAC o SPEC `j:num`) THEN ASM_ARITH_TAC;
-   ASM_ARITH_TAC]);;
+  ASM_CASES_TAC `?i. i < L1 /\ EL i m1 < EL i m2` THENL
+  [POP_ASSUM STRIP_ASSUME_TAC THEN
+   EXISTS_TAC `i:num` THEN ASM_REWRITE_TAC[WOTS_FULL_DIGIT] THEN ASM_ARITH_TAC;
+   SUBGOAL_THEN `!i. i < LENGTH m1 ==> EL i m2 <= EL i m1` ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN
+    UNDISCH_TAC `~(?i. i < L1 /\ EL i m1 < EL i m2)` THEN
+    REWRITE_TAC[NOT_EXISTS_THM] THEN
+    DISCH_THEN (MP_TAC o SPEC `i:num`) THEN ASM_ARITH_TAC; ALL_TAC] THEN
+   SUBGOAL_THEN `WOTS_CSUM w m1 < WOTS_CSUM w m2` ASSUME_TAC THENL
+   [MATCH_MP_TAC WOTS_CSUM_STRICT_DROP THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+   SUBGOAL_THEN `WOTS_CSUM w m2 < w EXP L2` ASSUME_TAC THENL
+   [MATCH_MP_TAC LET_TRANS THEN EXISTS_TAC `L1 * (w - 1)` THEN
+    ASM_REWRITE_TAC[] THEN
+    MP_TAC (SPECL [`w:num`; `m2:num list`] WOTS_CSUM_LE_MAX) THEN
+    ASM_REWRITE_TAC[]; ALL_TAC] THEN
+   MP_TAC (SPEC `w:num` EXISTS_BASE_W_DIGIT_LT) THEN
+   ASM_REWRITE_TAC[] THEN
+   DISCH_THEN (MP_TAC o SPECL [`L2:num`; `WOTS_CSUM w m1`; `WOTS_CSUM w m2`]) THEN
+   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+   EXISTS_TAC `L1 + j` THEN
+   REWRITE_TAC[WOTS_FULL_DIGIT; ARITH_RULE `~(L1 + j < L1)`; ADD_SUB2] THEN
+   ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC]);;
 
-(* Binary Merkle tree evaluation & collision extraction *)
+(* Binary Merkle tree evaluation & position-exact collision extraction *)
 let MERKLE_PAIR = new_definition
  `MERKLE_PAIR h lvl idx cur sib =
     if EVEN idx then h lvl (idx DIV 2) cur sib
@@ -280,15 +331,29 @@ let MERKLE_EVAL = define
   (MERKLE_EVAL h lvl idx leaf (CONS sib rest) =
      MERKLE_EVAL h (lvl + 1) (idx DIV 2) (MERKLE_PAIR h lvl idx leaf sib) rest)`;;
 
-let MERKLE_EVAL_COLLISION = prove
- (`!(hf:num->num->A->A->A) (auth1:A list) (auth2:A list) lvl idx (leaf1:A) (leaf2:A).
+(* Exact ordered child pair (left, right) fed to `hf` at step `k` of `MERKLE_EVAL` *)
+let MERKLE_EVAL_PAIR_AT = define
+ `(MERKLE_EVAL_PAIR_AT h defNode lvl idx cur [] k = (defNode, defNode)) /\
+  (MERKLE_EVAL_PAIR_AT h defNode lvl idx cur (CONS sib rest) 0 =
+     if EVEN idx then (cur, sib) else (sib, cur)) /\
+  (MERKLE_EVAL_PAIR_AT h defNode lvl idx cur (CONS sib rest) (SUC k) =
+     MERKLE_EVAL_PAIR_AT h defNode (lvl + 1) (idx DIV 2) (MERKLE_PAIR h lvl idx cur sib) rest k)`;;
+
+let MERKLE_EVAL_EXACT_TCR = prove
+ (`!(hf:num->num->A->A->A) (defNode:A) (auth1:A list) (auth2:A list) lvl idx (leaf1:A) (leaf2:A).
      LENGTH auth1 = LENGTH auth2 /\
      MERKLE_EVAL hf lvl idx leaf1 auth1 = MERKLE_EVAL hf lvl idx leaf2 auth2 /\
      ~(leaf1 = leaf2 /\ auth1 = auth2)
-     ==> ?l0 pos a1 b1 a2 b2.
-           lvl <= l0 /\ l0 < lvl + LENGTH auth1 /\
-           ~(a1 = a2 /\ b1 = b2) /\ hf l0 pos a1 b1 = hf l0 pos a2 b2`,
-  GEN_TAC THEN LIST_INDUCT_TAC THENL
+     ==> ?k. k < LENGTH auth1 /\
+             ~(MERKLE_EVAL_PAIR_AT hf defNode lvl idx leaf1 auth1 k =
+               MERKLE_EVAL_PAIR_AT hf defNode lvl idx leaf2 auth2 k) /\
+             hf (lvl + k) ((idx DIV (2 EXP k)) DIV 2)
+               (FST (MERKLE_EVAL_PAIR_AT hf defNode lvl idx leaf1 auth1 k))
+               (SND (MERKLE_EVAL_PAIR_AT hf defNode lvl idx leaf1 auth1 k)) =
+             hf (lvl + k) ((idx DIV (2 EXP k)) DIV 2)
+               (FST (MERKLE_EVAL_PAIR_AT hf defNode lvl idx leaf2 auth2 k))
+               (SND (MERKLE_EVAL_PAIR_AT hf defNode lvl idx leaf2 auth2 k))`,
+  GEN_TAC THEN GEN_TAC THEN LIST_INDUCT_TAC THENL
   [GEN_TAC THEN STRUCT_CASES_TAC (ISPEC `auth2:A list` list_CASES) THEN
    REWRITE_TAC[LENGTH; NOT_SUC; MERKLE_EVAL] THEN MESON_TAC[];
    GEN_TAC THEN STRUCT_CASES_TAC (ISPEC `auth2:A list` list_CASES) THEN
@@ -301,28 +366,30 @@ let MERKLE_EVAL_COLLISION = prove
        `MERKLE_PAIR (hf:num->num->A->A->A) lvl idx leaf2 h'`]) THEN
      ANTS_TAC THENL
      [ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[];
-      STRIP_TAC THEN EXISTS_TAC `l0:num` THEN EXISTS_TAC `pos:num` THEN
-      EXISTS_TAC `a1:A` THEN EXISTS_TAC `b1:A` THEN EXISTS_TAC `a2:A` THEN EXISTS_TAC `b2:A` THEN
-      ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC];
-     EXISTS_TAC `lvl:num` THEN EXISTS_TAC `idx DIV 2` THEN
+      STRIP_TAC THEN EXISTS_TAC `SUC k` THEN
+      SUBGOAL_THEN `idx DIV 2 EXP SUC k = (idx DIV 2) DIV 2 EXP k` SUBST1_TAC THENL
+      [REWRITE_TAC[EXP; DIV_DIV]; ALL_TAC] THEN
+      REWRITE_TAC[LT_SUC; MERKLE_EVAL_PAIR_AT;
+                  ARITH_RULE `lvl + SUC k = (lvl + 1) + k`] THEN
+      ASM_REWRITE_TAC[]];
+     EXISTS_TAC `0` THEN
+     REWRITE_TAC[LT_0; ADD_CLAUSES; EXP; DIV_1; MERKLE_EVAL_PAIR_AT] THEN
      ASM_CASES_TAC `EVEN idx` THENL
-     [EXISTS_TAC `leaf1:A` THEN EXISTS_TAC `h:A` THEN
-      EXISTS_TAC `leaf2:A` THEN EXISTS_TAC `h':A` THEN
+     [UNDISCH_TAC `MERKLE_PAIR (hf:num->num->A->A->A) lvl idx leaf1 h = MERKLE_PAIR hf lvl idx leaf2 h'` THEN
+      ASM_REWRITE_TAC[MERKLE_PAIR; PAIR_EQ; FST; SND];
       UNDISCH_TAC `MERKLE_PAIR (hf:num->num->A->A->A) lvl idx leaf1 h = MERKLE_PAIR hf lvl idx leaf2 h'` THEN
-      ASM_REWRITE_TAC[MERKLE_PAIR] THEN DISCH_TAC THEN ASM_REWRITE_TAC[LE_REFL] THEN ARITH_TAC;
-      EXISTS_TAC `h:A` THEN EXISTS_TAC `leaf1:A` THEN
-      EXISTS_TAC `h':A` THEN EXISTS_TAC `leaf2:A` THEN
-      UNDISCH_TAC `MERKLE_PAIR (hf:num->num->A->A->A) lvl idx leaf1 h = MERKLE_PAIR hf lvl idx leaf2 h'` THEN
-      ASM_REWRITE_TAC[MERKLE_PAIR] THEN DISCH_TAC THEN ASM_REWRITE_TAC[LE_REFL] THEN
-      CONJ_TAC THENL [ARITH_TAC; ASM_MESON_TAC[]]]];
+      ASM_REWRITE_TAC[MERKLE_PAIR; PAIR_EQ; FST; SND] THEN ASM_MESON_TAC[]]];
     FIRST_X_ASSUM (MP_TAC o SPECL [`t':A list`; `lvl + 1`; `idx DIV 2`;
       `MERKLE_PAIR (hf:num->num->A->A->A) lvl idx leaf1 h`;
       `MERKLE_PAIR (hf:num->num->A->A->A) lvl idx leaf2 h'`]) THEN
     ANTS_TAC THENL
     [ASM_REWRITE_TAC[];
-     STRIP_TAC THEN EXISTS_TAC `l0:num` THEN EXISTS_TAC `pos:num` THEN
-     EXISTS_TAC `a1:A` THEN EXISTS_TAC `b1:A` THEN EXISTS_TAC `a2:A` THEN EXISTS_TAC `b2:A` THEN
-     ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC]]]);;
+     STRIP_TAC THEN EXISTS_TAC `SUC k` THEN
+     SUBGOAL_THEN `idx DIV 2 EXP SUC k = (idx DIV 2) DIV 2 EXP k` SUBST1_TAC THENL
+     [REWRITE_TAC[EXP; DIV_DIV]; ALL_TAC] THEN
+     REWRITE_TAC[LT_SUC; MERKLE_EVAL_PAIR_AT;
+                 ARITH_RULE `lvl + SUC k = (lvl + 1) + k`] THEN
+     ASM_REWRITE_TAC[]]]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Section 3: Executable SLINCS-N[Pi_short, Pi_msg] Spec, Correctness,       *)
@@ -589,42 +656,60 @@ let PROB_EVENT_DIFF_LE = prove
 (*   - Exact-position WOTS+, binary-fold, and Merkle collision extraction    *)
 (* ------------------------------------------------------------------------- *)
 
-(* Pointwise WOTS+ layer extraction in G_3:
-   Suppose a forged WOTS+ signature `sigF` on `msgF` verifies to the SAME
-   WOTS+ public key `wpkH` as an honest WOTS+ signature `sigH` on `msgH`
-   (or an unsigned WOTS+ leaf where `hasSigned = F`).
-   - Case A (unsigned leaf): verifier's `sigF` gives a preimage of the chain
-     cut point `c` on some chain `i` (SM-PRE, or SM-oPRE with adaptive O_open!).
-   - Case B (signed leaf, `msgF <> msgH`): by WOTS_ANTICHAIN, some chain `i`
-     has `dF[i] < dH[i]`, so `sigF[i]` either collides with the honest chain
-     (SM-TCR) or inverts the honest chain below `dH[i]` (adaptive-opening SM-oPRE!).
-   - Case C (signed leaf, `msgF = msgH`, `sigF <> sigH`, SUF-CMA): some chain
-     `i` has `sigF[i] <> sigH[i]`, yielding a chain or binary-fold SM-TCR collision! *)
+(* Pointwise WOTS+ layer extraction in G_3 (using genuine base-w WOTS+ checksum
+   WOTS_ANTICHAIN and position-exact BIN_FOLD_ROOT_EXACT_TCR — zero existential nodes!): *)
 let WOTS_LAYER_EXTRACT_G3 = prove
- (`!(step:num->num->A->A) w L (sk:num->A) (foldF:num->A->A->A) foldD (defNode:A) dH dF (sigF:A list).
-     0 < L /\ L <= 2 EXP foldD /\
-     (!i. i < L ==> dH i <= w - 1) /\
-     (!i. i < L ==> dF i <= w - 1) /\
-     WOTS_SUM_DIGITS (GENLIST_N dF L) = WOTS_SUM_DIGITS (GENLIST_N dH L) /\
-     LENGTH sigF = L /\
-     BIN_FOLD_ROOT foldF foldD defNode (WOTS_VERIFY_TIPS step w dF sigF L) =
-     BIN_FOLD_ROOT foldF foldD defNode (WOTS_PK_TIPS step w sk L)
-     ==> (?g0 x1 y1 x2 y2. ~(x1 = x2 /\ y1 = y2) /\ foldF g0 x1 y1 = foldF g0 x2 y2) \/
-         (?i j a b. i < L /\ j < w - 1 /\ ~(a = b) /\ step i j a = step i j b) \/
-         (?i. i < L /\ dF i < dH i /\
-              WOTS_CHAIN (step i) (dF i) (dH i - dF i) (EL i sigF) =
-              WOTS_CHAIN (step i) 0 (dH i) (sk i)) \/
-         ((!i. i < L ==> dF i = dH i) /\
-          sigF = WOTS_SIGN_LIST step sk dH L)`,
+ (`!(step:num->num->A->A) w L1 L2 (sk:num->A) (foldF:num->A->A->A) foldD (defNode:A) mH mF (sigF:A list).
+     2 <= w /\ 0 < L1 + L2 /\ L1 + L2 <= 2 EXP foldD /\
+     L1 * (w - 1) < w EXP L2 /\
+     LENGTH mH = L1 /\ LENGTH mF = L1 /\
+     ALL (\x. x < w) mH /\ ALL (\x. x < w) mF /\
+     LENGTH sigF = L1 + L2 /\
+     BIN_FOLD_ROOT foldF foldD defNode
+       (WOTS_VERIFY_TIPS step w (WOTS_FULL_DIGIT w L1 mF) sigF (L1 + L2)) =
+     BIN_FOLD_ROOT foldF foldD defNode (WOTS_PK_TIPS step w sk (L1 + L2))
+     ==> (?lv grp. lv < foldD /\
+            2 * grp + 1 < LENGTH (BIN_FOLD_LAYERS foldF lv
+              (WOTS_VERIFY_TIPS step w (WOTS_FULL_DIGIT w L1 mF) sigF (L1 + L2))) /\
+            ~(EL (2 * grp) (BIN_FOLD_LAYERS foldF lv
+                (WOTS_VERIFY_TIPS step w (WOTS_FULL_DIGIT w L1 mF) sigF (L1 + L2))) =
+              EL (2 * grp) (BIN_FOLD_LAYERS foldF lv (WOTS_PK_TIPS step w sk (L1 + L2))) /\
+              EL (2 * grp + 1) (BIN_FOLD_LAYERS foldF lv
+                (WOTS_VERIFY_TIPS step w (WOTS_FULL_DIGIT w L1 mF) sigF (L1 + L2))) =
+              EL (2 * grp + 1) (BIN_FOLD_LAYERS foldF lv (WOTS_PK_TIPS step w sk (L1 + L2)))) /\
+            foldF grp
+              (EL (2 * grp) (BIN_FOLD_LAYERS foldF lv
+                (WOTS_VERIFY_TIPS step w (WOTS_FULL_DIGIT w L1 mF) sigF (L1 + L2))))
+              (EL (2 * grp + 1) (BIN_FOLD_LAYERS foldF lv
+                (WOTS_VERIFY_TIPS step w (WOTS_FULL_DIGIT w L1 mF) sigF (L1 + L2)))) =
+            foldF grp
+              (EL (2 * grp) (BIN_FOLD_LAYERS foldF lv (WOTS_PK_TIPS step w sk (L1 + L2))))
+              (EL (2 * grp + 1) (BIN_FOLD_LAYERS foldF lv (WOTS_PK_TIPS step w sk (L1 + L2))))) \/
+         (?i j a b. i < L1 + L2 /\ j < w - 1 /\ ~(a = b) /\ step i j a = step i j b) \/
+         (?i. i < L1 + L2 /\
+              WOTS_FULL_DIGIT w L1 mF i < WOTS_FULL_DIGIT w L1 mH i /\
+              WOTS_CHAIN (step i) (WOTS_FULL_DIGIT w L1 mF i)
+                (WOTS_FULL_DIGIT w L1 mH i - WOTS_FULL_DIGIT w L1 mF i) (EL i sigF) =
+              WOTS_CHAIN (step i) 0 (WOTS_FULL_DIGIT w L1 mH i) (sk i)) \/
+         (mF = mH /\ sigF = WOTS_SIGN_LIST step sk (WOTS_FULL_DIGIT w L1 mH) (L1 + L2))`,
   REPEAT STRIP_TAC THEN
-  ASM_CASES_TAC `WOTS_VERIFY_TIPS (step:num->num->A->A) w dF (sigF:A list) L = WOTS_PK_TIPS step w (sk:num->A) L` THENL
-  [(* Tips match identically -> inspect per-chain i *)
-   ASM_CASES_TAC `!i. i < L ==> (dF:num->num) i = dH i` THENL
-   [(* Digits match on all i < L: either sigF = sigH or some chain collides! *)
-    ASM_CASES_TAC `sigF:A list = WOTS_SIGN_LIST (step:num->num->A->A) (sk:num->A) dH L` THENL
+  SUBGOAL_THEN `!m i. LENGTH m = L1 /\ ALL (\x. x < w) m /\ i < L1 + L2 ==> WOTS_FULL_DIGIT w L1 m i <= w - 1`
+    ASSUME_TAC THENL
+  [REPEAT STRIP_TAC THEN REWRITE_TAC[WOTS_FULL_DIGIT] THEN
+   COND_CASES_TAC THENL
+   [UNDISCH_TAC `ALL (\x. x < w) m` THEN REWRITE_TAC[GSYM ALL_EL] THEN
+    DISCH_THEN (MP_TAC o SPEC `i:num`) THEN ASM_ARITH_TAC;
+    REWRITE_TAC[WOTS_BASE_W_DIGIT] THEN
+    SUBGOAL_THEN `~(w = 0)` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+    MP_TAC (SPECL [`WOTS_CSUM w m DIV w EXP (i - L1)`; `w:num`] DIVISION) THEN
+    ASM_ARITH_TAC]; ALL_TAC] THEN
+  ASM_CASES_TAC
+   `WOTS_VERIFY_TIPS (step:num->num->A->A) w (WOTS_FULL_DIGIT w L1 mF) (sigF:A list) (L1 + L2) =
+    WOTS_PK_TIPS step w (sk:num->A) (L1 + L2)` THENL
+  [ASM_CASES_TAC `mF:num list = mH` THENL
+   [ASM_CASES_TAC `sigF:A list = WOTS_SIGN_LIST (step:num->num->A->A) (sk:num->A) (WOTS_FULL_DIGIT w L1 mH) (L1 + L2)` THENL
     [DISJ2_TAC THEN DISJ2_TAC THEN DISJ2_TAC THEN ASM_REWRITE_TAC[];
-     (* Some i < L has EL i sigF <> EL i sigH *)
-     SUBGOAL_THEN `?i. i < L /\ ~(EL i (sigF:A list) = WOTS_CHAIN ((step:num->num->A->A) i) 0 ((dH:num->num) i) ((sk:num->A) i))`
+     SUBGOAL_THEN `?i. i < L1 + L2 /\ ~(EL i (sigF:A list) = WOTS_CHAIN ((step:num->num->A->A) i) 0 (WOTS_FULL_DIGIT w L1 mH i) ((sk:num->A) i))`
        STRIP_ASSUME_TAC THENL
      [POP_ASSUM MP_TAC THEN
       ONCE_REWRITE_TAC[TAUT `(~p ==> q) <=> (~q ==> p)`] THEN
@@ -632,90 +717,74 @@ let WOTS_LAYER_EXTRACT_G3 = prove
       DISCH_TAC THEN REWRITE_TAC[LIST_EQ] THEN
       ASM_REWRITE_TAC[WOTS_SIGN_LIST; LENGTH_GENLIST_N] THEN
       REPEAT STRIP_TAC THEN ASM_SIMP_TAC[EL_GENLIST_N]; ALL_TAC] THEN
-     (* Both reach WOTS_CHAIN (step i) 0 (w - 1) (sk i) in (w - 1 - dH i) steps *)
+     SUBGOAL_THEN `WOTS_FULL_DIGIT w L1 mH i <= w - 1` ASSUME_TAC THENL
+     [FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
      SUBGOAL_THEN
-      `WOTS_CHAIN ((step:num->num->A->A) i) ((dH:num->num) i) ((w - 1) - dH i) (EL i (sigF:A list)) =
-       WOTS_CHAIN (step i) (dH i) ((w - 1) - dH i) (WOTS_CHAIN (step i) 0 (dH i) ((sk:num->A) i))`
+      `WOTS_CHAIN ((step:num->num->A->A) i) (WOTS_FULL_DIGIT w L1 mH i) ((w - 1) - WOTS_FULL_DIGIT w L1 mH i) (EL i (sigF:A list)) =
+       WOTS_CHAIN (step i) (WOTS_FULL_DIGIT w L1 mH i) ((w - 1) - WOTS_FULL_DIGIT w L1 mH i)
+         (WOTS_CHAIN (step i) 0 (WOTS_FULL_DIGIT w L1 mH i) ((sk:num->A) i))`
       ASSUME_TAC THENL
-     [SUBGOAL_THEN `(dH:num->num) i <= w - 1` ASSUME_TAC THENL [ASM_SIMP_TAC[]; ALL_TAC] THEN
-      SUBGOAL_THEN `(dH:num->num) i + ((w - 1) - dH i) = w - 1` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
-      SUBGOAL_THEN `(dF:num->num) i = dH i` ASSUME_TAC THENL [ASM_SIMP_TAC[]; ALL_TAC] THEN
-      MP_TAC (ISPECL [`(step:num->num->A->A) (i:num)`; `(dH:num->num) i`; `(w - 1) - (dH:num->num) i`;
-        `0`; `(sk:num->A) i`] WOTS_CHAIN_ADD) THEN
+     [SUBGOAL_THEN `WOTS_FULL_DIGIT w L1 mH i + ((w - 1) - WOTS_FULL_DIGIT w L1 mH i) = w - 1` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+      MP_TAC (ISPECL [`(step:num->num->A->A) (i:num)`; `WOTS_FULL_DIGIT w L1 mH i`;
+        `(w - 1) - WOTS_FULL_DIGIT w L1 mH i`; `0`; `(sk:num->A) i`] WOTS_CHAIN_ADD) THEN
       ASM_REWRITE_TAC[ADD_CLAUSES] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
-      MP_TAC (AP_TERM `(EL:num->A list->A) (i:num)` (ASSUME `WOTS_VERIFY_TIPS (step:num->num->A->A) w dF sigF L = WOTS_PK_TIPS step w sk L`)) THEN
+      MP_TAC (AP_TERM `(EL:num->A list->A) (i:num)`
+        (ASSUME `WOTS_VERIFY_TIPS (step:num->num->A->A) w (WOTS_FULL_DIGIT w L1 mF) sigF (L1 + L2) = WOTS_PK_TIPS step w sk (L1 + L2)`)) THEN
       REWRITE_TAC[WOTS_VERIFY_TIPS; WOTS_PK_TIPS] THEN
-      SIMP_TAC[EL_GENLIST_N; ASSUME `i < L`] THEN
-      ASM_REWRITE_TAC[]; ALL_TAC] THEN
-     MP_TAC (ISPECL [`(step:num->num->A->A) (i:num)`; `(w - 1) - (dH:num->num) i`; `(dH:num->num) i`;
-       `EL (i:num) (sigF:A list)`; `WOTS_CHAIN ((step:num->num->A->A) i) 0 ((dH:num->num) i) ((sk:num->A) i)`]
+      SIMP_TAC[EL_GENLIST_N; ASSUME `i < L1 + L2`] THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+     MP_TAC (ISPECL [`(step:num->num->A->A) (i:num)`; `(w - 1) - WOTS_FULL_DIGIT w L1 mH i`;
+       `WOTS_FULL_DIGIT w L1 mH i`; `EL (i:num) (sigF:A list)`;
+       `WOTS_CHAIN ((step:num->num->A->A) i) 0 (WOTS_FULL_DIGIT w L1 mH i) ((sk:num->A) i)`]
        WOTS_CHAIN_COLLISION) THEN
      ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN STRIP_ASSUME_TAC] THEN
      DISJ2_TAC THEN DISJ1_TAC THEN
      EXISTS_TAC `i:num` THEN EXISTS_TAC `j:num` THEN EXISTS_TAC `a:A` THEN EXISTS_TAC `b:A` THEN
-     ASM_REWRITE_TAC[] THEN
-     SUBGOAL_THEN `(dH:num->num) i <= w - 1` MP_TAC THENL
-     [ASM_SIMP_TAC[]; ASM_ARITH_TAC]];
-    (* Digits differ: inspect whether some chain has dF i < dH i *)
-    ASM_CASES_TAC `?i. i < L /\ (dF:num->num) i < dH i` THENL
-    [POP_ASSUM STRIP_ASSUME_TAC THEN
-     (* Compare WOTS_CHAIN (step i) (dF i) (dH i - dF i) (EL i sigF) with honest node at dH i *)
-     ASM_CASES_TAC
-      `WOTS_CHAIN ((step:num->num->A->A) i) ((dF:num->num) i) (dH i - dF i) (EL i (sigF:A list)) =
-       WOTS_CHAIN (step i) 0 (dH i) ((sk:num->A) i)` THENL
-     [DISJ2_TAC THEN DISJ2_TAC THEN DISJ1_TAC THEN EXISTS_TAC `i:num` THEN ASM_REWRITE_TAC[];
-      (* They differ at dH i yet merge at w - 1 -> WOTS_CHAIN_COLLISION! *)
-      SUBGOAL_THEN
-       `WOTS_CHAIN ((step:num->num->A->A) i) ((dH:num->num) i) ((w - 1) - dH i)
-          (WOTS_CHAIN (step i) ((dF:num->num) i) (dH i - dF i) (EL i (sigF:A list))) =
-        WOTS_CHAIN (step i) (dH i) ((w - 1) - dH i)
-          (WOTS_CHAIN (step i) 0 (dH i) ((sk:num->A) i))`
-       ASSUME_TAC THENL
-      [SUBGOAL_THEN `(dH:num->num) i <= w - 1` ASSUME_TAC THENL
-       [ASM_SIMP_TAC[]; ALL_TAC] THEN
-       SUBGOAL_THEN `(dF:num->num) i + (dH i - dF i) = dH i` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
-       SUBGOAL_THEN `((dH:num->num) i - dF i) + ((w - 1) - dH i) = (w - 1) - dF i` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
-       SUBGOAL_THEN `(dH:num->num) i + ((w - 1) - dH i) = w - 1` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
-       MP_TAC (ISPECL [`(step:num->num->A->A) (i:num)`; `(dH:num->num) i - (dF:num->num) i`; `(w - 1) - (dH:num->num) i`;
-         `(dF:num->num) i`; `EL (i:num) (sigF:A list)`] WOTS_CHAIN_ADD) THEN
-       MP_TAC (ISPECL [`(step:num->num->A->A) (i:num)`; `(dH:num->num) i`; `(w - 1) - (dH:num->num) i`;
-         `0`; `(sk:num->A) i`] WOTS_CHAIN_ADD) THEN
-       ASM_REWRITE_TAC[ADD_CLAUSES] THEN
-       DISCH_THEN (SUBST1_TAC o SYM) THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
-       MP_TAC (AP_TERM `(EL:num->A list->A) (i:num)` (ASSUME `WOTS_VERIFY_TIPS (step:num->num->A->A) w dF sigF L = WOTS_PK_TIPS step w sk L`)) THEN
-       REWRITE_TAC[WOTS_VERIFY_TIPS; WOTS_PK_TIPS] THEN
-       SIMP_TAC[EL_GENLIST_N; ASSUME `i < L`] THEN
-       ASM_REWRITE_TAC[]; ALL_TAC] THEN
-      MP_TAC (ISPECL [`(step:num->num->A->A) (i:num)`; `(w - 1) - (dH:num->num) i`; `(dH:num->num) i`;
-        `WOTS_CHAIN ((step:num->num->A->A) i) ((dF:num->num) i) ((dH:num->num) i - (dF:num->num) i) (EL (i:num) (sigF:A list))`;
-        `WOTS_CHAIN ((step:num->num->A->A) i) 0 ((dH:num->num) i) ((sk:num->A) i)`] WOTS_CHAIN_COLLISION) THEN
-      ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN STRIP_ASSUME_TAC] THEN
-      DISJ2_TAC THEN DISJ1_TAC THEN
-      EXISTS_TAC `i:num` THEN EXISTS_TAC `j:num` THEN EXISTS_TAC `a:A` THEN EXISTS_TAC `b:A` THEN
-      ASM_REWRITE_TAC[] THEN
-      SUBGOAL_THEN `(dH:num->num) i <= w - 1` MP_TAC THENL
-      [ASM_SIMP_TAC[]; ASM_ARITH_TAC]];
-     (* Impossible by WOTS_ANTICHAIN since digits differ yet checksums match! *)
-     SUBGOAL_THEN `~(GENLIST_N (dF:num->num) L = GENLIST_N dH L)` ASSUME_TAC THENL
-     [ONCE_REWRITE_TAC[TAUT `~p <=> (p ==> F)`] THEN DISCH_TAC THEN
-      SUBGOAL_THEN `!i. i < L ==> (dF:num->num) i = dH i` MP_TAC THENL
-      [REPEAT STRIP_TAC THEN
-       MP_TAC (AP_TERM `(EL:num->num list->num) (i:num)` (ASSUME `GENLIST_N (dF:num->num) L = GENLIST_N dH L`)) THEN
-       SIMP_TAC[EL_GENLIST_N; ASSUME `i < L`];
-       ASM_REWRITE_TAC[]]; ALL_TAC] THEN
-     MP_TAC (SPECL [`GENLIST_N (dF:num->num) L`; `GENLIST_N (dH:num->num) L`] WOTS_ANTICHAIN) THEN
-     ANTS_TAC THENL [ASM_REWRITE_TAC[LENGTH_GENLIST_N]; DISCH_THEN (CHOOSE_THEN MP_TAC)] THEN
-     REWRITE_TAC[LENGTH_GENLIST_N] THEN STRIP_TAC THEN
-     SUBGOAL_THEN `?i. i < L /\ (dF:num->num) i < dH i` MP_TAC THENL
-     [EXISTS_TAC `i:num` THEN ASM_REWRITE_TAC[] THEN
-      POP_ASSUM MP_TAC THEN SIMP_TAC[EL_GENLIST_N; ASSUME `i < L`];
-      ASM_REWRITE_TAC[]]]];
-   (* Tips differ yet BIN_FOLD_ROOT matches -> BIN_FOLD_ROOT_EXACT_TCR! *)
+     ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC];
+    (* mF <> mH -> genuine WOTS_ANTICHAIN guarantees some i < L1 + L2 with dF i < dH i! *)
+    MP_TAC (SPECL [`w:num`; `L1:num`; `L2:num`; `mF:num list`; `mH:num list`] WOTS_ANTICHAIN) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; STRIP_TAC] THEN
+    ASM_CASES_TAC
+     `WOTS_CHAIN ((step:num->num->A->A) i) (WOTS_FULL_DIGIT w L1 mF i)
+        (WOTS_FULL_DIGIT w L1 mH i - WOTS_FULL_DIGIT w L1 mF i) (EL i (sigF:A list)) =
+      WOTS_CHAIN (step i) 0 (WOTS_FULL_DIGIT w L1 mH i) ((sk:num->A) i)` THENL
+    [DISJ2_TAC THEN DISJ2_TAC THEN DISJ1_TAC THEN EXISTS_TAC `i:num` THEN ASM_REWRITE_TAC[];
+     SUBGOAL_THEN `WOTS_FULL_DIGIT w L1 mH i <= w - 1` ASSUME_TAC THENL
+     [FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+     SUBGOAL_THEN
+      `WOTS_CHAIN ((step:num->num->A->A) i) (WOTS_FULL_DIGIT w L1 mH i) ((w - 1) - WOTS_FULL_DIGIT w L1 mH i)
+         (WOTS_CHAIN (step i) (WOTS_FULL_DIGIT w L1 mF i)
+           (WOTS_FULL_DIGIT w L1 mH i - WOTS_FULL_DIGIT w L1 mF i) (EL i (sigF:A list))) =
+       WOTS_CHAIN (step i) (WOTS_FULL_DIGIT w L1 mH i) ((w - 1) - WOTS_FULL_DIGIT w L1 mH i)
+         (WOTS_CHAIN (step i) 0 (WOTS_FULL_DIGIT w L1 mH i) ((sk:num->A) i))`
+      ASSUME_TAC THENL
+     [SUBGOAL_THEN `WOTS_FULL_DIGIT w L1 mF i + (WOTS_FULL_DIGIT w L1 mH i - WOTS_FULL_DIGIT w L1 mF i) = WOTS_FULL_DIGIT w L1 mH i` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+      SUBGOAL_THEN `(WOTS_FULL_DIGIT w L1 mH i - WOTS_FULL_DIGIT w L1 mF i) + ((w - 1) - WOTS_FULL_DIGIT w L1 mH i) = (w - 1) - WOTS_FULL_DIGIT w L1 mF i` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+      SUBGOAL_THEN `WOTS_FULL_DIGIT w L1 mH i + ((w - 1) - WOTS_FULL_DIGIT w L1 mH i) = w - 1` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+      MP_TAC (ISPECL [`(step:num->num->A->A) (i:num)`;
+        `WOTS_FULL_DIGIT w L1 mH i - WOTS_FULL_DIGIT w L1 mF i`;
+        `(w - 1) - WOTS_FULL_DIGIT w L1 mH i`; `WOTS_FULL_DIGIT w L1 mF i`;
+        `EL (i:num) (sigF:A list)`] WOTS_CHAIN_ADD) THEN
+      MP_TAC (ISPECL [`(step:num->num->A->A) (i:num)`; `WOTS_FULL_DIGIT w L1 mH i`;
+        `(w - 1) - WOTS_FULL_DIGIT w L1 mH i`; `0`; `(sk:num->A) i`] WOTS_CHAIN_ADD) THEN
+      ASM_REWRITE_TAC[ADD_CLAUSES] THEN
+      DISCH_THEN (SUBST1_TAC o SYM) THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
+      MP_TAC (AP_TERM `(EL:num->A list->A) (i:num)`
+        (ASSUME `WOTS_VERIFY_TIPS (step:num->num->A->A) w (WOTS_FULL_DIGIT w L1 mF) sigF (L1 + L2) = WOTS_PK_TIPS step w sk (L1 + L2)`)) THEN
+      REWRITE_TAC[WOTS_VERIFY_TIPS; WOTS_PK_TIPS] THEN
+      SIMP_TAC[EL_GENLIST_N; ASSUME `i < L1 + L2`] THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+     MP_TAC (ISPECL [`(step:num->num->A->A) (i:num)`; `(w - 1) - WOTS_FULL_DIGIT w L1 mH i`;
+       `WOTS_FULL_DIGIT w L1 mH i`;
+       `WOTS_CHAIN ((step:num->num->A->A) i) (WOTS_FULL_DIGIT w L1 mF i)
+          (WOTS_FULL_DIGIT w L1 mH i - WOTS_FULL_DIGIT w L1 mF i) (EL (i:num) (sigF:A list))`;
+       `WOTS_CHAIN ((step:num->num->A->A) i) 0 (WOTS_FULL_DIGIT w L1 mH i) ((sk:num->A) i)`] WOTS_CHAIN_COLLISION) THEN
+     ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN STRIP_ASSUME_TAC] THEN
+     DISJ2_TAC THEN DISJ1_TAC THEN
+     EXISTS_TAC `i:num` THEN EXISTS_TAC `j:num` THEN EXISTS_TAC `a:A` THEN EXISTS_TAC `b:A` THEN
+     ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC]];
+   (* Tips differ yet BIN_FOLD_ROOT matches -> position-exact BIN_FOLD_ROOT_EXACT_TCR! *)
    DISJ1_TAC THEN
    MATCH_MP_TAC BIN_FOLD_ROOT_EXACT_TCR THEN
-   EXISTS_TAC `foldD:num` THEN EXISTS_TAC `defNode:A` THEN
-   EXISTS_TAC `WOTS_VERIFY_TIPS (step:num->num->A->A) w dF (sigF:A list) L` THEN
-   EXISTS_TAC `WOTS_PK_TIPS (step:num->num->A->A) w (sk:num->A) L` THEN
+   EXISTS_TAC `defNode:A` THEN
    ASM_REWRITE_TAC[WOTS_VERIFY_TIPS; WOTS_PK_TIPS; LENGTH_GENLIST_N]]);;
 
 (* ------------------------------------------------------------------------- *)
@@ -724,18 +793,24 @@ let WOTS_LAYER_EXTRACT_G3 = prove
 (*            SLINCS_STATEFUL_SUF_CMA_REDUCTION                              *)
 (* ------------------------------------------------------------------------- *)
 
-(* Top-down hypertree single-layer extraction in G_3:
-   Given an honest Merkle subtree root `rootH` and forged `(wpkF, authF)`
-   evaluating to `rootH` at `leafIdx`:
-   - Either a Merkle-node SM-TCR collision occurs on the active subtree, OR
-   - `authF = authH` AND `wpkF = wpkH` (so recursion proceeds to the WOTS+ keypair!). *)
+(* Position-exact top-down hypertree single-layer extraction in G_3 (zero existential nodes!) *)
 let HT_LAYER_EXTRACT_G3 = prove
- (`!(htNode:num->num->A->A->A) (leaves:num->A) subH leafIdx (wpkF:A) (authF:A list).
+ (`!(htNode:num->num->A->A->A) (defNode:A) (leaves:num->A) subH leafIdx (wpkF:A) (authF:A list).
      leafIdx < 2 EXP subH /\
      LENGTH authF = subH /\
      MERKLE_EVAL htNode 0 leafIdx wpkF authF = MERKLE_NODE htNode leaves subH 0
-     ==> (?l0 pos a1 b1 a2 b2.
-            l0 < subH /\ ~(a1 = a2 /\ b1 = b2) /\ htNode l0 pos a1 b1 = htNode l0 pos a2 b2) \/
+     ==> (?k. k < subH /\
+            ~(MERKLE_EVAL_PAIR_AT htNode defNode 0 leafIdx wpkF authF k =
+              MERKLE_EVAL_PAIR_AT htNode defNode 0 leafIdx (leaves leafIdx)
+                (MERKLE_AUTH htNode leaves subH 0 leafIdx) k) /\
+            htNode k ((leafIdx DIV (2 EXP k)) DIV 2)
+              (FST (MERKLE_EVAL_PAIR_AT htNode defNode 0 leafIdx wpkF authF k))
+              (SND (MERKLE_EVAL_PAIR_AT htNode defNode 0 leafIdx wpkF authF k)) =
+            htNode k ((leafIdx DIV (2 EXP k)) DIV 2)
+              (FST (MERKLE_EVAL_PAIR_AT htNode defNode 0 leafIdx (leaves leafIdx)
+                (MERKLE_AUTH htNode leaves subH 0 leafIdx) k))
+              (SND (MERKLE_EVAL_PAIR_AT htNode defNode 0 leafIdx (leaves leafIdx)
+                (MERKLE_AUTH htNode leaves subH 0 leafIdx) k))) \/
          (wpkF = leaves leafIdx /\ authF = MERKLE_AUTH htNode leaves subH 0 leafIdx)`,
   REPEAT STRIP_TAC THEN
   SUBGOAL_THEN
@@ -748,25 +823,14 @@ let HT_LAYER_EXTRACT_G3 = prove
   ASM_CASES_TAC `wpkF:A = leaves leafIdx /\ authF = MERKLE_AUTH htNode leaves subH 0 leafIdx` THENL
   [DISJ2_TAC THEN ASM_REWRITE_TAC[];
    DISJ1_TAC THEN
-   MP_TAC (ISPECL [`htNode:num->num->A->A->A`; `authF:A list`;
+   MP_TAC (ISPECL [`htNode:num->num->A->A->A`; `defNode:A`; `authF:A list`;
      `MERKLE_AUTH (htNode:num->num->A->A->A) (leaves:num->A) subH 0 leafIdx`; `0`; `leafIdx:num`;
-     `wpkF:A`; `(leaves:num->A) leafIdx`] MERKLE_EVAL_COLLISION) THEN
+     `wpkF:A`; `(leaves:num->A) leafIdx`] MERKLE_EVAL_EXACT_TCR) THEN
    ANTS_TAC THENL
    [ASM_REWRITE_TAC[LENGTH_MERKLE_AUTH];
-    STRIP_TAC THEN EXISTS_TAC `l0:num` THEN EXISTS_TAC `pos:num` THEN
-    EXISTS_TAC `a1:A` THEN EXISTS_TAC `b1:A` THEN EXISTS_TAC `a2:A` THEN EXISTS_TAC `b2:A` THEN
-    ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC]]);;
+    REWRITE_TAC[ADD_CLAUSES] THEN ASM_REWRITE_TAC[]]]);;
 
-(* FORS extraction in G_3:
-   Given a forged FORS tuple `(fLeavesF, fAuthsF)` with indices `idxF` evaluating
-   to the exact honest FORS root `fRootH`:
-   - Either a FORS binary-fold SM-TCR collision occurs, OR
-   - Some FORS tree `t < k` has a Merkle-node SM-TCR collision, OR
-   - Every FORS leaf `fLeavesF[t]` equals the honest leaf `fLeaf t (idxF t)` AND
-     every auth path matches `MERKLE_AUTH`.
-   When every leaf `idxF t` was revealed by signing queries on that FORS keypair,
-   that is an exact `mu-ITSR` event; otherwise some unrevealed leaf `t` was
-   inverted (`SM-PRE` on `0x4 FORS_LEAF`)! *)
+(* Position-exact FORS extraction in G_3 (zero existential nodes!) *)
 let FORS_EXTRACT_G3 = prove
  (`!(fNode:num->num->num->A->A->A) (fLeaf:num->num->A) (fFold:num->A->A->A) k a depth (defNode:A) idxF (fLeavesF:A list) (fAuthsF:(A list)list).
      0 < k /\ k <= 2 EXP depth /\
@@ -775,18 +839,46 @@ let FORS_EXTRACT_G3 = prove
      (!t. t < k ==> LENGTH (EL t fAuthsF) = a) /\
      SLINCS_FORS_VERIFY fNode fFold k depth defNode idxF fLeavesF fAuthsF =
      SLINCS_FORS_ROOT fNode fLeaf fFold k a depth defNode idxF
-     ==> (?g0 x1 y1 x2 y2. ~(x1 = x2 /\ y1 = y2) /\ fFold g0 x1 y1 = fFold g0 x2 y2) \/
-         (?t l0 pos a1 b1 a2 b2.
-            t < k /\ l0 < a /\ ~(a1 = a2 /\ b1 = b2) /\
-            fNode t l0 pos a1 b1 = fNode t l0 pos a2 b2) \/
+     ==> (?lv grp. lv < depth /\
+            2 * grp + 1 < LENGTH (BIN_FOLD_LAYERS fFold lv
+              (GENLIST_N (\t. MERKLE_EVAL (fNode t) 0 (idxF t) (EL t fLeavesF) (EL t fAuthsF)) k)) /\
+            ~(EL (2 * grp) (BIN_FOLD_LAYERS fFold lv
+                (GENLIST_N (\t. MERKLE_EVAL (fNode t) 0 (idxF t) (EL t fLeavesF) (EL t fAuthsF)) k)) =
+              EL (2 * grp) (BIN_FOLD_LAYERS fFold lv
+                (GENLIST_N (\t. MERKLE_NODE (fNode t) (fLeaf t) a 0) k)) /\
+              EL (2 * grp + 1) (BIN_FOLD_LAYERS fFold lv
+                (GENLIST_N (\t. MERKLE_EVAL (fNode t) 0 (idxF t) (EL t fLeavesF) (EL t fAuthsF)) k)) =
+              EL (2 * grp + 1) (BIN_FOLD_LAYERS fFold lv
+                (GENLIST_N (\t. MERKLE_NODE (fNode t) (fLeaf t) a 0) k))) /\
+            fFold grp
+              (EL (2 * grp) (BIN_FOLD_LAYERS fFold lv
+                (GENLIST_N (\t. MERKLE_EVAL (fNode t) 0 (idxF t) (EL t fLeavesF) (EL t fAuthsF)) k)))
+              (EL (2 * grp + 1) (BIN_FOLD_LAYERS fFold lv
+                (GENLIST_N (\t. MERKLE_EVAL (fNode t) 0 (idxF t) (EL t fLeavesF) (EL t fAuthsF)) k))) =
+            fFold grp
+              (EL (2 * grp) (BIN_FOLD_LAYERS fFold lv
+                (GENLIST_N (\t. MERKLE_NODE (fNode t) (fLeaf t) a 0) k)))
+              (EL (2 * grp + 1) (BIN_FOLD_LAYERS fFold lv
+                (GENLIST_N (\t. MERKLE_NODE (fNode t) (fLeaf t) a 0) k)))) \/
+         (?t j. t < k /\ j < a /\
+            ~(MERKLE_EVAL_PAIR_AT (fNode t) defNode 0 (idxF t) (EL t fLeavesF) (EL t fAuthsF) j =
+              MERKLE_EVAL_PAIR_AT (fNode t) defNode 0 (idxF t) (fLeaf t (idxF t))
+                (MERKLE_AUTH (fNode t) (fLeaf t) a 0 (idxF t)) j) /\
+            fNode t j (((idxF t) DIV (2 EXP j)) DIV 2)
+              (FST (MERKLE_EVAL_PAIR_AT (fNode t) defNode 0 (idxF t) (EL t fLeavesF) (EL t fAuthsF) j))
+              (SND (MERKLE_EVAL_PAIR_AT (fNode t) defNode 0 (idxF t) (EL t fLeavesF) (EL t fAuthsF) j)) =
+            fNode t j (((idxF t) DIV (2 EXP j)) DIV 2)
+              (FST (MERKLE_EVAL_PAIR_AT (fNode t) defNode 0 (idxF t) (fLeaf t (idxF t))
+                (MERKLE_AUTH (fNode t) (fLeaf t) a 0 (idxF t)) j))
+              (SND (MERKLE_EVAL_PAIR_AT (fNode t) defNode 0 (idxF t) (fLeaf t (idxF t))
+                (MERKLE_AUTH (fNode t) (fLeaf t) a 0 (idxF t)) j))) \/
          ((!t. t < k ==> EL t fLeavesF = fLeaf t (idxF t)) /\
           (!t. t < k ==> EL t fAuthsF = MERKLE_AUTH (fNode t) (fLeaf t) a 0 (idxF t)))`,
   REPEAT STRIP_TAC THEN
   ASM_CASES_TAC
    `GENLIST_N (\t. MERKLE_EVAL ((fNode:num->num->num->A->A->A) t) 0 (idxF t) (EL t (fLeavesF:A list)) (EL t (fAuthsF:(A list)list))) k =
     GENLIST_N (\t. MERKLE_NODE ((fNode:num->num->num->A->A->A) t) ((fLeaf:num->num->A) t) a 0) k` THENL
-  [(* Every FORS tree root matches -> apply HT_LAYER_EXTRACT_G3 to each tree t < k *)
-   ASM_CASES_TAC
+  [ASM_CASES_TAC
     `!t. t < k ==> EL t (fLeavesF:A list) = (fLeaf:num->num->A) t (idxF t) /\
                    EL t (fAuthsF:(A list)list) = MERKLE_AUTH ((fNode:num->num->num->A->A->A) t) (fLeaf t) a 0 (idxF t)` THENL
    [DISJ2_TAC THEN DISJ2_TAC THEN
@@ -799,25 +891,20 @@ let FORS_EXTRACT_G3 = prove
        (ASSUME `GENLIST_N (\t. MERKLE_EVAL ((fNode:num->num->num->A->A->A) t) 0 (idxF t) (EL t (fLeavesF:A list)) (EL t (fAuthsF:(A list)list))) k =
                 GENLIST_N (\t. MERKLE_NODE ((fNode:num->num->num->A->A->A) t) ((fLeaf:num->num->A) t) a 0) k`)) THEN
      SIMP_TAC[EL_GENLIST_N; ASSUME `t < k`]; ALL_TAC] THEN
-    MP_TAC (ISPECL [`(fNode:num->num->num->A->A->A) (t:num)`; `(fLeaf:num->num->A) (t:num)`;
+    MP_TAC (ISPECL [`(fNode:num->num->num->A->A->A) (t:num)`; `defNode:A`; `(fLeaf:num->num->A) (t:num)`;
       `a:num`; `(idxF:num->num) t`; `EL (t:num) (fLeavesF:A list)`;
       `EL (t:num) (fAuthsF:(A list)list)`] HT_LAYER_EXTRACT_G3) THEN
     ANTS_TAC THENL
     [ASM_SIMP_TAC[];
      DISCH_THEN (DISJ_CASES_THEN STRIP_ASSUME_TAC) THENL
      [DISJ2_TAC THEN DISJ1_TAC THEN
-      EXISTS_TAC `t:num` THEN EXISTS_TAC `l0:num` THEN EXISTS_TAC `pos:num` THEN
-      EXISTS_TAC `a1:A` THEN EXISTS_TAC `b1:A` THEN EXISTS_TAC `a2:A` THEN EXISTS_TAC `b2:A` THEN
-      ASM_REWRITE_TAC[];
+      EXISTS_TAC `t:num` THEN EXISTS_TAC `k':num` THEN ASM_REWRITE_TAC[];
       UNDISCH_TAC `~(EL (t:num) (fLeavesF:A list) = (fLeaf:num->num->A) t (idxF t) /\
                      EL (t:num) (fAuthsF:(A list)list) = MERKLE_AUTH (fNode t) (fLeaf t) a 0 (idxF t))` THEN
       ASM_REWRITE_TAC[]]]];
-   (* FORS tree root vectors differ yet BIN_FOLD_ROOT matches -> BIN_FOLD_ROOT_EXACT_TCR! *)
    DISJ1_TAC THEN
    MATCH_MP_TAC BIN_FOLD_ROOT_EXACT_TCR THEN
-   EXISTS_TAC `depth:num` THEN EXISTS_TAC `defNode:A` THEN
-   EXISTS_TAC `GENLIST_N (\t. MERKLE_EVAL ((fNode:num->num->num->A->A->A) t) 0 (idxF t) (EL t (fLeavesF:A list)) (EL t (fAuthsF:(A list)list))) k` THEN
-   EXISTS_TAC `GENLIST_N (\t. MERKLE_NODE ((fNode:num->num->num->A->A->A) t) ((fLeaf:num->num->A) t) a 0) k` THEN
+   EXISTS_TAC `defNode:A` THEN
    UNDISCH_TAC `SLINCS_FORS_VERIFY (fNode:num->num->num->A->A->A) fFold k depth defNode idxF (fLeavesF:A list) (fAuthsF:(A list)list) =
                 SLINCS_FORS_ROOT fNode (fLeaf:num->num->A) fFold k a depth defNode idxF` THEN
    REWRITE_TAC[SLINCS_FORS_VERIFY; SLINCS_FORS_ROOT] THEN
@@ -904,9 +991,11 @@ let stateful_reduction_theorems = [
   ("BIN_FOLD_ROOT_EXACT_TCR", BIN_FOLD_ROOT_EXACT_TCR);
   ("WOTS_CHAIN_ADD", WOTS_CHAIN_ADD);
   ("WOTS_CHAIN_COLLISION", WOTS_CHAIN_COLLISION);
-  ("WOTS_SUM_LE", WOTS_SUM_LE);
+  ("WOTS_CSUM_LE_MAX", WOTS_CSUM_LE_MAX);
+  ("WOTS_CSUM_STRICT_DROP", WOTS_CSUM_STRICT_DROP);
+  ("EXISTS_BASE_W_DIGIT_LT", EXISTS_BASE_W_DIGIT_LT);
   ("WOTS_ANTICHAIN", WOTS_ANTICHAIN);
-  ("MERKLE_EVAL_COLLISION", MERKLE_EVAL_COLLISION);
+  ("MERKLE_EVAL_EXACT_TCR", MERKLE_EVAL_EXACT_TCR);
   ("LENGTH_MERKLE_AUTH", LENGTH_MERKLE_AUTH);
   ("MERKLE_EVAL_AUTH", MERKLE_EVAL_AUTH);
   ("WOTS_VERIFY_SIGN_EQ", WOTS_VERIFY_SIGN_EQ);

@@ -23,6 +23,7 @@ import Blincs128.VerifiedSoftware
 #print axioms Blincs128.InteractiveGames.four_game_partition
 #print axioms Blincs128.InteractiveGames.four_game_dspr_exact_identity
 #print axioms Blincs128.InteractiveGames.four_game_bh19_factor3_bound
+#print axioms Blincs128.InteractiveGames.dspr_factor3_sharp_counterexample
 #print axioms Blincs128.InteractiveGames.four_game_interactive_random_oracle_lift
 #print axioms Blincs128.InteractiveGames.wotsChecksum_le_max
 #print axioms Blincs128.InteractiveGames.wots16_top_csum_digit_le_1
@@ -87,6 +88,7 @@ import Blincs128.VerifiedSoftware
 #print axioms Blincs128.StatefulReduction.binFoldRoot_exact_tcr
 #print axioms Blincs128.StatefulReduction.binFoldRoot_honest_tcr
 #print axioms Blincs128.StatefulReduction.merklePathEval_merkleAuth
+#print axioms Blincs128.StatefulReduction.merklePathEval_exact_tcr
 #print axioms Blincs128.StatefulReduction.merklePathEval_collision
 #print axioms Blincs128.StatefulReduction.wotsVerifyOf_wotsSignOf
 #print axioms Blincs128.StatefulReduction.htTopVerify_htTopAuthOf
@@ -105,6 +107,9 @@ import Blincs128.VerifiedSoftware
 #print axioms Blincs128.StatefulReduction.g2_eq_h0
 #print axioms Blincs128.StatefulReduction.g3_pointwise_exhaustion
 #print axioms Blincs128.StatefulReduction.slincs_stateful_suf_cma_reduction
+#print axioms Blincs128.StatefulReduction.honest_sig_not_preWin
+#print axioms Blincs128.StatefulReduction.honest_sig_not_opreWin
+#print axioms Blincs128.StatefulReduction.honest_sig_not_badCol
 
 -- Module 4: Blincs128.VerifiedSoftware (Concrete Byte-Level BLINCS Refinement & End-to-End Chaining)
 #print axioms Blincs128.VerifiedSoftware.readBitsLE_lt
@@ -113,5 +118,9 @@ import Blincs128.VerifiedSoftware
 #print axioms Blincs128.VerifiedSoftware.blincs_sign_refines_spec
 #print axioms Blincs128.VerifiedSoftware.blincs_keygen_refines_spec
 #print axioms Blincs128.VerifiedSoftware.decodeVKBytes_encodeVKBytes
+#print axioms Blincs128.VerifiedSoftware.encodeVKBytes_injective
+#print axioms Blincs128.VerifiedSoftware.encodeSigBytes_size_eq
+#print axioms Blincs128.VerifiedSoftware.decodeSigBytes_encodeSigBytes
+#print axioms Blincs128.VerifiedSoftware.encodeSigBytes_injective
 #print axioms Blincs128.VerifiedSoftware.blincs_verified_software_suf_cma
 #print axioms Blincs128.VerifiedSoftware.blincs_sign_lazy_bytes_eq

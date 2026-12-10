@@ -15,11 +15,13 @@ interleaved wire codec `encodeSigBytes`/`decodeSigBytes`):
    `hMsg_valid`, `msgDigits_len`, `msgDigits_lt`, and `msgDigits_inj` with zero `sorry`.
 2. Defines the exact `7,632`-byte wave-major wire codec (`encodeSigBytes`/`decodeSigBytes`)
    and `64`-byte verification-key codec (`encodeVKBytes`/`decodeVKBytes`).
-3. Proves functional refinement (`blincs_verify_refines_spec`, `blincs_sign_refines_spec`,
-   `blincs_keygen_refines_spec`) and chains `blincsVerifyBytes` DIRECTLY into
-   `slincs_stateful_suf_cma_reduction` (`blincs_verified_software_suf_cma`).
+3. Proves byte-codec round-trip invertibility, injectivity, and exact `7,632`-byte wire length
+   (`decodeVKBytes_encodeVKBytes`, `encodeVKBytes_injective`, `encodeSigBytes_size_eq`,
+   `decodeSigBytes_encodeSigBytes`, `encodeSigBytes_injective`), definitional refinement
+   (`blincs_verify_refines_spec`, `blincs_sign_refines_spec`, `blincs_keygen_refines_spec`),
+   and the byte-to-abstract soundness bridge (`blincs_verified_software_suf_cma`).
 4. Compiled and executed via `lake exe slincs-verified-kat` against `blincs_0x67_kat.json`,
-   reproducing all `64 B` VKs and `7,632 B` signatures bit-for-bit and rejecting 20/20 tampers!
+   reproducing all `64 B` VKs and `7,632 B` signatures bit-for-bit and rejecting 26/26 tampers!
 -/
 
 namespace Blincs128.VerifiedSoftware
@@ -360,10 +362,449 @@ theorem decodeVKBytes_encodeVKBytes (vk : VK ByteArray ByteArray)
       · have h32 : 32 + root32.size = 64 := by omega
         simpa [hP, h32] using byteArray_extract_append_right P root32
 
-/-- **End-to-End Software-Level Security Corollary (`blincs_verified_software_suf_cma`):**
-Any concrete byte-level forgery `(M*, sigBytes*)` accepted by the executable `blincsVerifyBytes`
-under `vkBytes = blincsKeyGenBytes skSeed P` decodes to a valid `slincsVerify blincsPrim`
-forgery, chaining directly into `slincs_stateful_suf_cma_reduction`! -/
+theorem encodeVKBytes_injective (v1 v2 : VK ByteArray ByteArray)
+    (h1P : v1.P.size = 32) (h1R : v1.root32.size = 32)
+    (h2P : v2.P.size = 32) (h2R : v2.root32.size = 32)
+    (heq : encodeVKBytes v1 = encodeVKBytes v2) : v1 = v2 := by
+  have h1 := decodeVKBytes_encodeVKBytes v1 h1P h1R
+  have h2 := decodeVKBytes_encodeVKBytes v2 h2P h2R
+  rw [heq] at h1; rw [h1] at h2; injection h2
+
+/-- Well-formedness predicate for a `BLINCS` (`PID = 0x67`) `Sig Node16 ByteArray`. -/
+def WellFormedBLINCSSig (sig : Sig Node16 ByteArray) : Prop :=
+  sig.R.size = 32 ∧
+  sig.ckpts.length = 4 ∧
+  sig.forsSk.length = 15 ∧
+  sig.forsAuth.length = 15 ∧
+  (∀ r < 15, (sig.forsAuth.getD r []).length = 10) ∧
+  sig.wotsSigs.length = 4 ∧
+  (∀ l < 4, (sig.wotsSigs.getD l []).length = 68) ∧
+  sig.htAuths.length = 4 ∧
+  (∀ l < 4, (sig.htAuths.getD l []).length = cfgSLINCS128.layers.getD l 0)
+
+private theorem toNode16_self (x : Node16) : toNode16 x.bytes = x := by
+  cases x with
+  | mk bs hsz =>
+      simp only [toNode16, Node16.mk.injEq]
+      apply ByteArray.ext; apply Array.ext
+      · change (Array.ofFn (fun i : Fin 16 => if i.val < bs.size then bs.get! i.val else 0)).size = bs.data.size
+        rw [Array.size_ofFn]; exact hsz.symm
+      · intro i hi1 hi2
+        have hlt : i < 16 := by simpa [Array.size_ofFn] using hi1
+        have hbs : i < bs.size := by omega
+        change (Array.ofFn (fun j : Fin 16 => if j.val < bs.size then bs.get! j.val else 0))[i]'hi1 = bs.data[i]'hi2
+        simp only [Array.getElem_ofFn, hbs, ↓reduceIte]
+        change bs.data[i]! = bs.data[i]'hi2
+        exact getElem!_pos bs.data i hi2
+
+private theorem byteArray_append_assoc (a b c : ByteArray) : (a ++ b) ++ c = a ++ (b ++ c) := by
+  apply ByteArray.ext; apply Array.ext
+  · change ((a ++ b) ++ c).size = (a ++ (b ++ c)).size
+    simp [ByteArray.size_append]; omega
+  · intro i hi1 hi2
+    change ((a ++ b) ++ c)[i]'hi1 = (a ++ (b ++ c))[i]'hi2
+    by_cases h1 : i < a.size
+    · rw [ByteArray.getElem_append_left (by rw [ByteArray.size_append]; omega),
+        ByteArray.getElem_append_left h1, ByteArray.getElem_append_left h1]
+    · by_cases h2 : i < a.size + b.size
+      · rw [ByteArray.getElem_append_left (by rw [ByteArray.size_append]; omega),
+          ByteArray.getElem_append_right (by omega), ByteArray.getElem_append_right (by omega),
+          ByteArray.getElem_append_left (by omega)]
+      · rw [ByteArray.getElem_append_right (by rw [ByteArray.size_append]; omega),
+          ByteArray.getElem_append_right (by omega),
+          ByteArray.getElem_append_right (by omega)]
+        congr 1; rw [ByteArray.size_append]; omega
+
+private theorem byteArray_empty_append (a : ByteArray) : ByteArray.empty ++ a = a := by
+  apply ByteArray.ext; apply Array.ext
+  · change (ByteArray.empty ++ a).size = a.size; simp
+  · intro i hi1 hi2
+    change (ByteArray.empty ++ a)[i]'hi1 = a[i]'hi2
+    rw [ByteArray.getElem_append_right (by simp)]; simp
+
+private theorem byteArray_append_empty (a : ByteArray) : a ++ ByteArray.empty = a := by
+  apply ByteArray.ext; apply Array.ext
+  · change (a ++ ByteArray.empty).size = a.size; simp
+  · intro i hi1 hi2
+    change (a ++ ByteArray.empty)[i]'hi1 = a[i]'hi2
+    rw [ByteArray.getElem_append_left hi2]
+
+private theorem concatBytes_foldl (acc : ByteArray) (xs : List ByteArray) :
+    xs.foldl (fun a b => a ++ b) acc = acc ++ concatBytes xs := by
+  induction xs generalizing acc with
+  | nil => simp only [List.foldl_nil, concatBytes]; exact (byteArray_append_empty acc).symm
+  | cons x tl ih =>
+      simp only [List.foldl_cons, concatBytes]
+      rw [ih (acc ++ x), ih (ByteArray.empty ++ x), byteArray_empty_append, byteArray_append_assoc]
+
+private theorem concatBytes_cons (x : ByteArray) (xs : List ByteArray) :
+    concatBytes (x :: xs) = x ++ concatBytes xs := by
+  unfold concatBytes
+  simp only [List.foldl_cons, byteArray_empty_append]
+  exact concatBytes_foldl x xs
+
+private theorem concatBytes_size_16 (xs : List ByteArray) (h16 : ∀ b ∈ xs, b.size = 16) :
+    (concatBytes xs).size = 16 * xs.length := by
+  induction xs with
+  | nil => rfl
+  | cons x tl ih =>
+      rw [concatBytes_cons, ByteArray.size_append, h16 x (List.mem_cons_self ..),
+        ih (fun b hb => h16 b (List.mem_cons_of_mem _ hb)), List.length_cons]
+      omega
+
+private theorem byteArray_extract_append_ge (a b : ByteArray) (lo hi : Nat) (hge : a.size ≤ lo) (hle : lo ≤ hi) :
+    (a ++ b).extract lo hi = b.extract (lo - a.size) (hi - a.size) := by
+  apply ByteArray.ext; apply Array.ext
+  · change ((a ++ b).extract lo hi).size = (b.extract (lo - a.size) (hi - a.size)).size
+    rw [ByteArray.size_extract, ByteArray.size_extract, ByteArray.size_append]; omega
+  · intro i hi1 hi2
+    have hsz : ((a ++ b).extract lo hi).size = min hi (a.size + b.size) - lo := by
+      rw [ByteArray.size_extract, ByteArray.size_append]
+    change ((a ++ b).extract lo hi)[i]'hi1 = (b.extract (lo - a.size) (hi - a.size))[i]'hi2
+    rw [ByteArray.getElem_extract, ByteArray.getElem_extract]
+    rw [ByteArray.getElem_append_right (by omega)]
+    congr 1; omega
+
+private theorem concatBytes_extract_16 (xs : List ByteArray) (h16 : ∀ b ∈ xs, b.size = 16) :
+    ∀ (i : Nat) (hi : i < xs.length),
+      (concatBytes xs).extract (16 * i) (16 * i + 16) = xs[i]'hi := by
+  induction xs with
+  | nil => intro i hi; simp at hi
+  | cons x tl ih =>
+      intro i hi
+      have hx : x.size = 16 := h16 x (List.mem_cons_self ..)
+      have htl : ∀ b ∈ tl, b.size = 16 := fun b hb => h16 b (List.mem_cons_of_mem _ hb)
+      rw [concatBytes_cons]
+      cases i with
+      | zero =>
+          simp only [Nat.mul_zero, Nat.zero_add, List.getElem_cons_zero]
+          simpa [hx] using byteArray_extract_append_left x (concatBytes tl)
+      | succ k =>
+          have hk : k < tl.length := by simpa using hi
+          rw [byteArray_extract_append_ge x (concatBytes tl) _ _ (by omega) (by omega)]
+          have h1 : 16 * (k + 1) - x.size = 16 * k := by omega
+          have h2 : 16 * (k + 1) + 16 - x.size = 16 * k + 16 := by omega
+          rw [h1, h2]
+          exact ih htl k hk
+
+private def sigNodeChunks (sig : Sig Node16 ByteArray) : List ByteArray :=
+  (List.range 4).map (fun l => (sig.ckpts.getD l zeroNode16).bytes) ++
+  (List.range 15).map (fun r => (sig.forsSk.getD r zeroNode16).bytes) ++
+  (List.range 10).flatMap (fun h =>
+    (List.range 15).map (fun r => ((sig.forsAuth.getD r []).getD h zeroNode16).bytes)) ++
+  (List.range 4).flatMap (fun l =>
+    let hl := cfgSLINCS128.layers.getD l 0
+    let wBytes := (List.range 68).map (fun c => ((sig.wotsSigs.getD l []).getD c zeroNode16).bytes)
+    let aBytes := (List.range hl).map (fun h => ((sig.htAuths.getD l []).getD h zeroNode16).bytes)
+    wBytes ++ aBytes)
+
+private theorem encodeSigBytes_eq_R_chunks (sig : Sig Node16 ByteArray) :
+    encodeSigBytes sig = sig.R ++ concatBytes (sigNodeChunks sig) := by
+  unfold encodeSigBytes sigNodeChunks
+  simp only [List.cons_append, List.nil_append]
+  rw [concatBytes_cons]
+
+private theorem sum_map_const_range (c n : Nat) :
+    ((List.range n).map (fun _ => c)).sum = n * c := by
+  induction n with
+  | zero => simp
+  | succ m ih =>
+      rw [List.range_succ, List.map_append, List.sum_append, ih]
+      simp [Nat.succ_mul]
+
+private theorem sigNodeChunks_len (sig : Sig Node16 ByteArray) :
+    (sigNodeChunks sig).length = 475 := by
+  unfold sigNodeChunks
+  simp only [List.length_append, List.length_map, List.length_range, List.length_flatMap]
+  have h1 : ((List.range 10).map (fun _ => 15)).sum = 150 := by
+    simpa using sum_map_const_range 15 10
+  have h2 : ((List.range 4).map (fun l => 68 + cfgSLINCS128.layers.getD l 0)).sum = 306 := by decide
+  rw [h1, h2]
+
+private theorem sigNodeChunks_all16 (sig : Sig Node16 ByteArray) :
+    ∀ b ∈ sigNodeChunks sig, b.size = 16 := by
+  intro b hb
+  unfold sigNodeChunks at hb
+  simp only [List.mem_append, List.mem_map, List.mem_flatMap] at hb
+  rcases hb with (((⟨_, _, rfl⟩ | ⟨_, _, rfl⟩) | ⟨_, _, _, _, rfl⟩) | ⟨_, _, hb'⟩)
+  · exact Node16.hsize _
+  · exact Node16.hsize _
+  · exact Node16.hsize _
+  · rcases hb' with (⟨_, _, rfl⟩ | ⟨_, _, rfl⟩) <;> exact Node16.hsize _
+
+/-- **Exact Wire Length Theorem (`encodeSigBytes_size_eq`):**
+Ties `encodeSigBytes` directly to the normative `7,632`-byte `BLINCS` signature length! -/
+theorem encodeSigBytes_size_eq (sig : Sig Node16 ByteArray) (hR : sig.R.size = 32) :
+    (encodeSigBytes sig).size = 7632 := by
+  rw [encodeSigBytes_eq_R_chunks, ByteArray.size_append, hR,
+    concatBytes_size_16 _ (sigNodeChunks_all16 sig), sigNodeChunks_len]
+
+private theorem slice_encodeSigBytes (sig : Sig Node16 ByteArray) (hR : sig.R.size = 32)
+    (idx : Nat) (hidx : idx < 475) :
+    sliceNode16 (encodeSigBytes sig) (32 + 16 * idx) =
+      toNode16 ((sigNodeChunks sig)[idx]'(by rw [sigNodeChunks_len]; exact hidx)) := by
+  unfold sliceNode16
+  rw [encodeSigBytes_eq_R_chunks, byteArray_extract_append_ge _ _ _ _ (by omega) (by omega)]
+  have h1 : 32 + 16 * idx - sig.R.size = 16 * idx := by omega
+  have h2 : 32 + 16 * idx + 16 - sig.R.size = 16 * idx + 16 := by omega
+  rw [h1, h2]
+  rw [concatBytes_extract_16 _ (sigNodeChunks_all16 sig) idx (by rw [sigNodeChunks_len]; exact hidx)]
+
+private theorem flatMap_range_10_15 {α : Type} (f : Nat → Nat → α) (h r : Nat)
+    (hh : h < 10) (hr : r < 15) :
+    ((List.range 10).flatMap (fun h' => (List.range 15).map (fun r' => f h' r')))[h * 15 + r]'(by
+      have hlen : ((List.range 10).flatMap (fun h' => (List.range 15).map (fun r' => f h' r'))).length = 150 := by
+        simp only [List.length_flatMap, List.length_map, List.length_range]
+        simpa using sum_map_const_range 15 10
+      omega) = f h r := by
+  have hmem : ∀ (n : Nat) (hh : h < n),
+      ((List.range n).flatMap (fun h' => (List.range 15).map (fun r' => f h' r')))[h * 15 + r]'(by
+        have hlen : ((List.range n).flatMap (fun h' => (List.range 15).map (fun r' => f h' r'))).length = n * 15 := by
+          simp only [List.length_flatMap, List.length_map, List.length_range]
+          exact sum_map_const_range 15 n
+        omega) = f h r := by
+    intro n; induction n with
+    | zero => intro hh0; omega
+    | succ m ih =>
+        intro hhm
+        have hlen_m : ((List.range m).flatMap (fun h' => (List.range 15).map (fun r' => f h' r'))).length = m * 15 := by
+          simp only [List.length_flatMap, List.length_map, List.length_range]
+          exact sum_map_const_range 15 m
+        have hstep : (List.range (m + 1)).flatMap (fun h' => (List.range 15).map (fun r' => f h' r')) =
+            (List.range m).flatMap (fun h' => (List.range 15).map (fun r' => f h' r')) ++
+            (List.range 15).map (fun r' => f m r') := by
+          rw [List.range_succ (n := m), List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+        simp only [hstep]
+        by_cases hlt : h < m
+        · rw [List.getElem_append_left (by rw [hlen_m]; omega)]; exact ih hlt
+        · have heq : h = m := by omega
+          subst heq
+          rw [List.getElem_append_right (by rw [hlen_m]; omega)]
+          have hsub : h * 15 + r - ((List.range h).flatMap (fun h' => (List.range 15).map (fun r' => f h' r'))).length = r := by
+            rw [hlen_m]; omega
+          simp only [hsub, List.getElem_map, List.getElem_range]
+  exact hmem 10 hh
+
+private def htLayerList (sig : Sig Node16 ByteArray) (l : Nat) : List ByteArray :=
+  (List.range 68).map (fun c => ((sig.wotsSigs.getD l []).getD c zeroNode16).bytes) ++
+  (List.range (cfgSLINCS128.layers.getD l 0)).map (fun h => ((sig.htAuths.getD l []).getD h zeroNode16).bytes)
+
+private theorem htLayerList_len (sig : Sig Node16 ByteArray) (l : Nat) :
+    (htLayerList sig l).length = 68 + cfgSLINCS128.layers.getD l 0 := by
+  unfold htLayerList; simp
+
+private theorem sigNodeChunks_ht_layer (sig : Sig Node16 ByteArray) (l j : Nat)
+    (hl : l < 4) (hj : j < 68 + cfgSLINCS128.layers.getD l 0) :
+    let lOff : List Nat := [0, 75, 150, 226]
+    (sigNodeChunks sig)[169 + lOff.getD l 0 + j]'(by
+      rw [sigNodeChunks_len]
+      have : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by omega
+      rcases this with rfl | rfl | rfl | rfl <;> (simp [lOff, cfgSLINCS128] at hj ⊢; omega)) =
+    (htLayerList sig l)[j]'(by rw [htLayerList_len]; exact hj) := by
+  intro lOff
+  have hpre :
+      (((List.range 4).map (fun l => (sig.ckpts.getD l zeroNode16).bytes) ++
+        (List.range 15).map (fun r => (sig.forsSk.getD r zeroNode16).bytes)) ++
+        (List.range 10).flatMap (fun h' =>
+          (List.range 15).map (fun r' => ((sig.forsAuth.getD r' []).getD h' zeroNode16).bytes))).length = 169 := by
+    simp only [List.length_append, List.length_map, List.length_range, List.length_flatMap]
+    have h1 : ((List.range 10).map (fun _ => 15)).sum = 150 := by simpa using sum_map_const_range 15 10
+    rw [h1]
+  have hflat : (List.range 4).flatMap (fun l' =>
+      let hl' := cfgSLINCS128.layers.getD l' 0
+      (List.range 68).map (fun c => ((sig.wotsSigs.getD l' []).getD c zeroNode16).bytes) ++
+      (List.range hl').map (fun h => ((sig.htAuths.getD l' []).getD h zeroNode16).bytes)) =
+    htLayerList sig 0 ++ htLayerList sig 1 ++ htLayerList sig 2 ++ htLayerList sig 3 := by
+    simp [List.range_succ, htLayerList, List.append_assoc]
+  have hlen0 : (htLayerList sig 0).length = 75 := by rw [htLayerList_len]; rfl
+  have hlen1 : (htLayerList sig 1).length = 75 := by rw [htLayerList_len]; rfl
+  have hlen2 : (htLayerList sig 2).length = 76 := by rw [htLayerList_len]; rfl
+  have hlen3 : (htLayerList sig 3).length = 80 := by rw [htLayerList_len]; rfl
+  unfold sigNodeChunks
+  rw [List.getElem_append_right (by rw [hpre]; omega)]
+  have hsub : 169 + lOff.getD l 0 + j -
+      (((List.range 4).map (fun l => (sig.ckpts.getD l zeroNode16).bytes) ++
+        (List.range 15).map (fun r => (sig.forsSk.getD r zeroNode16).bytes)) ++
+        (List.range 10).flatMap (fun h' =>
+          (List.range 15).map (fun r' => ((sig.forsAuth.getD r' []).getD h' zeroNode16).bytes))).length =
+      lOff.getD l 0 + j := by rw [hpre]; omega
+  simp only [hsub, hflat]
+  have hl_cases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by omega
+  rcases hl_cases with rfl | rfl | rfl | rfl
+  · have hj0 : j < 75 := by simpa [cfgSLINCS128] using hj
+    simp only [lOff, List.getD_eq_getElem?_getD, List.getElem?_cons_zero, Option.getD_some, Nat.zero_add]
+    rw [List.getElem_append_left (by simp [hlen0, hlen1, hlen2]; omega),
+      List.getElem_append_left (by simp [hlen0, hlen1]; omega),
+      List.getElem_append_left (by omega)]
+  · have hj1 : j < 75 := by simpa [cfgSLINCS128] using hj
+    have h75 : lOff.getD 1 0 = 75 := rfl
+    simp only [h75]
+    rw [List.getElem_append_left (by simp [hlen0, hlen1, hlen2]; omega),
+      List.getElem_append_left (by simp [hlen0, hlen1]; omega),
+      List.getElem_append_right (by omega)]
+    simp only [hlen0, Nat.add_sub_cancel_left]
+  · have hj2 : j < 76 := by simpa [cfgSLINCS128] using hj
+    have h150 : lOff.getD 2 0 = 150 := rfl
+    simp only [h150]
+    rw [List.getElem_append_left (by simp [hlen0, hlen1, hlen2]; omega),
+      List.getElem_append_right (by simp [hlen0, hlen1])]
+    have hs2 : 150 + j - (htLayerList sig 0 ++ htLayerList sig 1).length = j := by
+      simp [hlen0, hlen1]
+    simp only [hs2]
+  · have hj3 : j < 80 := by simpa [cfgSLINCS128] using hj
+    have h226 : lOff.getD 3 0 = 226 := rfl
+    simp only [h226]
+    rw [List.getElem_append_right (by simp [hlen0, hlen1, hlen2])]
+    have hs3 : 226 + j - (htLayerList sig 0 ++ htLayerList sig 1 ++ htLayerList sig 2).length = j := by
+      simp [hlen0, hlen1, hlen2]
+    simp only [hs3]
+
+/-- **Exact `7,632`-Byte Signature Codec Round-Trip (`decodeSigBytes_encodeSigBytes`):**
+Every well-formed `BLINCS` signature encodes to `7,632` bytes and decodes back bit-for-bit! -/
+theorem decodeSigBytes_encodeSigBytes (sig : Sig Node16 ByteArray)
+    (hwf : WellFormedBLINCSSig sig) :
+    decodeSigBytes (encodeSigBytes sig) = some sig := by
+  rcases hwf with ⟨hR, hck, hfsk, hfa, hfa_i, hws, hws_i, hht, hht_i⟩
+  unfold decodeSigBytes
+  have hsz := encodeSigBytes_size_eq sig hR
+  simp only [hsz, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte, Option.some.injEq]
+  have hR_dec : (encodeSigBytes sig).extract 0 32 = sig.R := by
+    rw [encodeSigBytes_eq_R_chunks]
+    simpa [hR] using byteArray_extract_append_left sig.R (concatBytes (sigNodeChunks sig))
+  have hgetD_node : ∀ (xs : List Node16) (i : Nat) (hi : i < xs.length),
+      xs.getD i zeroNode16 = xs[i]'hi := by
+    intro xs i hi; rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; rfl
+  have hgetD_list : ∀ (xs : List (List Node16)) (i : Nat) (hi : i < xs.length),
+      xs.getD i [] = xs[i]'hi := by
+    intro xs i hi; rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; rfl
+  have hck_dec : (List.range 4).map (fun l => sliceNode16 (encodeSigBytes sig) (32 + 16 * l)) = sig.ckpts := by
+    apply List.ext_getElem
+    · simp [hck]
+    · intro l hl1 hl2
+      have hl : l < 4 := by omega
+      simp only [List.getElem_map, List.getElem_range]
+      rw [slice_encodeSigBytes sig hR l (by omega)]
+      have hidx : (sigNodeChunks sig)[l]'(by rw [sigNodeChunks_len]; omega) = (sig.ckpts.getD l zeroNode16).bytes := by
+        unfold sigNodeChunks
+        rw [List.getElem_append_left (by simp; omega), List.getElem_append_left (by simp; omega),
+          List.getElem_append_left (by simp; omega)]; simp
+      rw [hidx, toNode16_self, hgetD_node sig.ckpts l hl2]
+  have hfsk_dec : (List.range 15).map (fun r => sliceNode16 (encodeSigBytes sig) (96 + 16 * r)) = sig.forsSk := by
+    apply List.ext_getElem
+    · simp [hfsk]
+    · intro r hr1 hr2
+      have hr : r < 15 := by omega
+      simp only [List.getElem_map, List.getElem_range]
+      have hoff : 96 + 16 * r = 32 + 16 * (4 + r) := by omega
+      rw [hoff, slice_encodeSigBytes sig hR (4 + r) (by omega)]
+      have hidx : (sigNodeChunks sig)[4 + r]'(by rw [sigNodeChunks_len]; omega) = (sig.forsSk.getD r zeroNode16).bytes := by
+        unfold sigNodeChunks
+        rw [List.getElem_append_left (by simp; omega), List.getElem_append_left (by simp; omega),
+          List.getElem_append_right (by simp)]; simp
+      rw [hidx, toNode16_self, hgetD_node sig.forsSk r hr2]
+  have hfa_dec : (List.range 15).map (fun r =>
+      (List.range 10).map (fun h => sliceNode16 (encodeSigBytes sig) (336 + 16 * (h * 15 + r)))) = sig.forsAuth := by
+    apply List.ext_getElem
+    · simp [hfa]
+    · intro r hr1 hr2
+      have hr : r < 15 := by omega
+      simp only [List.getElem_map, List.getElem_range]
+      apply List.ext_getElem
+      · have hri := hfa_i r hr; rw [hgetD_list sig.forsAuth r hr2] at hri; simp [hri]
+      · intro h hh1 hh2
+        have hh : h < 10 := by simpa using hh1
+        simp only [List.getElem_map, List.getElem_range]
+        have hoff : 336 + 16 * (h * 15 + r) = 32 + 16 * (19 + (h * 15 + r)) := by omega
+        rw [hoff, slice_encodeSigBytes sig hR (19 + (h * 15 + r)) (by omega)]
+        have hidx : (sigNodeChunks sig)[19 + (h * 15 + r)]'(by rw [sigNodeChunks_len]; omega) =
+            ((sig.forsAuth.getD r []).getD h zeroNode16).bytes := by
+          unfold sigNodeChunks
+          have hlen1 : ((List.range 4).map (fun l => (sig.ckpts.getD l zeroNode16).bytes) ++
+              (List.range 15).map (fun r => (sig.forsSk.getD r zeroNode16).bytes)).length = 19 := by simp
+          have hlen2 : ((List.range 10).flatMap (fun h' =>
+              (List.range 15).map (fun r' => ((sig.forsAuth.getD r' []).getD h' zeroNode16).bytes))).length = 150 := by
+            simp only [List.length_flatMap, List.length_map, List.length_range]
+            simpa using sum_map_const_range 15 10
+          rw [List.getElem_append_left (by rw [List.length_append, hlen1, hlen2]; omega)]
+          rw [List.getElem_append_right (by rw [hlen1]; omega)]
+          have hsub : 19 + (h * 15 + r) - ((List.range 4).map (fun l => (sig.ckpts.getD l zeroNode16).bytes) ++
+              (List.range 15).map (fun r => (sig.forsSk.getD r zeroNode16).bytes)).length = h * 15 + r := by
+            rw [hlen1]; omega
+          simp only [hsub]
+          exact flatMap_range_10_15 (fun h' r' => ((sig.forsAuth.getD r' []).getD h' zeroNode16).bytes) h r hh hr
+        rw [hidx, toNode16_self, hgetD_list sig.forsAuth r hr2, hgetD_node _ h hh2]
+  let layerOffs : List Nat := [2736, 3936, 5136, 6352]
+  let lOff : List Nat := [0, 75, 150, 226]
+  have hlo : ∀ l < 4, layerOffs.getD l 0 = 32 + 16 * (169 + lOff.getD l 0) := by
+    intro l hl
+    have : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by omega
+    rcases this with rfl | rfl | rfl | rfl <;> rfl
+  have hws_dec : (List.range 4).map (fun l =>
+      (List.range 68).map (fun c => sliceNode16 (encodeSigBytes sig) (layerOffs.getD l 0 + 16 * c))) = sig.wotsSigs := by
+    apply List.ext_getElem
+    · simp [hws]
+    · intro l hl1 hl2
+      have hl : l < 4 := by omega
+      simp only [List.getElem_map, List.getElem_range]
+      apply List.ext_getElem
+      · have hli := hws_i l hl; rw [hgetD_list sig.wotsSigs l hl2] at hli; simp [hli]
+      · intro c hc1 hc2
+        have hc : c < 68 := by simpa using hc1
+        simp only [List.getElem_map, List.getElem_range]
+        have hoff : layerOffs.getD l 0 + 16 * c = 32 + 16 * (169 + lOff.getD l 0 + c) := by
+          rw [hlo l hl]; omega
+        have hlt475 : 169 + lOff.getD l 0 + c < 475 := by
+          have : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by omega
+          rcases this with rfl | rfl | rfl | rfl <;> (change 169 + [0, 75, 150, 226].getD _ 0 + c < 475; simp; omega)
+        rw [hoff, slice_encodeSigBytes sig hR (169 + lOff.getD l 0 + c) hlt475,
+          sigNodeChunks_ht_layer sig l c hl (by omega)]
+        unfold htLayerList
+        rw [List.getElem_append_left (by simp; omega)]
+        simp only [List.getElem_map, List.getElem_range]
+        rw [toNode16_self, hgetD_list sig.wotsSigs l hl2, hgetD_node _ c hc2]
+  have hht_dec : (List.range 4).map (fun l =>
+      (List.range (cfgSLINCS128.layers.getD l 0)).map (fun h =>
+        sliceNode16 (encodeSigBytes sig) (layerOffs.getD l 0 + 1088 + 16 * h))) = sig.htAuths := by
+    apply List.ext_getElem
+    · simp [hht]
+    · intro l hl1 hl2
+      have hl : l < 4 := by omega
+      simp only [List.getElem_map, List.getElem_range]
+      apply List.ext_getElem
+      · have hli := hht_i l hl; rw [hgetD_list sig.htAuths l hl2] at hli; simp [hli]
+      · intro h hh1 hh2
+        have hh : h < cfgSLINCS128.layers.getD l 0 := by simpa using hh1
+        simp only [List.getElem_map, List.getElem_range]
+        have hoff : layerOffs.getD l 0 + 1088 + 16 * h = 32 + 16 * (169 + lOff.getD l 0 + (68 + h)) := by
+          rw [hlo l hl]; omega
+        have hlt475 : 169 + lOff.getD l 0 + (68 + h) < 475 := by
+          have : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by omega
+          rcases this with rfl | rfl | rfl | rfl <;> (simp [lOff, cfgSLINCS128] at hh ⊢; omega)
+        rw [hoff, slice_encodeSigBytes sig hR (169 + lOff.getD l 0 + (68 + h)) hlt475,
+          sigNodeChunks_ht_layer sig l (68 + h) hl (by omega)]
+        unfold htLayerList
+        rw [List.getElem_append_right (by simp)]
+        have hsub68 : 68 + h - ((List.range 68).map (fun c => ((sig.wotsSigs.getD l []).getD c zeroNode16).bytes)).length = h := by
+          simp
+        simp only [hsub68, List.getElem_map, List.getElem_range]
+        rw [toNode16_self, hgetD_list sig.htAuths l hl2, hgetD_node _ h hh2]
+  cases sig with
+  | mk R ckpts forsSk forsAuth wotsSigs htAuths =>
+      simp only [Sig.mk.injEq] at *
+      exact ⟨hR_dec, hck_dec, hfsk_dec, hfa_dec, hws_dec, hht_dec⟩
+
+/-- **Exact `7,632`-Byte Signature Codec Injectivity (`encodeSigBytes_injective`):** -/
+theorem encodeSigBytes_injective (s1 s2 : Sig Node16 ByteArray)
+    (h1 : WellFormedBLINCSSig s1) (h2 : WellFormedBLINCSSig s2)
+    (heq : encodeSigBytes s1 = encodeSigBytes s2) : s1 = s2 := by
+  have d1 := decodeSigBytes_encodeSigBytes s1 h1
+  have d2 := decodeSigBytes_encodeSigBytes s2 h2
+  rw [heq] at d1; rw [d1] at d2; injection d2
+
+/-- **Byte-to-Abstract Verifier Soundness Bridge (`blincs_verified_software_suf_cma`):**
+Any concrete byte-level forgery `(M*, sigBytes*)` accepted by `blincsVerifyBytes` under
+`vkBytes = blincsKeyGenBytes skSeed P` decodes to a valid abstract signature accepted by
+`slincsVerify blincsPrim`. -/
 theorem blincs_verified_software_suf_cma
     (skSeed P MStar sigBytes : ByteArray)
     (hP : P.size = 32)

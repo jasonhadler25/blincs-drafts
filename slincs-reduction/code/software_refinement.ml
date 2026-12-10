@@ -1,16 +1,19 @@
 (* ========================================================================= *)
-(* HOL Light 3.2.0 Formalization: Concrete Byte-Level Wire Codec &           *)
-(*   Software-to-Specification Refinement for SLINCS-N[Pi_short, Pi_msg]     *)
-(*   and BLINCS := SLINCS-128[BLAKE3f, BLAKE3] (PID = 0x67)                  *)
+(* HOL Light 3.2.0 Formalization: Generic Byte-Level Wire Codec &            *)
+(*   Abstract Software-to-Specification Bridge for SLINCS-N[Pi_short,Pi_msg] *)
 (*                                                                           *)
-(* Chains directly into stateful_reduction.ml (SLINCS_STATEFUL_SUF_CMA_      *)
-(* REDUCTION) so HOL Light verifies:                                         *)
+(* Chains into stateful_reduction.ml (SLINCS_STATEFUL_SUF_CMA_REDUCTION) so  *)
+(* HOL Light independently verifies:                                         *)
 (*   1. Little-endian 64-bit word serialization round-trip (STORE64LE/LOAD64) *)
 (*   2. Exact 64 B VK and 7,632 / 9,644 / 11,672 B wave-major wire lengths   *)
-(*   3. Exact fixed-length section slice/concat codec round-trip injectivity *)
-(*   4. Byte-level KeyGen / Sign / Lazy-Sign / Verify refinement to abstract *)
-(*      SLINCS spec (BLINCS_VERIFY_REFINES_SPEC, BLINCS_SIGN_LAZY_BYTES_EQ)  *)
-(*   5. End-to-end BLINCS_VERIFIED_SOFTWARE_SUF_CMA bound over byte strings  *)
+(*   3. Exact 64 B VK and 5-section Sig codec round-trip & injectivity       *)
+(*      (DECODE_ENCODE_VK_BYTES, ENCODE_VK_BYTES_INJECTIVE,                  *)
+(*       DECODE_ENCODE_SIG_BYTES, ENCODE_SIG_BYTES_INJECTIVE,                *)
+(*       BLINCS_SIG_BYTES_LEN_EQ)                                            *)
+(*   4. Generic byte-level KeyGen / Sign / Lazy-Sign / Verify refinement     *)
+(*      and abstract event-level bridge (BLINCS_VERIFIED_SOFTWARE_SUF_CMA).  *)
+(*   (Note: Concrete executable BLAKE3f/BLAKE3 instantiation & live KAT      *)
+(*    parity are additionally verified in Lean 4 Blincs128.VerifiedSoftware.)*)
 (*                                                                           *)
 (* Standard HOL Light axioms only (INFINITY_AX, SELECT_AX, ETA_AX), hyp = 0. *)
 (* ========================================================================= *)
@@ -140,6 +143,20 @@ let DECODE_ENCODE_VK_BYTES = prove
   SUBGOAL_THEN `32 = LENGTH (pkSeed:num list)` (fun th -> ONCE_REWRITE_TAC[th]) THENL
   [ASM_REWRITE_TAC[]; REWRITE_TAC[TAKE_APPEND_EXACT; DROP_APPEND_EXACT]]);;
 
+let ENCODE_VK_BYTES_INJECTIVE = prove
+ (`!(p1:num list) (r1:num list) (p2:num list) (r2:num list).
+     LENGTH p1 = 32 /\ LENGTH r1 = 32 /\
+     LENGTH p2 = 32 /\ LENGTH r2 = 32 /\
+     ENCODE_VK_BYTES p1 r1 = ENCODE_VK_BYTES p2 r2
+     ==> p1 = p2 /\ r1 = r2`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  UNDISCH_TAC `ENCODE_VK_BYTES p1 r1 = ENCODE_VK_BYTES p2 r2` THEN
+  MP_TAC (SPECL [`p1:num list`; `r1:num list`] DECODE_ENCODE_VK_BYTES) THEN
+  MP_TAC (SPECL [`p2:num list`; `r2:num list`] DECODE_ENCODE_VK_BYTES) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN STRIP_ASSUME_TAC THEN DISCH_THEN STRIP_ASSUME_TAC THEN
+  DISCH_THEN (MP_TAC o AP_TERM `DECODE_VK_BYTES`) THEN
+  ASM_REWRITE_TAC[injectivity "option"; PAIR_EQ] THEN DISCH_THEN ACCEPT_TAC);;
+
 (* Canonical 5-section SLINCS wire signature codec:
      R (32 B) || ckpts (cLen) || forsLeaves (flLen) || forsAuth (faLen) || htBytes (htLen)
    For BLINCS (PID = 0x67): 32 + 64 + 240 + 2400 + 4896 = 7,632 bytes. *)
@@ -200,6 +217,18 @@ let ENCODE_SIG_BYTES_INJECTIVE = prove
   ASM_REWRITE_TAC[] THEN DISCH_THEN STRIP_ASSUME_TAC THEN DISCH_THEN STRIP_ASSUME_TAC THEN
   DISCH_THEN (MP_TAC o AP_TERM `DECODE_SIG_BYTES cLen flLen faLen htLen`) THEN
   ASM_REWRITE_TAC[injectivity "option"; PAIR_EQ] THEN DISCH_THEN ACCEPT_TAC);;
+
+(* Explicitly ties ENCODE_SIG_BYTES on BLINCS section widths to SLINCS_SIG_BYTES_LEN = 7,632 B *)
+let BLINCS_SIG_BYTES_LEN_EQ = prove
+ (`!(rB:num list) (ckB:num list) (flB:num list) (faB:num list) (htB:num list).
+     LENGTH rB = 32 /\ LENGTH ckB = 64 /\ LENGTH flB = 240 /\
+     LENGTH faB = 2400 /\ LENGTH htB = 4896
+     ==> LENGTH (ENCODE_SIG_BYTES rB ckB flB faB htB) =
+         SLINCS_SIG_BYTES_LEN 16 15 10 68 4 34 /\
+         LENGTH (ENCODE_SIG_BYTES rB ckB flB faB htB) = 7632`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[ENCODE_SIG_BYTES; LENGTH_APPEND; SLINCS_SIG_BYTES_LEN] THEN
+  ASM_REWRITE_TAC[] THEN CONV_TAC NUM_REDUCE_CONV);;
 
 (* ------------------------------------------------------------------------- *)
 (* Section 4: Concrete Byte-Level Software API & Refinement to Abstract Spec *)
@@ -369,8 +398,10 @@ let software_refinement_theorems = [
   ("LOAD64LE_STORE64LE", LOAD64LE_STORE64LE);
   ("SLINCS_WIRE_SIZES_VERIFIED", SLINCS_WIRE_SIZES_VERIFIED);
   ("DECODE_ENCODE_VK_BYTES", DECODE_ENCODE_VK_BYTES);
+  ("ENCODE_VK_BYTES_INJECTIVE", ENCODE_VK_BYTES_INJECTIVE);
   ("DECODE_ENCODE_SIG_BYTES", DECODE_ENCODE_SIG_BYTES);
   ("ENCODE_SIG_BYTES_INJECTIVE", ENCODE_SIG_BYTES_INJECTIVE);
+  ("BLINCS_SIG_BYTES_LEN_EQ", BLINCS_SIG_BYTES_LEN_EQ);
   ("BLINCS_KEYGEN_REFINES_SPEC", BLINCS_KEYGEN_REFINES_SPEC);
   ("BLINCS_VERIFY_REFINES_SPEC", BLINCS_VERIFY_REFINES_SPEC);
   ("BLINCS_SIGN_REFINES_SPEC", BLINCS_SIGN_REFINES_SPEC);

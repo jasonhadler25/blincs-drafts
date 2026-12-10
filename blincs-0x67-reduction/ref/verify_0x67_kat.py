@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent pure-Python verifier + b3sum cross-check + negative tamper suite for BLINCS-0x67-128F[BLAKE3]."""
+"""Independent pure-Python verifier + b3sum cross-check + 26-case negative tamper suite for BLINCS := SLINCS-128[BLAKE3f, BLAKE3] (PID = 0x67)."""
 import json, struct, subprocess, sys, hashlib
 from pathlib import Path
 
@@ -224,12 +224,12 @@ def main():
         assert sig[:32] == R_exp, f"Vec {vec['id']} R mismatch!"
         print(f"[PASS] Vec {vec['id']} (len={len(msg):4d} B): verified OK, Pi calls={cnt}, R matches!")
 
-    # 4. Exhaustive negative / tamper suite on Vec 0
+    # 4. Canonical 26-case negative / tamper suite on Vec 0 (matches Doc 1 §6.3 & slincs-verified-kat)
     v0 = kat["vectors"][0]
     m0 = bytes.fromhex(v0["msg"])
     s0 = bytes.fromhex(v0["sig"])
-    # Tamper offsets covering every section: R, ckpts[0..2], fors_sk, fors_auth, ht_auth, wots
-    tamper_offsets = [0, 31, 32, 48, 64, 80, 96, 300, 500, 2700, 2736, 3824, 3936, 5136, 6352, 7631]
+    # 19 signature bit-flip offsets covering every section: R, ckpts[0..3], fors_sk, fors_auth, wots[0..3], ht_auth[0..3]
+    tamper_offsets = [0, 31, 32, 48, 64, 80, 96, 300, 500, 2700, 2736, 3824, 3936, 5024, 5136, 6224, 6352, 7440, 7631]
     for off in tamper_offsets:
         bad = bytearray(s0); bad[off] ^= 1
         ok, _ = verify_128f(vk, m0, bytes(bad))
@@ -240,7 +240,10 @@ def main():
     bad_vk2 = bytearray(vk); bad_vk2[63] ^= 1
     assert not verify_128f(bytes(bad_vk2), m0, s0)[0]
     assert not verify_128f(vk, m0, s0[:-1])[0]
-    print(f"[PASS] All {len(tamper_offsets) + 4} negative/tamper checks rejected cleanly!")
+    assert not verify_128f(vk, m0, s0 + b"\x00")[0]
+    assert not verify_128f(vk[:-1], m0, s0)[0]
+    assert not verify_128f(vk + b"\x00", m0, s0)[0]
+    print(f"[PASS] All {len(tamper_offsets) + 7} negative/tamper checks rejected cleanly!")
 
     # 5. Full independent FORS + Layer 0 + Layer 1 + Layer 2 active leaf + sib-0 rebuild on Vec 0
     digest = h_msg(P, s0[:32], m0)

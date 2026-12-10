@@ -1,5 +1,5 @@
 /-!
-# Interactive Game-Based Security Reduction Building Blocks for `BLINCS-0x67[Π, N]`
+# Interactive Game-Based Security Reduction Building Blocks for `SLINCS-N[Π_short, Π_msg]`
 
 Machine-checked in Lean 4 (`v4.36.0`, zero `sorry`, zero `native_decide`, zero custom axioms).
 This module formalizes the finite-support probabilistic game algebra, 4-game `SM-DSPR` lift,
@@ -7,7 +7,7 @@ arbitrary-`w` WOTS+ antichain & chain-extraction lemmas, `BadCol`-before-`SM-UD`
 frozen 64-bit `addr_8` disjointness/injectivity/zero-carry invariants, honest-path Merkle &
 multi-level fold collision extraction, and exact 3-level (`N ∈ {128, 144, 160}`, `w = 4` primary,
 binary `C_2` everywhere, `d` wire checkpoints `ckpts[0..d-1]`, dedicated `0xC` `HT_ROOT`) wire, cache, and
-top-layer KeyGen arithmetic for `BLINCS-0x67[Π, N]`.
+top-layer KeyGen arithmetic for `SLINCS-N[Π_short, Π_msg]`.
 -/
 
 namespace Blincs128.InteractiveGames
@@ -303,6 +303,20 @@ theorem four_game_bh19_factor3_bound {X Y : Nat} (f : Fin X → Fin Y) (A : Fin 
   have hf := four_game_fiber_bound f A
   have hd := four_game_dspr_exact_identity f A
   omega
+
+/-- **Sharpness Witness for the Factor-3 `DSPR` Bound (Proposition A.1(3)):**
+On `X = Y = Fin 4` with `f = (0, 0, 1, 1)` (two 2-to-1 fibers, `hasSP = 4`) and constant
+adversary `A ≡ 0`: `count(PRE) = 2`, `count(TCR) = 1`, `count(winDSPR) = 3`, so the factor-3
+bound holds with equality (`2 + 4 = 3·1 + 3`) while the factor-2 bound strictly fails
+(`2 + 4 > 2·1 + 3`). -/
+theorem dspr_factor3_sharp_counterexample :
+    ∃ (f : Fin 4 → Fin 4) (A : Fin 4 → Fin 4),
+      count (winPRE f A) + count (hasSP f) =
+        3 * count (winTCR f A) + count (winDSPR f (dsprDistinguisher f A)) ∧
+      2 * count (winTCR f A) + count (winDSPR f (dsprDistinguisher f A)) <
+        count (winPRE f A) + count (hasSP f) := by
+  refine ⟨fun x => if x.val < 2 then ⟨0, by decide⟩ else ⟨1, by decide⟩,
+          fun _ => ⟨0, by decide⟩, ?_, ?_⟩ <;> decide
 
 /-- Sum of a `Nat`-valued function over `Fin M`. -/
 def finSum {M : Nat} (g : Fin M → Nat) : Nat :=
@@ -705,7 +719,7 @@ theorem shared_sm_ud_w8  : sharedSmUdHybrids 8  = 6  := rfl
 theorem shared_sm_ud_w4  : sharedSmUdHybrids 4  = 2  := rfl
 theorem shared_sm_ud_w2  : sharedSmUdHybrids 2  = 0  := rfl
 
-/-- **Abstract Finite-Space Event-Counting Composition Skeleton (`BLINCS-0x67[Π, N]`):**
+/-- **Abstract Finite-Space Event-Counting Composition Skeleton (`SLINCS-N[Π_short, Π_msg]`):**
 Combines `G_0 → G_1` (`PRF`), `P`-seed collision abort (`badSeed`), `BadCol` charged once
 in `G_2` before any `SM-UD` hop, `k = w - 2` shared-step `SM-UD` hybrids (`hUd`), and final-hybrid
 partition (`itsr + oPRE + PRE`) over a common finite probability space `Fin N`. -/
@@ -779,7 +793,7 @@ theorem multiLayerFold_honest_tcr {α : Type} [DecidableEq α]
           layer_chunk_collision (H lv) 0 _ _ hclen hcne heq
         exact ⟨lv, Nat.lt_succ_self lv, j, u, v, huv, hcol, hu, hv⟩
 
-/-! ## Section 5: Option-4 `BLINCS-0x67[Π, N]` 64-Bit `addr_8` Packing, Disjointness, Injectivity & Merkle Extraction -/
+/-! ## Section 5: `SLINCS-N[Π_short, Π_msg]` 64-Bit `addr_8` Packing, Disjointness, Injectivity & Merkle Extraction -/
 
 /-- Little-endian 64-bit `addr_8` packers (`PID ∈ [0,256)` in `[63:56]`, `dom ∈ [0,16)` in `[55:52]`,
 fast-changing step/index counter in the low 32 bits `lo32 = addr % 2^32`). -/
@@ -840,7 +854,7 @@ theorem heapId_injective (hMax h1 h2 u1 u2 : Nat)
   subst hheq
   exact ⟨rfl, by omega⟩
 
-/-- **Universal Domain-Tag Extraction:** every Option-4 `BLINCS-0x67[Π, N]` domain fits in `< 2^64`
+/-- **Universal Domain-Tag Extraction:** every `SLINCS-N[Π_short, Π_msg]` domain fits in `< 2^64`
 and exposes its exact `pid * 16 + dom` tag in bits `[63:52]`, proving all 12 active domains
 (`0x0`, `0x2..0xC`) pairwise disjoint! -/
 theorem addr64Tag_packSimple (pid dom sub : Nat) (hpid : pid < 256) (hdom : dom < 16)

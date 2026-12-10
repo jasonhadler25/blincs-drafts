@@ -1,17 +1,17 @@
 import Blincs128.Params
 
 /-!
-# Executable Pure-Lean 4 Reference Verifier for `BLINCS-128` (`PID = 0x63`)
+# Pure-Lean 4 Unmodified BLAKE3 Primitive Core (+ Legacy `0x63` Verifier Reference)
 
-Self-contained pure-Lean 4 implementation of unmodified BLAKE3 (RFC/spec §2,
-`compress`, `keyedHash`, single-block `compressAt`) and the complete normative
-`BLINCS-128` (`0x63`) signature verification algorithm (`verify0x63`).
+Self-contained pure-Lean 4 implementation of unmodified BLAKE3 (RFC/spec §2:
+`b3IV`, `compress`, `compressAt`, `blake3Hash`, `flagKeyedHash`, hex/word helpers).
 
-Directly links the formal Lean model in `Blincs128/Params.lean` to the exact
-`6,520`-byte wire format (`blincs_0x63_kat.json`):
-- Verified against standard BLAKE3 test vectors (`""`, `"abc"`),
-- Verified against all 3 official `0x63` E2E KATs (`""`, `"BLINCS-128 (0x63) canonical"`,
-  and `0xEE * 1025 B`) plus single-bit-flip negative cases.
+**Note on active `SLINCS` / `BLINCS` (`PID = 0x67`) usage:**
+`Blincs128.VerifiedSoftware` imports ONLY the unmodified BLAKE3 primitive core and
+byte/hex utilities from this module to instantiate `BLAKE3f` and `BLAKE3` for
+`BLINCS := SLINCS-128[BLAKE3f, BLAKE3]`. The legacy `0x63` `verify0x63` routine at
+the bottom of this file is retained solely for historical reference and is not
+referenced by any `SLINCS` / `BLINCS` theorem or executable.
 -/
 
 namespace Blincs128.VerifyRef

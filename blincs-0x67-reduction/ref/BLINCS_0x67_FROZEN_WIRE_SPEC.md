@@ -1,14 +1,14 @@
-# SLINCS[Π, N] & BLINCS Frozen Wire Specification (Option 4 — 1 Profile per Security Level)
+# SLINCS-N[Π_short, Π_msg] & BLINCS Frozen Wire Specification
 
 **Naming (locked by Zooko Wilcox):**
-- **`SLINCS[Π, N]`** (*Stateless Lightweight INCS*) denotes the primitive-agnostic stateless hash-based signature framework parameterized over an abstract 256-bit keyed primitive $\Pi$ and target security level $N \in \{128, 144, 160\}$ — **strictly ONE canonical parameter set per security level** (universal hypertree geometry **`[7, 7, 8, 12]`**, $H = 34$, $d = 4$, no `F`/`S` split).
-- **`BLINCS`** denotes **`SLINCS-128[BLAKE3]`** (`PID = 0x67`, `[7, 7, 8, 12]`, `15 × 2^{10}`, `w = 4`, `7,632 B` signature).
+- **`SLINCS-N[Π_short, Π_msg]`** (*Stateless Lightweight INCS*) denotes the primitive-agnostic stateless hash-based signature framework parameterized over fixed-input short primitive $\Pi_{\mathrm{short}}$ ($\le 48\text{ B}$), variable-length message primitive $\Pi_{\mathrm{msg}}$, and target security level $N \in \{128, 144, 160\}$ — **strictly ONE canonical parameter set per security level** (universal hypertree geometry **`[7, 7, 8, 12]`**, $H = 34$, $d = 4$, no `F`/`S` split).
+- **`BLINCS`** denotes **`SLINCS-128[BLAKE3f, BLAKE3]`** (`PID = 0x67`, `[7, 7, 8, 12]`, `15 × 2^{10}`, `w = 4`, `7,632 B` signature).
 
 **Status:** **LOCKED** (incorporating all Zooko-approved cleanups: single parameter set per security level, universal `[7, 7, 8, 12]` geometry, interleaved `wots[l] || ht_auth[l]` streaming wire layout, and explicit 64 B independent keypair seed).  
 **Reference implementation & KATs (same directory):**
 - `gen_kat_0x67.c` — standalone C11 reference implementation + KAT generator (`-std=c11 -O3 -Wall -Wextra -Werror`, 0 warnings)
-- `blincs_0x67_kat.json` — 3 full-parameter E2E KAT vectors for `BLINCS` (`SLINCS-128[BLAKE3]`, `msg_len ∈ {0, 64, 1024}` B, deterministic + hedged `opt_rand`)
-- `verify_0x67_kat.py` — independent pure-Python verifier + external `b3sum --keyed` cross-check (`0..2049` B) + independent FORS/L0/L1/L2/L3 rebuild + 20 negative tamper checks
+- `blincs_0x67_kat.json` — 3 full-parameter E2E KAT vectors for `BLINCS` (`SLINCS-128[BLAKE3f, BLAKE3]`, `msg_len ∈ {0, 64, 1024}` B, fixed test `opt_rand = 0x00^32` and `0xA5^32`)
+- `verify_0x67_kat.py` — independent pure-Python verifier + external `b3sum --keyed` cross-check (`0..2049` B) + independent FORS/L0/L1/L2/L3 rebuild + 26 negative tamper checks
 
 ---
 
@@ -60,7 +60,7 @@ Every `addr_8` is a 64-bit unsigned integer stored as 8 bytes little-endian (`ad
   - **`0x0` (`SK_PRF`), `0x2` (`H_MSG_FIN`), `0x3` (`H_MSG_KEY`), `0xC` (`HT_ROOT`):** `bits[51:0] = sub = 0`
   - **`0x4` (`FORS_SK`), `0x5` (`FORS_LEAF`), `0x6` (`FORS_NODE`), `0x7` (`FORS_ROOT`):**
     `leaf (bits[51:16], 36 b)` | `r_or_lv (bits[15:12], 4 b)` | `idx_or_hid_or_grp (bits[11:0], 12 b)`
-    *(For `0x4`: `idx = pair_idx` when `N=128`, else leaf `idx`; for `0x6`: `hid = (1 << (a - h)) + u ∈ [1, 2^{a-1}]`; for `0x7`: `r_or_lv = lv`, `idx = grp`.)*
+    *(For `0x4`: `idx = pair_idx` when `N=128`, else leaf `idx`; for `0x6`: `hid = (1 << (a - h)) + u ∈ [1, 2^a - 1]`; for `0x7`: `r_or_lv = lv`, `idx = grp`.)*
   - **`0x8` (`WOTS_SK`), `0x9` (`WOTS_CHAIN`):**
     `layer (bits[51:50], 2 b)` | `gkp (bits[49:12], 38 b)` | `chain_or_pair (bits[11:4], 8 b)` | `step (bits[3:0], 4 b)`
     *(For `0x8`: `step = 0`, `chain_or_pair = pair_idx` when `N=128`, else `chain`; for `0x9`: `step ∈ {0, 1, 2}`.)*

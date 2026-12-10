@@ -88,14 +88,14 @@ def main (args : List String) : IO UInt32 := do
       return 1
     IO.println s!"KAT {i} (msg_len={msg.size} B, sig_len={sig.size} B) blincsVerifyBytes: PASS"
 
-  -- 5. Exhaustive 20-case negative tamper suite on KAT 0!
+  -- 5. Canonical 26-case negative tamper suite on KAT 0 (matches Doc 1 §6.3 & verify_0x67_kat.py)!
   let msg0 := hexToBytes msgs[0]!
   let sig0 := hexToBytes sigs[0]!
   let tamperOffsets : Array Nat := #[
     0, 31,          -- R
     32, 48, 64, 80, -- ckpts[0..3]
-    96, 335,        -- fors_sk
-    336, 1500, 2735,-- fors_auth wave-major
+    96, 300,        -- fors_sk
+    500, 2700,      -- fors_auth wave-major
     2736, 3824,     -- layer 0 wots + ht_auth
     3936, 5024,     -- layer 1 wots + ht_auth
     5136, 6224,     -- layer 2 wots + ht_auth
@@ -108,8 +108,9 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln s!"TAMPER AT OFFSET {off} WRONGLY ACCEPTED!"
       return 1
     rejCount := rejCount + 1
-  -- Additional structural tampers: wrong message, wrong VK (P and root32), truncated, extended
-  if blincsVerifyBytes vkExp (msg0 ++ ByteArray.mk #[0x42]) sig0 then
+  -- Additional 7 structural tampers: wrong message (0x00), 2 VK bit-flips (0, 63),
+  -- 2 sig length checks (7631, 7633), and 2 VK length checks (63, 65) => 19 + 7 = 26 total!
+  if blincsVerifyBytes vkExp (ByteArray.mk #[0x00]) sig0 then
     IO.eprintln "WRONG MESSAGE WRONGLY ACCEPTED!"; return 1
   if blincsVerifyBytes (vkExp.set! 0 ((vkExp.get! 0) ^^^ 1)) msg0 sig0 then
     IO.eprintln "TAMPERED VK.P WRONGLY ACCEPTED!"; return 1
@@ -119,7 +120,11 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln "TRUNCATED SIG WRONGLY ACCEPTED!"; return 1
   if blincsVerifyBytes vkExp msg0 (sig0 ++ ByteArray.mk #[0x00]) then
     IO.eprintln "EXTENDED SIG WRONGLY ACCEPTED!"; return 1
-  IO.println s!"Negative tamper suite ({rejCount} bit-flips + 5 structural = {rejCount + 5} checks): ALL REJECTED (PASS)"
+  if blincsVerifyBytes (vkExp.extract 0 63) msg0 sig0 then
+    IO.eprintln "TRUNCATED VK WRONGLY ACCEPTED!"; return 1
+  if blincsVerifyBytes (vkExp ++ ByteArray.mk #[0x00]) msg0 sig0 then
+    IO.eprintln "EXTENDED VK WRONGLY ACCEPTED!"; return 1
+  IO.println s!"Negative tamper suite ({rejCount} sig bit-flips + 7 structural = {rejCount + 7} checks): ALL REJECTED (PASS)"
 
   -- 6. Live bit-exact KeyGen + Sign roundtrip check against gen_kat_0x67.c!
   IO.println "Building top layer-3 (h=12, 4,096 leaves) for live KeyGen + Sign parity check..."
