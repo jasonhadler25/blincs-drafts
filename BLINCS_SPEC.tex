@@ -763,7 +763,7 @@ Before releasing a signature, software signers should verify the private 7,632-b
 Where transient physical fault injection (voltage/clock glitching or laser faults) is in scope, signers can execute two independent signing passes inside one logical \tg{Sign} call (drawing \tgu{opt_rand} once per call and re-deriving $(R, h_1)$ on pass~2 so a fault during \tgu{H_msg} cannot slip past both passes), compare the two passes' 32-byte BLAKE3 digests in constant time, and run pre-release self-verification before release ($\approx 2\times$ cached signing cost on short messages). Because signing is deterministic given \tgu{opt_rand}, independent double execution produces matching digests and detects transient, non-repeatable grafting-tree faults~\cite{castelnovi2018grafting,li_srcc} across all four hypertree layers.
 
 \paragraph{Acknowledgments.}
-Thanks to Daira-Emma Hopwood (ZODL), Dev Ojha (ValarGroup), Kobi Gurkan (zkSecurity), Ulrich Hab\"ock (Shielded Labs), Mark Henderson (Shielded Labs), and [pending agreement:] Daniel J.\ Bernstein (University of Illinois, Academia Sinica) for ideas and feedback. Thanks to Sam Smith (Shielded Labs) for suggesting to use BLAKE3's XOF mode.
+Thanks to Daira-Emma Hopwood (ZODL), Dev Ojha (ValarGroup), Kobi Gurkan (zkSecurity), Ulrich Hab\"ock (Shielded Labs), and Mark Henderson (Shielded Labs) for ideas and feedback. Thanks to Sam Smith (Shielded Labs) for suggesting to use BLAKE3's XOF mode.
 
 \vspace{-4pt}
 {\raggedright
