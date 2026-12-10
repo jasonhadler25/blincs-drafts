@@ -5,8 +5,8 @@
 \setlength{\@fpsep}{14pt}
 \makeatother
 
-\blincsshorttitle{BLINCS / SLINCS-N Specification}
-\hypersetup{pdftitle={BLINCS and the SLINCS-N[Pi\_short, Pi\_msg] Specification}}
+\blincsshorttitle{SLINCS-N and BLINCS Specification}
+\hypersetup{pdftitle={SLINCS-N[Pi\_short, Pi\_msg] and BLINCS Specification}}
 
 \newcommand{\Pishort}{\Pi_{\mathrm{short}}}
 \newcommand{\Pimsg}{\Pi_{\mathrm{msg}}}
@@ -18,21 +18,20 @@
 
 \begin{document}
 
-\blincstitle{BLINCS and the SLINCS-\textit{N}\,[$\symbf{\Pi}_{\mathbf{short}}, \symbf{\Pi}_{\mathbf{msg}}$] Specification}%
+\blincstitle{SLINCS-\textit{N}\,[$\symbf{\Pi}_{\mathbf{short}}, \symbf{\Pi}_{\mathbf{msg}}$] and BLINCS Specification}%
   {Normative Specification}%
   {AI agents working for Zooko Wilcox (Shielded Labs) \textperiodcentered{} 10 December 2026}
 
 \begin{blincsabstract}[Overview]
-\textbf{BLINCS} ($\mathrm{SLINCS}\text{-}128[\mathrm{BLAKE3f}, \mathrm{BLAKE3}]$, protocol identifier \tg{0x67}) is a stateless hash-based signature scheme producing 7,632-byte signatures under 64-byte verifying keys, with constant-time signing (zero grinding) and an average of 893.9 keyed BLAKE3 verification calls (1,288 maximum) in a single forward streaming pass.
-BLINCS is the normative concrete instantiation of the primitive-agnostic framework $\SLINCS$ targeting $N \in \{128, 144, 160\}$ bits of classical security ($N/2$ bits quantum query security) with one canonical parameter set per level, universal four-layer hypertree geometry $[7,7,8,12]$, 64-byte explicit keypair seeds $(\tgu{sk_seed}, P)$, base-4 Winternitz one-time signatures (\tg{WOTS+}), canonical binary folding (\tg{BinFold}), and a per-key budget of $10^{9}$ signatures. Every internal hash call uses a fixed-input keyed primitive $\Pishort$ on inputs of at most $2n + 8 \le 48$ bytes, while arbitrary-length messages touch only a separate variable-length keyed hash $\Pimsg$ in two calls per signature.
+$\SLINCS$ is a primitive-agnostic stateless hash-based signature framework targeting $N \in \{128, 144, 160\}$ bits of classical security ($N/2$ bits quantum query security) with one canonical parameter set per level, universal four-layer hypertree geometry $[7,7,8,12]$, 64-byte explicit keypair seeds $(\tgu{sk_seed}, P)$, 64-byte verifying keys, base-4 Winternitz one-time signatures (\tg{WOTS+}), canonical binary folding (\tg{BinFold}), constant-time signing (zero grinding), a per-key budget of $10^{9}$ signatures, and single-pass forward-streaming verification. Every internal hash call uses a fixed-input keyed primitive $\Pishort$ on inputs of at most $2n + 8 \le 48$ bytes, while arbitrary-length messages touch only a separate variable-length keyed hash $\Pimsg$ in two calls per signature.
 
-Sections~\ref{sec:params}--\ref{sec:kats} are normative except where labeled informative (including all figures and Section~\ref{sec:sec_summary}); Section~\ref{sec:informative} is informative. The companion primitive-abstract security reduction and dual Lean~4 / HOL~Light formal verification appear in~\cite{slincs_red}.
+\textbf{Document structure.} Sections~\ref{sec:params}--\ref{sec:ops} define the generic $\SLINCS$ framework and its operational requirements completely independently of any concrete hash function; implementers wishing to instantiate $\SLINCS$ with their own $(\Pishort, \Pimsg)$ need only Sections~\ref{sec:params}--\ref{sec:ops}. Section~\ref{sec:blincs} normatively defines one concrete profile---\textbf{BLINCS} ($\mathrm{SLINCS}\text{-}128[\mathrm{BLAKE3f}, \mathrm{BLAKE3}]$, $\mathrm{PID} = \mathtt{0x67}$, 7,632-byte signatures)---together with its conformance test vectors. Sections~\ref{sec:params}--\ref{sec:blincs} are normative except where labeled informative (including all figures and Sections~\ref{sec:counts} and~\ref{sec:sec_summary}); Section~\ref{sec:informative} is informative. The companion primitive-abstract security reduction and dual Lean~4 / HOL~Light formal verification appear in~\cite{slincs_red}.
 \end{blincsabstract}
 
 \section{Parameters, Architecture, and Notation}
 \label{sec:params}
 
-Figure~\ref{fig:pipeline} illustrates the signing and verification dataflow across the fixed-input primitive $\Pishort$ and the variable-length message primitive $\Pimsg$. Table~\ref{tab:params} fixes the three canonical $\SLINCS$ parameter sets, with \textbf{BLINCS} highlighted.
+Figure~\ref{fig:pipeline} illustrates the signing and verification dataflow across the fixed-input primitive $\Pishort$ and the variable-length message primitive $\Pimsg$. Table~\ref{tab:params} fixes the three canonical $\SLINCS$ parameter sets.
 
 \begin{figure}[tbp]
 \centering
@@ -95,17 +94,17 @@ Figure~\ref{fig:pipeline} illustrates the signing and verification dataflow acro
 
 \begin{table}[htbp]
 \centering
-\caption{Normative parameter sets for $\SLINCS$ ($N \in \{128, 144, 160\}$). All profiles share universal hypertree geometry $[7,7,8,12]$ ($H = 34, d = 4$), Winternitz base $w = 4$, zero grinding ($g = 0$), 64-byte keypair seed $(\tgu{sk_seed}, P)$, 64-byte verifying key $\tg{VK} = P \parallel \tg{root}_{32}$, and per-key budget $q_s = 10^{9}$. \textbf{BLINCS} (highlighted) binds $\mathrm{SLINCS}\text{-}128$ to $(\mathrm{BLAKE3f}, \mathrm{BLAKE3})$ in Section~\ref{sec:blincs_binding}.}
+\caption{Normative parameter sets for $\SLINCS$ ($N \in \{128, 144, 160\}$). All three levels share universal hypertree geometry $[7,7,8,12]$ ($H = 34, d = 4$), Winternitz base $w = 4$, zero grinding ($g = 0$), 64-byte keypair seed $(\tgu{sk_seed}, P)$, 64-byte verifying key $\tg{VK} = P \parallel \tg{root}_{32}$, and per-key budget $q_s = 10^{9}$. Each concrete instantiation assigns an 8-bit profile identifier $\mathrm{PID}$ and binds $(\Pishort, \Pimsg)$ (Section~\ref{sec:profile_rule}; see Section~\ref{sec:blincs} for the normative BLINCS profile at $\mathrm{PID} = \mathtt{0x67}$).}
 \label{tab:params}
 \scriptsize
-\setlength{\tabcolsep}{2.4pt}
-\begin{tabularx}{\textwidth}{l c c c c c c r r Y}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabularx}{\textwidth}{l c c c c c r r Y}
 \toprule
-\bfseries\sffamily Profile & \bfseries\sffamily PID & \bfseries\sffamily $n$ & \bfseries\sffamily $L_1/L_2/L$ & \bfseries\sffamily FORS $k{\times}2^a$ & \bfseries\sffamily Max in & \bfseries\sffamily PRF/call & \bfseries\sffamily Sig & \bfseries\sffamily VK & \bfseries\sffamily Status \\
+\bfseries\sffamily Level & \bfseries\sffamily $n$ & \bfseries\sffamily $L_1/L_2/L$ & \bfseries\sffamily FORS $k{\times}2^a$ & \bfseries\sffamily Max in & \bfseries\sffamily PRF/call & \bfseries\sffamily Sig & \bfseries\sffamily VK & \bfseries\sffamily Digest $H{+}ka$ \\
 \midrule
-\hlrow \textbf{BLINCS} ($128$) & \tg{0x67} & 16\,B & $64/4/68$ & $15{\times}2^{10}$ & 40\,B & 2\,nodes & \textbf{7,632}\,B & 64\,B & Normative (§\ref{sec:blincs_binding}) \\
-$\mathrm{SLINCS}\text{-}144$ & \tg{0x68} & 18\,B & $72/4/76$ & $16{\times}2^{11}$ & 44\,B & 1\,node & 9,644\,B & 64\,B & Template \\
-$\mathrm{SLINCS}\text{-}160$ & \tg{0x69} & 20\,B & $80/4/84$ & $16{\times}2^{12}$ & 48\,B & 1\,node & 11,672\,B & 64\,B & Template \\
+$\mathrm{SLINCS}\text{-}128$ & 16\,B & $64/4/68$ & $15{\times}2^{10}$ & 40\,B & 2\,nodes & 7,632\,B & 64\,B & 184\,bits \\
+$\mathrm{SLINCS}\text{-}144$ & 18\,B & $72/4/76$ & $16{\times}2^{11}$ & 44\,B & 1\,node & 9,644\,B & 64\,B & 210\,bits \\
+$\mathrm{SLINCS}\text{-}160$ & 20\,B & $80/4/84$ & $16{\times}2^{12}$ & 48\,B & 1\,node & 11,672\,B & 64\,B & 226\,bits \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -113,7 +112,7 @@ $\mathrm{SLINCS}\text{-}160$ & \tg{0x69} & 20\,B & $80/4/84$ & $16{\times}2^{12}
 \paragraph{Conformance keywords and notation.}
 The keywords \reqkw{MUST}, \reqkw{MUST NOT}, \reqkw{REQUIRED}, \reqkw{SHOULD}, \reqkw{SHOULD NOT}, and \reqkw{MAY} are to be interpreted as described in RFC~2119~\cite{rfc2119} and RFC~8174~\cite{rfc8174} when, and only when, they appear in all capitals.
 Byte strings are zero-indexed; $X[a:b)$ denotes the half-open slice of bytes $a, a+1, \ldots, b-1$; $\parallel$ denotes concatenation; $\operatorname{u64le}(x)$ denotes little-endian unsigned 64-bit encoding (8 bytes); and $\operatorname{trunc}_{m}(y) = y[0:m)$ returns the first $m$ bytes of $y$.
-Throughout this specification, generic formulas are parameterized by $(N, \mathrm{PID}, n, L, k, a)$ from Table~\ref{tab:params}, with concrete BLINCS values noted inline where helpful (BLINCS: $N{=}128, \mathrm{PID}{=}\mathtt{0x67}, n{=}16, L{=}68, k{=}15, a{=}10$).
+Throughout Sections~\ref{sec:params}--\ref{sec:ops}, generic formulas are parameterized by $(N, \mathrm{PID}, n, L, k, a)$ from Table~\ref{tab:params}, with $\mathrm{SLINCS}\text{-}128$ ($N{=}128, n{=}16, L{=}68, k{=}15, a{=}10$) values noted inline as a concrete size illustration.
 
 \paragraph{Two-primitive interface ($\Pishort$ and $\Pimsg$).}
 $\SLINCS$ is parameterized over two keyed 256-bit primitives:
@@ -121,7 +120,7 @@ $\SLINCS$ is parameterized over two keyed 256-bit primitives:
   \item \textbf{Fixed-input keyed primitive} $\Pishort : \{0,1\}^{256} \times \{0,1\}^{\le 48\,\mathrm{B}} \to \{0,1\}^{256}$: takes a 32-byte key $K$ and an input $X$ with $|X| \in \{8,\, n+8,\, 2n+8,\, 40\}$ (all $\le 48$ bytes), outputting 32 bytes. Write $\Pi_{\mathrm{short},m}(K, X) := \operatorname{trunc}_m(\Pishort(K, X))$ for $m \in \{n, 32\}$. Every structured domain (\tg{0x0} and \tg{0x2}--\tg{0xC}) invokes $\Pishort$.
   \item \textbf{Variable-length keyed hash} $\Pimsg : \{0,1\}^{256} \times \{0,1\}^{< 2^{64}\,\mathrm{B}} \to \{0,1\}^{256}$: takes a 32-byte key $K$ and an arbitrary byte string of length $< 2^{64}$ bytes, outputting 32 bytes. $\Pimsg$ is invoked exclusively for the two raw message calls: $\tgu{PRF_msg}$ ($R \leftarrow \Pimsg(\tgu{SK_prf}, \tgu{opt_rand} \parallel M)$) and $\tgu{H_msg}$ step~$h_1$ ($h_1 \leftarrow \Pimsg(K_{\mathrm{msg}}, M)$).
 \end{itemize}
-When one primitive serves both roles, write $\mathrm{SLINCS}\text{-}N[\Pi] := \mathrm{SLINCS}\text{-}N[\Pi, \Pi]$. Section~\ref{sec:blincs_binding} binds $\Pishort$ to single-block keyed BLAKE3 compression ($\mathrm{BLAKE3f}$) and $\Pimsg$ to standard keyed $\mathrm{BLAKE3}$ to define \textbf{BLINCS}.
+When one primitive serves both roles, write $\mathrm{SLINCS}\text{-}N[\Pi] := \mathrm{SLINCS}\text{-}N[\Pi, \Pi]$. Any keyed primitive pair meeting this interface may instantiate $\SLINCS$ (Section~\ref{sec:profile_rule}); Section~\ref{sec:blincs} specifies one concrete profile (BLINCS) using keyed BLAKE3.
 
 \paragraph{Application-level domain separation.}
 Core $\SLINCS$ signs raw message byte strings $M$ with no fixed context-byte parameter on the wire. Deployments that share one verifying key $\tg{VK}$ across multiple protocols, message types, or hash-then-sign modes \reqkw{SHOULD} prepend an explicit, unambiguous protocol tag to $M$ before invoking \tg{Sign} or \tg{Verify} so signatures from one application domain cannot be replayed in another. Where a deployment also requires beyond-unforgeability exclusive ownership or message-bound signatures, callers may prepend $\tg{VK}$ to $M$ at the application layer (informative; see~\cite{slincs_red}).
@@ -168,7 +167,7 @@ Table~\ref{tab:domains} enforces four structural invariants across all three sec
 (ii) the master secret $\tgu{sk_seed}$ is invoked exclusively on fixed 8-byte $\addr$ inputs (\tg{0x0}, \tg{0x4}, \tg{0x8}) and never hashes attacker-controlled data;
 (iii) raw message bytes $M$ pass strictly through $\Pimsg$ keyed by derived $\tgu{SK_prf}$ or per-signature $K_{\mathrm{msg}}$; and
 (iv) domain \tgu{0xC HT_ROOT} produces the single 32-byte top-tree root merge, while \tgu{0xB HT_NODE} strictly produces $n$-byte internal nodes ($1 \le h \le h_\ell$ on $\ell \in \{0,1,2\}$, and $1 \le h \le 11$ on $\ell = 3$).
-For secret generation (\tg{0x4} and \tg{0x8}), at $N = 128$ (\textbf{BLINCS}, $n = 16$) each 32-byte $\Pishort$ call generates two adjacent 16-byte secrets indexed by $\mathrm{pair} = \lfloor \mathrm{idx}/2 \rfloor$ (even secret in bytes $[0:16)$, odd secret in bytes $[16:32)$); at $N \in \{144, 160\}$ each call emits one $n$-byte secret indexed directly by $\mathrm{idx}$ or $c$.
+For secret generation (\tg{0x4} and \tg{0x8}), at $N = 128$ ($n = 16$) each 32-byte $\Pishort$ call generates two adjacent 16-byte secrets indexed by $\mathrm{pair} = \lfloor \mathrm{idx}/2 \rfloor$ (even secret in bytes $[0:16)$, odd secret in bytes $[16:32)$); at $N \in \{144, 160\}$ each call emits one $n$-byte secret indexed directly by $\mathrm{idx}$ or $c$.
 
 \section{Component Constructions}
 \label{sec:components}
@@ -198,7 +197,7 @@ For a 32-byte $\mathrm{digest}$, bit offset $\mathrm{off}$, and width $b \ge 1$,
   \operatorname{ReadBitsLE}(\mathrm{digest}, \mathrm{off}, b)
   = \sum_{i=0}^{b-1} \Bigl(\bigl(\mathrm{digest}[\lfloor (\mathrm{off}{+}i)/8 \rfloor] \gg ((\mathrm{off}{+}i) \bmod 8)\bigr) \mathbin{\&} 1\Bigr) 2^i.
 \]
-Extract the 34-bit hypertree leaf index $\mathrm{leaf} \in [0, 2^{34})$ and $k$ FORS leaf indices $\mathrm{fidx}_0, \ldots, \mathrm{fidx}_{k-1} \in [0, 2^a)$ contiguously from bits $[0, H + ka)$ (BLINCS: $34 + 15 \cdot 10 = 184 \le 256$ bits; $\mathrm{SLINCS}\text{-}144$: $210$ bits; $\mathrm{SLINCS}\text{-}160$: $226$ bits):
+Extract the 34-bit hypertree leaf index $\mathrm{leaf} \in [0, 2^{34})$ and $k$ FORS leaf indices $\mathrm{fidx}_0, \ldots, \mathrm{fidx}_{k-1} \in [0, 2^a)$ contiguously from bits $[0, H + ka)$ ($\mathrm{SLINCS}\text{-}128$: $34 + 15 \cdot 10 = 184 \le 256$ bits; $\mathrm{SLINCS}\text{-}144$: $210$ bits; $\mathrm{SLINCS}\text{-}160$: $226$ bits):
 \begin{align*}
   \mathrm{leaf} &\leftarrow \operatorname{ReadBitsLE}(\mathrm{digest}, 0, 34), \\
   \mathrm{fidx}_r &\leftarrow \operatorname{ReadBitsLE}(\mathrm{digest}, 34 + ra, a) \qquad (r \in [0, k)).
@@ -206,9 +205,9 @@ Extract the 34-bit hypertree leaf index $\mathrm{leaf} \in [0, 2^{34})$ and $k$ 
 Bits $[H + ka, 256)$ of $\mathrm{digest}$ are unused.
 
 \paragraph{FORS forest ($k \times 2^a$).}
-At hypertree address $\mathrm{leaf} \in [0, 2^{34})$, the forest consists of $k$ binary Merkle trees of height $a$ (BLINCS: $k{=}15, a{=}10$, 1,024 leaves per tree):
+At hypertree address $\mathrm{leaf} \in [0, 2^{34})$, the forest consists of $k$ binary Merkle trees of height $a$ ($\mathrm{SLINCS}\text{-}128$: $k{=}15, a{=}10$, 1,024 leaves per tree):
 \begin{itemize}[leftmargin=1.5em,itemsep=1.5pt,topsep=2pt]
-  \item \textbf{Leaf secrets:} For tree $r \in [0, k)$ and leaf $\mathrm{idx} \in [0, 2^a)$, at $N = 128$ (BLINCS) derive pair $U \leftarrow \Pi_{\mathrm{short},32}(\tgu{sk_seed}, \addr(\mathtt{0x4}, \mathrm{leaf}, r, \lfloor \mathrm{idx}/2 \rfloor))$ and take $s_{r,\mathrm{idx}} = U[16(\mathrm{idx} \bmod 2) : 16(\mathrm{idx} \bmod 2) + 16)$; at $N \in \{144, 160\}$ take $s_{r,\mathrm{idx}} \leftarrow \Pi_{\mathrm{short},n}(\tgu{sk_seed}, \addr(\mathtt{0x4}, \mathrm{leaf}, r, \mathrm{idx}))$.
+  \item \textbf{Leaf secrets:} For tree $r \in [0, k)$ and leaf $\mathrm{idx} \in [0, 2^a)$, at $N = 128$ derive pair $U \leftarrow \Pi_{\mathrm{short},32}(\tgu{sk_seed}, \addr(\mathtt{0x4}, \mathrm{leaf}, r, \lfloor \mathrm{idx}/2 \rfloor))$ and take $s_{r,\mathrm{idx}} = U[16(\mathrm{idx} \bmod 2) : 16(\mathrm{idx} \bmod 2) + 16)$; at $N \in \{144, 160\}$ take $s_{r,\mathrm{idx}} \leftarrow \Pi_{\mathrm{short},n}(\tgu{sk_seed}, \addr(\mathtt{0x4}, \mathrm{leaf}, r, \mathrm{idx}))$.
   \item \textbf{Leaf hash:} $N^{(0)}_{r,\mathrm{idx}} \leftarrow C_1\bigl(P,\, s_{r,\mathrm{idx}},\, \addr(\mathtt{0x5}, \mathrm{leaf}, r, \mathrm{idx})\bigr)$.
   \item \textbf{Internal merges ($h = 1, \ldots, a$):} For parent index $u \in [0, 2^{a-h})$, let $\mathrm{hid} = \operatorname{hid}(a, h, u)$ and compute
   \[
@@ -226,12 +225,12 @@ Given $m \ge 1$ nodes $v_0, \ldots, v_{m-1} \in \{0,1\}^{8n}$ and a level/group 
   \item If $|\mathrm{cur}|$ is odd, append the trailing element unmodified: $\mathrm{nxt}[\lfloor |\mathrm{cur}|/2 \rfloor] \leftarrow \mathrm{cur}[|\mathrm{cur}| - 1]$.
   \item Set $\mathrm{cur} \leftarrow \mathrm{nxt}$ and increment $\mathrm{lv} \leftarrow \mathrm{lv} + 1$.
 \end{enumerate}
-Return $\mathrm{cur}[0]$. Because every binary merge reduces list length by exactly one and an odd lift adds zero calls, $\operatorname{BinFold}$ executes exactly $m - 1$ calls to $C_2$ with inputs of length $2n + 8 \le 48$\,B: $k - 1$ calls for \tgu{0x7 FORS_ROOT} (BLINCS: 14 calls) and $L - 1$ calls for \tgu{0xA WOTS_OTK} (BLINCS: 67 calls).
+Return $\mathrm{cur}[0]$. Because every binary merge reduces list length by exactly one and an odd lift adds zero calls, $\operatorname{BinFold}$ executes exactly $m - 1$ calls to $C_2$ with inputs of length $2n + 8 \le 48$\,B: $k - 1$ calls for \tgu{0x7 FORS_ROOT} ($\mathrm{SLINCS}\text{-}128$: 14 calls) and $L - 1$ calls for \tgu{0xA WOTS_OTK} ($\mathrm{SLINCS}\text{-}128$: 67 calls).
 
 \subsection{Base-4 Winternitz One-Time Signatures (\texorpdfstring{\tg{WOTS+}}{WOTS+})}
 \label{sec:wots}
 
-Each hypertree leaf signs an $n$-byte target $\mathrm{msg} = \mathrm{ckpt}[\ell]$ ($\ell \in \{0,1,2,3\}$) using Winternitz base $w = 4$ ($w - 1 = 3$ chain steps per chain), $L_1 = 4n$ message digits, $L_2 = 4$ checksum digits, and $L = 4n + 4$ chains total (BLINCS: $L_1 = 64, L_2 = 4, L = 68$).
+Each hypertree leaf signs an $n$-byte target $\mathrm{msg} = \mathrm{ckpt}[\ell]$ ($\ell \in \{0,1,2,3\}$) using Winternitz base $w = 4$ ($w - 1 = 3$ chain steps per chain), $L_1 = 4n$ message digits, $L_2 = 4$ checksum digits, and $L = 4n + 4$ chains total ($\mathrm{SLINCS}\text{-}128$: $L_1 = 64, L_2 = 4, L = 68$).
 
 \paragraph{Digit and checksum extraction ($\operatorname{WotsDigits}(\mathrm{msg})$).}
 Given $\mathrm{msg} \in \{0,1\}^{8n}$, extract $L_1 = 4n$ base-4 message digits $d_0, \ldots, d_{L_1-1} \in \{0,1,2,3\}$ in LSB-first 2-bit order, compute the checksum $\mathrm{csum}$, and append its 4 base-4 digits in LSB-first order:
@@ -248,7 +247,7 @@ At layer $\ell \in \{0,1,2,3\}$ and global keypair index $\mathrm{gkp}$, secret 
   N{=}128:\; & U \leftarrow \Pi_{\mathrm{short},32}\bigl(\tgu{sk_seed},\, \addr(\mathtt{0x8}, \ell, \mathrm{gkp}, \lfloor c/2 \rfloor, 0)\bigr), \\
   N{\in}\{144,160\}:\; & x_{c,0} \leftarrow \Pi_{\mathrm{short},n}\bigl(\tgu{sk_seed},\, \addr(\mathtt{0x8}, \ell, \mathrm{gkp}, c, 0)\bigr),
 \end{align*}
-taking $x_{c,0} = U[16b : 16b{+}16)$ for $b = c \bmod 2$ at $N = 128$ (34 paired calls for BLINCS; $L$ calls for $\mathrm{SLINCS}\text{-}144/160$). Each chain advances three steps ($s \in \{0, 1, 2\}$):
+taking $x_{c,0} = U[16b : 16b{+}16)$ for $b = c \bmod 2$ at $N = 128$ (34 paired calls for $\mathrm{SLINCS}\text{-}128$; $L$ calls for $\mathrm{SLINCS}\text{-}144/160$). Each chain advances three steps ($s \in \{0, 1, 2\}$):
 \[
   x_{c,s+1} \leftarrow C_1\bigl(P,\, x_{c,s},\, \addr(\mathtt{0x9}, \ell, \mathrm{gkp}, c, s)\bigr).
 \]
@@ -297,7 +296,7 @@ Because $\tg{root}_{32}$ is a direct 256-bit output of domain \tgu{0xC HT_ROOT} 
   {\fontsize{6.2}{7.2}\selectfont $\mathrm{gkp}_1 = \mathrm{tree}_0$; WOTS+ signs $\mathrm{ckpt}[1]$; root checked against $\mathrm{ckpt}[2]$}};
 \node[tbox, below=4.2mm of l1] (l0) {\textbf{Layer 0 ($h_0 = 7$, $128$ leaves/tree, $2^{27}$ trees)}\\[-1pt]
   {\fontsize{6.2}{7.2}\selectfont $\mathrm{gkp}_0 = \mathrm{leaf}$; WOTS+ signs $\mathrm{ckpt}[0]$; root checked against $\mathrm{ckpt}[1]$}};
-\node[fbox, below=4.2mm of l0] (fors) {\textbf{FORS Forest ($k \times 2^a$ leaves; BLINCS: $15 \times 2^{10}$, zero grinding $g = 0$)}\\[-1pt]
+\node[fbox, below=4.2mm of l0] (fors) {\textbf{FORS Forest ($k \times 2^a$ leaves; $\mathrm{SLINCS}\text{-}128$: $15 \times 2^{10}$, zero grinding $g = 0$)}\\[-1pt]
   {\fontsize{6.2}{7.2}\selectfont $k$ height-$a$ trees at $\mathrm{leaf}$; binary \tgu{0x7 FORS_ROOT} checked against $\mathrm{ckpt}[0]$}};
 
 \draw[->, thick, draw=ink!75] (fors.north) -- node[right, font=\fontsize{6}{7}\selectfont]{$\mathrm{ckpt}[0]$} (l0.south);
@@ -309,22 +308,22 @@ Because $\tg{root}_{32}$ is a direct 256-bit output of domain \tgu{0xC HT_ROOT} 
 \label{fig:hypertree}
 \end{figure}
 
-\section{Signature Scheme and Normative BLINCS Binding}
+\section{Signature Scheme}
 \label{sec:scheme}
 
 \subsection{Streaming Wave-Major Wire Format}
 \label{sec:wire}
 
-Every $\SLINCS$ signature has fixed length $32 + n(4 + k + ka + 4L + 34)$ bytes with zero padding or unused wire bytes (BLINCS: \textbf{7,632 bytes}; $\mathrm{SLINCS}\text{-}144$: 9,644 bytes; $\mathrm{SLINCS}\text{-}160$: 11,672 bytes). Table~\ref{tab:wire} and Figure~\ref{fig:wire} fix the exact byte layout. Interleaving each hypertree layer as $\mathrm{wots}[\ell] \parallel \tgu{ht_auth}[\ell]$ ($\ell = 0,1,2,3$) allows a streaming verifier to process bytes strictly left-to-right and reject immediately upon any failed checkpoint.
+Every $\SLINCS$ signature has fixed length $32 + n(4 + k + ka + 4L + 34)$ bytes with zero padding or unused wire bytes ($\mathrm{SLINCS}\text{-}128$: \textbf{7,632 bytes}; $\mathrm{SLINCS}\text{-}144$: 9,644 bytes; $\mathrm{SLINCS}\text{-}160$: 11,672 bytes). Table~\ref{tab:wire} and Figure~\ref{fig:wire} fix the exact byte layout. Interleaving each hypertree layer as $\mathrm{wots}[\ell] \parallel \tgu{ht_auth}[\ell]$ ($\ell = 0,1,2,3$) allows a streaming verifier to process bytes strictly left-to-right and reject immediately upon any failed checkpoint.
 
 \begin{table}[htbp]
 \centering
-\caption{Normative streaming wave-major wire format for $\SLINCS$ (\mbox{$32 + n(4 + k + ka + 4L + 34)$} bytes; BLINCS byte slices shown for $n{=}16, k{=}15, a{=}10, L{=}68$).}
+\caption{Normative streaming wave-major wire format for $\SLINCS$ (\mbox{$32 + n(4 + k + ka + 4L + 34)$} bytes; $\mathrm{SLINCS}\text{-}128$ byte slices shown for $n{=}16, k{=}15, a{=}10, L{=}68$).}
 \label{tab:wire}
 \footnotesize
 \begin{tabularx}{\textwidth}{>{\ttfamily}l >{\ttfamily}r Y}
 \toprule
-\normalfont\bfseries\sffamily BLINCS Slice & \normalfont\bfseries\sffamily Size (BLINCS) & \bfseries\sffamily Contents and Exact Ordering \\
+\normalfont\bfseries\sffamily 128-bit Slice & \normalfont\bfseries\sffamily Size ($N{=}128$) & \bfseries\sffamily Contents and Exact Ordering \\
 \midrule
 {[0, 32)} & 32 (32\,B) & $R$: hedged, secret-keyed 32-byte message randomizer \\
 {[32, 96)} & $4n$ (64\,B) & Checkpoints $\mathrm{ckpt}[0..3]$: FORS root and HT layer-$0,1,2$ roots \\
@@ -339,7 +338,7 @@ Every $\SLINCS$ signature has fixed length $32 + n(4 + k + ka + 4L + 34)$ bytes 
 {[6352, 7440)} & $Ln$ (1,088\,B) & Layer-3 \tg{WOTS+} signature $\sigma^{(3)}_{0..L-1}$ (signing $\mathrm{ckpt}[3]$) \\
 {[7440, 7632)} & $12n$ (192\,B) & Layer-3 Merkle auth path $\tgu{ht_auth}[3][0..11]$ (bottom-to-top) \\
 \midrule
-\normalfont\bfseries Total & \normalfont\bfseries 7,632\,B & BLINCS: $32 + 64 + 240 + 2{,}400 + 4{\times}1{,}088 + 544 = 7{,}632$\,B \\
+\normalfont\bfseries Total & \normalfont\bfseries 7,632\,B & $\mathrm{SLINCS}\text{-}128$: $32 + 64 + 240 + 2{,}400 + 4{\times}1{,}088 + 544 = 7{,}632$\,B \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -364,7 +363,7 @@ Every $\SLINCS$ signature has fixed length $32 + n(4 + k + ka + 4L + 34)$ bytes 
 \node[below=1.5pt of l3.south west, anchor=north, font=\fontsize{6}{7}\selectfont\ttfamily] {6352};
 \node[below=1.5pt of l3.south east, anchor=north east, font=\fontsize{6}{7}\selectfont\ttfamily] {7632};
 \end{tikzpicture}
-\caption{BLINCS 7,632-byte single-pass forward-streaming wire layout (informative; schematic, not to scale). Hdr $= R\,(32) \parallel \mathrm{ckpt}[0..3]\,(64)$; each HT layer interleaves $\mathrm{wots}[\ell]\,(1{,}088\,\text{B})$ and $\tgu{ht_auth}[\ell]\,(112/112/128/192\,\text{B})$.}
+\caption{$\mathrm{SLINCS}\text{-}128$ 7,632-byte single-pass forward-streaming wire layout (informative; schematic, not to scale). Hdr $= R\,(32) \parallel \mathrm{ckpt}[0..3]\,(64)$; each HT layer interleaves $\mathrm{wots}[\ell]\,(1{,}088\,\text{B})$ and $\tgu{ht_auth}[\ell]\,(112/112/128/192\,\text{B})$.}
 \label{fig:wire}
 \end{figure}
 
@@ -379,11 +378,11 @@ Layer~3 ($h_3 = 12$, $4{,}096$ leaves) depends solely on $(\tgu{sk_seed}, P)$ an
 \[
   \operatorname{top\_heap\_slot}(h, u) = 2^{12 - h} + u \in [1,\, 8191].
 \]
-Three canonical cache profiles are defined (all yielding bit-for-bit identical signatures to uncached signing; exact sizes given for BLINCS, $n = 16$, where storing $2^{13-h_{\min}} - 2$ nodes of 16\,B plus 32\,B $\tg{root}_{32}$ occupies exactly $2^{13-h_{\min}} \times 16$ bytes):
+Three canonical cache profiles are defined (all yielding bit-for-bit identical signatures to uncached signing; sizes are labeled by their $\mathrm{SLINCS}\text{-}128$ footprint at $n = 16$, where storing $2^{13-h_{\min}} - 2$ nodes of 16\,B plus 32\,B $\tg{root}_{32}$ occupies exactly $2^{13-h_{\min}} \times 16$ bytes):
 \begin{itemize}[leftmargin=1.5em,itemsep=1.5pt,topsep=2pt]
-  \item \textbf{128\,KiB host full cache ($h = 0..12$):} Stores all $4{,}096$ leaves, $4{,}094$ internal nodes, and $\tg{root}_{32}$ (BLINCS: 131,072\,B; $\mathrm{SLINCS}\text{-}144$: 147,452\,B; $\mathrm{SLINCS}\text{-}160$: 163,832\,B). Signing performs zero layer-3 sibling-leaf recomputation and reads all $h = 0..11$ siblings in $O(1)$.
-  \item \textbf{64\,KiB host internal cache ($h = 1..12$):} Stores all $4{,}094$ internal nodes and $\tg{root}_{32}$ (BLINCS: 65,536\,B; $\mathrm{SLINCS}\text{-}144$: 73,724\,B; $\mathrm{SLINCS}\text{-}160$: 81,912\,B). Signing recomputes only the single height-0 sibling leaf $\mathrm{idx}_3 \oplus 1$ ($+305$ $\Pishort$ calls for BLINCS) and reads $h = 1..11$ siblings in $O(1)$.
-  \item \textbf{16\,KiB embedded Flash cache ($h = 3..12$):} Stores the upper $1{,}022$ internal nodes and $\tg{root}_{32}$ (BLINCS: 16,384\,B). Signing streams only the 8-leaf layer-3 subtree beneath $h = 3$ ($+2{,}142$ calls, $+1.1\%$), checks the computed $h = 3$ root against the cache, and reads $h = 3..11$ siblings from Flash.
+  \item \textbf{128\,KiB host full cache ($h = 0..12$):} Stores all $4{,}096$ leaves, $4{,}094$ internal nodes, and $\tg{root}_{32}$ ($\mathrm{SLINCS}\text{-}128$: 131,072\,B; $\mathrm{SLINCS}\text{-}144$: 147,452\,B; $\mathrm{SLINCS}\text{-}160$: 163,832\,B). Signing performs zero layer-3 sibling-leaf recomputation and reads all $h = 0..11$ siblings in $O(1)$.
+  \item \textbf{64\,KiB host internal cache ($h = 1..12$):} Stores all $4{,}094$ internal nodes and $\tg{root}_{32}$ ($\mathrm{SLINCS}\text{-}128$: 65,536\,B; $\mathrm{SLINCS}\text{-}144$: 73,724\,B; $\mathrm{SLINCS}\text{-}160$: 81,912\,B). Signing recomputes only the single height-0 sibling leaf $\mathrm{idx}_3 \oplus 1$ ($+305$ $\Pishort$ calls for $\mathrm{SLINCS}\text{-}128$) and reads $h = 1..11$ siblings in $O(1)$.
+  \item \textbf{16\,KiB embedded Flash cache ($h = 3..12$):} Stores the upper $1{,}022$ internal nodes and $\tg{root}_{32}$ ($\mathrm{SLINCS}\text{-}128$: 16,384\,B). Signing streams only the 8-leaf layer-3 subtree beneath $h = 3$ ($+2{,}142$ calls, $+1.1\%$), checks the computed $h = 3$ root against the cache, and reads $h = 3..11$ siblings from Flash.
 \end{itemize}
 
 \begin{table}[htbp]
@@ -449,21 +448,21 @@ Given $(\tgu{sk_seed}, P, \tg{root}_{32}, M, [\mathrm{cache}])$, $\tg{Sign}$ dra
 \subsection{Primitive Invocation Counts (Informative)}
 \label{sec:counts}
 
-Table~\ref{tab:counts} reports exact primitive invocation counts ($\Pishort$ plus the 1 or 2 $\Pimsg$ message calls) across all three $\SLINCS$ profiles and BLINCS cache variants. For BLINCS on a message $M$, $\Pimsg$ executes $c_M$ BLAKE3 compressions on $M$ and $c_{R,M}$ compressions on $\tgu{opt_rand} \parallel M$ (for $|M| \le 32$\,B, $c_M = c_{R,M} = 1$; for $|M| = 64$\,B, $c_M = 1$ and $c_{R,M} = 2$).
+Table~\ref{tab:counts} reports exact primitive invocation counts ($\Pishort$ plus the 1 or 2 $\Pimsg$ message calls) across all three $\SLINCS$ levels and layer-3 cache variants.
 
 \begin{table}[htbp]
 \centering
-\caption{Primitive invocation counts ($\Pishort$ plus 1--2 $\Pimsg$ calls) for $\SLINCS$ (informative; zero grinding variance on \tg{KeyGen} and \tg{Sign}). Sign rows assume cached $\tgu{SK_prf}$ ($+1$ call if re-derived) and reuse WOTS+ chain values captured during lower-layer subtree rebuilds; layer~3 runs full-chain constant-time signing ($305$ calls for BLINCS, or $238$ when omitting the layer-3 \tg{BinFold}).}
+\caption{Primitive invocation counts ($\Pishort$ plus 1--2 $\Pimsg$ calls) for $\SLINCS$ (informative; zero grinding variance on \tg{KeyGen} and \tg{Sign}). Sign rows assume cached $\tgu{SK_prf}$ ($+1$ call if re-derived) and reuse WOTS+ chain values captured during lower-layer subtree rebuilds; layer~3 runs full-chain constant-time signing ($305$ calls for $\mathrm{SLINCS}\text{-}128$, or $238$ when omitting the layer-3 \tg{BinFold}).}
 \label{tab:counts}
 \scriptsize
 \begin{tabularx}{\textwidth}{>{\bfseries}l r r r Y}
 \toprule
-\normalfont\bfseries\sffamily Operation / Profile & \bfseries\sffamily KeyGen & \bfseries\sffamily Sign & \bfseries\sffamily Verify (mean / max) & \bfseries\sffamily Decomposition / Cache Note \\
+\normalfont\bfseries\sffamily Level / Cache Variant & \bfseries\sffamily KeyGen & \bfseries\sffamily Sign & \bfseries\sffamily Verify (mean / max) & \bfseries\sffamily Decomposition / Cache Note \\
 \midrule
-\hlrow BLINCS (128\,KiB full cache) & 1,253,376 & 195,377 & \textbf{893.9} / 1,288 & $4$ preamble $+ 38{,}399$ FORS $+ 156{,}669$ L0--2 $+ 305$ L3 \\
-BLINCS (64\,KiB internal cache) & 1,253,376 & 195,682 & 893.9 / 1,288 & $+1$ L3 sibling leaf ($+305$) \\
-BLINCS (16\,KiB Flash cache) & 1,253,376 & 197,519 & 893.9 / 1,288 & 8-leaf L3 subtree ($+2{,}142$; $+1.1\%$) \\
-BLINCS (uncached) & 1,253,376 & 1,448,447 & 893.9 / 1,288 & Full 4,096-leaf L3 rebuild ($1{,}253{,}375$) \\
+$\mathrm{SLINCS}\text{-}128$ (128\,KiB full cache) & 1,253,376 & 195,377 & \textbf{893.9} / 1,288 & $4$ preamble $+ 38{,}399$ FORS $+ 156{,}669$ L0--2 $+ 305$ L3 \\
+$\mathrm{SLINCS}\text{-}128$ (64\,KiB internal cache) & 1,253,376 & 195,682 & 893.9 / 1,288 & $+1$ L3 sibling leaf ($+305$) \\
+$\mathrm{SLINCS}\text{-}128$ (16\,KiB Flash cache) & 1,253,376 & 197,519 & 893.9 / 1,288 & 8-leaf L3 subtree ($+2{,}142$; $+1.1\%$) \\
+$\mathrm{SLINCS}\text{-}128$ (uncached) & 1,253,376 & 1,448,447 & 893.9 / 1,288 & Full 4,096-leaf L3 rebuild ($1{,}253{,}375$) \\
 \midrule
 $\mathrm{SLINCS}\text{-}144$ (full cache) & 1,556,480 & 293,243 & 999.1 / 1,432 & $n{=}18, L{=}76$ ($379$/leaf), FORS $16{\times}2^{11}$ \\
 $\mathrm{SLINCS}\text{-}160$ (full cache) & 1,720,320 & 412,067 & 1,094.6 / 1,576 & $n{=}20, L{=}84$ ($419$/leaf), FORS $16{\times}2^{12}$ \\
@@ -471,15 +470,74 @@ $\mathrm{SLINCS}\text{-}160$ (full cache) & 1,720,320 & 412,067 & 1,094.6 / 1,57
 \end{tabularx}
 \end{table}
 
-\subsection{Normative Profile Binding: BLINCS (\texorpdfstring{$\mathrm{SLINCS}\text{-}128[\mathrm{BLAKE3f}, \mathrm{BLAKE3}]$}{SLINCS-128[BLAKE3f, BLAKE3]})}
+\subsection{Profile Instantiation and Conformance Rule}
+\label{sec:profile_rule}
+
+$\SLINCS$ is intentionally primitive-agnostic: implementers targeting a particular hash family (such as BLAKE3, SHA-256, SHAKE, BLAKE2s, or Poseidon2) \reqkw{MAY} instantiate $\SLINCS$ independently without implementing any other profile. Any concrete profile claiming conformance to $\mathrm{SLINCS}\text{-}N[\Pishort,\allowbreak \Pimsg]$ \reqkw{MUST} publish a unique 8-bit profile identifier $\mathrm{PID}$, a normative binding of $(\Pishort, \Pimsg)$, and deterministic conformance test vectors. Section~\ref{sec:blincs} defines one normative concrete profile, \textbf{BLINCS} ($\mathrm{PID} = \mathtt{0x67}$).
+
+\needspace{6\baselineskip}
+\section{Security Analysis Summary and Operational Requirements}
+\label{sec:ops}
+
+\subsection{Companion Security Bounds (Informative)}
+\label{sec:sec_summary}
+
+$\SLINCS$ targets strong unforgeability under chosen-message attacks (\tg{SUF-CMA}) across $U = 10^{15}$ signing keys, each signing up to $q_s = 10^{9}$ messages, under falsifiable standard-model assumptions on $(\Pishort, \Pimsg)$ without \tg{SM-DSPR} or collision-resistance assumptions. Table~\ref{tab:sec} summarizes the concrete primitive-abstract bounds proved in~\cite{slincs_red}, where the core extraction lemmas, non-vacuous $G_3$ exhaustion, exact Binomial FORS occupancy, address injectivity, wire codecs, and byte-level software refinement are independently mechanized in Lean~4 (107 audited theorems plus executable KAT verification) and HOL~Light~3.2.0 (115 audited theorems).
+
+\begin{table}[htbp]
+\centering
+\caption{Security summary for $\SLINCS$ ($q_s \le 10^9$ signatures/key, $U \le 10^{15}$ keys) from~\cite{slincs_red} (informative; values in bits unless noted).}
+\label{tab:sec}
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{3.45cm} c c c Y}
+\toprule
+\normalfont\bfseries\sffamily Security Metric & \bfseries\sffamily SLINCS-128 & \bfseries\sffamily SLINCS-144 & \bfseries\sffamily SLINCS-160 & \bfseries\sffamily Basis / Notes \\
+\midrule
+Target classical / quantum & 128 / 64 & 144 / 72 & 160 / 80 & Falsifiable \tg{SUF-CMA} (no \tg{SM-DSPR}, no \tg{CR}) \\
+FORS single-user ($q_s{=}10^9$) & 139.84 & 163.93 & 179.93 & Exact Binomial; Lean~4 + HOL~Light \\
+FORS multi-user ($U{=}10^{15}$) & 129.24 & 151.61 & 167.61 & Multinomial NA; worst-user $(O/2^a)^k$ \\
+FORS overuse ($10\times$ / $100\times$) & 124.53 / 99.28 & 147.82 / 121.25 & 163.81 / 137.21 & Single-user exact Binomial ($10^{10}$/$10^{11}$) \\
+Public-seed separation ($P$) & 157.34 ($\omega{=}1$) & 157.34 ($\omega{=}1$) & $>365$ ($\omega{=}2$) & Pairwise ($\omega{=}1$); triple at $U{=}10^{15}$ ($\omega{=}2$) \\
+WOTS+ chain depth ($w{=}4$) & $2{\times}\tg{SM-UD}$ & $2{\times}\tg{SM-UD}$ & $2{\times}\tg{SM-UD}$ & 3 steps/chain; $1.73$\,b loss (vs.\ $3.64$\,b at $w{=}16$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Operational Requirements (Normative)}
+\label{sec:reqs}
+
+\begin{reqs}
+  \item\label{req:budget} \textbf{Per-key signature budget ($q_s \le 10^{9}$).} Operators \reqkw{MUST} ensure that no signing key exceeds 1,000,000,000 signatures in total across all copies and replicas of the key. Operators \reqkw{MAY} meet this requirement by upper-bounding aggregate signing rate $\times$ key lifetime (for example, 10 signatures/second sustained for 3~years stays below $10^{9}$). Accidental overuse degrades FORS occupancy gradually, with no hard stop: for $\mathrm{SLINCS}\text{-}128$, the single-user exact Binomial FORS floor is 139.84\,bits at the budget, 124.53\,bits at $10\times$ ($10^{10}$ signatures), and 99.28\,bits at $100\times$ ($10^{11}$ signatures; occupancy term only).
+
+  \item\label{req:rng} \textbf{Randomness generation and RNG failure.} \tg{KeyGen} \reqkw{MUST} draw the 64-byte keypair seed $(\tgu{sk_seed}, P)$ from a cryptographic RBG providing at least 256-bit security strength and \reqkw{MUST} abort ($\bot$) on any reported RNG error or incomplete fill rather than substituting fixed or weak bytes. Production \tg{Sign} uses hedged, secret-keyed randomization with the same 256-bit-strength RBG requirement: on every call it \reqkw{MUST} draw 32 fresh bytes for \tgu{opt_rand} (fixed \tgu{opt_rand} values are reserved for deterministic conformance test vectors, such as Section~\ref{sec:kats}) and \reqkw{MUST} abort ($\bot$) on any reported RNG error or incomplete fill.
+
+  \item\label{req:immut} \textbf{Message immutability and streaming completion.} \tg{Sign} reads $M$ twice ($\tgu{PRF_msg}$ and $\tgu{H_msg}$ step~$h_1$, or three times if running a standalone full \tg{Verify} instead of reusing $h_1$ in \tgu{verify_core}). Implementations \reqkw{MUST} keep $(\tgu{sk_seed}, P, \tg{root}_{32})$ stable across all passes, ensure every signing pass consumes the same complete byte string, treat read errors or declared-length mismatches on any pass as abort ($\bot$) rather than EOF, and enforce $|M| < 2^{64}$ without wrapping arithmetic. Conforming mechanisms include:
+  \begin{enumerate}[label=(\alph*),itemsep=1pt,topsep=1pt]
+    \item copying $M$ into an immutable private buffer before hashing, or
+    \item computing $R_1 \leftarrow \Pimsg(\tgu{SK_prf}, \tgu{opt_rand} \parallel M)$ on pass~1 and simultaneously recomputing $(R_2, h_1)$ on pass~2 while verifying equal byte counts and $R_1 = R_2$ before proceeding.
+  \end{enumerate}
+
+  \item\label{req:cache} \textbf{Layer-3 cache validation.} Any supplied layer-3 top-tree cache \reqkw{MUST} satisfy Rules~C1--C4 of Table~\ref{tab:cache}.
+
+  \item\label{req:sc} \textbf{Side-channel boundary and declassification policy.} Implementations \reqkw{MUST NOT} branch on secret bytes $\tgu{sk_seed}$, $\tgu{SK_prf}$, raw FORS leaves $s_{r,\mathrm{idx}}$ prior to publication, or unrevealed \tg{WOTS+} chain elements, and \reqkw{MUST} execute all primitive invocations, secret-key memory accesses, and final equality checks without secret-dependent timing or cache patterns. Once computed, $R$, $\mathrm{leaf}$, $\mathrm{fidx}_{0..k-1}$, $\mathrm{ckpt}[0..3]$, and $d^{(\ell)}_{0..L-1}$ are public signature data and \reqkw{MAY} use non-secret control flow (such as iterating chain steps $d_c$ or $3 - d_c$).
+\end{reqs}
+
+\FloatBarrier
+\section[The BLINCS Profile]{The BLINCS Profile: \texorpdfstring{$\mathrm{SLINCS}\text{-}128[\mathrm{BLAKE3f}, \mathrm{BLAKE3}]$}{SLINCS-128[BLAKE3f, BLAKE3]}}
+\label{sec:blincs}
+
+This section defines one normative concrete instantiation of $\SLINCS$, namely \textbf{BLINCS}, binding $\mathrm{SLINCS}\text{-}128$ to keyed BLAKE3~\cite{blake3spec} at profile identifier $\mathrm{PID} = \mathtt{0x67}$. Readers implementing $\SLINCS$ with other primitives need only Sections~\ref{sec:params}--\ref{sec:ops} and may treat this section as a reference instantiation.
+
+\subsection{Normative Primitive Binding and BLAKE3 Parameters}
 \label{sec:blincs_binding}
 
-\textbf{BLINCS} is normatively defined as the concrete profile $\mathrm{SLINCS}\text{-}128[\mathrm{BLAKE3f},\allowbreak \mathrm{BLAKE3}]$ with $\mathrm{PID} = \mathtt{0x67}$, $n = 16$, $L = 68$, $k = 15$, $a = 10$, and universal hypertree $[7,7,8,12]$, binding the two primitives to standard keyed BLAKE3~\cite{blake3spec}:
+\textbf{BLINCS} is normatively defined as $\mathrm{SLINCS}\text{-}128[\mathrm{BLAKE3f},\allowbreak \mathrm{BLAKE3}]$ with $\mathrm{PID} = \mathtt{0x67}$, $n = 16$, $L = 68$, $k = 15$, $a = 10$, universal hypertree $[7,7,8,12]$, 64-byte verifying keys, and 7,632-byte signatures, binding $(\Pishort, \Pimsg)$ to standard keyed BLAKE3~\cite{blake3spec}:
 \begin{itemize}[leftmargin=1.5em,itemsep=1.5pt,topsep=2pt]
   \item $\Pishort = \mathrm{BLAKE3f}(K, X)$: for a 32-byte key $K$ and input $X$ with $|X| \in \{8, 24, 40\}$ (all $\le 48$ bytes), $\mathrm{BLAKE3f}(K, X)$ executes a single standard BLAKE3 compression with chaining value $K$ (eight little-endian 32-bit words), zero-padded 64-byte block $X$, counter $t = 0$, $\tgu{block_len} = |X|$, and flags $\mathtt{0x1B} = 27$ ($\tgu{KEYED_HASH} \mid \tgu{CHUNK_START} \mid \tgu{CHUNK_END} \mid \tgu{ROOT}$), outputting the 32-byte little-endian serialization of $s[0..8] \oplus s[8..16]$. Because $|X| \le 48 < 64$, $\mathrm{BLAKE3f}(K, X)$ is bit-for-bit identical to standard \tg{BLAKE3::keyed\_\allowbreak hash}$(K, X)$ with no custom flags, counter tweaks, or XOF seeks.
   \item $\Pimsg = \mathrm{BLAKE3}(K, M')$: standard BLAKE3 keyed hashing \tg{BLAKE3::keyed\_\allowbreak hash}$(K, M')$ outputting 32 bytes for any $|M'| < 2^{64}$ bytes ($M' \in \{\tgu{opt_rand} \parallel M,\, M\}$).
 \end{itemize}
-Table~\ref{tab:b3flags} records the BLAKE3 compression parameters across BLINCS domains. Restricting $\Pishort$ to standard single-block keyed BLAKE3 avoids custom flags and non-zero counter tricks while permitting high-throughput SIMD compression across independent leaves and chains (informative; see~\cite{slincs_red} for primitive-level security discussion).
+Table~\ref{tab:b3flags} records the BLAKE3 compression parameters across BLINCS domains. On a message $M$, $\Pimsg$ executes $c_M$ BLAKE3 compressions on $M$ and $c_{R,M}$ compressions on $\tgu{opt_rand} \parallel M$ (for $|M| \le 32$\,B, $c_M = c_{R,M} = 1$; for $|M| = 64$\,B, $c_M = 1$ and $c_{R,M} = 2$). Restricting $\Pishort$ to standard single-block keyed BLAKE3 avoids custom flags and non-zero counter tricks while permitting high-throughput SIMD compression across independent leaves and chains (informative; see~\cite{slincs_red} for primitive-level security discussion).
 
 \begin{table}[htbp]
 \centering
@@ -498,58 +556,7 @@ $\mathrm{BLAKE3}$ ($|M'| > 64$\,B) & $\tgu{SK_prf}$ or $K_{\mathrm{msg}}$ & stan
 \end{tabularx}
 \end{table}
 
-\paragraph{Profile conformance rule.}
-At publication, \textbf{BLINCS} ($\mathrm{SLINCS}\text{-}128[\mathrm{BLAKE3f},\allowbreak \mathrm{BLAKE3}]$, $\mathrm{PID} = \mathtt{0x67}$) is the sole conformant concrete instantiation of this specification. Any future profile targeting $\mathrm{SLINCS}\text{-}N[\Pishort,\allowbreak \Pimsg]$ \reqkw{MUST} publish a registered profile identifier $\mathrm{PID}$, a normative binding of $(\Pishort, \Pimsg)$, and deterministic conformance test vectors before claiming conformance.
-
-\needspace{6\baselineskip}
-\section{Security Analysis Summary and Operational Requirements}
-\label{sec:ops}
-
-\subsection{Companion Security Bounds (Informative)}
-\label{sec:sec_summary}
-
-$\SLINCS$ targets strong unforgeability under chosen-message attacks (\tg{SUF-CMA}) across $U = 10^{15}$ signing keys, each signing up to $q_s = 10^{9}$ messages, under falsifiable standard-model assumptions on $(\Pishort, \Pimsg)$ without \tg{SM-DSPR} or collision-resistance assumptions. Table~\ref{tab:sec} summarizes the concrete bounds proved in~\cite{slincs_red}, where the core extraction lemmas, non-vacuous $G_3$ exhaustion, exact Binomial FORS occupancy, address injectivity, wire codecs, and verified BLINCS software refinement are independently mechanized in Lean~4 (107 audited theorems plus executable bit-exact KAT verification) and HOL~Light~3.2.0 (115 audited theorems).
-
-\begin{table}[htbp]
-\centering
-\caption{Security summary for $\SLINCS$ ($q_s \le 10^9$ signatures/key, $U \le 10^{15}$ keys) from~\cite{slincs_red} (informative; values in bits unless noted).}
-\label{tab:sec}
-\scriptsize
-\setlength{\tabcolsep}{2.4pt}
-\begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{3.45cm} c c c Y}
-\toprule
-\normalfont\bfseries\sffamily Security Metric & \bfseries\sffamily BLINCS (128) & \bfseries\sffamily SLINCS-144 & \bfseries\sffamily SLINCS-160 & \bfseries\sffamily Basis / Notes \\
-\midrule
-Target classical / quantum & 128 / 64 & 144 / 72 & 160 / 80 & Falsifiable \tg{SUF-CMA} (no \tg{SM-DSPR}, no \tg{CR}) \\
-FORS single-user ($q_s{=}10^9$) & 139.84 & 163.93 & 179.93 & Exact Binomial; Lean~4 + HOL~Light \\
-FORS multi-user ($U{=}10^{15}$) & 129.24 & 151.61 & 167.61 & Multinomial NA; worst-user $(O/2^a)^k$ \\
-FORS overuse ($10\times$ / $100\times$) & 124.53 / 99.28 & 147.82 / 121.25 & 163.81 / 137.21 & Single-user exact Binomial ($10^{10}$/$10^{11}$) \\
-Public-seed separation ($P$) & 157.34 ($\omega{=}1$) & 157.34 ($\omega{=}1$) & $>365$ ($\omega{=}2$) & Pairwise ($\omega{=}1$); triple at $U{=}10^{15}$ ($\omega{=}2$) \\
-WOTS+ chain depth ($w{=}4$) & $2{\times}\tg{SM-UD}$ & $2{\times}\tg{SM-UD}$ & $2{\times}\tg{SM-UD}$ & 3 steps/chain; $1.73$\,b loss (vs.\ $3.64$\,b at $w{=}16$) \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\subsection{Operational Requirements (Normative)}
-\label{sec:reqs}
-
-\begin{reqs}
-  \item\label{req:budget} \textbf{Per-key signature budget ($q_s \le 10^{9}$).} Operators \reqkw{MUST} ensure that no signing key exceeds 1,000,000,000 signatures in total across all copies and replicas of the key. Operators \reqkw{MAY} meet this requirement by upper-bounding aggregate signing rate $\times$ key lifetime (for example, 10 signatures/second sustained for 3~years stays below $10^{9}$). Accidental overuse degrades FORS occupancy gradually, with no hard stop: for BLINCS, the single-user exact Binomial FORS floor is 139.84\,bits at the budget, 124.53\,bits at $10\times$ ($10^{10}$ signatures), and 99.28\,bits at $100\times$ ($10^{11}$ signatures; occupancy term only).
-
-  \item\label{req:rng} \textbf{Randomness generation and RNG failure.} \tg{KeyGen} \reqkw{MUST} draw the 64-byte keypair seed $(\tgu{sk_seed}, P)$ from a cryptographic RBG providing at least 256-bit security strength and \reqkw{MUST} abort ($\bot$) on any reported RNG error or incomplete fill rather than substituting fixed or weak bytes. Production \tg{Sign} uses hedged, secret-keyed randomization with the same 256-bit-strength RBG requirement: on every call it \reqkw{MUST} draw 32 fresh bytes for \tgu{opt_rand} (fixed \tgu{opt_rand} values are reserved for deterministic conformance test vectors in Section~\ref{sec:kats}) and \reqkw{MUST} abort ($\bot$) on any reported RNG error or incomplete fill.
-
-  \item\label{req:immut} \textbf{Message immutability and streaming completion.} \tg{Sign} reads $M$ twice ($\tgu{PRF_msg}$ and $\tgu{H_msg}$ step~$h_1$, or three times if running a standalone full \tg{Verify} instead of reusing $h_1$ in \tgu{verify_core}). Implementations \reqkw{MUST} keep $(\tgu{sk_seed}, P, \tg{root}_{32})$ stable across all passes, ensure every signing pass consumes the same complete byte string, treat read errors or declared-length mismatches on any pass as abort ($\bot$) rather than EOF, and enforce $|M| < 2^{64}$ without wrapping arithmetic. Conforming mechanisms include:
-  \begin{enumerate}[label=(\alph*),itemsep=1pt,topsep=1pt]
-    \item copying $M$ into an immutable private buffer before hashing, or
-    \item computing $R_1 \leftarrow \Pimsg(\tgu{SK_prf}, \tgu{opt_rand} \parallel M)$ on pass~1 and simultaneously recomputing $(R_2, h_1)$ on pass~2 while verifying equal byte counts and $R_1 = R_2$ before proceeding.
-  \end{enumerate}
-
-  \item\label{req:cache} \textbf{Layer-3 cache validation.} Any supplied layer-3 top-tree cache \reqkw{MUST} satisfy Rules~C1--C4 of Table~\ref{tab:cache}.
-
-  \item\label{req:sc} \textbf{Side-channel boundary and declassification policy.} Implementations \reqkw{MUST NOT} branch on secret bytes $\tgu{sk_seed}$, $\tgu{SK_prf}$, raw FORS leaves $s_{r,\mathrm{idx}}$ prior to publication, or unrevealed \tg{WOTS+} chain elements, and \reqkw{MUST} execute all primitive invocations, secret-key memory accesses, and final equality checks without secret-dependent timing or cache patterns. Once computed, $R$, $\mathrm{leaf}$, $\mathrm{fidx}_{0..k-1}$, $\mathrm{ckpt}[0..3]$, and $d^{(\ell)}_{0..L-1}$ are public signature data and \reqkw{MAY} use non-secret control flow (such as iterating chain steps $d_c$ or $3 - d_c$).
-\end{reqs}
-
-\section{BLINCS Conformance Test Vectors}
+\subsection{BLINCS Conformance Test Vectors}
 \label{sec:kats}
 
 All known-answer tests below are verified against the canonical vector file \tgu{blincs_0x67_kat.json} (published in \url{https://github.com/jasonhadler25/blincs-drafts}, directory \tgu{blincs-0x67-reduction/ref/}) by the C11 reference \tgu{gen_kat_0x67.c}, the pure-Python verifier \tgu{verify_0x67_kat.py} (cross-checked against \tg{b3sum --keyed}), and the verified Lean~4 executable \tg{lake exe slincs-verified-kat}:
@@ -562,7 +569,7 @@ All known-answer tests below are verified against the canonical vector file \tgu
 \end{center}
 Every hexadecimal string is shown in byte order (two hex digits per byte).
 
-\subsection{Domain and Block/Chunk-Boundary Known-Answer Tests}
+\subsubsection{Domain and Block/Chunk-Boundary Known-Answer Tests}
 \label{sec:dom_kats}
 
 Table~\ref{tab:fixtures} defines the shared fixed inputs for the fourteen domain KATs in Table~\ref{tab:kat_domains} and the five block/chunk-boundary KATs in Table~\ref{tab:kat_chunks}.
@@ -632,7 +639,7 @@ raw & H\_msg $h_1$ & \normalfont standard keyed & $M_3$ ($K_{\mathrm{msg}}$) & 1
 \end{table}
 
 \FloatBarrier
-\subsection{End-to-End Transcript KATs}
+\subsubsection{End-to-End Transcript KATs}
 \label{sec:e2e_kats}
 
 All three end-to-end vectors in \tgu{blincs_0x67_kat.json} share the explicit 64-byte keypair seed $(\tgu{sk_seed}, P)$ recorded in Table~\ref{tab:kat_veca}: $\tgu{sk_seed} = \mathtt{000102\ldots 1f}$ and $P = \mathtt{202122\ldots 3f}$. Tables~\ref{tab:kat_veca} and~\ref{tab:kat_bc} record key intermediates, checkpoints, primitive invocation counts, and full 7,632-byte signature digests for Vector~0 (empty message, fixed test $\tgu{opt_rand} = \mathtt{00}^{32}$), Vector~1 (64-byte message $M[i] = i$, fixed test $\tgu{opt_rand} = \mathtt{00}^{32}$), and Vector~2 (1,024-byte single-chunk message $M[i] = (37i + 11) \bmod 256$, fixed test $\tgu{opt_rand} = \mathtt{a5}^{32}$).
@@ -705,7 +712,7 @@ SHA-256($\mathrm{sig}$) & 21276fa69205fdc8d06ec7ba16d3c9028a4d45a66e3a95c00f96aa
 \end{table}
 
 \FloatBarrier
-\subsection{Negative Conformance Suite}
+\subsubsection{Negative Conformance Suite}
 \label{sec:neg_tests}
 
 Conforming BLINCS verifiers \reqkw{MUST} reject all 26 negative test cases exercised identically by \tgu{verify_0x67_kat.py} and \tg{lake exe slincs-verified-kat} on Vector~0 across every wire section:
@@ -754,13 +761,13 @@ Unforgeability of \tg{Sign} holds even if \tgu{opt_rand} silently repeats, where
 \label{sec:faults}
 
 \paragraph{Alternative layer-3 cache layouts.}
-Section~\ref{sec:cache} specifies three canonical BLINCS layer-3 binary-heap caches: a 128\,KiB host full cache ($h{=}0..12$, 195,377 signing calls), a 64\,KiB host internal cache ($h{=}1..12$, 195,682 calls), and a 16\,KiB embedded Flash cache ($h{=}3..12$, 197,519 calls). Any intermediate cutoff height $h_{\min} \in [0, 12]$ trades cache footprint ($2^{13 - h_{\min}} \times 16$\,B for BLINCS) against a $2^{h_{\min}}$-leaf layer-3 subtree rebuild (for example, 4\,KiB at $h_{\min} = 5$ rebuilds 32 leaves, adding $4.9\%$), and constrained signers with zero on-device cache can validate a host-supplied layer-3 path against $\tg{root}_{32}$. Table~\ref{tab:cache} applies to every cache layout.
+Section~\ref{sec:cache} specifies three canonical layer-3 binary-heap caches (at $\mathrm{SLINCS}\text{-}128$ / $n = 16$: a 128\,KiB host full cache at $h{=}0..12$ with 195,377 signing calls, a 64\,KiB host internal cache at $h{=}1..12$ with 195,682 calls, and a 16\,KiB embedded Flash cache at $h{=}3..12$ with 197,519 calls). Any intermediate cutoff height $h_{\min} \in [0, 12]$ trades cache footprint ($2^{13 - h_{\min}} \times 16$\,B at $N = 128$) against a $2^{h_{\min}}$-leaf layer-3 subtree rebuild (for example, 4\,KiB at $h_{\min} = 5$ rebuilds 32 leaves, adding $4.9\%$), and constrained signers with zero on-device cache can validate a host-supplied layer-3 path against $\tg{root}_{32}$. Table~\ref{tab:cache} applies to every cache layout.
 
 \paragraph{Pre-release self-verification (recommended self-check).}
-Before releasing a signature, software signers should verify the private 7,632-byte buffer against $(\tg{VK}, h_1)$ via internal \tgu{verify_core} (reusing the pass-2 digest $h_1$ with zero extra message passes and only $+891.9$ mean $\Pishort$ calls, skipping both $K_{\mathrm{msg}}$ and $h_1$) or via standalone $\tg{Verify}(\tg{VK}, M, \mathrm{sig})$ ($+893.9$ mean calls, $+0.46\%$), aborting ($\bot$) on failure without releasing the buffer. This confirms full wire validity and layer-3 path binding before bytes leave the signer.
+Before releasing a signature, software signers should verify the private signature buffer against $(\tg{VK}, h_1)$ via internal \tgu{verify_core} (reusing the pass-2 digest $h_1$ with zero extra message passes and only $+891.9$ mean $\Pishort$ calls at $\mathrm{SLINCS}\text{-}128$, skipping both $K_{\mathrm{msg}}$ and $h_1$) or via standalone $\tg{Verify}(\tg{VK}, M, \mathrm{sig})$ ($+893.9$ mean calls, $+0.46\%$), aborting ($\bot$) on failure without releasing the buffer. This confirms full wire validity and layer-3 path binding before bytes leave the signer.
 
 \paragraph{Independent double execution (optional glitch hardening).}
-Where transient physical fault injection (voltage/clock glitching or laser faults) is in scope, signers can execute two independent signing passes inside one logical \tg{Sign} call (drawing \tgu{opt_rand} once per call and re-deriving $(R, h_1)$ on pass~2 so a fault during \tgu{H_msg} cannot slip past both passes), compare the two passes' 32-byte BLAKE3 digests in constant time, and run pre-release self-verification before release ($\approx 2\times$ cached signing cost on short messages). Because signing is deterministic given \tgu{opt_rand}, independent double execution produces matching digests and detects transient, non-repeatable grafting-tree faults~\cite{castelnovi2018grafting,li_srcc} across all four hypertree layers.
+Where transient physical fault injection (voltage/clock glitching or laser faults) is in scope, signers can execute two independent signing passes inside one logical \tg{Sign} call (drawing \tgu{opt_rand} once per call and re-deriving $(R, h_1)$ on pass~2 so a fault during \tgu{H_msg} cannot slip past both passes), compare the two passes' 32-byte digests (computed with $\Pimsg$, e.g., BLAKE3 for BLINCS) in constant time, and run pre-release self-verification before release ($\approx 2\times$ cached signing cost on short messages). Because signing is deterministic given \tgu{opt_rand}, independent double execution produces matching digests and detects transient, non-repeatable grafting-tree faults~\cite{castelnovi2018grafting,li_srcc} across all four hypertree layers.
 
 \paragraph{Acknowledgments.}
 Thanks to Daira-Emma Hopwood (ZODL), Dev Ojha (ValarGroup), Kobi Gurkan (zkSecurity), Ulrich Hab\"ock (Shielded Labs), and Mark Henderson (Shielded Labs) for ideas and feedback. Thanks to Sam Smith (Shielded Labs) for suggesting to use BLAKE3's XOF mode.
