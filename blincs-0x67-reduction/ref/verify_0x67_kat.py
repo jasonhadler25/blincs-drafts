@@ -77,8 +77,8 @@ def b3sum_keyed_check(key32: bytes, data: bytes):
     # Note: b3sum --keyed reads 32-byte key from stdin? Check b3sum CLI!
     return res.stdout
 
-PID, N, K, A, H, D, L = 0x67, 16, 15, 11, 31, 3, 68
-LAYERS = [9, 9, 13]
+PID, N, K, A, H, D, L = 0x67, 16, 15, 10, 34, 4, 68
+LAYERS = [7, 7, 8, 12]
 
 def pack_simple(dom, sub=0): return struct.pack("<Q", (PID << 56) | (dom << 52) | sub)
 def pack_fors(dom, leaf, r, idx): return struct.pack("<Q", (PID << 56) | (dom << 52) | (leaf << 16) | (r << 12) | idx)
@@ -124,7 +124,7 @@ def h_msg(P, R, msg):
     return b3_keyed_hash(P, h1 + pack_simple(0x2, 0), 32)
 
 def verify_128f(vk: bytes, msg: bytes, sig: bytes):
-    if len(vk) != 64 or len(sig) != 6720: return False, 0
+    if len(vk) != 64 or len(sig) != 7632: return False, 0
     P, root32 = vk[:32], vk[32:]
     cnt = [3]
     off = 0
@@ -132,8 +132,11 @@ def verify_128f(vk: bytes, msg: bytes, sig: bytes):
     ckpts = [sig[off+i*N:off+(i+1)*N] for i in range(D)]; off += D * N
     fors_sk = [sig[off+i*N:off+(i+1)*N] for i in range(K)]; off += K * N
     fors_auth = [[sig[off+(h*K+r)*N:off+(h*K+r+1)*N] for r in range(K)] for h in range(A)]; off += A * K * N
-    ht_auth = [sig[off+i*N:off+(i+1)*N] for i in range(H)]; off += H * N
-    wots = [[sig[off+(l*L+c)*N:off+(l*L+c+1)*N] for c in range(L)] for l in range(D)]; off += D * L * N
+    wots = []
+    ht_auth = []
+    for hl in LAYERS:
+        wots.append([sig[off+c*N:off+(c+1)*N] for c in range(L)]); off += L * N
+        ht_auth.extend([sig[off+h*N:off+(h+1)*N] for h in range(hl)]); off += hl * N
     assert off == len(sig)
 
     digest = h_msg(P, R, msg)
@@ -226,7 +229,7 @@ def main():
     m0 = bytes.fromhex(v0["msg"])
     s0 = bytes.fromhex(v0["sig"])
     # Tamper offsets covering every section: R, ckpts[0..2], fors_sk, fors_auth, ht_auth, wots
-    tamper_offsets = [0, 31, 32, 48, 64, 80, 300, 500, 2900, 2960, 3455, 3456, 4800, 6719]
+    tamper_offsets = [0, 31, 32, 48, 64, 80, 96, 300, 500, 2700, 2736, 3824, 3936, 5136, 6352, 7631]
     for off in tamper_offsets:
         bad = bytearray(s0); bad[off] ^= 1
         ok, _ = verify_128f(vk, m0, bytes(bad))
@@ -279,7 +282,8 @@ def main():
                 ends.append(x)
         return bin_fold(P, ends, lambda lv, grp: pack_wots_otk(layer, gkp, lv, grp), [0])
     gkp = leaf
-    for l in (0, 1):
+    ht_base = 32 + (D + K + A * K) * N
+    for l in (0, 1, 2):
         hl = LAYERS[l]
         idx_l = gkp & ((1 << hl) - 1)
         tree_l = gkp >> hl
@@ -292,17 +296,18 @@ def main():
                 heap[hid] = b3_keyed_hash(P, heap[2*hid] + heap[2*hid+1] + pack_ht_node(l, tree_l, hid), N)
         assert heap[1] == s0[32 + (l + 1) * N : 32 + (l + 2) * N]
         pos = (1 << hl) + idx_l
+        layer_auth_off = ht_base + (l * L + sum(LAYERS[:l]) + L) * N
         for h in range(hl):
             sib = heap[pos ^ 1]
-            off_ha = 32 + (D + K + A * K + (sum(LAYERS[:l]) + h)) * N
+            off_ha = layer_auth_off + h * N
             assert sib == s0[off_ha : off_ha + N]
             pos >>= 1
         gkp = tree_l
-    # Layer 2 immediate sibling check (ht_auth[18])
-    l2_sib_leaf = wots_pk(2, gkp ^ 1)
-    off_l2_sib0 = 32 + (D + K + A * K + sum(LAYERS[:2])) * N
-    assert l2_sib_leaf == s0[off_l2_sib0 : off_l2_sib0 + N]
-    print("[PASS] Independent Python rebuild of FORS + L0 + L1 + L2_sib0 matches Vec 0 bit-for-bit!")
+    # Layer 3 immediate sibling check (ht_auth[3][0], right after wots[3])
+    l3_sib_leaf = wots_pk(3, gkp ^ 1)
+    off_l3_sib0 = ht_base + (3 * L + sum(LAYERS[:3]) + L) * N
+    assert l3_sib_leaf == s0[off_l3_sib0 : off_l3_sib0 + N]
+    print("[PASS] Independent Python rebuild of FORS + L0 + L1 + L2 + L3_sib0 matches Vec 0 bit-for-bit!")
 
     raw = kat_path.read_bytes()
     print(f"KAT SHA-256: {hashlib.sha256(raw).hexdigest()}")

@@ -1,8 +1,9 @@
 /*
- * Standalone C11 reference implementation and KAT generator for locked BLINCS-0x67-128F[BLAKE3]:
- *   PID = 0x67, N = 128 (n = 16 B), w = 4 (L = 64 + 4 = 68), layers = [9, 9, 13] (H = 31, d = 3),
- *   FORS = 15 x 2^11, binary C_2 everywhere, wave-major 6,720 B sig (ckpts[0..2]),
- *   64 B VK = P || root32, dedicated 0xC HT_ROOT, derived SK_prf (0x0), 3-call disjoint H_msg (0x3/0x2),
+ * Standalone C11 reference implementation and KAT generator for locked BLINCS := SLINCS-128[BLAKE3]:
+ *   PID = 0x67, N = 128 (n = 16 B), w = 4 (L = 64 + 4 = 68), layers = [7, 7, 8, 12] (H = 34, d = 4),
+ *   FORS = 15 x 2^10, binary C_2 everywhere, wave-major + interleaved wots[l]||ht_auth[l] 7,632 B sig
+ *   (ckpts[0..3]), 64 B independent keypair seed (sk_seed || pk_seed), 64 B VK = P || root32,
+ *   dedicated 0xC HT_ROOT, derived SK_prf (0x0), 3-call disjoint H_msg (0x3/0x2),
  *   data || addr_8 (little-endian), standard unmodified BLAKE3 keyed_hash (t = 0).
  *
  * Build & run:
@@ -16,15 +17,16 @@
 #define PID_128F    0x67u
 #define N_BYTES     16u
 #define VK_LEN      64u
-#define SIG_LEN     6720u
+#define SIG_LEN     7632u
 #define FORS_K      15u
-#define FORS_A      11u
+#define FORS_A      10u
 #define FORS_T      (1u << FORS_A)
-#define H_L0        9u
-#define H_L1        9u
-#define H_L2        13u
-#define H_TOTAL     31u
-#define D_LAYERS    3u
+#define H_L0        7u
+#define H_L1        7u
+#define H_L2        8u
+#define H_L3        12u
+#define H_TOTAL     34u
+#define D_LAYERS    4u
 #define WOTS_W      4u
 #define WOTS_L1     64u
 #define WOTS_L2     4u
@@ -403,7 +405,7 @@ static void sign_128f(const uint8_t sk[32], const uint8_t P[32], const uint8_t *
     uint8_t ckpts[D_LAYERS][N_BYTES];
     bin_fold_fors(pw, leaf, fors_roots, ckpts[0], NULL);
 
-    const uint32_t h_layers[D_LAYERS] = {H_L0, H_L1, H_L2};
+    const uint32_t h_layers[D_LAYERS] = {H_L0, H_L1, H_L2, H_L3};
     uint8_t ht_auth[H_TOTAL][N_BYTES];
     uint8_t wots_sigs[D_LAYERS][WOTS_L][N_BYTES];
     uint64_t gkp = leaf;
@@ -435,8 +437,13 @@ static void sign_128f(const uint8_t sk[32], const uint8_t P[32], const uint8_t *
     memcpy(sig + off, ckpts, sizeof(ckpts)); off += sizeof(ckpts);
     memcpy(sig + off, fors_sk, sizeof(fors_sk)); off += sizeof(fors_sk);
     memcpy(sig + off, fors_auth, sizeof(fors_auth)); off += sizeof(fors_auth);
-    memcpy(sig + off, ht_auth, sizeof(ht_auth)); off += sizeof(ht_auth);
-    memcpy(sig + off, wots_sigs, sizeof(wots_sigs)); off += sizeof(wots_sigs);
+    size_t ha_pos = 0;
+    for (uint32_t l = 0; l < D_LAYERS; l++) {
+        memcpy(sig + off, wots_sigs[l], sizeof(wots_sigs[l])); off += sizeof(wots_sigs[l]);
+        size_t hl = h_layers[l];
+        memcpy(sig + off, ht_auth + ha_pos, hl * N_BYTES); off += hl * N_BYTES;
+        ha_pos += hl;
+    }
     if (off != SIG_LEN) { fprintf(stderr, "FATAL sig len %zu\n", off); exit(1); }
 }
 
@@ -448,6 +455,7 @@ static int verify_128f(const uint8_t vk[VK_LEN], const uint8_t *msg, size_t msg_
     uint32_t pw[8];
     bytes_to_words8(P, pw);
 
+    const uint32_t h_layers_u[D_LAYERS] = {H_L0, H_L1, H_L2, H_L3};
     size_t off = 0;
     const uint8_t *R = sig + off; off += 32;
     uint8_t ckpts[D_LAYERS][N_BYTES];
@@ -457,9 +465,14 @@ static int verify_128f(const uint8_t vk[VK_LEN], const uint8_t *msg, size_t msg_
     uint8_t fors_auth[FORS_A][FORS_K][N_BYTES];
     memcpy(fors_auth, sig + off, sizeof(fors_auth)); off += sizeof(fors_auth);
     uint8_t ht_auth[H_TOTAL][N_BYTES];
-    memcpy(ht_auth, sig + off, sizeof(ht_auth)); off += sizeof(ht_auth);
     uint8_t wots_sigs[D_LAYERS][WOTS_L][N_BYTES];
-    memcpy(wots_sigs, sig + off, sizeof(wots_sigs)); off += sizeof(wots_sigs);
+    size_t ha_pos = 0;
+    for (uint32_t l = 0; l < D_LAYERS; l++) {
+        memcpy(wots_sigs[l], sig + off, sizeof(wots_sigs[l])); off += sizeof(wots_sigs[l]);
+        size_t hl = h_layers_u[l];
+        memcpy(ht_auth + ha_pos, sig + off, hl * N_BYTES); off += hl * N_BYTES;
+        ha_pos += hl;
+    }
 
     uint8_t digest[32];
     h_msg_digest(P, R, msg, msg_len, digest);
@@ -489,7 +502,7 @@ static int verify_128f(const uint8_t vk[VK_LEN], const uint8_t *msg, size_t msg_
     bin_fold_fors(pw, leaf, fors_roots, got_fors_root, &cnt);
     if (memcmp(got_fors_root, ckpts[0], N_BYTES) != 0) return 0;
 
-    const uint32_t h_layers[D_LAYERS] = {H_L0, H_L1, H_L2};
+    const uint32_t h_layers[D_LAYERS] = {H_L0, H_L1, H_L2, H_L3};
     uint64_t gkp = leaf;
     size_t auth_off = 0;
     for (uint32_t l = 0; l < D_LAYERS; l++) {
@@ -537,10 +550,10 @@ int main(void) {
     bytes_to_words8(sk, skw); bytes_to_words8(P, pw);
     call_prf(skw, pack_simple(PID_128F, 0x0u, 0), sk_prf);
 
-    size_t l2_leaves = (size_t)1u << H_L2;
-    uint8_t *l2_heap = (uint8_t *)malloc((2 * l2_leaves) * N_BYTES);
+    size_t top_leaves = (size_t)1u << H_L3;
+    uint8_t *l2_heap = (uint8_t *)malloc((2 * top_leaves) * N_BYTES);
     uint8_t root32[32];
-    build_ht_layer(skw, pw, D_LAYERS - 1, 0, H_L2, l2_heap, root32);
+    build_ht_layer(skw, pw, D_LAYERS - 1, 0, H_L3, l2_heap, root32);
     memcpy(vk, P, 32); memcpy(vk + 32, root32, 32);
 
     uint8_t m0[1] = {0}, m1[64], m2[1024], or0[32], or2[32];
@@ -562,10 +575,10 @@ int main(void) {
     }
 
     printf("{\n");
-    printf("  \"profile\": \"BLINCS-0x67-128F[BLAKE3]\",\n");
+    printf("  \"profile\": \"BLINCS (SLINCS-128[BLAKE3])\",\n");
     printf("  \"pid\": \"0x67\",\n");
-    printf("  \"n\": 16, \"w\": 4, \"L\": 68, \"layers\": [9, 9, 13], \"fors_k\": 15, \"fors_a\": 11,\n");
-    printf("  \"vk_bytes\": 64, \"sig_bytes\": 6720,\n");
+    printf("  \"n\": 16, \"w\": 4, \"L\": 68, \"layers\": [7, 7, 8, 12], \"fors_k\": 15, \"fors_a\": 10,\n");
+    printf("  \"vk_bytes\": 64, \"sig_bytes\": 7632,\n");
     printf("  \"sk_seed\": \""); print_hex(sk, 32); printf("\",\n");
     printf("  \"pk_seed\": \""); print_hex(P, 32); printf("\",\n");
     printf("  \"sk_prf\": \""); print_hex(sk_prf, 32); printf("\",\n");
