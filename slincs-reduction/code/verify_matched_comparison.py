@@ -389,6 +389,73 @@ def main():
     for name, cfull in full_trees:
         print(f"  {name:30s}: C_full = 2^{math.log2(cfull):.2f},  U*C_full = 2^{math.log2(U * cfull):.2f}")
 
+    print("\n" + "=" * 94)
+    print("MULTI-USER U = 10^15 WORST-USER NA FORS BOUNDS AT EACH SCHEME'S BUDGET")
+    print("=" * 94)
+
+    def fors_mu_na(H_live: int, H_total: int, k: int, a: int, qs: int, U_val: int = 10 ** 15):
+        with decimal.localcontext() as ctx:
+            ctx.prec = 100
+            D = decimal.Decimal
+            twoH = D(2) ** H_live
+            p_hit = D(2) ** (H_live - H_total)
+            lam = D(qs) / twoH
+            om = D(1) - D(1) / (D(2) ** a)
+            probs = []
+            if qs <= 10 ** 12:
+                p = D(1) / twoH
+                q = D(1) - p
+                term = q ** qs
+                for r in range(140):
+                    if r > 0:
+                        term = term * D(qs - r + 1) / D(r) * p / q
+                    probs.append(term)
+            else:
+                term = (-lam).exp()
+                for r in range(140):
+                    if r > 0:
+                        term = term * lam / D(r)
+                    probs.append(term)
+            f = [(D(1) - om ** r) ** k for r in range(len(probs))]
+            u1 = p_hit * sum(probs[r] * f[r] for r in range(len(probs)))
+            lnU = D(U_val).ln()
+            best = D(1)
+            for r0 in range(1, 100):
+                tail = D(U_val) * p_hit * sum(probs[r] * f[r] for r in range(r0 + 1, len(probs)))
+                M = f[r0]
+                if M == 0:
+                    continue
+                tprob = sum(probs[r] for r in range(r0 + 1, len(probs)))
+                for exp_c in range(-20, 120):
+                    c = D("1.15") ** exp_c
+                    s = c / M
+                    if s * M > D(500):
+                        break
+                    ex = (
+                        sum(probs[r] * ((s * f[r]).exp() - D(1)) for r in range(r0 + 1))
+                        + tprob * ((s * M).exp() - D(1))
+                    )
+                    if ex > D("1e50"):
+                        break
+                    ub = p_hit * (lnU + twoH * (D(1) + ex).ln()) / (s * twoH) + tail
+                    if ub < best:
+                        best = ub
+            return -math.log2(float(u1)), -math.log2(float(best))
+
+    mu_cases = [
+        ("Bonsai Regular  @ 2^21", 23, 32, 18, 10, 1 << 21, 141.45),
+        ("Bonsai Custody  @ 2^28", 32, 32, 18, 10, 1 << 28, 146.74),
+        ("Bonsai-SLINCS   @ 10^9", 34, 34, 16, 12, 10 ** 9, 167.64),
+        ("leanSPHINCS     @ 2^30", 26, 26, 24, 10, 1 << 30, 119.37),
+        ("SLINCS-128      @ 10^9", 34, 34, 15, 10, 10 ** 9, 129.36),
+        ("SLH-DSA-128s    @ 2^64", 63, 63, 14, 12, 1 << 64, 133.75),
+        ("SLH-DSA-128f    @ 2^64", 66, 66, 33,  6, 1 << 64, 124.23),
+    ]
+    for label, hl, ht, k, a, qs, exp_mu in mu_cases:
+        b1, bmu = fors_mu_na(hl, ht, k, a, qs)
+        assert abs(bmu - exp_mu) < 0.05, f"{label}: got {bmu:.2f}, expected {exp_mu:.2f}"
+        print(f"  {label:24s} | U=1: {b1:6.2f} b | U=10^15 NA: {bmu:6.2f} b | Delta: {bmu - b1:+6.2f} b")
+
     print("\nKEY HEAD-TO-HEAD RATIOS:")
     print(f"  SLH-DSA-SLINCS-SHA2 vs SLH-DSA-SHA2-128s: Ver mean={float(ver_s2_s_mean)/float(slhs2_ver_mean):.2f}x, Ver max={ver_s2_s_max/slhs2_ver_max:.2f}x, Sign cached={float(sign_s2_s_cac)/slhs2_sign_int:.2f}x, KG={slhs2_kg/kg_s2_s:.2f}x slower")
     print(f"  SLH-DSA-SLINCS-SHAKE vs SLH-DSA-SHAKE-128s: Ver mean={float(ver_k_s_mean)/float(slhsk_ver_mean):.2f}x, Ver max={ver_k_s_max/slhsk_ver_max:.2f}x, Sign cached={float(sign_k_s_cac)/slhsk_sign_int:.2f}x, KG={slhsk_kg/kg_k_s:.2f}x slower")
