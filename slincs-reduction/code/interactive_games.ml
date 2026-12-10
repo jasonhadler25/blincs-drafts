@@ -1211,7 +1211,8 @@ let paper1_theorems = [
 
 let () =
   let axs = axioms () in
-  Printf.printf "HOL Light kernel OCaml %s — active axioms (%d):\n" Sys.ocaml_version (List.length axs);
+  Printf.printf "HOL Light %s (OCaml %s) — interactive_games.ml active axioms (%d):\n"
+    hol_version Sys.ocaml_version (List.length axs);
   List.iteri (fun i ax ->
     Printf.printf "  axiom[%d]: %s\n" i (string_of_term (concl ax))
   ) axs;
