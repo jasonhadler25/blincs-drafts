@@ -327,7 +327,7 @@ let BLINCS_CORRECTNESS_BYTES = prove
   ASM_REWRITE_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Section 5: End-to-End Chaining Theorem (DJB Bar in HOL Light 3.2.0!)      *)
+(* Section 5: End-to-End Chaining Theorem (HOL Light 3.2.0)                  *)
 (*   Chains concrete serialized-byte software API directly into              *)
 (*   SLINCS_STATEFUL_SUF_CMA_REDUCTION with ZERO custom axioms!              *)
 (* ------------------------------------------------------------------------- *)
