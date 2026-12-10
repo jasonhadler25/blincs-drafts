@@ -639,22 +639,23 @@ Each architectural departure in $\SLINCS$ relative to SPHINCS+ / FIPS~205 SLH-DS
 \begin{scope}[xshift=0cm]
   \node[anchor=west, font=\sffamily\bfseries\scriptsize, text=ink] at (0, 2.52) {(a) Setup Cost $\log_2(\text{setup})$ at $U{=}10^{15}$};
   \node[anchor=west, font=\fontsize{6.2}{7.2}\selectfont, text=muted] at (0, 2.20) {Dashed = $128$\,b limit (online adds $Q_s{\cdot}C_{\mathrm{sign}}$)};
-  % Scale: 0.0285 cm per bit -> 128b = 3.648 cm, 130.2b = 3.711 cm; label room to 6.1cm
-  \draw[dangercolor, dashed, thick] (3.648, 0.00) -- (3.648, 1.92);
-  \node[anchor=north, font=\sffamily\fontsize{6.2}{7.2}\selectfont\bfseries, text=dangercolor] at (3.648, -0.02) {$128$\,b};
+  % Scale: 0.029 cm per bit -> 128b = 3.712 cm, 130.2b = 3.776 cm; 99.1b = 2.874 cm, 70.1b = 2.033 cm
+  \draw[dangercolor, dashed, thick] (3.712, 0.00) -- (3.712, 1.92);
+  \node[anchor=north, font=\sffamily\fontsize{6.2}{7.2}\selectfont\bfseries, text=dangercolor] at (3.712, -0.02) {$128$\,b};
 
-  \fill[accent] (0, 1.40) rectangle (2.824, 1.76);
+  \fill[accent] (0, 1.40) rectangle (2.874, 1.76);
   \node[anchor=west, font=\sffamily\fontsize{6.2}{7.2}\selectfont\bfseries, text=white] at (0.08, 1.58) {SLINCS-128};
-  \node[anchor=west, font=\fontsize{6.2}{7.2}\selectfont\bfseries, text=accent] at (2.88, 1.58) {$99.1$\,b};
-  \node[anchor=west, font=\fontsize{6.0}{7.0}\selectfont, text=accent] at (3.73, 1.58) {($-28.9$\,b)};
+  \node[anchor=east, font=\sffamily\fontsize{6.1}{7.1}\selectfont\bfseries, text=white] at (2.80, 1.58) {$99.1$\,b};
+  \node[anchor=west, font=\fontsize{6.1}{7.1}\selectfont\bfseries, text=accent] at (3.82, 1.58) {($-28.9$\,b)};
 
-  \fill[safecolor!85] (0, 0.78) rectangle (1.998, 1.14);
+  \fill[safecolor!85] (0, 0.78) rectangle (2.033, 1.14);
   \node[anchor=west, font=\sffamily\fontsize{6.2}{7.2}\selectfont\bfseries, text=white] at (0.08, 0.96) {Top-only};
-  \node[anchor=west, font=\fontsize{6.2}{7.2}\selectfont\bfseries, text=safecolor] at (2.06, 0.96) {$70.1$\,b (setup)};
+  \node[anchor=west, font=\fontsize{6.2}{7.2}\selectfont\bfseries, text=safecolor] at (2.11, 0.96) {$70.1$\,b};
+  \node[anchor=west, font=\fontsize{6.1}{7.1}\selectfont, text=safecolor] at (3.82, 0.96) {(setup)};
 
-  \fill[muted!55] (0, 0.16) rectangle (3.711, 0.52);
+  \fill[muted!55] (0, 0.16) rectangle (3.776, 0.52);
   \node[anchor=west, font=\sffamily\fontsize{6.2}{7.2}\selectfont\bfseries, text=ink] at (0.08, 0.34) {SLH-128s};
-  \node[anchor=west, font=\fontsize{6.2}{7.2}\selectfont\bfseries, text=dangercolor] at (3.77, 0.34) {$130.2$\,b ($>128$)};
+  \node[anchor=west, font=\fontsize{6.2}{7.2}\selectfont\bfseries, text=dangercolor] at (3.84, 0.34) {$130.2$\,b ($>128$)};
 \end{scope}
 
 \begin{scope}[xshift=6.60cm]
@@ -722,6 +723,7 @@ FORS $U{=}1$ (cap / $100\times$) & 139.8 / 99.3\,b & 163.9 / 121.3\,b & 179.9 / 
 \end{tabularx}
 \end{table}
 
+\needspace{7\baselineskip}
 \subsection{Trade-Offs and Non-Goals}
 \label{sec:tradeoffs}
 
