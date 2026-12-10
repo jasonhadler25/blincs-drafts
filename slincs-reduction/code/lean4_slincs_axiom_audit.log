@@ -1,0 +1,70 @@
+Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+info: slincs_reduction: no previous manifest, creating one from scratch
+info: toolchain not updated; already up-to-date
+✔ [2/7] Built Blincs128.Fors0x67 (800ms)
+✔ [4/7] Built Blincs128.InteractiveGames (1.9s)
+ℹ [6/7] Built Blincs128.Audit0x67 (111ms)
+info: Blincs128/Audit0x67.lean:5:0: 'Blincs128.InteractiveGames.count_mono' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:6:0: 'Blincs128.InteractiveGames.count_or_le_add' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:7:0: 'Blincs128.InteractiveGames.count_partition_bool' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:8:0: 'Blincs128.InteractiveGames.natDist_triangle' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:9:0: 'Blincs128.InteractiveGames.natDist_telescope' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:12:0: 'Blincs128.InteractiveGames.four_game_fiber_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:13:0: 'Blincs128.InteractiveGames.four_game_partition' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:14:0: 'Blincs128.InteractiveGames.four_game_dspr_exact_identity' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:15:0: 'Blincs128.InteractiveGames.four_game_bh19_factor3_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:16:0: 'Blincs128.InteractiveGames.four_game_interactive_random_oracle_lift' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: Blincs128/Audit0x67.lean:19:0: 'Blincs128.InteractiveGames.wotsChecksum_le_max' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:20:0: 'Blincs128.InteractiveGames.wots16_top_csum_digit_le_1' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:21:0: 'Blincs128.InteractiveGames.wots8_top_csum_digit_le_4' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:22:0: 'Blincs128.InteractiveGames.wots4_top_csum_digit_le_3' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:23:0: 'Blincs128.InteractiveGames.wotsChecksum_strict_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:24:0: 'Blincs128.InteractiveGames.exists_digit_lt_of_lt' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:25:0: 'Blincs128.InteractiveGames.exists_highest_forged_layer' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:28:0: 'Blincs128.InteractiveGames.badCol_hybrid_telescope' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:29:0: 'Blincs128.InteractiveGames.chainIter_add' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:30:0: 'Blincs128.InteractiveGames.chain_suffix_first_collision' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:31:0: 'Blincs128.InteractiveGames.wots_chain_suffix_badcol_or_pre' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:32:0: 'Blincs128.InteractiveGames.wots_chain_w2_direct_pre' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:33:0: 'Blincs128.InteractiveGames.wots_equal_digit_suffix_badcol' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:34:0: 'Blincs128.InteractiveGames.layer_chunk_collision' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:35:0: 'Blincs128.InteractiveGames.multiLayerFold_honest_tcr' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:36:0: 'Blincs128.InteractiveGames.blincs_0x67_suf_cma_game_composition' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:39:0: 'Blincs128.InteractiveGames.heapId_root_eq_one' depends on axioms: [propext]
+info: Blincs128/Audit0x67.lean:40:0: 'Blincs128.InteractiveGames.heapId_lt_pow' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:41:0: 'Blincs128.InteractiveGames.heapId_injective' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:42:0: 'Blincs128.InteractiveGames.addr64Tag_packSimple' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:43:0: 'Blincs128.InteractiveGames.packSimple64_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:44:0: 'Blincs128.InteractiveGames.addr64Tag_packFors' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:45:0: 'Blincs128.InteractiveGames.addr64Tag_packWots' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:46:0: 'Blincs128.InteractiveGames.addr64Tag_packWotsOtk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:47:0: 'Blincs128.InteractiveGames.addr64Tag_packHtNode' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:48:0: 'Blincs128.InteractiveGames.addr64_disjoint_of_tag_ne' does not depend on any axioms
+info: Blincs128/Audit0x67.lean:49:0: 'Blincs128.InteractiveGames.packFors64_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:50:0: 'Blincs128.InteractiveGames.packWots64_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:51:0: 'Blincs128.InteractiveGames.packWotsOtk64_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:52:0: 'Blincs128.InteractiveGames.packHtNode64_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:53:0: 'Blincs128.InteractiveGames.packWots64_step_zero_carry' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:54:0: 'Blincs128.InteractiveGames.packFors64_idx_zero_carry' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:55:0: 'Blincs128.InteractiveGames.packWotsOtk64_grp_zero_carry' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:56:0: 'Blincs128.InteractiveGames.merkle_auth_path_collision' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:57:0: 'Blincs128.InteractiveGames.merkle_equal_leaf_diff_path_collision' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: Blincs128/Audit0x67.lean:58:0: 'Blincs128.InteractiveGames.binFoldLayer_collision' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:59:0: 'Blincs128.InteractiveGames.binFoldLift_honest_tcr' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:60:0: 'Blincs128.InteractiveGames.slincs_three_levels_spec' does not depend on any axioms
+info: Blincs128/Audit0x67.lean:63:0: 'Blincs128.Fors0x67.exactBinom_le_series_ub' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:64:0: 'Blincs128.Fors0x67.bernoulli_pow_sub_le' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:65:0: 'Blincs128.Fors0x67.binom_tail_ratio_le' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:66:0: 'Blincs128.Fors0x67.forsExactExpectation_le_forsBinomUpperBound' depends on axioms: [propext, Quot.sound]
+info: Blincs128/Audit0x67.lean:67:0: 'Blincs128.Fors0x67.fors_slincs_128_binom_1e9_gt_139p83' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:68:0: 'Blincs128.Fors0x67.fors_slincs_128_binom_100x_gt_99p12' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:69:0: 'Blincs128.Fors0x67.fors_slincs_144_binom_1e9_gt_163p93' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:70:0: 'Blincs128.Fors0x67.fors_slincs_144_binom_100x_gt_121p16' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:71:0: 'Blincs128.Fors0x67.fors_slincs_160_binom_1e9_gt_179p92' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:72:0: 'Blincs128.Fors0x67.fors_slincs_160_binom_100x_gt_135p91' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Blincs128/Audit0x67.lean:73:0: 'Blincs128.Fors0x67.pk_seed_mu_separation_1e15' does not depend on any axioms
+Build completed successfully (7 jobs).
