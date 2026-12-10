@@ -53,9 +53,9 @@
 Stateless hash-based signatures such as SLH-DSA (FIPS~205) offer conservative post-quantum security, yet their standard reductions rely on \tg{SM-DSPR}---a decisional assumption whose baseline $\Pr[\mathrm{SP}]$ cannot be efficiently computed---and their deep hypertrees make the simple full-tree multi-user reduction vacuous at internet scale ($U \cdot C_{\mathrm{tree}} > 2^{128}$ at $U = 10^{15}$ users).
 We analyze $\SLINCS$, a stateless hash-based signature framework parameterized over a fixed-input keyed primitive $\Pishort$ (inputs $\le 2n+8 \le 48$\,B) and a variable-length keyed message hash $\Pimsg$ at classical security targets $N \in \{128, 144, 160\}$ bits ($N/2$ bits quantum query security for $\Pishort$-search terms). All three levels share one universal $[7,7,8,12]$ hypertree ($H{=}34$), base-4 Winternitz chains ($w{=}4$), binary odd-lift folding, and a single 64-bit address encoding. The normative specification is~\cite{blincs_spec}.
 \par\smallskip
-Our main theorem reduces multi-user \tg{SUF-CMA} security to falsifiable standard-model properties of $(\Pishort, \Pimsg)$ alone (\tg{PRF}, two-phase \tg{SM-TCR}, \tg{SM-UD}, \tg{SM-PRE}, adaptive-opening \tg{SM-oPRE}, and 1-stage \tg{ITSR}), without \tg{SM-DSPR} or collision-resistance assumptions. At $U = 10^{15}$ keys and $q_s = 10^{9}$ signatures/key, full-tree setup satisfies $U \cdot C_{\mathrm{tree}} \le 2^{99.07}$--$2^{101.42}$ $\Pishort$ calls ($28.9$--$58.6$ bits below $2^N$), while for the non-TCR reductions ($\mathcal{B}_1, \mathcal{B}_2, \mathcal{B}_{4,t}, \mathcal{B}_5$--$\mathcal{B}_7$), visited-only simulation cuts setup to $U \cdot C_{\mathrm{top}} \le 2^{70.54}$ plus $Q_s \cdot C_{\mathrm{sign}}$ online signing work (two-phase \tg{SM-TCR} still requires full-tree registration in $\mathcal{B}_3$). We bound FORS \tg{ITSR} via exact finite Binomial expectations and worst-user Multinomial Negative Association. At the 128-bit level the design is also efficient: $\mathrm{SLINCS}\text{-}128$ signatures are 7,632\,B (vs.\ 7,856\,B for SLH-DSA-128s), verification averages 893.9 primitive calls ($2.38\times$ fewer), cached signing uses $9.72\times$ fewer calls, and the verifier streams the signature in one forward pass; the trade-offs are a $10^9$ per-key signing budget, 64-byte verifying keys, and $4.36\times$ more KeyGen work (Section~\ref{sec:compare}).
+Our main theorem reduces multi-user \tg{SUF-CMA} security to falsifiable standard-model properties of $(\Pishort, \Pimsg)$ alone (\tg{PRF}, two-phase \tg{SM-TCR}, \tg{SM-UD}, \tg{SM-PRE}, adaptive-opening \tg{SM-oPRE}, and 1-stage \tg{ITSR}), without \tg{SM-DSPR} or collision-resistance assumptions. At $U = 10^{15}$ keys and $q_s = 10^{9}$ signatures/key, full-tree setup satisfies $U \cdot C_{\mathrm{tree}} \le 2^{99.07}$--$2^{101.42}$ $\Pishort$ calls ($28.9$--$58.6$ bits below $2^N$); only the digit-oblivious \tg{PRF} hops ($\mathcal{B}_1, \mathcal{B}_2$) admit visited-only simulation ($U \cdot C_{\mathrm{top}} \le 2^{70.54}$ plus $Q_s \cdot C_{\mathrm{sign}}$), whereas two-phase \tg{SM-TCR} ($\mathcal{B}_3$) and the digit-dependent hybrid reductions ($\mathcal{B}_{4,t}, \mathcal{B}_5$--$\mathcal{B}_7$) require full-tree setup. We bound FORS \tg{ITSR} via exact finite Binomial expectations and worst-user Multinomial Negative Association. At the 128-bit level, $\mathrm{SLINCS}\text{-}128$ signatures are 7,632\,B (vs.\ 7,856\,B for SLH-DSA-128s), verification averages 893.9 calls ($2.38\times$ fewer), cached signing uses $9.72\times$ fewer calls, and verification streams in one forward pass; the trade-offs are a $10^9$ per-key signing budget, 64\,B verifying keys, and $4.36\times$ more KeyGen work (Section~\ref{sec:compare}).
 \par\smallskip
-\textbf{Lean~4} (\tg{v4.36.0}, 107 audited theorems) and \textbf{HOL~Light} (\tg{3.2.0}, 116 audited theorems, all $\mathrm{hyp}{=}0$, 3 standard axioms only) independently verify the core extraction lemmas (base-$w$ WOTS+ checksum antichain, position-exact $(\mathrm{lv}, \mathrm{grp})$ \tg{BinFold} and Merkle TCR, forgery-dependent WOTS+ $G_3$ extraction with non-vacuity regression), exact Binomial FORS certificates, wire-codec invertibility and injectivity, and the \tg{SM-DSPR} bridge + sharpness counterexample (Appendix~\ref{app:dspr}), all linked to commit \tg{\pinnedshort}. Lean~4 additionally verifies the full 4-layer executable specification, non-vacuous $G_3$ exhaustion, byte-to-spec verifier soundness, and an executable KAT bridge; explicit interactive reductions $\mathcal{B}_1$--$\mathcal{B}_7$, query budgets, and runtimes are proved in prose.
+\textbf{Lean~4} (107 audited theorems) and \textbf{HOL~Light} (116 audited theorems, $\mathrm{hyp}{=}0$, 3 standard axioms) independently verify the core extraction lemmas, exact Binomial FORS certificates, wire codecs, and the \tg{SM-DSPR} bridge + sharpness counterexample (Appendix~\ref{app:dspr}), all linked to commit \tg{\pinnedshort}. Lean~4 additionally verifies the full 4-layer executable specification, non-vacuous $G_3$ exhaustion, byte-to-spec verifier soundness, and an executable KAT bridge; explicit interactive reductions $\mathcal{B}_1$--$\mathcal{B}_7$, query budgets, and runtimes are proved in prose (Section~\ref{sec:scope}).
 \end{blincsabstract}
 
 \section{Introduction}
@@ -65,30 +65,31 @@ How simple can a stateless hash-based signature be while admitting a security pr
 
 Standard stateless hash-based designs such as SPHINCS+ and FIPS~205 SLH-DSA~\cite{BHKNRS19,fips205} deliver strong post-quantum security from symmetric primitives alone, yet five structural tensions complicate auditing and multi-user tightness:
 (i)~their 128-bit \tg{PK.seed} at Category~1 contributes a seed-collision term of $U^2 / 2^{129} \approx 2^{-29.34}$ to multi-user proofs at $U = 10^{15}$ keys;
-(ii)~their $2^{64}$ signing budget requires deep hypertrees ($H \in \{63, 64, 66, 68\}$), pushing full-tree reduction setup to $U \cdot C_{\mathrm{tree}} \approx 2^{130.23} > 2^{128}$ at $U = 10^{15}$ (so the simple full-tree reduction is vacuous, and tightness requires the more complex online simulator mechanized in~\cite{BDHMS24});
+(ii)~their $2^{64}$ signing budget requires deep hypertrees ($H \in \{63, 64, 66, 68\}$), pushing full-tree multi-user reduction setup to $U \cdot C_{\mathrm{tree}} \approx 2^{130.23} > 2^{128}$ at $U = 10^{15}$ (so the simple full-tree multi-user reduction is vacuous; the tight EasyCrypt proof of~\cite{BDHMS24} avoids full-tree blowup in the single-key multi-target setting by reconstructing~\cite{HK22});
 (iii)~Winternitz $w = 16$ requires 14 \tg{SM-UD} hybrid hops with $3.64$ bits of iterated-map Shannon entropy loss;
-(iv)~wide multi-block $T_{\mathrm{len}}$ hashes (up to $1{,}246$\,B / 10 SHA-512 blocks beyond the seed block at Category~3) expose internal hashing to multi-block domain-extension attacks, the surface exploited by~\cite{PKC22} against round-3 SPHINCS+-SHA-256 (mitigated in FIPS~205 by SHA-512); and
+(iv)~wide multi-block $T_{\mathrm{len}}$ hashes (up to $1{,}246$\,B / 10 SHA-512 blocks beyond the seed block at Category~3, and $2{,}166$\,B / 18 blocks at Category~5) expose internal hashing to multi-block domain-extension attacks, the surface exploited by~\cite{PKC22} against round-3 Category-5 SPHINCS+-SHA-256 (mitigated in FIPS~205 by SHA-512); and
 (v)~their security proofs~\cite{BH19,BDHMS24} rely on \tg{SM-DSPR}, whose advantage is measured against a per-function baseline $\Pr[\mathrm{SP}]$ that cannot be efficiently computed, preventing direct falsification.
 
-Table~\ref{tab:tensions} pairs each tension with its design choice in $\SLINCS$~\cite{blincs_spec}. The same choices also make $\SLINCS$ cheaper to verify and sign than SLH-DSA at slightly smaller signature size (Table~\ref{tab:metrics_compare}). Section~\ref{sec:rationale} motivates every departure from SLH-DSA, and Section~\ref{sec:tradeoffs} records the nine dimensions where SLH-DSA remains stronger---including its $2^{64}$ signing budget, 32-byte verifying keys, cheaper KeyGen, fast-signing variant, and NIST standardization maturity.
+Table~\ref{tab:tensions} pairs each tension with its design choice in $\SLINCS$~\cite{blincs_spec}. The same choices also make $\SLINCS$ cheaper to verify and sign than SLH-DSA at slightly smaller signature size (Table~\ref{tab:metrics_compare}). Section~\ref{sec:rationale} motivates every departure from SLH-DSA, and Section~\ref{sec:tradeoffs} records nine dimensions where SLH-DSA remains stronger or makes a different trade-off---including its $2^{64}$ signing budget, 32-byte verifying keys, cheaper KeyGen, fast-signing variant, and NIST standardization maturity.
 
 \begin{table}[htbp]
 \centering
 \caption{How $\SLINCS$ resolves the five structural tensions of standard stateless hash-based signature proofs, with efficiency effects and costs ($U = 10^{15}, q_s = 10^{9}$).}
 \label{tab:tensions}
 \scriptsize
-\setlength{\tabcolsep}{2.8pt}
-\begin{tabularx}{\textwidth}{L{3.1cm} L{2.6cm} Y c}
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabularx}{\textwidth}{L{2.95cm} L{2.15cm} Y c}
 \toprule
-\bfseries\sffamily Standard-Proof Tension & \bfseries\sffamily SLINCS-$N$ Choice & \bfseries\sffamily Quantitative Security / Efficiency Result (and Cost) & \bfseries\sffamily Where \\
+\bfseries\sffamily Standard-Proof Tension & \bfseries\sffamily SLINCS-$N$ Choice & \bfseries\sffamily Security / efficiency effect (and cost) & \bfseries\sffamily Where \\
 \midrule
-128-bit \tg{PK.seed} ($2^{-29.34}$ term) & 256-bit $P$; $\omega{=}2$ at $160$\,b & $\varepsilon_{\mathrm{seed}} < 2^{-157.34}$ ($\omega{=}1$) / $\approx 2^{-365.10}$ ($\omega{=}2$); 64\,B VK & Thm~\ref{thm:main}, \hyperref[mech:M15]{\textsf{M15}} \\\addlinespace[2pt]
-$H{\in}\{63..68\}$: $U{\cdot}C_{\mathrm{tree}}{>}2^{128}$ & Universal $[7,7,8,12]$ & $U{\cdot}C_{\mathrm{tree}} \le 2^{99.07}$--$2^{101.42}$; $9.72\times$ faster cached sign ($q_s{\le}10^9$) & Cor~\ref{cor:concrete}, \S\ref{sec:rationale} \\\addlinespace[2pt]
-$w{=}16$: 14 \tg{SM-UD} hops & Base $w{=}4$ ($3$ steps) & Only 2 \tg{SM-UD} hops ($1.73$\,b loss); $2.38\times$ fewer verify calls & Thm~\ref{thm:main}, Lem~\ref{lem:wots} \\\addlinespace[2pt]
-Multi-block $T_{\mathrm{len}}$ ($\le 1{,}246$\,B) & Binary \tg{BinFold} & Every $\Pishort$ input $\le 48$\,B ($1$ block); exact-pos.\ TCR & Lem~\ref{lem:extract}, \S\ref{sec:rationale} \\\addlinespace[2pt]
-\tg{SM-DSPR} baseline uncomputable & \tg{SM-PRE} / adaptive \tg{oPRE} & No \tg{SM-DSPR}, no \tg{CR}; every assumption falsifiable & Thm~\ref{thm:main}, App~\ref{app:dspr} \\
+128-bit \tg{PK.seed} ($2^{-29.34}$) & 256-bit $P$; $\omega{=}2$ & $\varepsilon_{\mathrm{seed}} < 2^{-157.34}$ / $\approx 2^{-365.10}$; cost: 64\,B VK & Thm~\ref{thm:main}, \hyperref[mech:M15]{\textsf{M15}} \\\addlinespace[1.5pt]
+$H{\in}\{63,64,66,68\}$ ($>2^{128}$) & $[7,7,8,12]$ ($H{=}34$) & $U{\cdot}C_{\mathrm{tree}} \le 2^{101.42}$; $9.72\times$ fewer sign calls ($q_s{\le}10^9$) & Cor~\ref{cor:concrete}, \S\ref{sec:rationale} \\\addlinespace[1.5pt]
+$w{=}16$: 14 \tg{SM-UD} hops & Base $w{=}4$ ($3$ steps) & 2 \tg{SM-UD} hops ($1.73$\,b loss); $2.38\times$ fewer verify calls & Thm~\ref{thm:main}, Lem~\ref{lem:wots} \\\addlinespace[1.5pt]
+Multi-block $T_{\mathrm{len}}$ ($\le 1{,}246$\,B$^*$) & Binary \tg{BinFold} & $\Pishort$ in $\le 48$\,B (key-excl., 1 blk); pos.-exact TCR & Lem~\ref{lem:extract}, \S\ref{sec:rationale} \\\addlinespace[1.5pt]
+\tg{SM-DSPR} uncomputable & \tg{SM-PRE} / \tg{oPRE} & No \tg{SM-DSPR}, no \tg{CR}; every assumption falsifiable & Thm~\ref{thm:main}, App~\ref{app:dspr} \\
 \bottomrule
 \end{tabularx}
+\par\smallskip{\raggedright\fontsize{6.0}{7.0}\selectfont\color{muted}$^*$Categories~1/3 key-excluded; Category~5 reaches $2{,}166$\,B (18 SHA-512 blocks).\par}
 \end{table}
 
 \paragraph{Three pillars of end-to-end assurance and scope of this paper.}
@@ -100,7 +101,7 @@ This paper advances \textbf{Pillar~1} and \textbf{Pillar~2} over abstract $(\Pis
   \item \textbf{Falsifiable, \tg{SM-DSPR}-free multi-user \tg{SUF-CMA} reduction (Section~\ref{sec:main}).} Theorem~\ref{thm:main} reduces multi-user \tg{SUF-CMA} of $\SLINCS$ ($N \in \{128,144,160\}$) to \tg{PRF}, two-phase \tg{SM-TCR}, \tg{SM-UD}, \tg{SM-PRE}, adaptive-opening \tg{SM-oPRE}, and 1-stage \tg{ITSR}, without \tg{SM-DSPR} or \tg{CR}. An automated audit of an earlier prototype (\tg{0x66}) run by bots working for Ulrich Hab\"ock identified three issues, all resolved here: (a)~\tg{BadCol} is charged before the \tg{SM-UD} hybrids; (b)~both $w-2 = 2$ \tg{SM-UD} hops are retained, closing the gap of~\cite{KKF21}; and (c)~the FORS bound is exact finite Binomial and kernel-certified.
   \item \textbf{Exact Binomial and worst-user multi-user FORS analysis (Section~\ref{sec:fors}).} Theorem~\ref{thm:fors} proves exact finite Binomial single-user \tg{ITSR} lower bounds ($139.84$, $163.93$, and $179.93$\,bits at $10^9$ signatures; $99.28$, $121.25$, and $137.21$\,bits at $100\times$ overuse) and worst-user Multinomial Negative Association bounds at $U = 10^{15}$ ($129.24$, $151.61$, and $167.61$\,bits) via the deterministic $(O/2^a)^k$ occupancy bound.
   \item \textbf{Dual mechanization in Lean~4 and HOL~Light with explicit scope (Section~\ref{sec:mech}).} Across 20 indexed results (\textsf{M1}--\textsf{M20}), both provers independently verify the base-$w$ WOTS+ checksum antichain, position-exact $(\mathrm{lv}, \mathrm{grp})$ \tg{BinFold} and Merkle TCR extraction, forgery-dependent WOTS+ $G_3$ extraction + non-vacuity regression, address injectivity, exact Binomial FORS soundness + six certificates, 256-bit seed separation, byte-codec invertibility/injectivity/lengths, and the 4-game \tg{SM-DSPR} bridge + sharpness counterexample; Lean~4 additionally mechanizes the full executable specification, forgery-dependent $G_3$ exhaustion with three non-vacuity regressions, and byte-to-spec verifier soundness.
-  \item \textbf{Normative separation and CI bridge.} The companion document \tg{BLINCS\_\allowbreak SPEC.pdf}~\cite{blincs_spec} (its BLAKE3 digest is recorded in~\cite{blincs_spec}) is the sole normative specification of $\SLINCS$ and its reference profile BLINCS. Cross-document parity is enforced mechanically by the Lean~4 executable \tg{slincs-verified-kat}, which reproduces the specification's test vectors~\cite{blincs_spec} bit-for-bit (including all 26 negative tamper checks).
+  \item \textbf{Normative separation and CI bridge.} The companion document \tg{BLINCS\_\allowbreak SPEC.pdf}~\cite{blincs_spec} (with its BLAKE3 digest pinned in the bibliography) is the sole normative specification of $\SLINCS$ and its reference profile BLINCS. Cross-document parity is enforced mechanically by the Lean~4 executable \tg{slincs-verified-kat}, which reproduces the specification's test vectors~\cite{blincs_spec} bit-for-bit (including all 26 negative tamper checks).
 \end{enumerate}
 
 \section{Mathematical Definition of SLINCS-N}
@@ -109,7 +110,7 @@ This paper advances \textbf{Pillar~1} and \textbf{Pillar~2} over abstract $(\Pis
 This section fixes the mathematical specification of $\SLINCS$ ($N \in \{128, 144, 160\}$) analyzed in our security proofs and mechanized in Lean~4 (full executable spec) and HOL~Light (core components). Operational requirements (R1--R5), layer-3 cache rules (C1--C4), concrete primitive bindings, and conformance KATs belong solely to the normative specification~\cite{blincs_spec}.
 
 \paragraph{Two-primitive interface and notation.}
-Unlike SPHINCS+ and SLH-DSA, which feed multi-block inputs (up to $1{,}246$\,B beyond the seed block) through internal tree hashes $T_{\mathrm{len}}$, $\SLINCS$ isolates fixed-input single-block compression calls from arbitrary-length message hashing through two keyed 256-bit primitives (Section~\ref{sec:rationale} details the security and efficiency motivations for this split and each remaining difference from SLH-DSA):
+Unlike SPHINCS+ and SLH-DSA, which feed multi-block inputs (up to $1{,}246$\,B beyond the seed block at Categories~1/3 and $2{,}166$\,B at Category~5) through internal tree hashes $T_{\mathrm{len}}$, $\SLINCS$ isolates fixed-input single-block compression calls from arbitrary-length message hashing through two keyed 256-bit primitives (Section~\ref{sec:rationale} details the security and efficiency motivations for this split and each remaining difference from SLH-DSA):
 \begin{itemize}[leftmargin=1.5em,itemsep=1.5pt,topsep=2pt]
   \item $\Pishort : \{0,1\}^{256} \times \{0,1\}^{\le 48\,\mathrm{B}} \to \{0,1\}^{256}$ handles all twelve structured internal domains (\tg{0x0} and \tg{0x2}--\tg{0xC}) on inputs with $|X| \in \{8,\, n+8,\, 2n+8,\, 40\}$ (all $\le 48$\,B). Write $\Pi_{\mathrm{short},m}(K, X) := \operatorname{trunc}_m(\Pishort(K, X))$ for $m \in \{n, 32\}$.
   \item $\Pimsg : \{0,1\}^{256} \times \{0,1\}^{<2^{64}\,\mathrm{B}} \to \{0,1\}^{256}$ handles only the two raw message calls: $\tgu{PRF_msg}$ and $\tgu{H_msg}$ step~$\eta$. When one primitive serves both roles, write $\mathrm{SLINCS}\text{-}N[\Pi] := \mathrm{SLINCS}\text{-}N[\Pi, \Pi]$.
@@ -145,7 +146,7 @@ Define unary and binary tweakable compressions on $\Pishort$:
   C_1(P, x, A) &:= \Pi_{\mathrm{short},n}\bigl(P,\, x \parallel \operatorname{u64le}(A)\bigr), \\
   C_2^{(m)}(P, x_L, x_R, A) &:= \Pi_{\mathrm{short},m}\bigl(P,\, x_L \parallel x_R \parallel \operatorname{u64le}(A)\bigr),
 \end{align*}
-with $C_2 := C_2^{(n)}$ everywhere except domain \tg{0xC} ($m{=}32$). Every 64-bit address $A$ places the 8-bit profile identifier $\mathrm{PID}$ in bits $[63:56]$ (assigned per concrete profile~\cite{blincs_spec}: $\mathtt{0x67}$ for BLINCS, with $\mathtt{0x68}/\mathtt{0x69}$ used as illustrative PIDs in the mechanized $\mathrm{SLINCS}\text{-}144/160$ models), domain tag $\mathrm{dom} \in \{\mathtt{0x0}, \mathtt{0x2}, \ldots, \mathtt{0xC}\}$ in bits $[55:52]$ (\tg{0x1} reserved/unused), and domain payload in bits $[51:0]$ (Table~\ref{tab:domains}). Placing fast-varying step/pair/node counters in bits $[31:0]$ lets implementations update them without touching the upper 32-bit word \mbadge{M5}{Blincs128/InteractiveGames.lean}{903}{interactive_games.ml}{730}.\footnote{Throughout this paper, \textcolor{leancol}{\textsf{\bfseries blue-teal}} links point to Lean~4 source lines and \textcolor{holcol}{\textsf{\bfseries rust-colored}} links point to HOL~Light~3.2.0 source lines at immutable commit \tg{\pinnedshort} of \url{https://github.com/jasonhadler25/blincs-drafts}; badges \textsf{[M\#]} cross-reference Table~\ref{tab:mech_index}.} For any height-$h_{\max}$ Merkle tree, $\operatorname{hid}(h_{\max}, h, u) = 2^{h_{\max}-h} + u \in [1,\, 2^{h_{\max}}-1]$ is the 1-indexed binary-heap parent ID (root $= 1$ at $h = h_{\max}$; heights $1 \le h \le h_{\max}$).
+with $C_2 := C_2^{(n)}$ everywhere except domain \tg{0xC} ($m{=}32$). Every 64-bit address $A$ places the 8-bit profile identifier $\mathrm{PID}$ in bits $[63:56]$ (assigned per concrete profile~\cite{blincs_spec}: $\mathtt{0x67}$ for BLINCS, with $\mathtt{0x68}/\mathtt{0x69}$ used as illustrative PIDs in the mechanized $\mathrm{SLINCS}\text{-}144/160$ models and not assigned by~\cite{blincs_spec}), domain tag $\mathrm{dom} \in \{\mathtt{0x0}, \mathtt{0x2}, \ldots, \mathtt{0xC}\}$ in bits $[55:52]$ (\tg{0x1} reserved/unused), and domain payload in bits $[51:0]$ (Table~\ref{tab:domains}). Placing fast-varying step/pair/node counters in bits $[31:0]$ lets implementations update them without touching the upper 32-bit word \mbadge{M5}{Blincs128/InteractiveGames.lean}{903}{interactive_games.ml}{730}.\footnote{Throughout this paper, \textcolor{leancol}{\textsf{\bfseries blue-teal}} links point to Lean~4 source lines and \textcolor{holcol}{\textsf{\bfseries rust-colored}} links point to HOL~Light~3.2.0 source lines at immutable commit \tg{\pinnedshort} of \url{https://github.com/jasonhadler25/blincs-drafts}; badges \textsf{[M\#]} cross-reference Table~\ref{tab:mech_index}.} For any height-$h_{\max}$ Merkle tree, $\operatorname{hid}(h_{\max}, h, u) = 2^{h_{\max}-h} + u \in [1,\, 2^{h_{\max}}-1]$ is the 1-indexed binary-heap parent ID (root $= 1$ at $h = h_{\max}$; heights $1 \le h \le h_{\max}$).
 
 \begin{table}[t]
 \centering
@@ -259,13 +260,13 @@ Let $U \ge 1$ be the number of users, $\omega \in \{1, 2\}$ be a public-seed mul
 \begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=2pt]
   \item \textbf{Multi-user $\tgu{PRF_S}$ ($\Adv^{\mathrm{PRF}_S}_{U, q_{\mathrm{sk}}}(t)$):} Distinguishing $U$ independent instances of $\Pishort(\tgu{sk_seed}_u, \cdot)$ (queried at most $q_{\mathrm{sk}}$ times each on distinct 8\,B $\addr$ inputs in domains \tg{0x0}, \tg{0x4}, \tg{0x8}) from $U$ independent uniform random functions.
   \item \textbf{Multi-user $\tgu{PRF_msg}$ ($\Adv^{\mathrm{PRF}_{\mathrm{msg}}}_{U, q_s}(t)$):} Distinguishing $U$ independent instances of $\Pimsg(\tgu{SK_prf}_u, \cdot)$ (queried at most $q_s$ times each on variable-length $\tgu{opt_rand} \parallel M$) from $U$ independent uniform random functions.
-  \item \textbf{Multi-key two-phase target collision resistance ($\Adv^{\mathrm{SM\text{-}TCR}}_{U, \omega, p}(t)$):} Following~\cite{BH19,HK22}, the challenger samples keys $(P_1, \ldots, P_U)$ conditioned on multiplicity at most $\omega$ and \emph{withholds} $(P_1, \ldots, P_U)$ during Phase~1 while providing a target-recording oracle $\mathcal{O}_{\mathrm{target}}(u, A, x)$ (at most $p$ queries total, distinct $(u, A)$ per user) that records $(u, A, x)$ and returns $y = \Pi_{\mathrm{short},m}(P_u, x \parallel \operatorname{u64le}(A))$ ($m \in \{n, 32\}$). In Phase~2, the challenger reveals $(P_1, \ldots, P_U)$ and closes $\mathcal{O}_{\mathrm{target}}$; the adversary wins by outputting a recorded index $i$ and $x' \neq x_i$ with $\Pi_{\mathrm{short},m}(P_{u_i}, x' \parallel \operatorname{u64le}(A_i)) = y_i$. Withholding $P_u$ during target registration ensures genuine target collision resistance rather than keyed collision resistance.
+  \item \textbf{Multi-key two-phase target collision resistance ($\Adv^{\mathrm{SM\text{-}TCR}}_{U, \omega, p}(t)$):} Following~\cite{BH19,BHKNRS19,HK22}, the challenger samples keys $(P_1, \ldots, P_U)$ conditioned on multiplicity at most $\omega$ and \emph{withholds} $(P_1, \ldots, P_U)$ during Phase~1 while providing a target-recording oracle $\mathcal{O}_{\mathrm{target}}(u, A, x)$ (at most $p$ queries total, distinct $(u, A)$ per user) that records $(u, A, x)$ and returns $y = \Pi_{\mathrm{short},m}(P_u, x \parallel \operatorname{u64le}(A))$ ($m \in \{n, 32\}$). In Phase~2, the challenger reveals $(P_1, \ldots, P_U)$ and closes $\mathcal{O}_{\mathrm{target}}$; the adversary wins by outputting a recorded index $i$ and $x' \neq x_i$ with $\Pi_{\mathrm{short},m}(P_{u_i}, x' \parallel \operatorname{u64le}(A_i)) = y_i$. Withholding $P_u$ during target registration ensures genuine target collision resistance rather than keyed collision resistance.
   \item \textbf{Multi-key $\omega$-capped undetectability ($\Adv^{\mathrm{SM\text{-}UD}}_{U, \omega, p}(t)$):} Under keys $(P_1, \ldots, P_U)$ with multiplicity $\le \omega$, the adversary has adaptive access to a challenge oracle $\mathcal{O}_{\mathrm{chal}}(u, A)$ (at most $p$ queries total, distinct $(u, A)$ per user) returning either $C_1(P_u, x_j, A)$ for fresh uniform $x_j \leftarrow \{0,1\}^{8n}$ (real) or independent uniform $y_j \leftarrow \{0,1\}^{8n}$ (ideal), and must distinguish the two worlds.
   \item \textbf{Multi-key $\omega$-capped preimage resistance ($\Adv^{\mathrm{SM\text{-}PRE}}_{U, \omega, p}(t)$):} Given $(P_1, \ldots, P_U)$ (multiplicity $\le \omega$) and adaptive challenge oracle $\mathcal{O}_{\mathrm{chal}}(u, A)$ (at most $p$ queries, distinct $(u, A)$ per user) sampling fresh uniform $x_j \leftarrow \{0,1\}^{8n}$ and returning $(j, y_j = C_1(P_u, x_j, A))$, outputting $(j, x')$ with $C_1(P_{u_j}, x', A_j) = y_j$.
   \item \textbf{Adaptive-opening multi-key preimage resistance ($\Adv^{\mathrm{SM\text{-}oPRE}}_{U, \omega, p, q_{\mathrm{open}}}(t)$):} Same setup as \tg{SM-PRE} with adaptive challenge oracle $\mathcal{O}_{\mathrm{chal}}(u, A)$ (at most $p$ queries), plus an adaptive opening oracle $\mathcal{O}_{\mathrm{open}}(j)$ (queried at most $q_{\mathrm{open}}$ times, indexed by target index $j \in \{1, \ldots, p\}$ rather than $(P, A)$ so $\omega = 2$ collisions never open another user's copy) that returns $x_j$ and adds $j$ to $Q_{\mathrm{open}}$. The adversary wins by outputting $(j^*, x')$ with $j^* \notin Q_{\mathrm{open}}$ and $C_1(P_{u_{j^*}}, x', A_{j^*}) = y_{j^*}$.
   \item \textbf{1-stage multi-user interleaved target-subset resilience ($\Adv^{\mathrm{ITSR}}_{U, q_s, q_H}(t)$):}
   \emph{Setup:} Sample $(P_1, \ldots, P_U)$ (multiplicity $\le \omega$); send $(P_1, \ldots, P_U)$ to $\mathcal{A}$.
-  \emph{Oracle:} On up to $q_s$ queries per user $(u, M_i)$, sample uniform $R_i \leftarrow \{0,1\}^{256}$ (or return cached $R_i$ on repeated $(\tgu{opt_rand}, M)$ inputs, e.g., under host RNG failure), evaluate $D_i = \tgu{H_msg}(P_u, R_i, M_i) \to (\tau_i, \mathrm{fidx}_{i,0..k-1})$, record $(u, \tau_i, r, \mathrm{fidx}_{i,r})$ in the opened set $S_u$, and return $R_i$. Let $q_H$ bound adversarial queries to $\tgu{H_msg}$.
+  \emph{Oracle:} On up to $q_s$ queries per user $(u, M_i)$ (with an optional 32\,B caller salt $\tgu{opt_rand}_i$ supplied by the signing environment), sample uniform $R_i \leftarrow \{0,1\}^{256}$ (or return cached $R_i$ on repeated $(u, \tgu{opt_rand}_i, M_i)$, e.g., under host RNG failure), evaluate $D_i = \tgu{H_msg}(P_u, R_i, M_i) \to (\tau_i, \mathrm{fidx}_{i,0..k-1})$, record $(u, \tau_i, r, \mathrm{fidx}_{i,r})$ in the opened set $S_u$, and return $R_i$. Let $q_H$ bound adversarial queries to $\tgu{H_msg}$.
   \emph{Win:} Output $(u^*, R^*, M^*)$ not equal to any queried $(u^*, R_i, M_i)$ such that $D^* = \tgu{H_msg}(P_{u^*}, R^*, M^*) \to (\tau^*, \mathrm{fidx}^*_{0..k-1})$ satisfies $(u^*, \tau^*, r, \mathrm{fidx}^*_r) \in S_{u^*}$ for all $r \in \{0, \ldots, k{-}1\}$.
 \end{enumerate}
 Every game in~(1)--(7) has an efficiently decidable winning predicate and is falsifiable.
@@ -291,11 +292,33 @@ Fix key $P$ and injective address encoding $\addr$.
 \mech{\llink{Blincs128/StatefulReduction.lean}{333}{binFoldRoot\_exact\_tcr}, \llink{Blincs128/StatefulReduction.lean}{477}{merklePathEval\_exact\_tcr} \textperiodcentered{} \hlink{stateful_reduction.ml}{153}{BIN\_FOLD\_ROOT\_EXACT\_TCR}, \hlink{stateful_reduction.ml}{346}{MERKLE\_EVAL\_EXACT\_TCR} \quad \textsf{\color{accent}[\hyperref[mech:M2]{M2}, \hyperref[mech:M3]{M3}, \hyperref[mech:M4]{M4}]}}
 \end{lemma}
 
+\begin{table}[!hb]
+\centering
+\caption{Game-sequence roadmap for Theorem~\ref{thm:main}, distinguishing Lean~4 concrete mechanization, HOL~Light component/skeleton proofs, and prose reduction wrappers (Section~\ref{sec:scope}).}
+\label{tab:games}
+\fontsize{6.5}{7.6}\selectfont
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabularx}{\textwidth}{l Y l l c}
+\toprule
+\bfseries\sffamily Step & \bfseries\sffamily Transition & \bfseries\sffamily Reduction & \bfseries\sffamily Bound Term & \bfseries\sffamily Anchor \\
+\midrule
+$G_0$ (lazy $\equiv$ full) & Materialize full trees; identical view & Exact equality & $0$ & \mbadge{M7}{Blincs128/StatefulReduction.lean}{2487}{stateful_reduction.ml}{612} \\
+$G_0 \to G_1$ & \tg{sk\_seed} calls (\tg{0x0},\tg{0x4},\tg{0x8}) $\to$ uniform & $\mathcal{B}_1$ (prose) & $\Adv^{\mathrm{PRF}_S}$ & \mbadge{M12}{Blincs128/StatefulReduction.lean}{2622}{stateful_reduction.ml}{1034} \\
+$G_1 \to G_2$ & $R_i \to$ uniform; abort on $\BadSeed_\omega$ & $\mathcal{B}_2$, counting & $\Adv^{\mathrm{PRF}_{\mathrm{msg}}} + \varepsilon_{\mathrm{seed}}$ & \mbadge{M15}{Blincs128/Fors0x67.lean}{884}{interactive_games.ml}{1197} \\
+$\BadCol$ in $G_2$ & Forged eval collides with $u^*$'s trace & $\mathcal{B}_3$ (2-phase) & $\Adv^{\mathrm{SM\text{-}TCR}}$ & \mbadge{M2}{Blincs128/StatefulReduction.lean}{333}{stateful_reduction.ml}{153} \\
+$G_{2.0}\to G_{2.1}\to G_{2.2}$ & Chain steps $t{=}1,2 \to$ unif.\ ($d{>}t$) & $\mathcal{B}_{4,1}, \mathcal{B}_{4,2}$ & $2 \cdot \Adv^{\mathrm{SM\text{-}UD}}$ & \lbadge{M8}{Blincs128/StatefulReduction.lean}{2539} \\
+$G_3$ Case~1 & Forged WOTS+ checkpoint ($\mu' \neq \mu$) & $\mathcal{B}_7$ & $\Adv^{\mathrm{SM\text{-}PRE}}$ & \mbadge{M9}{Blincs128/StatefulReduction.lean}{1719}{stateful_reduction.ml}{666} \\
+$G_3$ Case~2a & Matching $\mathrm{ckpt}$: subset / unopened & $\mathcal{B}_5, \mathcal{B}_6$ & $\Adv^{\mathrm{ITSR}} + \Adv^{\mathrm{SM\text{-}oPRE}}$ & \mbadge{M11}{Blincs128/StatefulReduction.lean}{2573}{stateful_reduction.ml}{1010} \\
+$G_3$ Case~2b & Opened leaves $\implies \mathrm{sig}^* = \mathrm{sig}_i$ & Impossible ($\neg\BadCol$) & $0$ & \mbadge{M10}{Blincs128/StatefulReduction.lean}{1926}{stateful_reduction.ml}{887} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \needspace{24\baselineskip}
 \begin{thmframe}
 \begin{theorem}[Multi-User \tg{SUF-CMA} Security of $\SLINCS$, \tg{SM-DSPR}-Free and \tg{CR}-Free]
 \label{thm:main}
-Let $N \in \{128, 144, 160\}$, $U \ge 1$, $q_s \ge 1$, and $\omega \in \{1, 2\}$ (taking $\omega = 1$ for $N \in \{128,144\}$ and $\omega = 2$ for $N = 160$, since $\binom{U}{2}2^{-256} \approx 2^{-157.34} > 2^{-160}$ at $U = 10^{15}$ while $\binom{U}{3}2^{-512} \approx 2^{-365.10} < 2^{-365.09}$). For any adversary $\mathcal{A}$ running in time $t_{\mathcal{A}}$ making at most $q_s$ signing queries per user ($Q_s \le U q_s$ total), there exist explicit reductions $\mathcal{B}_1, \mathcal{B}_2, \mathcal{B}_3, \{\mathcal{B}_{4,t}\}_{t=1}^{w-2}, \mathcal{B}_5, \mathcal{B}_6, \mathcal{B}_7$ running in time $t_{\mathcal{B}} = t_{\mathcal{A}} + U \cdot C_{\mathrm{tree}} + O(Q_s)$ such that
+Let $N \in \{128, 144, 160\}$, $U \ge 1$, $q_s \ge 1$, and $\omega \in \{1, 2\}$ (taking $\omega = 1$ for $N \in \{128,144\}$ and $\omega = 2$ for $N = 160$, since $\binom{U}{2}2^{-256} \approx 2^{-157.34} > 2^{-160}$ at $U = 10^{15}$ while $\binom{U}{3}2^{-512} \approx 2^{-365.10} \ll 2^{-160}$). For any adversary $\mathcal{A}$ running in time $t_{\mathcal{A}}$ making at most $q_s$ signing queries per user ($Q_s \le U q_s$ total), there exist explicit reductions $\mathcal{B}_1, \mathcal{B}_2, \mathcal{B}_3, \{\mathcal{B}_{4,t}\}_{t=1}^{w-2}, \mathcal{B}_5, \mathcal{B}_6, \mathcal{B}_7$ running in time $t_{\mathcal{B}} = t_{\mathcal{A}} + U \cdot C_{\mathrm{tree}} + O(Q_s)$ such that
 \begin{align}
   &\Adv^{\mathrm{SUF\text{-}CMA}}_{\SLINCS, U, q_s}(\mathcal{A}) \nonumber \\
   &\quad \le \varepsilon_{\mathrm{seed}}(U, \omega)
@@ -312,28 +335,6 @@ where $w - 2 = 2$, $\varepsilon_{\mathrm{seed}}(U, 1) = \binom{U}{2} 2^{-256}$, 
 \end{theorem}
 \mech{Event decomposition \& non-vacuous $G_3$ exhaustion: \llink{Blincs128/StatefulReduction.lean}{2622}{slincs\_stateful\_suf\_cma\_reduction}, \llink{Blincs128/StatefulReduction.lean}{2717}{honest\_sig\_not\_preWin} (Lean~4); non-vacuous WOTS+ extraction \& abstract skeleton: \hlink{stateful_reduction.ml}{666}{WOTS\_LAYER\_EXTRACT\_G3}, \hlink{stateful_reduction.ml}{1034}{SLINCS\_STATEFUL\_SUF\_CMA\_REDUCTION} (HOL). Explicit $\mathcal{B}_1$--$\mathcal{B}_7$, $p_*$, and runtime are proved in prose \textsf{\color{accent}[\hyperref[mech:M7]{M7}--\hyperref[mech:M12]{M12}]}.}
 \end{thmframe}
-
-\begin{table}[htbp]
-\centering
-\caption{Game-sequence roadmap for Theorem~\ref{thm:main}, distinguishing Lean~4 concrete mechanization, HOL~Light component/skeleton proofs, and prose reduction wrappers (Section~\ref{sec:scope}).}
-\label{tab:games}
-\scriptsize
-\setlength{\tabcolsep}{3.0pt}
-\begin{tabularx}{\textwidth}{l Y l l c}
-\toprule
-\bfseries\sffamily Step & \bfseries\sffamily Transition & \bfseries\sffamily Reduction & \bfseries\sffamily Bound Term & \bfseries\sffamily Anchor \\
-\midrule
-$G_0$ (lazy $\equiv$ full) & Materialize full trees; identical view & Exact equality & $0$ & \mbadge{M7}{Blincs128/StatefulReduction.lean}{2487}{stateful_reduction.ml}{612} \\
-$G_0 \to G_1$ & \tg{sk\_seed} calls (\tg{0x0},\tg{0x4},\tg{0x8}) $\to$ uniform & $\mathcal{B}_1$ (prose) & $\Adv^{\mathrm{PRF}_S}$ & \mbadge{M12}{Blincs128/StatefulReduction.lean}{2622}{stateful_reduction.ml}{1034} \\
-$G_1 \to G_2$ & $R_i \to$ uniform; abort on $\BadSeed_\omega$ & $\mathcal{B}_2$, counting & $\Adv^{\mathrm{PRF}_{\mathrm{msg}}} + \varepsilon_{\mathrm{seed}}$ & \mbadge{M15}{Blincs128/Fors0x67.lean}{884}{interactive_games.ml}{1197} \\
-$\BadCol$ in $G_2$ & Forged eval collides with $u^*$'s trace & $\mathcal{B}_3$ (2-phase) & $\Adv^{\mathrm{SM\text{-}TCR}}$ & \mbadge{M2}{Blincs128/StatefulReduction.lean}{333}{stateful_reduction.ml}{153} \\
-$G_{2.0}\to G_{2.1}\to G_{2.2}$ & Chain steps $t{=}1,2 \to$ uniform ($d > t$) & $\mathcal{B}_{4,1}, \mathcal{B}_{4,2}$ & $2 \cdot \Adv^{\mathrm{SM\text{-}UD}}$ & \lbadge{M8}{Blincs128/StatefulReduction.lean}{2539} \\
-$G_3$ Case~1 & Forged WOTS+ checkpoint ($\mu' \neq \mu$) & $\mathcal{B}_7$ & $\Adv^{\mathrm{SM\text{-}PRE}}$ & \mbadge{M9}{Blincs128/StatefulReduction.lean}{1719}{stateful_reduction.ml}{666} \\
-$G_3$ Case~2a & Matching $\mathrm{ckpt}$: subset / unopened leaf & $\mathcal{B}_5, \mathcal{B}_6$ & $\Adv^{\mathrm{ITSR}} + \Adv^{\mathrm{SM\text{-}oPRE}}$ & \mbadge{M11}{Blincs128/StatefulReduction.lean}{2573}{stateful_reduction.ml}{1010} \\
-$G_3$ Case~2b & Opened leaves match $\implies \mathrm{sig}^* = \mathrm{sig}_i$ & Impossible ($\neg\BadCol$) & $0$ & \mbadge{M10}{Blincs128/StatefulReduction.lean}{1926}{stateful_reduction.ml}{887} \\
-\bottomrule
-\end{tabularx}
-\end{table}
 
 \begin{figure}[tbp]
 \centering
@@ -366,7 +367,7 @@ $G_3$ Case~2b & Opened leaves match $\implies \mathrm{sig}^* = \mathrm{sig}_i$ &
 
 \draw[arr, safecolor] ([xshift=-2.5mm]g3.south) -- ++(0,-6.0mm) -| (c1.north);
 \draw[arr, safecolor] ([xshift=-2.5mm]g3.south) -- ++(0,-6.0mm) -| (c2a.north);
-\draw[arr, muted, dashed] ([xshift=3.0mm]g3.south) -- ++(0,-3.2mm) -| (c2b.north);
+\draw[arr, muted, dashed] ([xshift=3.0mm]g3.south) -- ([xshift=3.0mm]g3.south |- c2b.north);
 \end{tikzpicture}
 \caption{Game-hop structure and pointwise extraction tree of Theorem~\ref{thm:main}. Charging $\BadCol$ in $G_2$ \emph{before} the two \tg{SM-UD} hybrids avoids the hop-skipping gap of~\cite{KKF21} and keeps all hybrid inputs independent of honest-tree collisions; top-down extraction in $G_3$ partitions every forgery under $\neg\BadCol$ into Cases~1, 2a, or impossible replay Case~2b.}
 \label{fig:reduction}
@@ -382,14 +383,14 @@ Distinct domains receive distinct 4-bit tags inside bits $[55:52]$ of $\addr$, a
 $G_0$ is the real multi-user \tg{SUF-CMA} game; materializing all $U$ users' trees upfront produces an output distribution identical to lazy on-the-fly signing \mbadge{M7}{Blincs128/StatefulReduction.lean}{2487}{stateful_reduction.ml}{612}. In $G_1$, every call to $\Pishort(\tgu{sk_seed}_u, \cdot)$ (\tg{0x0}, \tg{0x4}, \tg{0x8}) is replaced by independent uniform bytes, charging $|\Prob{W_0} - \Prob{W_1}| \le \Adv^{\mathrm{PRF}_S}_{U, q_{\mathrm{sk}}}(\mathcal{B}_1)$. In $G_2$, every per-signature randomizer $R_i$ returned by $\Pimsg(\tgu{SK_prf}_u, \tgu{opt_rand}_i \parallel M_i)$ is replaced by uniform randomness (caching $R_i$ on repeated $(\tgu{opt_rand}_i, M_i)$ inputs, e.g., under host RNG failure, matching the hedged-signing fallback of~\cite{blincs_spec}), and the game aborts if any public seed $P$ appears more than $\omega$ times ($\BadSeed_\omega$). By union bound over unordered $(\omega+1)$-tuples of users, $\Prob{\BadSeed_\omega} \le \varepsilon_{\mathrm{seed}}(U, \omega)$ \mbadge{M15}{Blincs128/Fors0x67.lean}{884}{interactive_games.ml}{1197}, giving $|\Prob{W_1} - \Prob{W_2}| \le \Adv^{\mathrm{PRF}_{\mathrm{msg}}}_{U, q_s}(\mathcal{B}_2) + \varepsilon_{\mathrm{seed}}(U, \omega)$.
 
 \paragraph{Step 2 (Charging computable $\BadCol$ in $G_2$ before \tg{SM-UD}).}
-For a forgery $(u^*, M^*, \mathrm{sig}^*)$ accepted under $\tg{VK}_{u^*}$ and distinct from every signature previously returned on $(u^*, M^*)$, let $\BadCol$ denote the forgery-dependent event that verifying $\mathrm{sig}^*$ evaluates a compression call on an input differing from $u^*$'s \emph{own} honest input at address $A$ while producing the same output, restricted to:
+For a forgery $(u^*, M^*, \mathrm{sig}^*)$ accepted under $\tg{VK}_{u^*}$ and distinct from every signature previously returned on $(u^*, M^*)$, let $\BadCol$ denote the forgery-dependent event that verifying $\mathrm{sig}^*$ evaluates a compression call whose input differs from $u^*$'s \emph{own} honest input at address $A$ while producing the same output, restricted to:
 (i)~all binary internal merges (\tg{0x6}, \tg{0x7}, \tg{0xA}, \tg{0xB}, \tg{0xC}) along $\mathrm{sig}^*$'s verified paths;
 (ii)~WOTS+ chain steps (\tg{0x9}) with $s \ge d_c$ (the honest signed suffix only, never hidden pre-signature chain steps $s < d_c$); and
 (iii)~FORS leaf hashes (\tg{0x5}) at leaves previously opened by signing queries.
 These restrictions are essential: they keep $\BadCol$ efficiently decidable by $\mathcal{B}_{4,t}$ during the subsequent \tg{SM-UD} hybrids (where $x_{c,t-1}$ with $t - 1 < d_c$ is the hidden challenge preimage) and correspond to Lean~4's mechanized predicate \tg{BadColForUser} as a slightly stricter subset (whose non-vacuity is kernel-checked via \llink{Blincs128/StatefulReduction.lean}{2752}{honest\_sig\_not\_badCol}). Restricting $\BadCol$ to $u^*$'s own tree also keeps $\mathcal{B}_3$ sound under $\omega = 2$. In Phase~1 of \tg{SM-TCR} (before $P_1, \ldots, P_U$ are revealed), $\mathcal{B}_3$ registers every honest tree compression via $\mathcal{O}_{\mathrm{target}}(u, A, x)$; in Phase~2 it receives $(P_1, \ldots, P_U)$, runs $\mathcal{A}$, and on $\BadCol$ outputs the first colliding forged input, yielding $\Prob{W_2 \wedge \BadCol} \le \Adv^{\mathrm{SM\text{-}TCR}}_{U, \omega, p_{\mathrm{tcr}}}(\mathcal{B}_3)$ \mbadge{M2}{Blincs128/StatefulReduction.lean}{333}{stateful_reduction.ml}{153}.
 
 \paragraph{Step 3 ($w - 2 = 2$ \tg{SM-UD} hybrids: $G_{2.0} \to G_{2.1} \to G_{2.2} = G_3$).}
-In $G_2$, every WOTS+ keypair's honest message $\mu$ (either the FORS root $\mathrm{ckpt}[0]$ or a lower subtree root $\mathrm{ckpt}[\ell]$) and its base-4 digit vector $d = \operatorname{WotsDigits}(\mu)$ are completely determined at KeyGen, before $\mathcal{A}$ runs. Define $G_{2.0} := G_2$ \lbadge{M8}{Blincs128/StatefulReduction.lean}{2539}. For $t \in \{1, 2\}$, define $G_{2.t}$ by replacing, on every WOTS+ chain $(u, \ell, \mathrm{gkp}, c)$ whose honest digit satisfies $d_c > t$, the chain element $x_{c,t}$ by an independent uniform $n$-byte string (so for $d_c = 2$, $x_{c,1}$ is uniform; for $d_c = 3$, both $x_{c,1}$ and $x_{c,2}$ are uniform; for $d_c \in \{0, 1\}$, no step is replaced). Reduction $\mathcal{B}_{4,t}$ embeds its \tg{SM-UD} challenges at step $t - 1 \to t$ on all chains with $d_c > t$, since $x_{c,t-1}$ is already uniform in $G_{2,t-1}$ and never revealed to $\mathcal{A}$ (signing only reveals $x_{c, d_c}$ with $d_c > t$, and $\BadCol$ checks only $s \ge d_c$). Retaining both $t = 1$ and $t = 2$ closes the gap identified by Kudinov, Kiktenko, and Fedorov~\cite{KKF21}, where skipping a hop leaves $x_{c, d_c - 1}$ non-uniform:
+In $G_2$, every WOTS+ keypair's honest message $\mu$ (either the FORS root $\mathrm{ckpt}[0]$ or a lower subtree root $\mathrm{ckpt}[\ell]$) and its base-4 digit vector $d = \operatorname{WotsDigits}(\mu)$ are completely determined at KeyGen, before $\mathcal{A}$ runs. Define $G_{2.0} := G_2$ \lbadge{M8}{Blincs128/StatefulReduction.lean}{2539}. For $t \in \{1, 2\}$, define $G_{2.t}$ by replacing, on every WOTS+ chain $(u, \ell, \mathrm{gkp}, c)$ whose honest digit satisfies $d_c > t$, the chain element $x_{c,t}$ by an independent uniform $n$-byte string (so for $d_c = 2$, $x_{c,1}$ is uniform; for $d_c = 3$, both $x_{c,1}$ and $x_{c,2}$ are uniform; for $d_c \in \{0, 1\}$, no step is replaced). Reduction $\mathcal{B}_{4,t}$ embeds its \tg{SM-UD} challenges at step $t - 1 \to t$ on all chains with $d_c > t$, since $x_{c,t-1}$ is already uniform in $G_{2.(t-1)}$ and never revealed to $\mathcal{A}$ (signing only reveals $x_{c, d_c}$ with $d_c > t$, and $\BadCol$ checks only $s \ge d_c$). Retaining both $t = 1$ and $t = 2$ closes the gap identified by Kudinov, Kiktenko, and Fedorov~\cite{KKF21}, where skipping a hop leaves $x_{c, d_c - 1}$ non-uniform:
 \[
   \Prob{W_2 \wedge \neg\BadCol} - \Prob{W_3 \wedge \neg\BadCol}
   \le \sum_{t=1}^{2} \Adv^{\mathrm{SM\text{-}UD}}_{U, \omega, p_{\mathrm{ud}}}(\mathcal{B}_{4,t}).
@@ -407,7 +408,7 @@ Suppose $\mathcal{A}$ wins in $G_3$ with $(u^*, M^*, \mathrm{sig}^*)$ and $\neg\
   \item \textbf{Case 2a (All four $\mathrm{ckpt}^*[0..3]$ match honest roots; FORS forgery).}
   If $\mathrm{ckpt}^*[0..3]$ all equal $u^*$'s honest roots at $(\tau^*, \mathrm{fidx}^*)$, Lemma~\ref{lem:extract}(1)--(2) and $\neg\BadCol$ force all $k$ FORS tree roots, every FORS auth path, and every FORS leaf hash $N^{(0)}_{r, \mathrm{fidx}^*_r}$ to equal $u^*$'s honest values. Either:
   (i)~every $(u^*, \tau^*, r, \mathrm{fidx}^*_r)$ was opened in prior signing queries and $(u^*, R^*, M^*)$ is fresh---in which case $\mathcal{B}_5$ wins the 1-stage \tg{ITSR} game (note that $\tg{root}_{32}$ never enters $\tgu{H_msg}$, so $\mathcal{B}_5$ need not fix $\tg{root}_{32}$ before answering \tg{ITSR} queries); or
-  (ii)~at least one $(u^*, \tau^*, r^*, \mathrm{fidx}^*_{r^*})$ was never opened---in which case $\mathcal{B}_6$ embeds its \tg{SM-oPRE} targets at all FORS leaves, answers every signing query opening leaf $j$ via $\mathcal{O}_{\mathrm{open}}(j)$ (with zero guessing loss and full $\omega = 2$ isolation since $\mathcal{O}_{\mathrm{open}}$ is indexed by $j$), and outputs $(j^*, s^*_{r^*})$ as a valid unopened preimage \mbadge{M11}{Blincs128/StatefulReduction.lean}{2573}{stateful_reduction.ml}{1010}.
+  (ii)~at least one $(u^*, \tau^*, r^*, \mathrm{fidx}^*_{r^*})$ was never opened---in which case $\mathcal{B}_6$ embeds its \tg{SM-oPRE} targets at all FORS leaves, answers every signing query opening leaf $j$ via $\mathcal{O}_{\mathrm{open}}(j)$ (with no guessing loss and full $\omega = 2$ isolation since $\mathcal{O}_{\mathrm{open}}$ is indexed by $j$), and outputs $(j^*, s^*_{r^*})$ as a valid unopened preimage \mbadge{M11}{Blincs128/StatefulReduction.lean}{2573}{stateful_reduction.ml}{1010}.
 
   \item \textbf{Case 2b (All leaves opened and $(u^*, R^*, M^*) = (u^*, R_i, M_i)$ for some prior query $i$).}
   Then $\tau^* = \tau_i$ and $\mathrm{fidx}^* = \mathrm{fidx}_i$. Under $\neg\BadCol$ (including opened leaves on \tg{0x5} and $s \ge d_c$ on \tg{0x9}), all FORS leaf secrets $s^*_r$, all FORS auth paths, all four checkpoints, all four WOTS+ signatures, and all four HT auth paths must match $\mathrm{sig}_i$ byte-for-byte, contradicting $\mathrm{sig}^* \neq \mathrm{sig}_i$.
@@ -436,19 +437,19 @@ Assume $\Pishort$ and $\Pimsg$ behave as ideal 256-bit keyed primitives (so gene
 \bfseries\sffamily Term in~\eqref{eq:main_bound} & \bfseries\sffamily SLINCS-128 & \bfseries\sffamily SLINCS-144 & \bfseries\sffamily SLINCS-160 & \bfseries\sffamily Basis \\
 \midrule
 Multiplicity cap $\omega$ & $1$ & $1$ & $2$ & Pairwise $2^{-157.34} > 2^{-160}$; triple $\approx 2^{-365.10}$ \\
-Seed collision $\varepsilon_{\mathrm{seed}}(10^{15}, \omega)$ & $2^{-157.34}$ & $2^{-157.34}$ & $2^{-365.10}$ & Exact Binomial bound \mbadge{M15}{Blincs128/Fors0x67.lean}{884}{interactive_games.ml}{1197} \\
+Seed collision $\varepsilon_{\mathrm{seed}}(10^{15}, \omega)$ & $2^{-157.34}$ & $2^{-157.34}$ & $2^{-365.10}$ & Union bound (\hyperref[mech:M15]{\textsf{M15}} certifies $<2^{-157}$ / $<2^{-365}$) \\
 FORS \tg{ITSR} ($U = 1$, $q_s = 10^9$) & $2^{-139.84}$ & $2^{-163.93}$ & $2^{-179.93}$ & Exact Binomial (Thm~\ref{thm:fors}, \hyperref[mech:M13]{\textsf{M13}}--\hyperref[mech:M14]{\textsf{M14}}) \\
 FORS \tg{ITSR} ($U = 10^{15}$, worst-user) & $2^{-129.24}$ & $2^{-151.61}$ & $2^{-167.61}$ & Multinomial NA with $(O/2^a)^k$ (Thm~\ref{thm:fors}) \\
-Full-tree setup $U \cdot C_{\mathrm{tree}}$ & $2^{99.07}$ & $2^{100.42}$ & $2^{101.42}$ & Margin below $2^N$: $28.9 / 43.6 / 58.6$\,bits \\
-Non-TCR visited-only setup $U \cdot C_{\mathrm{top}}$ & $2^{70.09}$ & $2^{70.40}$ & $2^{70.54}$ & Excl.\ $\mathcal{B}_3$; 2-phase \tg{SM-TCR} needs $U{\cdot}C_{\mathrm{tree}}$ \\
-Non-TCR visited-only $Q_s{\cdot}C_{\mathrm{sign}}$ & $2^{97.30}$ & $2^{97.89}$ & $2^{98.38}$ & At worst-case $Q_s{=}10^{24}$ (Rem~\ref{rem:online}) \\
+Full-tree setup $U \cdot C_{\mathrm{tree}}$ & $2^{99.07}$ & $2^{100.42}$ & $2^{101.42}$ & Margin below $2^N$: $28.9 / 43.6 / 58.6$\,bits ($\mathcal{B}_3$--$\mathcal{B}_7$) \\
+PRF-hop visited-only $U \cdot C_{\mathrm{top}}$ & $2^{70.09}$ & $2^{70.40}$ & $2^{70.54}$ & $\mathcal{B}_1, \mathcal{B}_2$ only (digit-oblivious games; Rem~\ref{rem:online}) \\
+PRF-hop online $Q_s{\cdot}C_{\mathrm{sign}}$ & $2^{97.30}$ & $2^{97.89}$ & $2^{98.38}$ & $\mathcal{B}_1, \mathcal{B}_2$ at worst-case $Q_s{=}10^{24}$ (Rem~\ref{rem:online}) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\begin{remark}[Visited-Only Non-TCR Simulation, Adaptive Corruptions, and Exclusive Ownership]
+\begin{remark}[Full-Tree vs.\ PRF-Hop Visited-Only Simulation, Adaptive Corruptions, and Exclusive Ownership]
 \label{rem:online}
-\textbf{(1)~Online simulator runtime and the $\mathcal{B}_3$ boundary:} The full-tree setup cost $C_{\mathrm{tree}} = 2^{49.24}$--$2^{51.59}$ arises because $G_0$ materializes all $2^{34}$ lower subtrees upfront. Because $(P_u, \tg{root}_{32,u})$ depends solely on layer~3 ($C_{\mathrm{top}} = 2^{20.26}$--$2^{20.71}$ $\Pishort$ calls/user), the non-TCR reductions ($\mathcal{B}_1, \mathcal{B}_2, \mathcal{B}_{4,t}, \mathcal{B}_5$--$\mathcal{B}_7$, using the adaptive challenge oracles of Definition~\ref{def:assumptions}) can compute only layer~3 during setup ($U \cdot C_{\mathrm{top}} \le 2^{70.54}$ at $U = 10^{15}$) and instantiate lower subtrees on demand at cost $C_{\mathrm{sign}} \in \{195{,}377,\, 293{,}243,\, 412{,}067\}$ per signature, giving $t_{\mathcal{B}} \le t_{\mathcal{A}} + U \cdot C_{\mathrm{top}} + Q_s \cdot C_{\mathrm{sign}}$ ($Q_s \cdot C_{\mathrm{sign}} = 2^{97.30} / 2^{97.89} / 2^{98.38}$ at saturated $Q_s = 10^{24}$). By contrast, under two-phase \tg{SM-TCR} (Definition~\ref{def:assumptions}(3)), every target must be registered in Phase~1 before $(P_1, \ldots, P_U)$ is revealed, whereas $\BadCol$ covers unvisited subtrees along an arbitrary forged $\tau^*$; consequently $\mathcal{B}_3$ retains full-tree setup $t_{\mathcal{B}_3} = t_{\mathcal{A}} + U \cdot C_{\mathrm{tree}} + O(Q_s)$, and the theorem's worst-case reduction runtime remains full-tree (finding a TCR-type notion compatible with on-demand registration is Open Problem~1).
+\textbf{(1)~Online simulator runtime and where full-tree setup is required:} The full-tree setup cost $C_{\mathrm{tree}} = 2^{49.24}$--$2^{51.59}$ arises because $G_0$ materializes all $2^{34}$ lower subtrees upfront. Because $(P_u, \tg{root}_{32,u})$ depends solely on layer~3 ($C_{\mathrm{top}} = 2^{20.26}$--$2^{20.71}$ $\Pishort$ calls/user) in the digit-oblivious games $G_0, G_1, G_2$ (where every WOTS+ public key is $\mathrm{chain}^3(x_{c,0})$ regardless of its honest message digit $d_c$), the two \tg{PRF} reductions $\mathcal{B}_1$ and $\mathcal{B}_2$ can compute only layer~3 during setup ($U \cdot C_{\mathrm{top}} \le 2^{70.54}$ at $U = 10^{15}$) and instantiate lower subtrees on demand at cost $C_{\mathrm{sign}} \in \{195{,}377,\, 293{,}243,\, 412{,}067\}$ per signature, giving $t_{\mathcal{B}_{1,2}} \le t_{\mathcal{A}} + U \cdot C_{\mathrm{top}} + Q_s \cdot C_{\mathrm{sign}}$ ($Q_s \cdot C_{\mathrm{sign}} = 2^{97.30} / 2^{97.89} / 2^{98.38}$ at saturated $Q_s = 10^{24}$). By contrast, \emph{all} remaining reductions $\mathcal{B}_3, \mathcal{B}_{4,t}, \mathcal{B}_5$--$\mathcal{B}_7$ retain full-tree setup $U \cdot C_{\mathrm{tree}}$ for two distinct structural reasons: (i)~under two-phase \tg{SM-TCR} (Definition~\ref{def:assumptions}(3)), $\mathcal{B}_3$ must register every target in Phase~1 before $(P_1, \ldots, P_U)$ is revealed while $\BadCol$ covers unvisited subtrees along an arbitrary forged $\tau^*$; and (ii)~in the \tg{SM-UD} hybrids $G_{2.t}$ and $G_3$ simulated by $\mathcal{B}_{4,t}$ and $\mathcal{B}_5$--$\mathcal{B}_7$, each WOTS+ public key's distribution depends on its honest digit $d_c$, which depends recursively on the subtree root below it all the way down to the $2^{34}$ FORS roots (as explicitly encoded in our Lean~4 model \tg{hybridCutLayer}), so computing even $\tg{root}_{32}$ in $G_{2.t}$ or $G_3$ costs $U \cdot C_{\mathrm{tree}}$. Consequently, the theorem's worst-case reduction runtime remains $t_{\mathcal{B}} = t_{\mathcal{A}} + U \cdot C_{\mathrm{tree}} + O(Q_s)$ (Open Problem~1).
 \textbf{(2)~Adaptive corruptions and exclusive ownership:} Supporting adaptive user corruptions (\tg{MU-EUF-CMA-Corr}) requires corruption-aware variants of the multi-user \tg{PRF}, \tg{SM-UD}, \tg{SM-PRE}, and \tg{SM-oPRE} games (so corrupted users' seeds can be revealed without exposing uncorrupted challenges) and is outside Theorem~\ref{thm:main}. Regarding BUFF properties~\cite{CDF21}, because $P$ is part of $\tg{VK}$ and keys every $\Pishort$ evaluation including \tg{0x3} and \tg{0x2}, $\SLINCS$ preserves conservative exclusive ownership (DEO/CEO) against key substitution when $P$ differs, while malicious-signer message binding (MBS) is $2^{92}$ on raw $\mathrm{SLINCS}\text{-}128$ (Section~\ref{sec:tradeoffs}).
 \end{remark}
 
@@ -543,7 +544,7 @@ Module and identifier names (\tg{Blincs128}, \tg{Fors0x67}, \tg{blincs*}) are hi
 \label{tab:mech_index}
 \fontsize{6.3}{7.5}\selectfont
 \setlength{\tabcolsep}{1.8pt}
-\begin{tabularx}{\textwidth}{l L{2.0cm} c Y Y}
+\begin{tabularx}{\textwidth}{l L{1.85cm} c >{\hsize=1.04\hsize}Y >{\hsize=0.96\hsize}Y}
 \toprule
 \bfseries\sffamily ID & \bfseries\sffamily Claim & \bfseries\sffamily Scope & \textcolor{leancol}{\bfseries\sffamily Lean~4 (\tg{file:line} + id)} & \textcolor{holcol}{\bfseries\sffamily HOL~Light (\tg{file:line} + id)} \\
 \midrule
@@ -579,7 +580,7 @@ Module and identifier names (\tg{Blincs128}, \tg{Fors0x67}, \tg{blincs*}) are hi
 Both Lean~4 (\tg{VerifiedSoftware.lean}) and HOL~Light (\tg{software\_refinement.ml}) define concrete byte-level serialization and deserialization for $\mathrm{SLINCS}\text{-}128$'s 64\,B verifying keys and 7,632\,B wave-major signatures, proving exact encoded length (\textsf{M16}), full round-trip invertibility, and encoder injectivity for both $\tg{VK}$ and $\mathrm{sig}$ (\textsf{M17}; Lean~4 models the signature codec at full node-list granularity, while HOL~Light models it at 5-section granularity over $R$, checkpoints, FORS leaves, FORS auth, and the 4,896\,B hypertree block). In Lean~4, \tg{blincsVerifyBytes}, \tg{blincsSignBytes}, and \tg{blincsKeyGenBytes} construct the byte-level executable model directly over the abstract specification \tg{slincsVerify}/\tg{slincsSign}, yielding by-construction model correspondence (\textsf{M18}) and a byte-to-abstract verifier soundness bridge (\textsf{M19}: any byte-level accepted signature decodes to an abstract signature accepted by \tg{slincsVerify}). In HOL~Light, \tg{software\_refinement.ml} proves the byte-codec and abstract event-composition bridge parameterized over a generic \tg{specVerify} predicate rather than a concrete HOL executable signer/verifier.
 
 \paragraph{Non-normative instantiation note and specification CI bridge.}
-To prevent drift between this primitive-abstract proof paper and the normative specification~\cite{blincs_spec}, the Lean~4 repository builds the executable \tg{lake}~\tg{exe}~\tg{slincs-verified-kat}, which instantiates our byte-level executable model with the reference profile $\mathrm{BLINCS} := \mathrm{SLINCS}\text{-}128[\mathrm{BLAKE3f}, \mathrm{BLAKE3}]$ ($\mathrm{PID} = \mathtt{0x67}$) from~\cite{blincs_spec} and runs it directly against the canonical vector file \tgu{blincs_0x67_kat.json}. The live run verifies $\mathrm{BLAKE3}(\text{``abc''})$, derived $\tgu{SK_prf}$ (\tg{0x0}), all three end-to-end KAT signatures, all 26/26 canonical negative wire-tamper rejections (matching \tgu{verify_0x67_kat.py} and the Negative Conformance Suite of~\cite{blincs_spec}), and bit-for-bit equality of live verified \tg{KeyGen} (64\,B) and \tg{Sign} ($3 \times 7{,}632$\,B) against the standalone C11 reference implementation.
+To prevent drift between this primitive-abstract proof paper and the normative specification~\cite{blincs_spec}, the Lean~4 repository builds \tg{lake}~\tg{exe}~\tg{slincs-verified-kat}, instantiating our byte-level executable model with the reference profile $\mathrm{BLINCS} := \mathrm{SLINCS}\text{-}128[\mathrm{BLAKE3f},\allowbreak \mathrm{BLAKE3}]$ ($\mathrm{PID} = \mathtt{0x67}$) from~\cite{blincs_spec} and running it directly against the canonical vector file \tgu{blincs_0x67_kat.json}. The live run verifies $\mathrm{BLAKE3}(\text{``abc''})$, derived $\tgu{SK_prf}$ (\tg{0x0}), all three end-to-end KAT signatures, all 26/26 canonical negative wire-tamper rejections (matching \tgu{verify_0x67_kat.py} and the Negative Conformance Suite of~\cite{blincs_spec}), and bit-for-bit equality of live verified \tg{KeyGen} (64\,B) and \tg{Sign} ($3 \times 7{,}632$\,B) against the standalone C11 reference implementation.
 
 \paragraph{Explicit boundary between mechanized theorems and prose proofs.}
 Precision about what the proof kernels check---and what they do not---is central to Pillar~1 assurance:
@@ -601,13 +602,13 @@ Each architectural departure in $\SLINCS$ relative to SPHINCS+ / FIPS~205 SLH-DS
 
 \begin{enumerate}[leftmargin=1.6em,itemsep=2.5pt,topsep=2pt]
   \item \textbf{Single-block compression calls ($\Pishort \le 48$\,B) via binary \tg{BinFold} instead of multi-block $T_{\mathrm{len}}$:}
-  In SLH-DSA, folding $k$ FORS roots or $L$ WOTS+ chain endpoints passes multi-block messages through $T_{\mathrm{len}}$ (excluding the precomputable padded-\tg{PK.seed} block: up to $582$\,B / 10 SHA-256 blocks at Category~1 and $1{,}246$\,B / 10 SHA-512 blocks at Category~3). $\SLINCS$ replaces $T_{\mathrm{len}}$ with binary odd-lift \tg{BinFold}, keeping every internal $\Pishort$ input at $2n + 8 \le 48$\,B (one 64-byte compression block for natively keyed BLAKE3, one compression block after a precomputable key block for SHA-256 or BLAKE2s, or one sponge absorb for SHAKE).
-  \emph{Security motivation:} Confining internal tree hashing strictly to single-block compression calls removes multi-block domain extension from internal hashing, and with it Merkle--Damg\aa rd chaining-state collisions, Joux multicollisions, expandable-message / long-message second-preimage attacks (the surface exploited by Perlner, Kelsey, and Cooper~\cite{PKC22} against round-3 SPHINCS+-SHA-256, mitigated in FIPS~205 by SHA-512), and multi-block padding edge cases. It also shrinks the Pillar~3 white-box cryptanalysis target for internal calls to a single fixed-width compression function, and gives every binary fold node its own address tweak so Lemma~\ref{lem:extract} extracts a localized single-block target collision at an exact honest position $(\mathrm{lv}, \mathrm{grp})$.
+  In SLH-DSA, folding $k$ FORS roots or $L$ WOTS+ chain endpoints passes multi-block messages through $T_{\mathrm{len}}$ (excluding the precomputable padded-\tg{PK.seed} block: up to $582$\,B / 10 SHA-256 blocks at Category~1, $1{,}246$\,B / 10 SHA-512 blocks at Category~3, and $2{,}166$\,B / 18 blocks at Category~5). $\SLINCS$ replaces $T_{\mathrm{len}}$ with binary odd-lift \tg{BinFold}, keeping every internal $\Pishort$ input at $2n + 8 \le 48$\,B (one 64-byte compression block for natively keyed BLAKE3, one compression block after a precomputable key block for SHA-256 or BLAKE2s, or one sponge absorb for SHAKE).
+  \emph{Security motivation:} Confining internal tree hashing strictly to single-block compression calls removes multi-block domain extension from internal hashing, and with it Merkle--Damg\aa rd chaining-state collisions, Joux multicollisions, expandable-message / long-message second-preimage attacks (the surface exploited by Perlner, Kelsey, and Cooper~\cite{PKC22} against round-3 Category-5 SPHINCS+-SHA-256, mitigated in FIPS~205 by SHA-512), and multi-block padding edge cases. It also shrinks the Pillar~3 white-box cryptanalysis target for internal calls to a single fixed-width compression function, and gives every binary fold node its own address tweak so Lemma~\ref{lem:extract} extracts a localized single-block target collision at an exact honest position $(\mathrm{lv}, \mathrm{grp})$.
   \emph{Efficiency motivation:} Every internal call fits in one compression invocation with no trailing padding block and no variable-length streaming state, enabling uniform multi-way SIMD batching (e.g., 8- or 16-way parallel single-block compressions), minimal verifier stack/code size on embedded devices, and compact fixed-width arithmetic/ZK circuits. At $N = 128$, domains \tg{0x4} and \tg{0x8} also extract two 16-byte secrets per 32-byte $\Pishort$ output, halving secret-generation calls.
 
   \item \textbf{256-bit public seed $P$ (with $\omega = 2$ at $N = 160$) instead of $n$-byte \tg{PK.seed}:}
   Category~1 SLH-DSA uses a 128-bit \tg{PK.seed}; $\SLINCS$ uses a 256-bit public seed $P$ at all three levels ($N \in \{128, 144, 160\}$).
-  \emph{Security motivation:} At $U = 10^{15}$ keys, a 128-bit seed suffers a pairwise collision probability of $\binom{U}{2}2^{-128} \approx 2^{-29.34}$, enabling cross-user precomputation and shared-tweak collisions; widening $P$ to 256 bits pushes pairwise collisions down to $2^{-157.34}$ ($\omega = 1$ at $N \in \{128, 144\}$) and triple collisions to $\approx 2^{-365.10}$ ($< 2^{-365.09}$, $\omega = 2$ at $N = 160$), isolating every user's tweak space against multi-target offline search.
+  \emph{Security motivation:} At $U = 10^{15}$ keys, a 128-bit seed suffers a pairwise collision probability of $\binom{U}{2}2^{-128} \approx 2^{-29.34}$, enabling cross-user precomputation and shared-tweak collisions; widening $P$ to 256 bits pushes pairwise collisions down to $2^{-157.34}$ ($\omega = 1$ at $N \in \{128, 144\}$) and triple collisions to $\approx 2^{-365.10} \ll 2^{-160}$ ($\omega = 2$ at $N = 160$), isolating every user's tweak space against multi-target offline search.
   \emph{Efficiency motivation:} For primitives with a native 256-bit key input (such as keyed BLAKE3), $P$ keys the compression directly with no separate padded-\tg{PK.seed} initial block (as in SLH-DSA-SHA2).
 
   \item \textbf{32-byte $\tg{root}_{32}$ (\tg{0xC}), derived $\tgu{SK_prf}$ (\tg{0x0}), and disjoint 3-call $\tgu{H_msg}$ (excluding $\tg{root}_{32}$):}
@@ -627,44 +628,44 @@ Each architectural departure in $\SLINCS$ relative to SPHINCS+ / FIPS~205 SLH-DS
 
   \item \textbf{Falsifiable \tg{SM-PRE} / adaptive \tg{SM-oPRE} and kernel-certified exact Binomial FORS:}
   Standard SPHINCS+ reductions~\cite{BH19,HK22,BDHMS24} route preimage extraction through \tg{SM-DSPR} and state FORS occupancy bounds at the paper level without machine-checked evaluation or worst-user multi-user NA bounds.
-  \emph{Security motivation:} Replacing \tg{SM-DSPR} directly with \tg{SM-PRE} and adaptive-opening \tg{SM-oPRE} makes every security assumption efficiently falsifiable (avoiding the uncomputable per-function baseline $\Pr[\mathrm{SP}]$; Remark~\ref{rem:dspr_remark}) and removes the sharp factor-3 loss of Proposition~\ref{prop:dspr}. Bounding FORS via exact finite Binomial expectations and worst-user Multinomial Negative Association admits kernel-checked dyadic certificates in both Lean~4 and HOL~Light with zero asymptotic tail error at $U = 10^{15}$.
+  \emph{Security motivation:} Replacing \tg{SM-DSPR} directly with \tg{SM-PRE} and adaptive-opening \tg{SM-oPRE} makes every security assumption efficiently falsifiable (avoiding the uncomputable per-function baseline $\Pr[\mathrm{SP}]$; Remark~\ref{rem:dspr_remark}) and removes the sharp factor-3 loss of Proposition~\ref{prop:dspr}. Bounding FORS via exact finite Binomial expectations and worst-user Multinomial Negative Association admits kernel-checked dyadic certificates in both Lean~4 and HOL~Light with no asymptotic tail error at $U = 10^{15}$.
   \emph{Efficiency motivation:} None claimed; this is a proof-side improvement with zero runtime cost.
 
   \item \textbf{Compact 64-bit address $\addr$, zero-carry fields, and zero grinding ($g = 0$):}
   SLH-DSA uses a 32-byte \tg{ADRS} (22\,B compressed in SHA2); grinding variants (e.g., SPHINCS+C) search for signature counters. $\SLINCS$ packs every domain tag and coordinate into one 64-bit little-endian integer $\addr$ and fixes $g = 0$.
-  \emph{Security motivation:} Fitting all address fields into 64 non-overlapping bits makes domain separation and coordinate injectivity straightforward to machine-check in both proof kernels (\textsf{M5}), preventing cross-domain collisions and field-carry bugs; fixing $g = 0$ (matching FIPS~205) keeps signing strictly constant-time with zero counter-search timing side channels.
+  \emph{Security motivation:} Fitting all address fields into 64 non-overlapping bits makes domain separation and coordinate injectivity straightforward to machine-check in both proof kernels (\textsf{M5}), preventing cross-domain collisions and field-carry bugs; fixing $g = 0$ (matching FIPS~205) keeps signing strictly constant-time with no counter-search timing side channels.
   \emph{Efficiency motivation:} Keeping $|\addr| = 8$\,B is essential for single-block internal calls ($2n + 8 \le 48$\,B, whereas a 32\,B \tg{ADRS} overflows a 64\,B compression block at $n \in \{18, 20\}$, and even the 22\,B compressed \tg{ADRS} overflows a SHA-256 block once 9-byte padding is included). Zero-carry bit fields allow single-add address updates without repacking.
 
   \item \textbf{Explicit checkpoints $\mathrm{ckpt}[0..3]$ and wave-major FORS wire order:}
   SLH-DSA serializes FORS trees sequentially and omits intermediate layer roots from the wire format. $\SLINCS$ emits explicit layer checkpoints $\mathrm{ckpt}[0..3]$ at the start of the signature and orders FORS authentication siblings wave-major (by height across all $k$ trees).
-  \emph{Security motivation:} Because \tg{Verify} checks every checkpoint for equality in constant time, the extra wire bytes introduce zero malleability inside \tg{SUF-CMA} and let a streaming verifier reject malformed signatures at the first failed layer.
+  \emph{Security motivation:} Because \tg{Verify} requires every checkpoint to equal its recomputed value, the extra wire bytes introduce no malleability inside \tg{SUF-CMA} and let a streaming verifier reject malformed signatures at the first failed layer.
   \emph{Efficiency motivation:} Knowing every WOTS+ message $\mathrm{ckpt}[\ell]$ upfront lets a verifier validate FORS and all four hypertree layers in parallel, while wave-major FORS ordering lets a single-pass streaming verifier advance all $k$ trees together in one SIMD batch per height using $\approx 0.7$\,KiB of working RAM. \emph{Cost:} $4n$ bytes per signature ($64$\,B, $0.8\%$ at $\mathrm{SLINCS}\text{-}128$).
 \end{enumerate}
 
 \begin{figure}[tbp]
 \centering
 \begin{tikzpicture}[font=\scriptsize]
-% Two side-by-side Tufte bar panels (fits strictly inside 128mm)
+% Two side-by-side Tufte bar panels (fits strictly inside 128mm; consistent outside bar-end values in sans face)
 \begin{scope}[xshift=0cm]
   \node[anchor=west, font=\sffamily\bfseries\scriptsize, text=ink] at (0, 2.52) {(a) Setup Cost $\log_2(\text{setup})$ at $U{=}10^{15}$};
-  \node[anchor=west, font=\fontsize{6.2}{7.2}\selectfont, text=muted] at (0, 2.20) {Dashed = $128$\,b limit (non-TCR online adds $Q_s{\cdot}C_{\mathrm{sign}}$)};
+  \node[anchor=west, font=\fontsize{6.2}{7.2}\selectfont, text=muted] at (0, 2.20) {Dashed = 128\,b limit (PRF online adds $Q_s{\cdot}C_{\mathrm{sign}}$)};
   % Scale: 0.029 cm per bit -> 128b = 3.712 cm, 130.2b = 3.776 cm; 99.1b = 2.874 cm, 70.1b = 2.033 cm
   \draw[dangercolor, dashed, thick] (3.712, 0.00) -- (3.712, 1.92);
   \node[anchor=north, font=\sffamily\fontsize{6.2}{7.2}\selectfont\bfseries, text=dangercolor] at (3.712, -0.02) {128\,b};
 
   \fill[accent] (0, 1.40) rectangle (2.874, 1.76);
-  \node[anchor=west, font=\sffamily\fontsize{6.1}{7.1}\selectfont\bfseries, text=white] at (0.08, 1.58) {SLINCS-128};
-  \node[anchor=east, font=\sffamily\fontsize{6.1}{7.1}\selectfont\bfseries, text=white] at (2.80, 1.58) {99.1\,b};
-  \node[anchor=west, font=\sffamily\fontsize{6.0}{7.0}\selectfont\bfseries, text=accent] at (3.82, 1.58) {($-28.9$\,b)};
+  \node[anchor=west, font=\sffamily\fontsize{6.0}{7.0}\selectfont\bfseries, text=white] at (0.08, 1.58) {SLINCS-128};
+  \node[anchor=west, font=\sffamily\fontsize{6.0}{7.0}\selectfont\bfseries, text=accent] at (2.94, 1.58) {99.1\,b};
+  \node[anchor=west, font=\sffamily\fontsize{5.9}{6.9}\selectfont, text=accent] at (3.80, 1.58) {(full; --28.9\,b)};
 
   \fill[safecolor!85] (0, 0.78) rectangle (2.033, 1.14);
-  \node[anchor=west, font=\sffamily\fontsize{6.1}{7.1}\selectfont\bfseries, text=white] at (0.08, 0.96) {Top-only};
-  \node[anchor=west, font=\sffamily\fontsize{6.1}{7.1}\selectfont\bfseries, text=safecolor] at (2.11, 0.96) {70.1\,b};
-  \node[anchor=west, font=\sffamily\fontsize{5.9}{6.9}\selectfont, text=safecolor] at (3.82, 0.96) {(excl.\ $\mathcal{B}_3$)};
+  \node[anchor=west, font=\sffamily\fontsize{6.0}{7.0}\selectfont\bfseries, text=white] at (0.08, 0.96) {Top-only};
+  \node[anchor=west, font=\sffamily\fontsize{6.0}{7.0}\selectfont\bfseries, text=safecolor] at (2.11, 0.96) {70.1\,b};
+  \node[anchor=west, font=\sffamily\fontsize{5.9}{6.9}\selectfont, text=safecolor] at (3.80, 0.96) {(PRF $\mathcal{B}_1, \mathcal{B}_2$ only)};
 
   \fill[muted!55] (0, 0.16) rectangle (3.776, 0.52);
-  \node[anchor=west, font=\sffamily\fontsize{6.1}{7.1}\selectfont\bfseries, text=ink] at (0.08, 0.34) {SLH-128s};
-  \node[anchor=west, font=\sffamily\fontsize{6.0}{7.0}\selectfont\bfseries, text=dangercolor] at (3.84, 0.34) {130.2\,b ($>128$)};
+  \node[anchor=west, font=\sffamily\fontsize{6.0}{7.0}\selectfont\bfseries, text=ink] at (0.08, 0.34) {SLH-128s};
+  \node[anchor=west, font=\sffamily\fontsize{6.0}{7.0}\selectfont\bfseries, text=dangercolor] at (3.84, 0.34) {130.2\,b ($>$128)};
 \end{scope}
 
 \begin{scope}[xshift=6.60cm]
@@ -673,16 +674,16 @@ Each architectural departure in $\SLINCS$ relative to SPHINCS+ / FIPS~205 SLH-DS
 
   % Scale: 0.165 cm per hop -> 14 hops = 2.31 cm
   \fill[accent] (0, 1.40) rectangle (0.33, 1.76);
-  \node[anchor=west, font=\sffamily\fontsize{6.1}{7.1}\selectfont\bfseries, text=accent] at (0.42, 1.58) {SLINCS-N: 2 hops; $\le 48$\,B (1 blk)};
+  \node[anchor=west, font=\sffamily\fontsize{6.0}{7.0}\selectfont\bfseries, text=accent] at (0.42, 1.58) {SLINCS-N: 2 hops; $\le$48\,B (1 blk)};
 
   \fill[muted!55] (0, 0.78) rectangle (2.31, 1.14);
-  \node[anchor=west, font=\sffamily\fontsize{6.1}{7.1}\selectfont, text=ink] at (2.40, 0.96) {SLH-128s: 14 hops; 582\,B};
+  \node[anchor=west, font=\sffamily\fontsize{6.0}{7.0}\selectfont, text=ink] at (2.40, 0.96) {SLH-128s: 14 hops; 582\,B};
 
   \fill[muted!40] (0, 0.16) rectangle (2.31, 0.52);
-  \node[anchor=west, font=\sffamily\fontsize{6.1}{7.1}\selectfont, text=ink] at (2.40, 0.34) {SLH-192s: 14 hops; 1,246\,B};
+  \node[anchor=west, font=\sffamily\fontsize{6.0}{7.0}\selectfont, text=ink] at (2.40, 0.34) {SLH-192s: 14 hops; 1,246\,B};
 \end{scope}
 \end{tikzpicture}
-\caption{Visual comparison of multi-user setup cost and internal reduction complexity between $\SLINCS$ and FIPS~205 SLH-DSA (\tg{SLH} abbreviates SLH-DSA). In panel~(a), ``Top-only'' plots $U \cdot C_{\mathrm{top}} = 2^{70.1}$ (layer-3 setup for the non-TCR reductions; full online simulation adds $Q_s \cdot C_{\mathrm{sign}} \le 2^{97.30}$, whereas two-phase \tg{SM-TCR} $\mathcal{B}_3$ retains $U \cdot C_{\mathrm{tree}} = 2^{99.07}$; Remark~\ref{rem:online}). Panel~(b) compares key-excluded internal inputs.}
+\caption{Visual comparison of multi-user setup cost and internal reduction complexity between $\SLINCS$ and FIPS~205 SLH-DSA (\tg{SLH} abbreviates SLH-DSA). In panel~(a), ``Top-only'' plots $U \cdot C_{\mathrm{top}} = 2^{70.1}$ (layer-3 setup for the digit-oblivious \tg{PRF} hops $\mathcal{B}_1, \mathcal{B}_2$, which add $Q_s \cdot C_{\mathrm{sign}} \le 2^{97.30}$ online; both two-phase \tg{SM-TCR} $\mathcal{B}_3$ and the digit-dependent hybrid reductions $\mathcal{B}_{4,t}, \mathcal{B}_5$--$\mathcal{B}_7$ retain full-tree setup $U \cdot C_{\mathrm{tree}} = 2^{99.07}$; Remark~\ref{rem:online}). Panel~(b) compares key-excluded internal inputs.}
 \label{fig:compare}
 \end{figure}
 
@@ -691,7 +692,7 @@ Each architectural departure in $\SLINCS$ relative to SPHINCS+ / FIPS~205 SLH-DS
 
 Tables~\ref{tab:fv_compare} and~\ref{tab:metrics_compare} compare $\SLINCS$ with prior SPHINCS+ / SLH-DSA reductions and formal verifications (\tg{BH19}~\cite{BH19}, \tg{BHKNRS19}~\cite{BHKNRS19}, \tg{HK22}~\cite{HK22}, \tg{BDG23}~\cite{BDG23}, and \tg{BDHMS24}~\cite{BDHMS24}).
 
-\begin{table}[t]
+\begin{table}[htb]
 \centering
 \caption{Comparison of SPHINCS+ / SLH-DSA and $\SLINCS$ security reductions and formal verifications.}
 \label{tab:fv_compare}
@@ -701,17 +702,18 @@ Tables~\ref{tab:fv_compare} and~\ref{tab:metrics_compare} compare $\SLINCS$ with
 \toprule
 \bfseries\sffamily Work & \bfseries\sffamily \tg{SM-DSPR}-Free & \bfseries\sffamily Setting & \bfseries\sffamily Prover(s) & \bfseries\sffamily FORS Bound & \bfseries\sffamily Software Refinement \\
 \midrule
-BH19~\cite{BH19} & No & \tg{SM-DSPR} / WOTS & Paper only & N/A & None \\
+BH19~\cite{BH19} & No & Single-user$^\dagger$ & Paper only & N/A & None \\
 BHKNRS19~\cite{BHKNRS19} & No & Single-user & Paper only & Exact Bin.\ (paper) & None \\
 HK22~\cite{HK22} & No & Multi-target & Paper only & Exact Bin.\ (paper) & None \\
 BDG23~\cite{BDG23} & No & Single-user & EasyCrypt (1) & Paper & None \\
-BDHMS24~\cite{BDHMS24} & No & Multi-user tight & EasyCrypt (1) & Paper & None (abstract spec) \\
-\hlrow \textbf{This work} ($\mathrm{SLINCS}\text{-}N$) & \textbf{Yes} & $U = 10^{15}$ & \textbf{Lean~4 + HOL (2)} & \textbf{Dual-cert.} & \textbf{Codecs + Lean KATs} \\
+BDHMS24~\cite{BDHMS24} & No & Multi-target (tight) & EasyCrypt (1) & Paper & None (abstract spec) \\
+\hlrow \textbf{This work} ($\mathrm{SLINCS}\text{-}N$) & \textbf{Yes} & Multi-user ($U{=}10^{15}$) & \textbf{Lean~4 + HOL (2)} & \textbf{Dual-cert.} & \textbf{Codecs + Lean KATs} \\
 \bottomrule
 \end{tabularx}
+\par\smallskip{\raggedright\fontsize{6.0}{7.0}\selectfont\color{muted}$^\dagger$BH19 introduces \tg{SM-DSPR} and proves the WOTS+ / tweakable-hash bridge; full SPHINCS+ reductions appear in BHKNRS19, HK22, and BDHMS24.\par}
 \end{table}
 
-\begin{table}[t]
+\begin{table}[htb]
 \centering
 \caption{Abstract primitive-invocation and structural comparison at 128-bit and 144/160-bit targets (\tg{SLH-} abbreviates FIPS~205 \tg{SLH-DSA-}; FORS security bits rounded to 0.1\,bit). Internal input lengths exclude keying material for both schemes (SLH-DSA's precomputable padded-\tg{PK.seed} block and $\SLINCS$'s 32\,B key; SHA-256 on SLH-128s/f, SHA-512 on SLH-192s). Call counts treat each $T_{\mathrm{len}}$ invocation as one call regardless of block count, so counting underlying compression calls widens the gap; abstract counts do not capture per-call speed differences between concrete primitives. Overuse ($100\times$) is relative to each scheme's own signing budget ($10^9$ vs.\ $2^{64}$).}
 \label{tab:metrics_compare}
@@ -739,12 +741,12 @@ FORS $U{=}1$ (cap / $100\times$) & 139.8 / 99.3\,b & 163.9 / 121.3\,b & 179.9 / 
 A balanced architectural evaluation must record the nine dimensions where FIPS~205 SLH-DSA and \tg{BDHMS24} remain stronger or make different trade-offs:
 \begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
   \item \textbf{Per-key signing budget:} $\SLINCS$ trades signing budgets above $10^9$ signatures per key for shallow $H = 34$ hypertrees and small signatures; deployments requiring up to $2^{64}$ signatures per key need SLH-DSA's deeper hypertrees ($H \in \{63, 64, 66, 68\}$).
-  \item \textbf{Full-tree vs.\ online TCR simulation:} \tg{BDHMS24}~\cite{BDHMS24} mechanizes a tight multi-user reduction in EasyCrypt; our reduction uses full-tree setup ($U \cdot C_{\mathrm{tree}} \le 2^{101.42}$), and while non-TCR reductions admit visited-only simulation ($U \cdot C_{\mathrm{top}} + Q_s \cdot C_{\mathrm{sign}}$), two-phase \tg{SM-TCR} ($\mathcal{B}_3$) still requires full-tree registration (Open Problem~1).
+  \item \textbf{Full-tree vs.\ online simulation:} \tg{BDHMS24}~\cite{BDHMS24} mechanizes a tight multi-target (single-key) reduction of SPHINCS+ in EasyCrypt without full-tree enumeration; our multi-user ($U{=}10^{15}$) reduction uses full-tree setup ($U \cdot C_{\mathrm{tree}} \le 2^{101.42}$). Only the digit-oblivious \tg{PRF} hops ($\mathcal{B}_1, \mathcal{B}_2$) admit visited-only simulation ($U \cdot C_{\mathrm{top}} + Q_s \cdot C_{\mathrm{sign}}$), whereas two-phase \tg{SM-TCR} ($\mathcal{B}_3$) and the digit-dependent hybrids ($\mathcal{B}_{4,t}, \mathcal{B}_5$--$\mathcal{B}_7$) both require full-tree setup (Remark~\ref{rem:online}, Open Problem~1).
   \item \textbf{Verifying-key size:} $\SLINCS$ verifying keys are 64\,B at every level (256-bit $P$ plus $\tg{root}_{32}$), vs.\ 32/48\,B for SLH-DSA-128/192; the extra bytes buy the seed-separation and root-width margins of Section~\ref{sec:rationale}, items~2--3.
-  \item \textbf{Built-in context string:} FIPS~205 binds an optional context string and separates pure from pre-hash signing inside the signature algorithm. Core $\SLINCS$ signs raw $M$ and leaves protocol tagging to the application~\cite[Section~1]{blincs_spec}, keeping the core to two message passes with no encoding layer while placing tagging responsibility on the caller.
-  \item \textbf{Malicious-signer message binding (MBS):} Because $\tg{root}_{32}$ does not enter $\tgu{H_msg}$ (zero BUFF overhead), raw $\SLINCS$ achieves $2^{(H+ka)/2} = 2^{92}$ MBS at $N = 128$ vs.\ $2^{115.5}$ for SLH-DSA-128s. Deployments requiring malicious-signer message binding can prepend $\tg{VK}$ to the message at the application layer, as recommended by~\cite{CDF21}.
+  \item \textbf{Built-in context string:} FIPS~205 binds an optional context string and separates pure from pre-hash signing inside the signature algorithm. Core $\SLINCS$ signs raw $M$ directly, leaving protocol tagging to the application~\cite[Section~1]{blincs_spec}; this keeps the core to two message passes with no encoding layer while placing tagging responsibility on the caller.
+  \item \textbf{Malicious-signer message binding (MBS):} Because $\tg{root}_{32}$ does not enter $\tgu{H_msg}$ (with no extra hashing of $\tg{VK}$), raw $\SLINCS$ achieves $2^{(H+ka)/2} = 2^{92}$ MBS at $N = 128$ vs.\ $2^{115.5}$ for SLH-DSA-128s. Deployments requiring malicious-signer message binding can prepend $\tg{VK}$ to the message at the application layer, as recommended by~\cite{CDF21}.
   \item \textbf{KeyGen cost and signing cache:} Top-tree height $h_3 = 12$ costs $1{,}253{,}376$ $\Pishort$ calls at KeyGen (vs.\ $287{,}743$ for SLH-DSA-128s and $4{,}495$ for SLH-DSA-128f) and assumes a $64$\,KiB internal ($128$\,KiB full, or $16$\,KiB embedded) layer-3 cache for fast signing.
-  \item \textbf{Fast-signing variant:} SLH-DSA-128f signs in $101{,}262$ calls (nearly $2\times$ faster than $\mathrm{SLINCS}\text{-}128$'s $195{,}377$), at the cost of $2.24\times$ larger signatures ($17{,}088$\,B) and $6.9\times$ slower verification.
+  \item \textbf{Fast-signing variant:} SLH-DSA-128f signs in $101{,}262$ calls (nearly $2\times$ fewer calls than $\mathrm{SLINCS}\text{-}128$'s $195{,}377$), at the cost of $2.24\times$ larger signatures ($17{,}088$\,B) and $6.9\times$ more verification calls.
   \item \textbf{Quantum query framing:} Post-quantum security for $\Pishort$ search/collision terms is $N/2$ bits in the query model ($64/72/80$ bits, matching generic Grover limits rather than NIST Category~3/5 collision targets), and a tight quantum-query proof for multi-user FORS \tg{ITSR} remains open.
   \item \textbf{Standardization maturity:} FIPS~205 SLH-DSA is a finalized NIST standard backed by over a decade of public review, whereas $\SLINCS$ is a newer framework whose concrete instantiations require independent white-box cryptanalysis.
 \end{enumerate}
@@ -752,12 +754,12 @@ A balanced architectural evaluation must record the nine dimensions where FIPS~2
 \section{Conclusion and Open Problems}
 \label{sec:conclusion}
 
-$\SLINCS$ shows that a stateless hash-based signature framework can avoid \tg{SM-DSPR} and collision-resistance assumptions, keep every internal hash call within one $\le 48$-byte block, retain non-vacuous multi-user full-tree margins at $U = 10^{15}$ users ($U \cdot C_{\mathrm{tree}} \le 2^{101.42}$), and back its extraction lemmas, exact Binomial FORS bounds, byte codecs, and event-level reduction with 223 independently audited theorems across Lean~4 (\tg{v4.36.0}, 107 theorems plus executable KAT bridge) and HOL~Light (\tg{3.2.0}, 116 theorems, all $\mathrm{hyp} = 0$, three standard axioms only).
+$\SLINCS$ shows that a stateless hash-based signature framework can avoid \tg{SM-DSPR} and collision-resistance assumptions, keep every internal hash call within one $\le 48$-byte block, retain non-vacuous multi-user full-tree margins at $U = 10^{15}$ users ($U \cdot C_{\mathrm{tree}} \le 2^{101.42}$), and back its extraction lemmas, exact Binomial FORS bounds, byte codecs, and event-level reduction with 223 independently audited theorems across Lean~4 and HOL~Light (Section~\ref{sec:mech}).
 In deployment terms, $\mathrm{SLINCS}\text{-}128$ offers SLH-DSA-128s-sized signatures ($7{,}632$ vs.\ $7{,}856$\,B) with $2.38\times$ fewer verification calls, $9.72\times$ fewer cached signing calls, and single-pass streaming verification; SLH-DSA remains the better choice where a key must sign more than $10^9$ messages, where 32-byte verifying keys or cheap key generation matter, or where a NIST-standardized algorithm is required (Section~\ref{sec:tradeoffs}).
 
 Four concrete open problems naturally extend this work:
 \begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
-  \item \textbf{On-demand TCR simulation and mechanized online simulator:} Formulate a falsifiable TCR-type notion compatible with on-demand target registration (or directly bound unvisited-subtree collisions) and formalize the visited-only simulator of Remark~\ref{rem:online}---together with explicit reductions $\mathcal{B}_1$--$\mathcal{B}_7$ and runtime accounting---inside Lean~4 and HOL~Light, reducing worst-case setup across all reductions from $U \cdot C_{\mathrm{tree}} \approx 2^{99.07}$ to $U \cdot C_{\mathrm{top}} \approx 2^{70.09}$ plus online work $Q_s \cdot C_{\mathrm{sign}}$ (reaching $2^{97.30}$ at $Q_s = 10^{24}$), all without \tg{SM-DSPR}.
+  \item \textbf{Online simulator across all reductions (on-demand TCR and digit-oblivious hybrids):} Formulate both a falsifiable TCR-type notion compatible with on-demand target registration (or directly bound unvisited-subtree collisions) and a digit-oblivious hybrid argument (or alternative proof) for the \tg{SM-UD}/\tg{PRE}/\tg{oPRE}/\tg{ITSR} reductions, and formalize the resulting visited-only simulator---together with explicit reductions $\mathcal{B}_1$--$\mathcal{B}_7$ and runtime accounting---inside Lean~4 and HOL~Light, reducing worst-case setup across all reductions from $U \cdot C_{\mathrm{tree}} \approx 2^{99.07}$ to $U \cdot C_{\mathrm{top}} \approx 2^{70.09}$ plus online work $Q_s \cdot C_{\mathrm{sign}}$ (reaching $2^{97.30}$ at $Q_s = 10^{24}$), all without \tg{SM-DSPR}.
   \item \textbf{Tight quantum-query FORS / \tg{ITSR} reduction:} Prove a tight quantum random-oracle bound for the multi-user FORS \tg{ITSR} term at $U = 10^{15}$ matching the classical $129.24 / 151.61 / 167.61$-bit floors.
   \item \textbf{Machine-code refinement:} Connect the verified byte-level functional model (\textsf{M17}--\textsf{M19}) down to compiled C or assembly via CompCert or s2n-bignum to close the compiler trust boundary.
   \item \textbf{Concrete primitive cryptanalysis (Pillar~3):} Conduct dedicated white-box cryptanalysis of specific $(\Pishort, \Pimsg)$ instantiations---such as $\mathrm{BLINCS} := \mathrm{SLINCS}\text{-}128[\mathrm{BLAKE3f}, \mathrm{BLAKE3}]$~\cite{blincs_spec}---directly targeting the falsifiable properties in Definition~\ref{def:assumptions}.
@@ -792,12 +794,12 @@ Note that $\Prob{\mathrm{SP} = 1}$ in Proposition~\ref{prop:dspr} is a function-
 \end{remark}
 
 \section*{Acknowledgments}
-Thanks to Daira-Emma Hopwood (ZODL), Dev Ojha (ValarGroup), Kobi Gurkan (zkSecurity), Ulrich Hab\"ock (Shielded Labs), and Mark Henderson (Shielded Labs) for ideas and feedback. Thanks to Sam Smith (Shielded Labs) for feedback on BLAKE3 integration and for exploring BLAKE3's XOF mode during earlier design revisions.
+Thanks to Daira-Emma Hopwood (ZODL), Dev Ojha (Valar\-Group), Kobi Gurkan (zkSecurity), Ulrich Hab\"ock (Shielded Labs), and Mark Henderson (Shielded Labs) for ideas and feedback. Thanks to Sam Smith (Shielded Labs) for feedback on BLAKE3 integration and for exploring BLAKE3's XOF mode during earlier design revisions.
 
 \vspace{-6pt}
 {\raggedright
 \begin{thebibliography}{99}\setlength{\itemsep}{0.5pt}\setlength{\parskip}{0pt}\footnotesize
-\bibitem{blincs_spec} AI agents working for Zooko Wilcox (Shielded Labs), \emph{$\mathrm{SLINCS}\text{-}N[\Pi_{\mathrm{short}}, \Pi_{\mathrm{msg}}]$ and BLINCS Specification}, 10 Dec.\ 2026, \tgu{BLINCS_SPEC.pdf} (BLAKE3 \tg{ebfab324887b6c40\allowbreak e6a43639f74cfb56\allowbreak 058fd6ce414f6910\allowbreak 4eb974500dc0247b}).
+\bibitem{blincs_spec} AI agents working for Zooko Wilcox (Shielded Labs), \emph{$\mathrm{SLINCS}\text{-}N[\Pi_{\mathrm{short}}, \Pi_{\mathrm{msg}}]$ and BLINCS Specification}, 10 Dec.\ 2026, \tgu{BLINCS_SPEC.pdf} (BLAKE3 \tg{3424a75172622c85\allowbreak 831f9b23a120c714\allowbreak f5b5c45ef14cde8f\allowbreak 99ba624bb00dbba7}).
 \bibitem{BH19} D.~J.\ Bernstein and A.\ H\"ulsing, \emph{Decisional Second-Preimage Resistance: When Does SPR Imply PRE?}, ASIACRYPT 2019, LNCS~11923, pp.~33--62, 2019.
 \bibitem{BHKNRS19} D.~J.\ Bernstein, A.\ H\"ulsing, S.\ K\"olbl, R.\ Niederhagen, J.\ Rijneveld, and P.\ Schwabe, \emph{The SPHINCS$^+$ Signature Framework}, ACM CCS 2019, pp.~2129--2146, 2019.
 \bibitem{KKF21} M.\ Kudinov, E.\ Kiktenko, and A.\ Fedorov, \emph{Security Analysis of the W-OTS$^+$ Signature Scheme: Updating Security Bounds}, Matematicheskie Voprosy Kriptografii, 12(2):129--145, 2021, DOI: \tg{10.4213/mvk362}.
