@@ -211,8 +211,8 @@ static void sha256(const uint8_t *data, size_t len, uint8_t out[32]) {
 #define DOM_SK_PRF    0xCULL
 
 static inline uint64_t t_simple(uint64_t dom) { return dom << 54; }
-static inline uint64_t t_fors_prf(uint64_t hi, uint64_t ti, uint64_t q) {
-    return (DOM_FORS_PRF << 54) | (hi << 13) | (ti << 9) | q;
+static inline uint64_t t_fors_prf(uint64_t hi, uint64_t ti, uint64_t pair) {
+    return (DOM_FORS_PRF << 54) | (hi << 14) | (ti << 10) | pair;
 }
 static inline uint64_t t_fors_leaf(uint64_t hi, uint64_t ti, uint64_t li) {
     return (DOM_FORS_LEAF << 54) | (hi << 15) | (ti << 11) | li;
@@ -223,8 +223,8 @@ static inline uint64_t t_fors_node(uint64_t hi, uint64_t ti, uint64_t h, uint64_
 static inline uint64_t t_fors_quad(uint64_t hi, uint64_t lvl, uint64_t grp) {
     return (DOM_FORS_QUAD << 54) | (hi << 4) | (lvl << 2) | grp;
 }
-static inline uint64_t t_wots_prf(uint64_t l, uint64_t ti, uint64_t li, uint64_t q) {
-    return (DOM_WOTS_PRF << 54) | (l << 40) | (ti << 18) | (li << 4) | q;
+static inline uint64_t t_wots_prf(uint64_t l, uint64_t ti, uint64_t li, uint64_t pair) {
+    return (DOM_WOTS_PRF << 54) | (l << 41) | (ti << 19) | (li << 5) | pair;
 }
 static inline uint64_t t_wots_ch(uint64_t l, uint64_t ti, uint64_t li, uint64_t ci, uint64_t st) {
     return (DOM_WOTS_CH << 54) | (l << 44) | (ti << 22) | (li << 8) | (ci << 2) | st;
@@ -317,11 +317,11 @@ static void quad_fold_16(const uint32_t P[8], const uint8_t roots[16][16],
 static void wots_pk(const uint32_t SK[8], const uint32_t P[8],
                     uint64_t layer, uint64_t ti, uint64_t li, uint8_t out[16]) {
     uint8_t ep[64][16];
-    for (uint64_t q = 0; q < 16; q++) {
-        uint8_t raw[64];
-        b3_xof(SK, NULL, 0, t_wots_prf(layer, ti, li, q), raw, 64);
-        for (uint64_t j = 0; j < 4; j++) {
-            uint64_t ci = 4 * q + j;
+    for (uint64_t p = 0; p < 32; p++) {
+        uint8_t raw[32];
+        b3_xof(SK, NULL, 0, t_wots_prf(layer, ti, li, p), raw, 32);
+        for (uint64_t j = 0; j < 2; j++) {
+            uint64_t ci = 2 * p + j;
             uint8_t x[16];
             memcpy(x, raw + 16 * j, 16);
             for (uint64_t s = 0; s < 4; s++)
@@ -336,11 +336,11 @@ static void wots_sign(const uint32_t SK[8], const uint32_t P[8], const uint8_t d
                       uint64_t layer, uint64_t ti, uint64_t li, uint8_t *sig_out) {
     uint8_t v[64];
     wots_mt_unrank(dig, v);
-    for (uint64_t q = 0; q < 16; q++) {
-        uint8_t raw[64];
-        b3_xof(SK, NULL, 0, t_wots_prf(layer, ti, li, q), raw, 64);
-        for (uint64_t j = 0; j < 4; j++) {
-            uint64_t ci = 4 * q + j;
+    for (uint64_t p = 0; p < 32; p++) {
+        uint8_t raw[32];
+        b3_xof(SK, NULL, 0, t_wots_prf(layer, ti, li, p), raw, 32);
+        for (uint64_t j = 0; j < 2; j++) {
+            uint64_t ci = 2 * p + j;
             uint8_t x[16];
             memcpy(x, raw + 16 * j, 16);
             for (uint64_t s = 0; s < (uint64_t)(4 - v[ci]); s++)
@@ -389,12 +389,12 @@ static void fors_sign(const uint32_t SK[8], const uint32_t P[8], uint32_t ht_idx
     uint8_t roots[16][16];
     uint8_t (*tree)[16] = (uint8_t (*)[16])malloc(4096 * 16);
     for (uint64_t ti = 0; ti < 16; ti++) {
-        uint8_t sk_sel[16];
-        for (uint64_t q = 0; q < 512; q++) {
-            uint8_t raw[64];
-            b3_xof(SK, NULL, 0, t_fors_prf(ht_idx, ti, q), raw, 64);
-            for (uint64_t j = 0; j < 4; j++) {
-                uint64_t li = 4 * q + j;
+        uint8_t sk_sel[16] = {0};
+        for (uint64_t p = 0; p < 1024; p++) {
+            uint8_t raw[32];
+            b3_xof(SK, NULL, 0, t_fors_prf(ht_idx, ti, p), raw, 32);
+            for (uint64_t j = 0; j < 2; j++) {
+                uint64_t li = 2 * p + j;
                 if (li == fidx[ti]) memcpy(sk_sel, raw + 16 * j, 16);
                 b3_xof(P, raw + 16 * j, 16, t_fors_leaf(ht_idx, ti, li), tree[2048 + li], 16);
             }
@@ -435,11 +435,11 @@ static void build_ht_subtree_sig(const uint32_t SK[8], const uint32_t P[8],
     for (uint32_t li = 0; li < N; li++) {
         if (li == sig_leaf) {
             uint8_t ep[64][16];
-            for (uint64_t q = 0; q < 16; q++) {
-                uint8_t raw[64];
-                b3_xof(SK, NULL, 0, t_wots_prf(layer, ti, li, q), raw, 64);
-                for (uint64_t j = 0; j < 4; j++) {
-                    uint64_t ci = 4 * q + j;
+            for (uint64_t p = 0; p < 32; p++) {
+                uint8_t raw[32];
+                b3_xof(SK, NULL, 0, t_wots_prf(layer, ti, li, p), raw, 32);
+                for (uint64_t j = 0; j < 2; j++) {
+                    uint64_t ci = 2 * p + j;
                     uint8_t x[16];
                     memcpy(x, raw + 16 * j, 16);
                     uint64_t cut = (uint64_t)(4 - v[ci]);
@@ -533,7 +533,7 @@ static void fprint_hex(FILE *f, const uint8_t *b, size_t n) {
 }
 
 int main(int argc, char **argv) {
-    const char *out_path = (argc > 1) ? argv[1] : "/Users/jasonhadler/tmp/slincs-v2-s1/blincs_v2_kat.json";
+    const char *out_path = (argc > 1) ? argv[1] : "blincs_v2_kat.json";
     FILE *f = fopen(out_path, "w");
     if (!f) { perror("fopen"); return 1; }
 
@@ -548,7 +548,7 @@ int main(int argc, char **argv) {
     load_words8(Kdom_w, K_dom);
     load_words8(Kmsg_w, K_msg_fix);
 
-    fprintf(f, "{\n  \"suite\": \"SLINCS-128[BLAKE3]\",\n  \"domain_kats\": [\n");
+    fprintf(f, "{\n  \"suite\": \"SLINCS-128[BLAKE3]\",\n  \"revision\": \"2026-12-10-r2\",\n  \"domain_kats\": [\n");
     struct {
         const char *dom; const char *name; const char *mode;
         const uint8_t *key; const uint32_t *kw; uint64_t t;
@@ -557,11 +557,11 @@ int main(int argc, char **argv) {
         {"0x1", "K_MSG",      "xof",   K_dom,     Kdom_w, t_simple(DOM_KMSG),                   B32, 32, 32},
         {"0x2", "H_MSG_FIN",  "xof",   K_dom,     Kdom_w, t_simple(DOM_HMSG_FIN),               B32, 32, 32},
         {"0x3", "KDF_SALT",   "xof",   K_dom,     Kdom_w, t_simple(DOM_KDF_SALT),               B32, 32, 32},
-        {"0x4", "FORS_PRF",   "xof",   K_dom,     Kdom_w, t_fors_prf(0x12345678ULL, 5, 300),    NULL, 0, 64},
+        {"0x4", "FORS_PRF",   "xof",   K_dom,     Kdom_w, t_fors_prf(0x12345678ULL, 5, 600),    NULL, 0, 32},
         {"0x5", "FORS_LEAF",  "xof",   K_dom,     Kdom_w, t_fors_leaf(0x12345678ULL, 5, 1234),  B16, 16, 16},
         {"0x6", "FORS_NODE",  "xof",   K_dom,     Kdom_w, t_fors_node(0x12345678ULL, 5, 3, 77), B32, 32, 16},
         {"0x7", "FORS_QUAD",  "xof",   K_dom,     Kdom_w, t_fors_quad(0x12345678ULL, 0, 2),     B64, 64, 16},
-        {"0x8", "WOTS_PRF",   "xof",   K_dom,     Kdom_w, t_wots_prf(1, 1000, 123, 11),         NULL, 0, 64},
+        {"0x8", "WOTS_PRF",   "xof",   K_dom,     Kdom_w, t_wots_prf(1, 1000, 123, 23),         NULL, 0, 32},
         {"0x9", "WOTS_CHAIN", "xof",   K_dom,     Kdom_w, t_wots_ch(1, 1000, 123, 42, 2),       B16, 16, 16},
         {"0xA", "WOTS_QUAD",  "xof",   K_dom,     Kdom_w, t_wots_quad(1, 1000, 123, 1, 3),      B64, 64, 16},
         {"0xB", "HT_NODE",    "xof",   K_dom,     Kdom_w, t_ht_node(2, 0, 4, 500),              B32, 32, 16},
@@ -640,7 +640,7 @@ int main(int argc, char **argv) {
         }
     }
     uint64_t kg_comps = g_comp_count;
-    if (kg_comps != 4816895ULL) {
+    if (kg_comps != 5079039ULL) {
         fprintf(stderr, "KeyGen comp count mismatch: %llu\n", (unsigned long long)kg_comps);
         return 2;
     }

@@ -10,10 +10,10 @@ Parameters:
   - WOTS-MT: w = 5, L = 64, fixed buckets (23, 14, 12, 9, 6), S = 89,
     pure u64 bit-slices [57, 35, 24, 12] via Combinatorial Number System (0 B ROM tables)
     + hardcoded 4-ary QuadFold 64->16->4->1
-  - 12 disjoint 58-bit domains (dom in bits [57:54], 0 < t < 2^58, flags = 0x1B)
-  - Verify (|M| <= 64 B): 560 BLAKE3 compressions exact; Sign (512 KiB cache): 224,432 exact
+  - 12 disjoint 58-bit domains (dom in bits [57:54], 0 < t < 2^58, flags = 0x1B, <= 32 B folded output)
+  - Verify (|M| <= 64 B): 560 BLAKE3 compressions exact; Sign (512 KiB cache): 240,832 exact
 """
-import json, hashlib, os, random, struct, subprocess, sys
+import json, hashlib, os, random, struct, subprocess, sys, tempfile
 
 IV = [
     0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A,
@@ -68,7 +68,8 @@ def b3_compress(cv_words, block_bytes, counter_t, block_len, flags):
     return struct.pack("<16I", *out)
 
 def b3_xof_single(key_words, msg_bytes, t, out_len=16):
-    """Exact unmodified keyed BLAKE3 XOF at byte seek 64*t (t < 2^58), |msg| <= 64 B."""
+    """Exact unmodified keyed BLAKE3 XOF at byte seek 64*t (t < 2^58), |msg| <= 64 B, out_len <= 32 B."""
+    assert out_len <= 32, f"r2 forbids reading upper XOF bytes 32..63 (got out_len={out_len})"
     return b3_compress(key_words, msg_bytes, t, len(msg_bytes), FLAGS_SINGLE_XOF)[:out_len]
 
 def b3_hash_unkeyed(msg_bytes, out_len=32):
@@ -126,11 +127,11 @@ def b3_hash_tree(key_words, msg_bytes, base_flag, out_len=32):
 DOM_KMSG      = 0x1  # P, R (32 B) -> K_msg (32 B)
 DOM_HMSG_FIN  = 0x2  # P, D_msg (32 B) -> digest32 (32 B)
 DOM_KDF_SALT  = 0x3  # SK_prf, opt_rand (32 B) -> K_salt (32 B)
-DOM_FORS_PRF  = 0x4  # SK_seed, "" (0 B) -> 4 x 16 B FORS secrets (64 B XOF)
+DOM_FORS_PRF  = 0x4  # SK_seed, "" (0 B) -> 2 x 16 B FORS secrets (32 B folded)
 DOM_FORS_LEAF = 0x5  # P, sk (16 B) -> leaf (16 B)
 DOM_FORS_NODE = 0x6  # P, L||R (32 B) -> node (16 B)
 DOM_FORS_QUAD = 0x7  # P, 4x16 B (64 B) -> fold node (16 B)
-DOM_WOTS_PRF  = 0x8  # SK_seed, "" (0 B) -> 4 x 16 B WOTS secrets (64 B XOF)
+DOM_WOTS_PRF  = 0x8  # SK_seed, "" (0 B) -> 2 x 16 B WOTS secrets (32 B folded)
 DOM_WOTS_CH   = 0x9  # P, x (16 B) -> next chain node (16 B)
 DOM_WOTS_QUAD = 0xA  # P, 4x16 B (64 B) -> fold node (16 B)
 DOM_HT_NODE   = 0xB  # P, L||R (32 B) -> node (16 B)
@@ -143,9 +144,9 @@ def t_simple(dom):
     assert dom in (DOM_KMSG, DOM_HMSG_FIN, DOM_KDF_SALT, DOM_SK_PRF)
     return dom << 54
 
-def t_fors_prf(ht_idx, tree_i, quad):
-    assert 0 <= ht_idx < (1 << 30) and 0 <= tree_i < 16 and 0 <= quad < 512
-    return (DOM_FORS_PRF << 54) | (ht_idx << 13) | (tree_i << 9) | quad
+def t_fors_prf(ht_idx, tree_i, pair):
+    assert 0 <= ht_idx < (1 << 30) and 0 <= tree_i < 16 and 0 <= pair < 1024
+    return (DOM_FORS_PRF << 54) | (ht_idx << 14) | (tree_i << 10) | pair
 
 def t_fors_leaf(ht_idx, tree_i, leaf_i):
     assert 0 <= ht_idx < (1 << 30) and 0 <= tree_i < 16 and 0 <= leaf_i < 2048
@@ -159,9 +160,9 @@ def t_fors_quad(ht_idx, lvl, grp):
     assert 0 <= ht_idx < (1 << 30) and lvl in (0, 1) and 0 <= grp < (4 if lvl == 0 else 1)
     return (DOM_FORS_QUAD << 54) | (ht_idx << 4) | (lvl << 2) | grp
 
-def t_wots_prf(layer, tree_i, leaf_i, quad):
-    assert 0 <= layer < 3 and 0 <= tree_i < (1 << 22) and 0 <= leaf_i < (1 << 14) and 0 <= quad < 16
-    return (DOM_WOTS_PRF << 54) | (layer << 40) | (tree_i << 18) | (leaf_i << 4) | quad
+def t_wots_prf(layer, tree_i, leaf_i, pair):
+    assert 0 <= layer < 3 and 0 <= tree_i < (1 << 22) and 0 <= leaf_i < (1 << 14) and 0 <= pair < 32
+    return (DOM_WOTS_PRF << 54) | (layer << 41) | (tree_i << 19) | (leaf_i << 5) | pair
 
 def t_wots_ch(layer, tree_i, leaf_i, chain_i, step):
     assert 0 <= layer < 3 and 0 <= tree_i < (1 << 22) and 0 <= leaf_i < (1 << 14)
@@ -260,11 +261,11 @@ def quad_fold_16(P_w, roots16, ht_idx):
 
 def wots_pk(SK_w, P_w, layer, tree_idx, leaf_idx):
     endpoints = []
-    for q in range(16):
-        raw64 = b3_xof_single(SK_w, b"", t_wots_prf(layer, tree_idx, leaf_idx, q), 64)
-        for j in range(4):
-            ci = 4 * q + j
-            x = raw64[16*j : 16*(j+1)]
+    for p in range(32):
+        raw32 = b3_xof_single(SK_w, b"", t_wots_prf(layer, tree_idx, leaf_idx, p), 32)
+        for j in range(2):
+            ci = 2 * p + j
+            x = raw32[16*j : 16*(j+1)]
             for step in range(4):
                 x = b3_xof_single(P_w, x, t_wots_ch(layer, tree_idx, leaf_idx, ci, step), 16)
             endpoints.append(x)
@@ -273,11 +274,11 @@ def wots_pk(SK_w, P_w, layer, tree_idx, leaf_idx):
 def wots_sign(SK_w, P_w, digest16, layer, tree_idx, leaf_idx):
     v = wots_mt_unrank(digest16)
     sig = []
-    for q in range(16):
-        raw64 = b3_xof_single(SK_w, b"", t_wots_prf(layer, tree_idx, leaf_idx, q), 64)
-        for j in range(4):
-            ci = 4 * q + j
-            x = raw64[16*j : 16*(j+1)]
+    for p in range(32):
+        raw32 = b3_xof_single(SK_w, b"", t_wots_prf(layer, tree_idx, leaf_idx, p), 32)
+        for j in range(2):
+            ci = 2 * p + j
+            x = raw32[16*j : 16*(j+1)]
             for step in range(4 - v[ci]):
                 x = b3_xof_single(P_w, x, t_wots_ch(layer, tree_idx, leaf_idx, ci, step), 16)
             sig.append(x)
@@ -322,11 +323,11 @@ def fors_sign_and_pk(SK_w, P_w, ht_idx, indices16):
     roots, sig_parts = [], []
     for ti in range(16):
         sks, leaves = [], []
-        for q in range(512):
-            raw64 = b3_xof_single(SK_w, b"", t_fors_prf(ht_idx, ti, q), 64)
-            for j in range(4):
-                li = 4 * q + j
-                sk_l = raw64[16*j : 16*(j+1)]
+        for p in range(1024):
+            raw32 = b3_xof_single(SK_w, b"", t_fors_prf(ht_idx, ti, p), 32)
+            for j in range(2):
+                li = 2 * p + j
+                sk_l = raw32[16*j : 16*(j+1)]
                 sks.append(sk_l)
                 leaves.append(b3_xof_single(P_w, sk_l, t_fors_leaf(ht_idx, ti, li), 16))
         tree = build_merkle_2(P_w, leaves, lambda h, node_i, t=ti: t_fors_node(ht_idx, t, h, node_i))
@@ -366,11 +367,11 @@ def build_ht_subtree_with_sig(SK_w, P_w, layer, tree_idx, height, sig_leaf_i=Non
         if li == sig_leaf_i:
             v = wots_mt_unrank(digest16)
             sig_nodes, endpoints = [], []
-            for q in range(16):
-                raw64 = b3_xof_single(SK_w, b"", t_wots_prf(layer, tree_idx, li, q), 64)
-                for j in range(4):
-                    ci = 4 * q + j
-                    x = raw64[16*j : 16*(j+1)]
+            for p in range(32):
+                raw32 = b3_xof_single(SK_w, b"", t_wots_prf(layer, tree_idx, li, p), 32)
+                for j in range(2):
+                    ci = 2 * p + j
+                    x = raw32[16*j : 16*(j+1)]
                     cut = 4 - v[ci]
                     for step in range(4):
                         if step == cut:
@@ -506,16 +507,20 @@ def self_test():
     global COMP_COUNT
     key = bytes(range(32))
     key_w = struct.unpack("<8I", key)
-    kf = "/Users/jasonhadler/tmp/slincs-v2-s1/_test_msg.bin"
-    for t in [0, 1, 987654321012345, (1 << 58) - 1]:
-        msg = bytes((i * 7 + t) & 0xFF for i in range(64))
-        with open(kf, "wb") as f:
-            f.write(msg)
-        p = subprocess.run(["b3sum", "--keyed", "--raw", "--seek", str(64 * t), "-l", "64", kf],
-                           input=key, capture_output=True, check=True)
-        assert b3_xof_single(key_w, msg, t, 64) == p.stdout
-    os.remove(kf)
-    print("[PASS] Stock b3sum --keyed --raw --seek 64*t bit-for-bit match (4/4 incl. t = 2^58 - 1)!")
+    with tempfile.NamedTemporaryFile(delete=False) as tf:
+        kf = tf.name
+    try:
+        for t in [0, 1, 987654321012345, (1 << 58) - 1]:
+            msg = bytes((i * 7 + t) & 0xFF for i in range(64))
+            with open(kf, "wb") as f:
+                f.write(msg)
+            p = subprocess.run(["b3sum", "--keyed", "--raw", "--seek", str(64 * t), "-l", "32", kf],
+                               input=key, capture_output=True, check=True)
+            assert b3_xof_single(key_w, msg, t, 32) == p.stdout
+    finally:
+        if os.path.exists(kf):
+            os.remove(kf)
+    print("[PASS] Stock b3sum --keyed --raw --seek 64*t -l 32 bit-for-bit match (4/4 incl. t = 2^58 - 1)!")
 
     rng = random.Random(20261210)
     prev = None
@@ -546,7 +551,7 @@ def self_test():
     COMP_COUNT = 0
     sig = sign_with_top_cache(kp_seed, top_tree, msg, opt_rand=opt)
     sc = COMP_COUNT
-    assert len(sig) == 6656 and sc == 224432, f"Sign mismatch: len={len(sig)}, comps={sc}"
+    assert len(sig) == 6656 and sc == 240832, f"Sign mismatch: len={len(sig)}, comps={sc}"
 
     COMP_COUNT = 0
     ok = verify(pk48, msg, sig)

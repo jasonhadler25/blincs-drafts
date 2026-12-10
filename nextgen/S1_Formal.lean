@@ -1,11 +1,13 @@
 /-
-  SLINCS-v2-S1[BLAKE3] Core Machine-Checked Formal Proofs (Lean 4, 0 sorry, 0 axioms)
+  BLINCS-128 (SLINCS-128[BLAKE3], rev 2026-12-10-r2) Core Formal Proofs (Lean 4)
   Proves:
     1. Constant-sum / Fixed-type Multinomial WOTS-MT strict antichain theorem
-    2. Combinatorial Pascal ranking/unranking exact bijection (rank (unrank r) = r)
-    3. Exact 128-bit bit-slice capacity for S1 [57, 35, 24, 12] and Byte [56, 32, 24, 16]
-    4. Exact 57-bit address injectivity and stock BLAKE3 XOF range bound (< 2^58)
-    5. Exact wire size (6,656 B), Verify count (560), and perfect 4-ary QuadFold counts
+    2. Combinatorial Number System (sum C(p_j, j+1)) strict rank bound & injectivity
+    3. Exact 128-bit bit-slice capacity for S1 [57, 35, 24, 12]
+    4. Exact 58-bit counter-tweak injectivity, range bounds, and raw-chunk disjointness
+       across all 12 structured domains (incl. 32-byte Dual PRF on 0x4 and 0x8)
+    5. Layer-2 heap-slot range & injectivity
+    6. Exact wire size (6,656 B), Verify (560), KeyGen (5,079,039), and cached Sign (240,832)
 -/
 
 namespace SlincsV2S1
@@ -123,86 +125,14 @@ theorem wots_mt_antichain
         · exact ⟨0, by simp, by simp; omega⟩
 
 -- =========================================================================
--- 2. Pascal Binomial Ranking / Unranking Exact Bijection
+-- 2. Combinatorial Number System (sum C(p_j, j+1)) Strict Injectivity
+--    (Normative encoding of Algorithm 1: WOTS_MT_Unrank)
 -- =========================================================================
 
 def choose : Nat → Nat → Nat
   | _, 0 => 1
   | 0, _ + 1 => 0
   | n + 1, k + 1 => choose n k + choose n (k + 1)
-
-/-- Unrank r < choose n k into a strictly increasing subset of {0, ..., n-1} of size k
-    represented as a length-n Bool list with exactly k `true` entries. -/
-def unrankBits : Nat → Nat → Nat → List Bool
-  | 0, _, _ => []
-  | n + 1, 0, _ => false :: unrankBits n 0 0
-  | n + 1, k + 1, r =>
-      if r < choose n k then
-        true :: unrankBits n k r
-      else
-        false :: unrankBits n (k + 1) (r - choose n k)
-
-/-- Rank a length-n Bool list with k `true` entries back into [0, choose n k). -/
-def rankBits : Nat → List Bool → Nat
-  | _, [] => 0
-  | 0, _ :: _ => 0
-  | k + 1, true :: bs => rankBits k bs
-  | k + 1, false :: bs => choose bs.length k + rankBits (k + 1) bs
-
-theorem unrankBits_length : ∀ n k r, (unrankBits n k r).length = n
-  | 0, _, _ => rfl
-  | n + 1, 0, _ => by simp [unrankBits, unrankBits_length n 0 0]
-  | n + 1, k + 1, r => by
-      unfold unrankBits
-      split <;> simp [unrankBits_length]
-
-theorem unrankBits_countTrue : ∀ n k r, r < choose n k → (unrankBits n k r).count true = k
-  | 0, 0, _, _ => rfl
-  | 0, k + 1, _, hr => by simp [choose] at hr
-  | n + 1, 0, _, _ => by
-      have ih := unrankBits_countTrue n 0 0 (by simp [choose])
-      simp [unrankBits, ih]
-  | n + 1, k + 1, r, hr => by
-      unfold unrankBits
-      split
-      · rename_i hlt
-        have ih := unrankBits_countTrue n k r hlt
-        simp [ih]
-      · rename_i hge
-        have hr' : r - choose n k < choose n (k + 1) := by
-          simp [choose] at hr; omega
-        have ih := unrankBits_countTrue n (k + 1) (r - choose n k) hr'
-        simp [ih]
-
-theorem rank_unrank_bits : ∀ n k r, r < choose n k → rankBits k (unrankBits n k r) = r
-  | 0, 0, r, hr => by simp [choose] at hr; simp [unrankBits, rankBits]; omega
-  | 0, k + 1, _, hr => by simp [choose] at hr
-  | n + 1, 0, r, hr => by simp [choose] at hr; simp [unrankBits, rankBits]; omega
-  | n + 1, k + 1, r, hr => by
-      unfold unrankBits
-      split
-      · rename_i hlt
-        simp [rankBits, rank_unrank_bits n k r hlt]
-      · rename_i hge
-        have hr' : r - choose n k < choose n (k + 1) := by
-          simp [choose] at hr; omega
-        have ih := rank_unrank_bits n (k + 1) (r - choose n k) hr'
-        simp [rankBits, unrankBits_length, ih]
-        omega
-
-/-- Therefore unrankBits is strictly injective on [0, choose n k). -/
-theorem unrankBits_injective {n k r1 r2 : Nat}
-    (h1 : r1 < choose n k) (h2 : r2 < choose n k)
-    (heq : unrankBits n k r1 = unrankBits n k r2) : r1 = r2 := by
-  have hr1 := rank_unrank_bits n k r1 h1
-  have hr2 := rank_unrank_bits n k r2 h2
-  rw [heq] at hr1
-  omega
-
--- =========================================================================
--- 2b. Combinatorial Number System (sum C(p_j, j+1)) Strict Injectivity
---     (Exact encoding verified by the R1CS WOTS-MT gadget!)
--- =========================================================================
 
 theorem choose_mono_left : ∀ {a b k : Nat}, a ≤ b → choose a k ≤ choose b k := by
   intro a b k hab
@@ -303,11 +233,11 @@ def tHMsgFin : Nat := tSimple 0x2
 def tKdfSalt : Nat := tSimple 0x3
 def tSkPrf : Nat := tSimple 0xC
 
-def payForsPrf (htIdx treeI quad : Nat) : Nat := htIdx * 2^13 + treeI * 2^9 + quad
+def payForsPrf (htIdx treeI pair : Nat) : Nat := htIdx * 2^14 + treeI * 2^10 + pair
 def payForsLeaf (htIdx treeI leafI : Nat) : Nat := htIdx * 2^15 + treeI * 2^11 + leafI
 def payForsNode (htIdx treeI h nodeI : Nat) : Nat := htIdx * 2^19 + treeI * 2^15 + h * 2^11 + nodeI
 def payForsQuad (htIdx lvl grp : Nat) : Nat := htIdx * 2^4 + lvl * 2^2 + grp
-def payWotsPrf (layer treeI leafI quad : Nat) : Nat := layer * 2^40 + treeI * 2^18 + leafI * 2^4 + quad
+def payWotsPrf (layer treeI leafI pair : Nat) : Nat := layer * 2^41 + treeI * 2^19 + leafI * 2^5 + pair
 def payWotsCh (layer treeI leafI chainI step : Nat) : Nat :=
   layer * 2^44 + treeI * 2^22 + leafI * 2^8 + chainI * 2^2 + step
 def payWotsQuad (layer treeI leafI lvl grp : Nat) : Nat :=
@@ -315,26 +245,26 @@ def payWotsQuad (layer treeI leafI lvl grp : Nat) : Nat :=
 def payHtNode (layer treeI h nodeI : Nat) : Nat :=
   layer * 2^40 + treeI * 2^18 + h * 2^14 + nodeI
 
-def tForsPrf (htIdx treeI quad : Nat) : Nat := 0x4 * 2^54 + payForsPrf htIdx treeI quad
+def tForsPrf (htIdx treeI pair : Nat) : Nat := 0x4 * 2^54 + payForsPrf htIdx treeI pair
 def tForsLeaf (htIdx treeI leafI : Nat) : Nat := 0x5 * 2^54 + payForsLeaf htIdx treeI leafI
 def tForsNode (htIdx treeI h nodeI : Nat) : Nat := 0x6 * 2^54 + payForsNode htIdx treeI h nodeI
 def tForsQuad (htIdx lvl grp : Nat) : Nat := 0x7 * 2^54 + payForsQuad htIdx lvl grp
-def tWotsPrf (layer treeI leafI quad : Nat) : Nat := 0x8 * 2^54 + payWotsPrf layer treeI leafI quad
+def tWotsPrf (layer treeI leafI pair : Nat) : Nat := 0x8 * 2^54 + payWotsPrf layer treeI leafI pair
 def tWotsCh (layer treeI leafI chainI step : Nat) : Nat := 0x9 * 2^54 + payWotsCh layer treeI leafI chainI step
 def tWotsQuad (layer treeI leafI lvl grp : Nat) : Nat := 0xA * 2^54 + payWotsQuad layer treeI leafI lvl grp
 def tHtNode (layer treeI h nodeI : Nat) : Nat := 0xB * 2^54 + payHtNode layer treeI h nodeI
 
 theorem all_payloads_lt_2_54
-    (htIdx treeF leafF hF nodeF quadF lvlF grpF layer treeH leafH chainH stepH lvlW grpW hH nodeH quadW : Nat)
+    (htIdx treeF leafF hF nodeF pairF lvlF grpF layer treeH leafH chainH stepH lvlW grpW hH nodeH pairW : Nat)
     (hht : htIdx < 2^30) (htf : treeF < 16) (hlf : leafF < 2048) (hhf : hF < 16) (hnf : nodeF < 2048)
-    (hqf : quadF < 512) (hlvf : lvlF < 4) (hgf : grpF < 4)
+    (hpf : pairF < 1024) (hlvf : lvlF < 4) (hgf : grpF < 4)
     (hl : layer < 3) (hth : treeH < 2^22) (hlh : leafH < 2^14) (hch : chainH < 64) (hst : stepH < 4)
-    (hlvw : lvlW < 4) (hgw : grpW < 16) (hhh : hH < 16) (hnh : nodeH < 2^14) (hqw : quadW < 16) :
-    payForsPrf htIdx treeF quadF < 2^54 ∧
+    (hlvw : lvlW < 4) (hgw : grpW < 16) (hhh : hH < 16) (hnh : nodeH < 2^14) (hpw : pairW < 32) :
+    payForsPrf htIdx treeF pairF < 2^54 ∧
     payForsLeaf htIdx treeF leafF < 2^54 ∧
     payForsNode htIdx treeF hF nodeF < 2^54 ∧
     payForsQuad htIdx lvlF grpF < 2^54 ∧
-    payWotsPrf layer treeH leafH quadW < 2^54 ∧
+    payWotsPrf layer treeH leafH pairW < 2^54 ∧
     payWotsCh layer treeH leafH chainH stepH < 2^54 ∧
     payWotsQuad layer treeH leafH lvlW grpW < 2^54 ∧
     payHtNode layer treeH hH nodeH < 2^54 := by
@@ -342,19 +272,19 @@ theorem all_payloads_lt_2_54
   omega
 
 theorem all_12_domains_range
-    (htIdx treeF leafF hF nodeF quadF lvlF grpF layer treeH leafH chainH stepH lvlW grpW hH nodeH quadW : Nat)
+    (htIdx treeF leafF hF nodeF pairF lvlF grpF layer treeH leafH chainH stepH lvlW grpW hH nodeH pairW : Nat)
     (hht : htIdx < 2^30) (htf : treeF < 16) (hlf : leafF < 2048) (hhf : hF < 16) (hnf : nodeF < 2048)
-    (hqf : quadF < 512) (hlvf : lvlF < 4) (hgf : grpF < 4)
+    (hpf : pairF < 1024) (hlvf : lvlF < 4) (hgf : grpF < 4)
     (hl : layer < 3) (hth : treeH < 2^22) (hlh : leafH < 2^14) (hch : chainH < 64) (hst : stepH < 4)
-    (hlvw : lvlW < 4) (hgw : grpW < 16) (hhh : hH < 16) (hnh : nodeH < 2^14) (hqw : quadW < 16) :
+    (hlvw : lvlW < 4) (hgw : grpW < 16) (hhh : hH < 16) (hnh : nodeH < 2^14) (hpw : pairW < 32) :
     (2^54 ≤ tKMsg ∧ tKMsg < 2^58) ∧
     (2^54 ≤ tHMsgFin ∧ tHMsgFin < 2^58) ∧
     (2^54 ≤ tKdfSalt ∧ tKdfSalt < 2^58) ∧
-    (2^54 ≤ tForsPrf htIdx treeF quadF ∧ tForsPrf htIdx treeF quadF < 2^58) ∧
+    (2^54 ≤ tForsPrf htIdx treeF pairF ∧ tForsPrf htIdx treeF pairF < 2^58) ∧
     (2^54 ≤ tForsLeaf htIdx treeF leafF ∧ tForsLeaf htIdx treeF leafF < 2^58) ∧
     (2^54 ≤ tForsNode htIdx treeF hF nodeF ∧ tForsNode htIdx treeF hF nodeF < 2^58) ∧
     (2^54 ≤ tForsQuad htIdx lvlF grpF ∧ tForsQuad htIdx lvlF grpF < 2^58) ∧
-    (2^54 ≤ tWotsPrf layer treeH leafH quadW ∧ tWotsPrf layer treeH leafH quadW < 2^58) ∧
+    (2^54 ≤ tWotsPrf layer treeH leafH pairW ∧ tWotsPrf layer treeH leafH pairW < 2^58) ∧
     (2^54 ≤ tWotsCh layer treeH leafH chainH stepH ∧ tWotsCh layer treeH leafH chainH stepH < 2^58) ∧
     (2^54 ≤ tWotsQuad layer treeH leafH lvlW grpW ∧ tWotsQuad layer treeH leafH lvlW grpW < 2^58) ∧
     (2^54 ≤ tHtNode layer treeH hH nodeH ∧ tHtNode layer treeH hH nodeH < 2^58) ∧
@@ -365,11 +295,11 @@ theorem all_12_domains_range
   omega
 
 theorem tForsPrf_injective
-    {ht1 t1 q1 ht2 t2 q2 : Nat}
-    (_hht1 : ht1 < 2^30) (htf1 : t1 < 16) (hq1 : q1 < 512)
-    (_hht2 : ht2 < 2^30) (htf2 : t2 < 16) (hq2 : q2 < 512)
-    (heq : tForsPrf ht1 t1 q1 = tForsPrf ht2 t2 q2) :
-    ht1 = ht2 ∧ t1 = t2 ∧ q1 = q2 := by
+    {ht1 t1 p1 ht2 t2 p2 : Nat}
+    (_hht1 : ht1 < 2^30) (htf1 : t1 < 16) (hp1 : p1 < 1024)
+    (_hht2 : ht2 < 2^30) (htf2 : t2 < 16) (hp2 : p2 < 1024)
+    (heq : tForsPrf ht1 t1 p1 = tForsPrf ht2 t2 p2) :
+    ht1 = ht2 ∧ t1 = t2 ∧ p1 = p2 := by
   unfold tForsPrf payForsPrf at heq; omega
 
 theorem tForsLeaf_injective
@@ -397,11 +327,11 @@ theorem tForsQuad_injective
   unfold tForsQuad payForsQuad at heq; omega
 
 theorem tWotsPrf_injective
-    {l1 t1 f1 q1 l2 t2 f2 q2 : Nat}
-    (_hl1 : l1 < 3) (ht1 : t1 < 2^22) (hf1 : f1 < 2^14) (hq1 : q1 < 16)
-    (_hl2 : l2 < 3) (ht2 : t2 < 2^22) (hf2 : f2 < 2^14) (hq2 : q2 < 16)
-    (heq : tWotsPrf l1 t1 f1 q1 = tWotsPrf l2 t2 f2 q2) :
-    l1 = l2 ∧ t1 = t2 ∧ f1 = f2 ∧ q1 = q2 := by
+    {l1 t1 f1 p1 l2 t2 f2 p2 : Nat}
+    (_hl1 : l1 < 3) (ht1 : t1 < 2^22) (hf1 : f1 < 2^14) (hp1 : p1 < 32)
+    (_hl2 : l2 < 3) (ht2 : t2 < 2^22) (hf2 : f2 < 2^14) (hp2 : p2 < 32)
+    (heq : tWotsPrf l1 t1 f1 p1 = tWotsPrf l2 t2 f2 p2) :
+    l1 = l2 ∧ t1 = t2 ∧ f1 = f2 ∧ p1 = p2 := by
   unfold tWotsPrf payWotsPrf at heq; omega
 
 theorem tWotsCh_injective
@@ -490,10 +420,10 @@ theorem s1_exact_architecture :
     (3 + (16 * 12 + 5) + 3 * (89 + 21) + 30 = 560) ∧
     -- Exact perfect 4-ary QuadFold trees: 64 -> 16 -> 4 -> 1 (21) and 16 -> 4 -> 1 (5)
     (16 + 4 + 1 = 21) ∧ (4 + 1 = 5) ∧
-    -- KeyGen calls with Quad 64B XOF: 2^14 * (16 + 4*64 + 21) + (2^14 - 1)
-    (16384 * (16 + 256 + 21) + 16383 = 4816895) ∧
-    -- 512 KiB Full-Cache Sign calls (|M| <= 64 B): Salt(3) + H_msg(3) + FORS(73717) + 2*L(75263) + L2_wots(183)
-    (3 + 3 + (16 * (512 + 2048 + 2047) + 5) + 2 * (256 * 293 + 255) + (16 + 167) = 224432) := by
+    -- KeyGen calls with 32 B Dual PRF: 2^14 * (32 + 4*64 + 21) + (2^14 - 1)
+    (16384 * (32 + 256 + 21) + 16383 = 5079039) ∧
+    -- 512 KiB Full-Cache Sign calls (|M| <= 64 B): Salt(3) + H_msg(3) + FORS(81909) + 2*L(79359) + L2_wots(199)
+    (3 + 3 + (16 * (1024 + 2048 + 2047) + 5) + 2 * (256 * 309 + 255) + (32 + 167) = 240832) := by
   decide
 
 end SlincsV2S1

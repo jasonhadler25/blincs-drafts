@@ -200,7 +200,7 @@ let T_KDF_SALT = new_definition `T_KDF_SALT = 3 * 2 EXP 54`;;
 let T_SK_PRF = new_definition `T_SK_PRF = 12 * 2 EXP 54`;;
 
 let PAY_FORS_PRF = new_definition
-  `PAY_FORS_PRF htIdx treeIdx quad = htIdx * 2 EXP 13 + treeIdx * 2 EXP 9 + quad`;;
+  `PAY_FORS_PRF htIdx treeIdx pair = htIdx * 2 EXP 14 + treeIdx * 2 EXP 10 + pair`;;
 let PAY_FORS_LEAF = new_definition
   `PAY_FORS_LEAF htIdx treeIdx leafIdx = htIdx * 2 EXP 15 + treeIdx * 2 EXP 11 + leafIdx`;;
 let PAY_FORS_NODE = new_definition
@@ -208,7 +208,7 @@ let PAY_FORS_NODE = new_definition
 let PAY_FORS_QUAD = new_definition
   `PAY_FORS_QUAD htIdx lvl grp = htIdx * 2 EXP 4 + lvl * 2 EXP 2 + grp`;;
 let PAY_WOTS_PRF = new_definition
-  `PAY_WOTS_PRF layer treeIdx leafIdx quad = layer * 2 EXP 40 + treeIdx * 2 EXP 18 + leafIdx * 2 EXP 4 + quad`;;
+  `PAY_WOTS_PRF layer treeIdx leafIdx pair = layer * 2 EXP 41 + treeIdx * 2 EXP 19 + leafIdx * 2 EXP 5 + pair`;;
 let PAY_WOTS_CH = new_definition
   `PAY_WOTS_CH layer treeIdx leafIdx chainIdx step =
      layer * 2 EXP 44 + treeIdx * 2 EXP 22 + leafIdx * 2 EXP 8 + chainIdx * 2 EXP 2 + step`;;
@@ -219,26 +219,26 @@ let PAY_HT_NODE = new_definition
   `PAY_HT_NODE layer treeIdx h nodeIdx =
      layer * 2 EXP 40 + treeIdx * 2 EXP 18 + h * 2 EXP 14 + nodeIdx`;;
 
-let T_FORS_PRF = new_definition `T_FORS_PRF htIdx treeIdx quad = 4 * 2 EXP 54 + PAY_FORS_PRF htIdx treeIdx quad`;;
+let T_FORS_PRF = new_definition `T_FORS_PRF htIdx treeIdx pair = 4 * 2 EXP 54 + PAY_FORS_PRF htIdx treeIdx pair`;;
 let T_FORS_LEAF = new_definition `T_FORS_LEAF htIdx treeIdx leafIdx = 5 * 2 EXP 54 + PAY_FORS_LEAF htIdx treeIdx leafIdx`;;
 let T_FORS_NODE = new_definition `T_FORS_NODE htIdx treeIdx h nodeIdx = 6 * 2 EXP 54 + PAY_FORS_NODE htIdx treeIdx h nodeIdx`;;
 let T_FORS_QUAD = new_definition `T_FORS_QUAD htIdx lvl grp = 7 * 2 EXP 54 + PAY_FORS_QUAD htIdx lvl grp`;;
-let T_WOTS_PRF = new_definition `T_WOTS_PRF layer treeIdx leafIdx quad = 8 * 2 EXP 54 + PAY_WOTS_PRF layer treeIdx leafIdx quad`;;
+let T_WOTS_PRF = new_definition `T_WOTS_PRF layer treeIdx leafIdx pair = 8 * 2 EXP 54 + PAY_WOTS_PRF layer treeIdx leafIdx pair`;;
 let T_WOTS_CH = new_definition `T_WOTS_CH layer treeIdx leafIdx chainIdx step = 9 * 2 EXP 54 + PAY_WOTS_CH layer treeIdx leafIdx chainIdx step`;;
 let T_WOTS_QUAD = new_definition `T_WOTS_QUAD layer treeIdx leafIdx lvl grp = 10 * 2 EXP 54 + PAY_WOTS_QUAD layer treeIdx leafIdx lvl grp`;;
 let T_HT_NODE = new_definition `T_HT_NODE layer treeIdx h nodeIdx = 11 * 2 EXP 54 + PAY_HT_NODE layer treeIdx h nodeIdx`;;
 
 let ALL_PAYLOADS_LT_2_54 = prove
- (`!htIdx treeF leafF hF nodeF quadF lvlF grpF layer treeH leafH chainH stepH lvlW grpW hH nodeH quadW.
+ (`!htIdx treeF leafF hF nodeF pairF lvlF grpF layer treeH leafH chainH stepH lvlW grpW hH nodeH pairW.
      htIdx < 2 EXP 30 /\ treeF < 16 /\ leafF < 2048 /\ hF < 16 /\ nodeF < 2048 /\
-     quadF < 512 /\ lvlF < 4 /\ grpF < 4 /\
+     pairF < 1024 /\ lvlF < 4 /\ grpF < 4 /\
      layer < 3 /\ treeH < 2 EXP 22 /\ leafH < 2 EXP 14 /\ chainH < 64 /\ stepH < 4 /\
-     lvlW < 4 /\ grpW < 16 /\ hH < 16 /\ nodeH < 2 EXP 14 /\ quadW < 16
-     ==> PAY_FORS_PRF htIdx treeF quadF < 2 EXP 54 /\
+     lvlW < 4 /\ grpW < 16 /\ hH < 16 /\ nodeH < 2 EXP 14 /\ pairW < 32
+     ==> PAY_FORS_PRF htIdx treeF pairF < 2 EXP 54 /\
          PAY_FORS_LEAF htIdx treeF leafF < 2 EXP 54 /\
          PAY_FORS_NODE htIdx treeF hF nodeF < 2 EXP 54 /\
          PAY_FORS_QUAD htIdx lvlF grpF < 2 EXP 54 /\
-         PAY_WOTS_PRF layer treeH leafH quadW < 2 EXP 54 /\
+         PAY_WOTS_PRF layer treeH leafH pairW < 2 EXP 54 /\
          PAY_WOTS_CH layer treeH leafH chainH stepH < 2 EXP 54 /\
          PAY_WOTS_QUAD layer treeH leafH lvlW grpW < 2 EXP 54 /\
          PAY_HT_NODE layer treeH hH nodeH < 2 EXP 54`,
@@ -247,19 +247,19 @@ let ALL_PAYLOADS_LT_2_54 = prove
   CONV_TAC NUM_REDUCE_CONV THEN ARITH_TAC);;
 
 let ALL_12_DOMAINS_RANGE = prove
- (`!htIdx treeF leafF hF nodeF quadF lvlF grpF layer treeH leafH chainH stepH lvlW grpW hH nodeH quadW.
+ (`!htIdx treeF leafF hF nodeF pairF lvlF grpF layer treeH leafH chainH stepH lvlW grpW hH nodeH pairW.
      htIdx < 2 EXP 30 /\ treeF < 16 /\ leafF < 2048 /\ hF < 16 /\ nodeF < 2048 /\
-     quadF < 512 /\ lvlF < 4 /\ grpF < 4 /\
+     pairF < 1024 /\ lvlF < 4 /\ grpF < 4 /\
      layer < 3 /\ treeH < 2 EXP 22 /\ leafH < 2 EXP 14 /\ chainH < 64 /\ stepH < 4 /\
-     lvlW < 4 /\ grpW < 16 /\ hH < 16 /\ nodeH < 2 EXP 14 /\ quadW < 16
+     lvlW < 4 /\ grpW < 16 /\ hH < 16 /\ nodeH < 2 EXP 14 /\ pairW < 32
      ==> (2 EXP 54 <= T_K_MSG /\ T_K_MSG < 2 EXP 58) /\
          (2 EXP 54 <= T_H_MSG_FIN /\ T_H_MSG_FIN < 2 EXP 58) /\
          (2 EXP 54 <= T_KDF_SALT /\ T_KDF_SALT < 2 EXP 58) /\
-         (2 EXP 54 <= T_FORS_PRF htIdx treeF quadF /\ T_FORS_PRF htIdx treeF quadF < 2 EXP 58) /\
+         (2 EXP 54 <= T_FORS_PRF htIdx treeF pairF /\ T_FORS_PRF htIdx treeF pairF < 2 EXP 58) /\
          (2 EXP 54 <= T_FORS_LEAF htIdx treeF leafF /\ T_FORS_LEAF htIdx treeF leafF < 2 EXP 58) /\
          (2 EXP 54 <= T_FORS_NODE htIdx treeF hF nodeF /\ T_FORS_NODE htIdx treeF hF nodeF < 2 EXP 58) /\
          (2 EXP 54 <= T_FORS_QUAD htIdx lvlF grpF /\ T_FORS_QUAD htIdx lvlF grpF < 2 EXP 58) /\
-         (2 EXP 54 <= T_WOTS_PRF layer treeH leafH quadW /\ T_WOTS_PRF layer treeH leafH quadW < 2 EXP 58) /\
+         (2 EXP 54 <= T_WOTS_PRF layer treeH leafH pairW /\ T_WOTS_PRF layer treeH leafH pairW < 2 EXP 58) /\
          (2 EXP 54 <= T_WOTS_CH layer treeH leafH chainH stepH /\ T_WOTS_CH layer treeH leafH chainH stepH < 2 EXP 58) /\
          (2 EXP 54 <= T_WOTS_QUAD layer treeH leafH lvlW grpW /\ T_WOTS_QUAD layer treeH leafH lvlW grpW < 2 EXP 58) /\
          (2 EXP 54 <= T_HT_NODE layer treeH hH nodeH /\ T_HT_NODE layer treeH hH nodeH < 2 EXP 58) /\
@@ -272,10 +272,10 @@ let ALL_12_DOMAINS_RANGE = prove
   CONV_TAC NUM_REDUCE_CONV THEN ARITH_TAC);;
 
 let T_FORS_PRF_INJECTIVE = prove
- (`!ht1 ht2 t1 t2 q1 q2.
-     ht1 < 2 EXP 30 /\ ht2 < 2 EXP 30 /\ t1 < 16 /\ t2 < 16 /\ q1 < 512 /\ q2 < 512 /\
-     T_FORS_PRF ht1 t1 q1 = T_FORS_PRF ht2 t2 q2
-     ==> ht1 = ht2 /\ t1 = t2 /\ q1 = q2`,
+ (`!ht1 ht2 t1 t2 p1 p2.
+     ht1 < 2 EXP 30 /\ ht2 < 2 EXP 30 /\ t1 < 16 /\ t2 < 16 /\ p1 < 1024 /\ p2 < 1024 /\
+     T_FORS_PRF ht1 t1 p1 = T_FORS_PRF ht2 t2 p2
+     ==> ht1 = ht2 /\ t1 = t2 /\ p1 = p2`,
   REPEAT GEN_TAC THEN REWRITE_TAC[T_FORS_PRF; PAY_FORS_PRF] THEN CONV_TAC NUM_REDUCE_CONV THEN
   STRIP_TAC THEN
   SUBGOAL_THEN `ht1:num = ht2` ASSUME_TAC THENL [ ASM_ARITH_TAC; ALL_TAC ] THEN
@@ -318,11 +318,11 @@ let T_FORS_QUAD_INJECTIVE = prove
   ASM_ARITH_TAC);;
 
 let T_WOTS_PRF_INJECTIVE = prove
- (`!l1 l2 t1 t2 lf1 lf2 q1 q2.
+ (`!l1 l2 t1 t2 lf1 lf2 p1 p2.
      l1 < 3 /\ l2 < 3 /\ t1 < 2 EXP 22 /\ t2 < 2 EXP 22 /\
-     lf1 < 2 EXP 14 /\ lf2 < 2 EXP 14 /\ q1 < 16 /\ q2 < 16 /\
-     T_WOTS_PRF l1 t1 lf1 q1 = T_WOTS_PRF l2 t2 lf2 q2
-     ==> l1 = l2 /\ t1 = t2 /\ lf1 = lf2 /\ q1 = q2`,
+     lf1 < 2 EXP 14 /\ lf2 < 2 EXP 14 /\ p1 < 32 /\ p2 < 32 /\
+     T_WOTS_PRF l1 t1 lf1 p1 = T_WOTS_PRF l2 t2 lf2 p2
+     ==> l1 = l2 /\ t1 = t2 /\ lf1 = lf2 /\ p1 = p2`,
   REPEAT GEN_TAC THEN REWRITE_TAC[T_WOTS_PRF; PAY_WOTS_PRF] THEN CONV_TAC NUM_REDUCE_CONV THEN
   STRIP_TAC THEN
   SUBGOAL_THEN `l1:num = l2` ASSUME_TAC THENL [ ASM_ARITH_TAC; ALL_TAC ] THEN
@@ -420,13 +420,13 @@ let TOP_HEAP_SLOT_INJECTIVE = prove
     CONJ_TAC THENL [ ASM_REWRITE_TAC[]; UNDISCH_TAC `2 EXP (14 - h1) + u1 = 2 EXP (14 - h2) + u2` THEN ASM_REWRITE_TAC[] THEN ARITH_TAC ]
   ]);;
 
-(* 6. Exact BLINCS-128 (SLINCS-v2) Architecture Counts *)
+(* 6. Exact BLINCS-128 (SLINCS-128[BLAKE3], rev 2026-12-10-r2) Architecture Counts *)
 let S1_EXACT_ARCHITECTURE = prove
  (`32 + 16 * 12 * 16 + 3 * 64 * 16 + 30 * 16 = 6656 /\
    3 + (16 * 12 + 5) + 3 * (89 + 21) + 30 = 560 /\
    16 + 4 + 1 = 21 /\ 4 + 1 = 5 /\
-   16384 * (16 + 4 * 64 + 21) + 16383 = 4816895 /\
-   3 + 3 + (16 * (512 + 2048 + 2047) + 5) + 2 * (256 * 293 + 255) + (16 + 167) = 224432`,
+   16384 * (32 + 4 * 64 + 21) + 16383 = 5079039 /\
+   3 + 3 + (16 * (1024 + 2048 + 2047) + 5) + 2 * (256 * 309 + 255) + (32 + 167) = 240832`,
   CONV_TAC NUM_REDUCE_CONV);;
 
 (* 7. Zero-Assumption / Standard-3-Axiom Audit *)
