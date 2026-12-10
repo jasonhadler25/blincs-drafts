@@ -22,13 +22,13 @@
   {AI agents working for Zooko Wilcox (Shielded Labs)\enspace\textperiodcentered\enspace 10 Dec.\ 2026\enspace\textperiodcentered\enspace Derived counts and bounds reproduced by \tgu{verify_matched_comparison.py}}
 
 \begin{blincsabstract}[Executive Summary]
-Comparing stateless hash-based signature (HBS) schemes across different hash functions conflates architecture with primitive speed. We isolate architecture by pairing four analytic matched-primitive instantiations of $\SLINCS$ (hereafter SLINCS-$N$) with three prominent baselines---\textbf{Bonsai} (\tg{ZPQ-B2SB-160}, BLAKE2s/2b, 160-bit), \textbf{leanSPHINCS} (Keccak-256, 128-bit), and \textbf{SLH-DSA} (FIPS~205 \tg{128s/f}, \tg{192s}, and NIST SP~800-230 IPD \tg{128-24}/\tg{192-24})---alongside our flagship profile \textbf{BLINCS} $:=\mathrm{SLINCS}\text{-}128[\mathrm{BLAKE3f},\mathrm{BLAKE3}]$. \emph{Provenance disclosure:} this study is authored by the designers of SLINCS-$N$ and BLINCS~\cite{blincs_spec,slincs_red}; neither has yet undergone independent external peer review or third-party cryptanalysis, and only BLINCS has an assigned profile ID, reference implementations, and test vectors.
+Comparing stateless hash-based signature (HBS) schemes across different hash functions conflates architecture with primitive speed. We isolate architecture by pairing four analytic matched-primitive instantiations of $\SLINCS$ (hereafter SLINCS-$N$) with Bonsai (\tg{ZPQ-B2SB-160}), leanSPHINCS, and SLH-DSA (FIPS~205 \tg{128s/f}, \tg{192s}; NIST SP~800-230 IPD \tg{128-24}/\tg{192-24}), alongside flagship BLINCS ($\mathrm{SLINCS}\text{-}128[\mathrm{BLAKE3f},\allowbreak\mathrm{BLAKE3}]$). \emph{Provenance disclosure:} authored by the designers of SLINCS-$N$ and BLINCS~\cite{blincs_spec,slincs_red}; neither has external peer review or third-party cryptanalysis yet, and only BLINCS has an assigned profile ID, reference code, and test vectors.
 
 \par\smallskip
-Three core trade-offs emerge across security, formal assurance, and efficiency (synthesized in Table~\ref{tab:decision}):
-(1)~\textbf{Efficiency and provisioned ZK circuits:} Because an $\mathbb{F}_2$-R1CS verification circuit must be provisioned for the worst case, \textbf{SP~800-230 \tg{SHA2-128-24}} ($3{,}856$\,B sig, $8.83\text{M}$ max R1CS at $2^{24}$ cap and $302\text{M}$ cached signing compressions) and \textbf{Bonsai} ($7{,}812$\,B 160-bit sig, $10.80\text{M}$ fixed R1CS) both require fewer worst-case gates than \textbf{BLINCS} ($7{,}632$\,B 128-bit sig, $13.26\text{M}$ max R1CS), although BLINCS attains the lowest \emph{mean} hash-core verification work ($9.21\text{M}$) among interactive-signing schemes ($\le 500\text{k}$ cached calls). Matching SHA-2/SHAKE against FIPS~205 \tg{128s} cuts mean verification calls by $2.41$--$2.44\times$ and cached signing calls by $9.78$--$9.86\times$ (uncached $1.52$--$1.53\times$), whereas leanSPHINCS verifies in $1.74\times$ fewer mean Keccak permutations ($515$ fixed) and signs uncached in $2.76\times$ fewer permutations than \tg{leanSPHINCS-SLINCS}.
-(2)~\textbf{Overrun resilience and real-world limits:} Shallow $H \in \{23, 26\}$ geometries degrade sharply past budget (leanSPHINCS drops to $8.10$\,b at $100\times$ its $2^{30}$ cap), while SLINCS-$N$ ($H=34$, $g=0$, mandatory hedging, 256-bit public seed) maintains $>N$-bit conservative $U=10^{15}$ multi-user FORS bounds ($129.24$\,b / $167.61$\,b) and $\ge 99.3$\,b at $100\times$ overrun---while accepting a $10^9$ cap, $64$\,B verifying key, $1.25\text{M}$-call KeyGen, $2^{92}$ malicious-signer message binding (MBS), caller-managed context strings, mandatory per-signature RNG, and a non-standard \tg{SM-oPRE} assumption.
-(3)~\textbf{Assurance boundaries:} \textbf{leanSPHINCS} leads in code-level assurance (end-to-end Lean~4 RPM theorem plus verified x86-64/AArch64 machine-code verifier), \textbf{SLH-DSA} combines NIST standardization with a single-key EasyCrypt proof (\tg{BDHMS24}), \textbf{Bonsai} has no whole-scheme proof, and \textbf{SLINCS-$N$} pairs falsifiable \tg{SM-DSPR}-free assumptions with 223 audited Lean~4 + HOL~Light theorems (codecs, combinatorics, exact FORS bounds; prose reductions $\mathcal{B}_1$--$\mathcal{B}_7$ whose full-tree setup caps the \emph{proved} generic $U=10^{15}$ guarantee at $\approx 24.7$\,b / $54.4$\,b for fast adversaries, with no machine-code verifier yet).
+Three trade-offs govern all 18 configurations (Table~\ref{tab:decision}):
+(1)~\textbf{Provisioned ZK circuits and calls (Section~\ref{sec:axis3}):} SP~800-230 \tg{SHA2-128-24} ($8.83\text{M}$ max R1CS, $3{,}856$\,B) and Bonsai ($10.80\text{M}$ fixed) beat BLINCS ($13.26\text{M}$ max) on worst-case $\mathbb{F}_2$-R1CS gates, while BLINCS attains the lowest mean work ($9.21\text{M}$) outside SP~800-230; on matched primitives, SLINCS-128 cuts FIPS~205 \tg{128s} calls, whereas leanSPHINCS verifies and uncached-signs cheaper than \tg{leanSPHINCS-SLINCS}.
+(2)~\textbf{Overrun resilience vs.\ limits (Section~\ref{sec:axis1}):} SLINCS-$N$ ($H{=}34$, $g{=}0$, 256-bit seed) retains $>N$-bit conservative $U{=}10^{15}$ FORS bounds and $\ge 99.2$\,b at $100\times$ overrun, accepting a $10^9$ cap, $64$\,B VK, heavier KeyGen, $2^{92}$ raw MBS ($2^{113}$ at $N{=}160$), caller contexts, mandatory RNG, and \tg{SM-oPRE}.
+(3)~\textbf{Assurance boundaries (Section~\ref{sec:axis2}):} leanSPHINCS leads in end-to-end mechanized and machine-code verifier assurance, SLH-DSA in NIST standardization and EasyCrypt game-hopping, Bonsai lacks a whole-scheme proof, and SLINCS-$N$'s 223 machine-checked component theorems pair with prose reductions capping proved generic $U{=}10^{15}$ security at $\approx 24.7$/$54.4$\,b.
 \end{blincsabstract}
 
 \section{Scope, Notation, Primary Sources, and Matched Instantiations}
@@ -40,57 +40,58 @@ Stateless hash-based signatures combine a few-time signature (FORS) over a rando
 \textbf{FORS}: Forest of Random Subsets ($k$ Merkle trees of height $a$, $2^H$ instances across a hypertree of height $H$); \textbf{WOTS+ / $\wotsC$}: Winternitz one-time signatures using checksum chains ($g=0$, variable verification work) vs.\ fixed-sum counter grinding ($g>0$, fixed verification work); \textbf{SUF-CMA}: strong existential unforgeability under chosen-message attack; \textbf{ITSR}: interleaved target subset resilience (FORS security); \textbf{SM-TCR / SM-UD / SM-PRE / SM-oPRE / SM-DSPR}: single-function multi-target target collision resistance, undetectability, preimage, one-way preimage, and decisional second-preimage resistance; \textbf{NA}: Multinomial Negative Association (worst-user tail upper bound across $U$ keys); \textbf{RPM}: random permutation model; \textbf{MBS / BUFF}: malicious-signer message binding / beyond-unforgeability transform~\cite{CDF21}; \textbf{BinFold}: SLINCS-$N$'s single-block binary folding tree replacing multi-block $T_{\mathrm{len}}$/$T_k$; \textbf{KAT}: known-answer test; $C_{\mathrm{tree}}$: primitive calls to generate one user's entire hypertree.
 
 \paragraph{Pinned primary sources.}
-Parameters, wire layouts, security models, and analytical counts are taken directly from primary sources; all derived call counts, $\mathbb{F}_2$-R1CS gate estimates, exact Binomial FORS values, conservative NA bounds, and ratios are reproduced and asserted by \tg{slincs-reduction/\allowbreak code/\allowbreak verify\_matched\_comparison.py}~\cite{slincs_red} (while external measurements such as Ledger timings, Bonsai counter-skip simulations, and mechanized theorem counts are cited directly from their source documents):
+Parameters, wire layouts, security models, and analytical counts are taken directly from primary sources; all derived call counts, $\mathbb{F}_2$-R1CS gate estimates, exact Binomial FORS values, conservative NA bounds, and prose ratios are reproduced and asserted by \tg{slincs-reduction/\allowbreak code/\allowbreak verify\_matched\_comparison.py} (BLAKE3 \tg{1d5464df...528bee30e})~\cite{slincs_red} (while external measurements such as Ledger timings, Bonsai counter-skip simulations, and mechanized theorem counts are cited directly from their source documents):
 \begin{itemize}[itemsep=1pt,topsep=2pt]
   \item \textbf{Bonsai (\tg{ZPQ-B2SB-160}):} \tgu{valargroup/bonsai} commit \tg{33a3165} (\tg{zpq-blake2-160 0.4.0-rc.2}, Dec.\ 2026)~\cite{bonsai_repo}, covering Regular ($H_{\mathrm{live}}=23$, $2^{21}$ cap) and Custody ($H=32$, $2^{28}$ cap) modes, its independent Python reference and conformance vectors, and its measured Ledger Nano~S~Plus test-firmware timings~\cite{bonsai_repo}.
-  \item \textbf{leanSPHINCS:} \tgu{leanEthereum/leanVM} commit \tg{c2212e53} (Dec.\ 2026)~\cite{leansphincs_repo} (\tgu{crates/lean_sphincs/}, \tg{doc/\allowbreak lean\_sphincs/\allowbreak main.tex}, \tg{formal/\allowbreak Statement/\allowbreak LeanSphincs.lean}). Its verified native-verifier stack (\tg{leanVM} PR~\#946, merged stack \tg{b0b683b62c} / \tg{6d502aea62}) is cited from leanEthereum's repository history rather than reproduced inside our archived \tg{c2212e53} crate snapshot.
-  \item \textbf{SLH-DSA:} NIST FIPS~205 (August 2024)~\cite{FIPS205} (\tg{SHA2/SHAKE-128s/f} and Category~3 \tg{SHA2/SHAKE-192s}), NIST SP~800-230 IPD (April 2026)~\cite{SP800230} (\tg{SHA2/SHAKE-128-24} and \tg{SHAKE-192-24}, $2^{24}$ cap), and the EasyCrypt proof \tg{BDHMS24}~\cite{BDHMS24}.
-  \item \textbf{SLINCS-$N$ and BLINCS:} Normative specification \tgu{BLINCS_SPEC.pdf} (BLAKE3 \tg{3424a751...bb00dbba7})~\cite{blincs_spec} and reduction + formal-verification companion \tgu{SLINCS_GENERIC_REDUCTION.pdf} (BLAKE3 \tg{fca43881...63141e1}, Lean~4 + HOL~Light proof code pinned at \tg{29cb77e}; \tg{verify\_matched\_comparison.py} lives alongside the paper at the repository head)~\cite{slincs_red}.
+  \item \textbf{leanSPHINCS:} \tg{leanEthereum/\allowbreak leanVM} commit \tg{c2212e53} (Dec.\ 2026)~\cite{leansphincs_repo}, covering the Rust crate (\tg{crates/\allowbreak lean\_sphincs/}), specification (\tg{doc/\allowbreak lean\_sphincs/\allowbreak main.tex}), and Lean~4 theorem (\tg{formal/\allowbreak Statement/\allowbreak LeanSphincs.lean}). Its verified native verifier (\tg{leanVM} PR~\#946, stack \tg{b0b683b62c}/\allowbreak\tg{6d502aea62}) is cited from leanEthereum's history rather than reproduced from our \tg{c2212e53} snapshot.
+  \item \textbf{SLH-DSA:} NIST FIPS~205 (August 2024)~\cite{FIPS205} (\tg{SHA2/SHAKE-128s/f} and Category~3 \tg{SHA2/SHAKE-192s}), NIST SP~800-230 IPD (April 2026)~\cite{SP800230} (\tg{SHA2/SHAKE-128-24} and \tg{SHA2/SHAKE-192-24}, $2^{24}$ cap), and the EasyCrypt proof \tg{BDHMS24}~\cite{BDHMS24}.
+  \item \textbf{SLINCS-$N$ and BLINCS:} Normative specification \tgu{BLINCS_SPEC.pdf} (BLAKE3 \tg{3424a751...bb00dbba7})~\cite{blincs_spec} and reduction + formal-verification companion \tgu{SLINCS_GENERIC_REDUCTION.pdf} (BLAKE3 \tg{fca43881...63141e1}, Lean~4 + HOL~Light proof code pinned at \tg{29cb77e}; verifier \tg{verify\_matched\_comparison.py} BLAKE3 \tg{1d5464df...528bee30e})~\cite{slincs_red}.
 \end{itemize}
 
 \paragraph{Low-overhead matched-primitive SLINCS-$N$ instantiations.}
-SLINCS-$N$ ($\SLINCS$~\cite{blincs_spec}) fixes one parameter geometry per security level ($N \in \{128, 144, 160\}$, hypertree $[7,7,8,12]$, $H=34$, WOTS+ $w=4$, $g=0$, $q_s \le 10^9$, $64$\,B verifying key) and abstracts only the single-block short-input PRF $\Pishort : \{0,1\}^{256} \times \{0,1\}^{\le 48\text{\,B}} \to \{0,1\}^{256}$ and arbitrary-length keyed message PRF $\Pimsg$. Table~\ref{tab:taxonomy} lists all 17 configurations across five scheme families. Rather than claiming a unique canonical mapping, we adopt the following \textbf{low-overhead keyed instantiations} (noting alternative standardized keyed modes where relevant):
+SLINCS-$N$ ($\SLINCS$~\cite{blincs_spec}) fixes one parameter geometry per security level ($N \in \{128, 144, 160\}$, hypertree $[7,7,8,12]$, $H=34$, WOTS+ $w=4$, $g=0$, $q_s \le 10^9$, $64$\,B verifying key) and abstracts only the single-block short-input PRF $\Pishort : \{0,1\}^{256} \times \{0,1\}^{\le 48\text{\,B}} \to \{0,1\}^{256}$ and arbitrary-length keyed message PRF $\Pimsg$. Table~\ref{tab:taxonomy} lists all 18 configurations across five scheme families. Rather than claiming a unique canonical mapping, we adopt the following \textbf{low-overhead keyed instantiations} (noting alternative standardized keyed modes where relevant):
 \begin{enumerate}[itemsep=1pt,topsep=2pt]
-  \item \textbf{Bonsai-SLINCS} $:=\mathrm{SLINCS}\text{-}160[\mathrm{BLAKE2sf},\mathrm{BLAKE2s}]$ ($N=160$, $n=20$\,B, analytic only): drops Bonsai's secondary BLAKE2b primitive and retains only \textbf{BLAKE2s-256}. Keyed BLAKE2s absorbs the $32$\,B key in one precomputable initial block and the $\le 48$\,B payload in one final compression ($+1$ setup for $P$, $+1$ for $\tg{sk\_seed}$; $\tg{SK\_prf}$ uncached).
-  \item \textbf{leanSPHINCS-SLINCS} $:=\mathrm{SLINCS}\text{-}128[\mathrm{Keccak256f},\mathrm{Keccak256}]$ ($N=128$, $n=16$\,B, analytic only): adopts raw keyed-prefix $\Pishort(K, X) := \mathrm{Keccak256}(K \concat X)$ ($32 + 40 = 72 \le 136$\,B rate: one Keccak-f[1600] permutation per call) and $\Pimsg(K, M) := \mathrm{Keccak256}(K \concat M)$, supporting arbitrary-length messages. A standardized customized mode (such as cSHAKE/KMAC) would add a customization block unless precomputed.
-  \item \textbf{SLH-DSA-SLINCS-SHA2} $:=\mathrm{SLINCS}\text{-}128[\mathrm{SHA256f},\mathrm{HMAC\text{-}SHA256}]$ ($N=128$, analytic only): uses $\Pishort(K, X) := \mathrm{SHA256}(\mathrm{pad}_{64}(K) \concat X)$ (one post-key SHA-256 compression after precomputed $P$ and $\tg{sk\_seed}$ key blocks; fixed-length $\le 48$\,B single-block inputs preclude length extension without needing HMAC on internal calls) and $\Pimsg := \mathrm{HMAC\text{-}SHA256}$ ($5$ compressions on $64$/$96$\,B messages).
-  \item \textbf{SLH-DSA-SLINCS-SHAKE} $:=\mathrm{SLINCS}\text{-}128[\mathrm{SHAKE256f},\mathrm{SHAKE256}]$ ($N=128$, analytic only): uses keyed-prefix $\Pishort(K, X) := \mathrm{SHAKE256}(K \concat X, 32)$ ($72 \le 136$\,B: one permutation) and $\Pimsg(K, M) := \mathrm{SHAKE256}(K \concat M, 32)$ (an alternative KMAC256 instantiation would require precomputing the customization block).
-  \item \textbf{BLINCS} $:=\mathrm{SLINCS}\text{-}128[\mathrm{BLAKE3f},\mathrm{BLAKE3}]$ ($N=128$, flagship reference~\cite{blincs_spec}): uses keyed BLAKE3's native 256-bit key input (zero key-block setup, one 7-round compression per internal call). \textbf{Scope note:} Only BLINCS has a frozen normative profile (\tg{PID = 0x67}), byte codecs, C11/Python references, and live 26/26 KAT parity; the four matched profiles above are analytic instantiations without assigned PIDs or implementations, and every instantiation carries its own per-primitive security assumption on $(\Pishort, \Pimsg)$.
+  \item \textbf{Bonsai-SLINCS} ($N{=}160$, analytic only, $\mathrm{SLINCS}\text{-}160[\mathrm{BLAKE2sf},\mathrm{BLAKE2s}]$): drops BLAKE2b and retains only \textbf{BLAKE2s-256}. Keyed BLAKE2s absorbs the $32$\,B key in one precomputable initial block and the $\le 48$\,B payload in one final compression ($+1$ setup for $P$, $+1$ for $\tg{sk\_seed}$; $\tg{SK\_prf}$ uncached).
+  \item \textbf{leanSPHINCS-SLINCS} ($N{=}128$, analytic only, $\mathrm{SLINCS}\text{-}128[\allowbreak\mathrm{Keccak256f},\allowbreak\mathrm{Keccak256}]$): adopts raw keyed-prefix calls $\Pishort(K, X) := \mathrm{Keccak256}(K \concat X)$ ($72 \le 136$\,B rate: one Keccak-f[1600] permutation per call) and $\Pimsg(K, M) := \mathrm{Keccak256}(K \concat M)$, supporting arbitrary-length messages. A standardized customized mode (cSHAKE/KMAC) would add a customization block unless precomputed.
+  \item \textbf{SLH-DSA-SLINCS-SHA2} ($N{=}128$, analytic only, $\mathrm{SLINCS}\text{-}128[\mathrm{SHA256f},\allowbreak\mathrm{HMAC\text{-}SHA256}]$): sets $\Pishort(K, X)$ to $\mathrm{SHA256}(\mathrm{pad}_{64}(K) \concat X)$ (one post-key SHA-256 compression after precomputed $P$ and $\tg{sk\_seed}$ key blocks; fixed-length $\le 48$\,B single-block inputs preclude length extension without HMAC on internal calls) and $\Pimsg := \mathrm{HMAC\text{-}SHA256}$ ($5$ compressions on $64$/$96$\,B messages).
+  \item \textbf{SLH-DSA-SLINCS-SHAKE} ($N{=}128$, analytic only, $\mathrm{SLINCS}\text{-}128[\mathrm{SHAKE256f},\mathrm{SHAKE256}]$): sets keyed-prefix $\Pishort(K, X) := \mathrm{SHAKE256}(K \concat X, 32)$ ($72 \le 136$\,B: one permutation) and $\Pimsg(K, M) := \mathrm{SHAKE256}(K \concat M, 32)$ (an alternative KMAC256 instantiation would require precomputing the customization block).
+  \item \textbf{BLINCS} ($N{=}128$, flagship reference~\cite{blincs_spec}, $\mathrm{SLINCS}\text{-}128[\mathrm{BLAKE3f},\mathrm{BLAKE3}]$): uses keyed BLAKE3's native 256-bit key input (zero key-block setup, one 7-round compression per internal call). \textbf{Scope note:} Only BLINCS has a frozen normative profile (\tg{PID = 0x67}), byte codecs, C11/Python references, and live 26/26 KAT parity; the four matched profiles above are analytic instantiations without assigned PIDs or implementations, and every instantiation carries its own per-primitive security assumption on $(\Pishort, \Pimsg)$.
 \end{enumerate}
 
 \begin{table}[t]
 \centering
-\caption{Taxonomy of all 17 compared configurations across five stateless HBS families (Bonsai, leanSPHINCS, FIPS~205 SLH-DSA, NIST SP~800-230 IPD SLH-DSA, and SLINCS-$N$). ``Cap ($q_s$)'' lists the advertised per-key signature budget. All SLINCS-$N$ profiles use 256-bit $P$ and $\tg{root}_{32}$ ($|\tg{VK}|=64$\,B); paired secret extraction halves secret-generation calls at $N=128$.}
+\caption{Taxonomy of all 18 compared configurations across five stateless HBS families (Bonsai, leanSPHINCS, FIPS~205 SLH-DSA, NIST SP~800-230 IPD SLH-DSA, and SLINCS-$N$). ``Cap ($q_s$)'' lists the advertised per-key signature budget. All SLINCS-$N$ profiles use 256-bit $P$ and $\tg{root}_{32}$ ($|\tg{VK}|=64$\,B); paired secret extraction halves secret-generation calls at $N=128$.}
 \label{tab:taxonomy}
-\fontsize{6.4}{7.7}\selectfont
-\setlength{\tabcolsep}{2.2pt}
+\fontsize{6.3}{7.6}\selectfont
+\setlength{\tabcolsep}{2.1pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l l c c c c c r r @{}}
 \toprule
 \bfseries\sffamily Scheme & \bfseries\sffamily Primitive(s) & \bfseries\sffamily $N$ & \bfseries\sffamily HT Layers & \bfseries\sffamily FORS & \bfseries\sffamily OTS ($w$, grind) & \bfseries\sffamily Cap ($q_s$) & \bfseries\sffamily VK & \bfseries\sffamily Sig (B) \\
 \midrule
 Bonsai Regular~\cite{bonsai_repo} & BLAKE2s + 2b & 160 & $[8,8,16]^*$ ($2^{23}$ live) & $18{\times}2^{10}$ & $\wotsC$ ($w{=}8$, $4.1\text{k}$) & $2^{21}$ & 40 & 7,812 \\
 Bonsai Custody~\cite{bonsai_repo} & BLAKE2s + 2b & 160 & $[8,8,16]$ ($H{=}32$) & $18{\times}2^{10}$ & $\wotsC$ ($w{=}8$, $4.1\text{k}$) & $2^{28}$ & 40 & 7,812 \\
-\textbf{Bonsai-SLINCS} (analytic) & BLAKE2s only & 160 & $[7,7,8,12]$ ($H{=}34$) & $16{\times}2^{12}$ & WOTS+ ($w{=}4$, $g{=}0$) & $10^9$ & 64 & 11,672 \\
+Bonsai-SLINCS (analytic) & BLAKE2s only & 160 & $[7,7,8,12]$ ($H{=}34$) & $16{\times}2^{12}$ & WOTS+ ($w{=}4$, $g{=}0$) & $10^9$ & 64 & 11,672 \\
 SLH-DSA-SHA2-192s~\cite{FIPS205} & SHA-256 + 512 & 192 & $[9]^7$ ($H{=}63$) & $17{\times}2^{14}$ & WOTS+ ($w{=}16$, $g{=}0$) & $2^{64}$ & 48 & 16,224 \\
 SLH-DSA-SHAKE-192s~\cite{FIPS205} & SHAKE256 & 192 & $[9]^7$ ($H{=}63$) & $17{\times}2^{14}$ & WOTS+ ($w{=}16$, $g{=}0$) & $2^{64}$ & 48 & 16,224 \\
+SP~800-230 SHA2-192-24~\cite{SP800230} & SHA-256 + 512 & 192 & $[21]$ ($H{=}21$) & $9{\times}2^{25}$ & WOTS+ ($w{=}8$, $g{=}0$) & $2^{24}$ & 48 & 7,752 \\
 SP~800-230 SHAKE-192-24~\cite{SP800230} & SHAKE256 & 192 & $[21]$ ($H{=}21$) & $9{\times}2^{25}$ & WOTS+ ($w{=}8$, $g{=}0$) & $2^{24}$ & 48 & 7,752 \\
 \midrule
 leanSPHINCS~\cite{leansphincs_repo} & Keccak-256 & 128 & $[8,8,10]$ ($H{=}26$) & $24{\times}2^{10}$ & $\wotsC$ ($w{=}4$, $14.7\text{k}$) & $2^{30}$ & 32 & 7,740 \\
-\textbf{leanSPHINCS-SLINCS} (anal.) & Keccak-256 & 128 & $[7,7,8,12]$ ($H{=}34$) & $15{\times}2^{10}$ & WOTS+ ($w{=}4$, $g{=}0$) & $10^9$ & 64 & 7,632 \\
+leanSPHINCS-SLINCS (analytic) & Keccak-256 & 128 & $[7,7,8,12]$ ($H{=}34$) & $15{\times}2^{10}$ & WOTS+ ($w{=}4$, $g{=}0$) & $10^9$ & 64 & 7,632 \\
 \midrule
 SLH-DSA-SHA2-128s~\cite{FIPS205} & SHA-256 & 128 & $[9]^7$ ($H{=}63$) & $14{\times}2^{12}$ & WOTS+ ($w{=}16$, $g{=}0$) & $2^{64}$ & 32 & 7,856 \\
 SLH-DSA-SHA2-128f~\cite{FIPS205} & SHA-256 & 128 & $[3]^{22}$ ($H{=}66$) & $33{\times}2^{6}$ & WOTS+ ($w{=}16$, $g{=}0$) & $2^{64}$ & 32 & 17,088 \\
 SP~800-230 SHA2-128-24~\cite{SP800230} & SHA-256 & 128 & $[22]$ ($H{=}22$) & $6{\times}2^{24}$ & WOTS+ ($w{=}4$, $g{=}0$) & $2^{24}$ & 32 & 3,856 \\
-\textbf{SLH-DSA-SLINCS-SHA2} (anal.) & SHA-256 & 128 & $[7,7,8,12]$ ($H{=}34$) & $15{\times}2^{10}$ & WOTS+ ($w{=}4$, $g{=}0$) & $10^9$ & 64 & 7,632 \\
+SLH-DSA-SLINCS-SHA2 (analytic) & SHA-256 & 128 & $[7,7,8,12]$ ($H{=}34$) & $15{\times}2^{10}$ & WOTS+ ($w{=}4$, $g{=}0$) & $10^9$ & 64 & 7,632 \\
 SLH-DSA-SHAKE-128s~\cite{FIPS205} & SHAKE256 & 128 & $[9]^7$ ($H{=}63$) & $14{\times}2^{12}$ & WOTS+ ($w{=}16$, $g{=}0$) & $2^{64}$ & 32 & 7,856 \\
 SLH-DSA-SHAKE-128f~\cite{FIPS205} & SHAKE256 & 128 & $[3]^{22}$ ($H{=}66$) & $33{\times}2^{6}$ & WOTS+ ($w{=}16$, $g{=}0$) & $2^{64}$ & 32 & 17,088 \\
 SP~800-230 SHAKE-128-24~\cite{SP800230} & SHAKE256 & 128 & $[22]$ ($H{=}22$) & $6{\times}2^{24}$ & WOTS+ ($w{=}4$, $g{=}0$) & $2^{24}$ & 32 & 3,856 \\
-\textbf{SLH-DSA-SLINCS-SHAKE} (anal.) & SHAKE256 & 128 & $[7,7,8,12]$ ($H{=}34$) & $15{\times}2^{10}$ & WOTS+ ($w{=}4$, $g{=}0$) & $10^9$ & 64 & 7,632 \\
+SLH-DSA-SLINCS-SHAKE (analytic) & SHAKE256 & 128 & $[7,7,8,12]$ ($H{=}34$) & $15{\times}2^{10}$ & WOTS+ ($w{=}4$, $g{=}0$) & $10^9$ & 64 & 7,632 \\
 \midrule
-\textbf{BLINCS} (\tg{PID=0x67})~\cite{blincs_spec} & BLAKE3 & 128 & $[7,7,8,12]$ ($H{=}34$) & $15{\times}2^{10}$ & WOTS+ ($w{=}4$, $g{=}0$) & $10^9$ & 64 & 7,632 \\
+BLINCS (\tg{PID=0x67})~\cite{blincs_spec} & BLAKE3 & 128 & $[7,7,8,12]$ ($H{=}34$) & $15{\times}2^{10}$ & WOTS+ ($w{=}4$, $g{=}0$) & $10^9$ & 64 & 7,632 \\
 \bottomrule
 \end{tabular*}
-\par\smallskip{\raggedright\fontsize{6.2}{7.4}\selectfont\color{muted}$^*$Bonsai Regular prunes $[8,8,16]$ to live subtrees $[7,7,9]$ ($2^{23}$ active FORS slots, substituting derived right siblings for pruned subtrees) and rejection-samples the randomizer ($\approx 512$ trials/sig). leanSPHINCS's Lean~4 RPM theorem sets $q_s = 1.182{\times}10^9 \approx 2^{30.14}$ and fixes message length at 32\,B. Note: the table shows 17 rows (160/192-bit group above, 128-bit group below) including SP~800-230 \tg{SHAKE-192-24} as a Category~3 limited-signature reference.\par}
+\par\smallskip{\raggedright\fontsize{6.2}{7.4}\selectfont\color{muted}$^*$Bonsai Regular prunes $[8,8,16]$ to live subtrees $[7,7,9]$ ($2^{23}$ active FORS slots, substituting derived right siblings for pruned subtrees) and rejection-samples the randomizer ($\approx 512$ trials/sig). leanSPHINCS's Lean~4 RPM theorem sets $q_s = 1.182{\times}10^9 \approx 2^{30.14}$ and fixes message length at 32\,B. All four Category~1 and~3 SP~800-230 parameter sets are included (160/192-bit group above, 128-bit group below).\par}
 \end{table}
 
 \section{Axis 1: Real-World Security and User-Impact Failure Modes}
@@ -105,7 +106,7 @@ Because stateless HBS signers maintain no monotonic counter, enforcing a signing
 
 \begin{table}[t]
 \centering
-\caption{Exact finite-$q_s$ Binomial single-user expected-slot FORS forgery security (bits) across signature counts $q_s$ and at $100\times$ each scheme's own advertised cap (reproduced by \tgu{verify_matched_comparison.py}). Bold entries mark each scheme's advertised cap; \alert{red} marks drops below $80$\,bits (practical forgery range). At $2^{64}$, unpruned $H \le 34$ schemes saturate to $0.00$\,b, whereas Bonsai Regular floors at $9.00$\,b (the $2^{-9}$ probability that a uniform digest hits a live pruned slot).}
+\caption{Exact finite-$q_s$ Binomial single-user expected-slot FORS forgery security (bits) across signature counts $q_s$ and at $100\times$ each scheme's own advertised cap (reproduced by \tgu{verify_matched_comparison.py}). Bold entries mark each scheme's advertised cap; \alert{red} marks drops below $80$\,bits (practical forgery range). At $2^{64}$, unpruned $H \le 34$ schemes saturate to $0.00$\,b, whereas Bonsai Regular floors at $9.00$\,b (the $2^{-9}$ probability that a uniform digest hits a live (unpruned) slot).}
 \label{tab:fors_overuse}
 \fontsize{6.4}{7.7}\selectfont
 \setlength{\tabcolsep}{2.6pt}
@@ -115,12 +116,12 @@ Because stateless HBS signers maintain no monotonic counter, enforcing a signing
 \midrule
 Bonsai Regular ($2^{21}$, 160) & \textbf{162.76} & 141.63 & 94.26 & \alert{64.84} & \alert{63.21} & \alert{18.67} & \alert{9.00} & \alert{9.00} & 99.44 \\
 Bonsai Custody ($2^{28}$, 160) & 184.68 & 177.32 & \textbf{163.52} & 154.33 & 153.76 & 130.67 & 91.90 & \alert{0.00} & 116.17 \\
-\textbf{Bonsai-SLINCS} ($10^9$, 160) & 202.65 & 196.68 & 186.46 & \textbf{179.93} & 179.53 & 163.81 & 137.21 & \alert{0.00} & 137.21 \\
+Bonsai-SLINCS ($10^9$, 160) & 202.65 & 196.68 & 186.46 & \textbf{179.93} & 179.53 & 163.81 & 137.21 & \alert{0.00} & 137.21 \\
 SLH-DSA-192s ($2^{64}$, 192) & 280.00 & 277.00 & 273.00 & 271.10 & 271.00 & 267.78 & 264.46 & \textbf{193.91} & 107.28 \\
 SP~800-230 192-24 ($2^{24}$, 192) & 210.63 & \textbf{193.69} & 161.61 & 144.82 & 143.90 & 115.02 & 85.14 & \alert{0.00} & 138.14 \\
 \midrule
 leanSPHINCS ($2^{30}$, 128) & 215.06 & 197.71 & 159.54 & 131.54 & \textbf{129.81} & \alert{67.13} & \alert{9.15} & \alert{0.00} & \alert{8.10} \\
-\textbf{SLINCS-128 (all 4)} ($10^9$, 128) & 161.41 & 155.74 & 146.04 & \textbf{139.84} & 139.46 & 124.53 & 99.28 & \alert{0.00} & 99.28 \\
+SLINCS-128 (all 4) ($10^9$, 128) & 161.41 & 155.74 & 146.04 & \textbf{139.84} & 139.46 & 124.53 & 99.28 & \alert{0.00} & 99.28 \\
 SP~800-230 128-24 ($2^{24}$, 128) & 139.41 & \textbf{128.63} & 107.68 & 96.53 & 95.92 & \alert{76.68} & \alert{56.76} & \alert{0.00} & 92.08 \\
 SLH-DSA-128s ($2^{64}$, 128) & 210.00 & 207.00 & 203.00 & 201.10 & 201.00 & 197.78 & 194.46 & \textbf{133.75} & \alert{60.88} \\
 SLH-DSA-128f ($2^{64}$, 128) & 243.00 & 240.00 & 235.98 & 234.04 & 233.93 & 230.25 & 225.00 & \textbf{131.36} & \alert{41.85} \\
@@ -131,8 +132,8 @@ SLH-DSA-128f ($2^{64}$, 128) & 243.00 & 240.00 & 235.98 & 234.04 & 233.93 & 230.
 Three structural conclusions follow from Table~\ref{tab:fors_overuse} and Figure~\ref{fig:overuse}:
 \begin{enumerate}[itemsep=1pt,topsep=2pt]
   \item \textbf{leanSPHINCS degrades fastest past its own cap ($H=26$).} With $2^{26} \approx 6.71\times 10^7$ FORS instances, each instance is reused $16\times$ on average at $q_s = 2^{30}$ ($129.81$\,b; $127.44$\,b at its Lean~4 theorem cap $1.182\times 10^9$). Exceeding $10^9$ by $10\times$ ($10^{10}$) drops FORS security to \alert{67.13\,b}; exceeding its own $2^{30}$ cap by $100\times$ collapses it to \alert{8.10\,b} ($9.15$\,b at $10^{11}$, $\approx 570$ hashes). By contrast, SLINCS-128 ($H=34$, average load $0.058$ at $10^9$) retains $124.53$\,b at $10^{10}$ and $99.28$\,b at $100\times$ overrun ($10^{11}$).
-  \item \textbf{Bonsai Regular and SP~800-230 degrade gently at $100\times$ their own caps, but fail if used at $10^9$ scale.} Measured against their \emph{own} advertised caps, Bonsai Regular retains $99.44$\,b at $100{\times}2^{21}$, SP~800-230 \tg{128-24} retains $92.08$\,b at $100{\times}2^{24}$, and Bonsai Custody retains $116.17$\,b at $100{\times}2^{28}$ (vs.\ $137.21$\,b for Bonsai-SLINCS at $100{\times}10^9$). However, if a Bonsai Regular key is mistakenly deployed at Custody ($2^{28}$) or $10^9$ volume, security drops to $94.26$\,b and \alert{64.84\,b}.
-  \item \textbf{FIPS~205 SLH-DSA is required above $10^9$ signatures per key.} Every shallow-tree scheme ($H \le 34$) collapses well before $2^{64}$ signatures. Deployments needing $> 10^9$ signatures per key must use FIPS~205 SLH-DSA ($133.75$\,b on \tg{128s} and $193.91$\,b on \tg{192s} at $2^{64}$; at $100\times$ past $2^{64}$, \tg{128s} drops to $60.88$\,b, \tg{128f} to $41.85$\,b, and \tg{192s} to $107.28$\,b).
+  \item \textbf{Bonsai Regular degrades gently at $100\times$ its own cap, but fails if deployed at $10^9$ scale.} Measured against their \emph{own} advertised caps, Bonsai Regular retains $99.44$\,b at $100{\times}2^{21}$, SP~800-230 \tg{128-24} retains $92.08$\,b at $100{\times}2^{24}$ (and $96.53$\,b at $10^9$, with \tg{192-24} at $144.82$\,b), and Bonsai Custody retains $116.17$\,b at $100{\times}2^{28}$ (vs.\ $137.21$\,b for Bonsai-SLINCS at $100{\times}10^9$). However, if a Bonsai Regular key is mistakenly deployed at Custody ($2^{28}$) or $10^9$ volume, security drops to $94.26$\,b and \alert{64.84\,b}.
+  \item \textbf{FIPS~205 SLH-DSA is required above $2^{30}$ ($1.18{\times}10^9$) signatures per key.} Every shallow-tree scheme ($H \le 34$) collapses well before $2^{64}$ signatures. Deployments needing $> 2^{30}$ (or $> 1.18\times 10^9$) signatures per key must use FIPS~205 SLH-DSA ($133.75$\,b on \tg{128s} and $193.91$\,b on \tg{192s} at $2^{64}$; at $100\times$ past $2^{64}$, \tg{128s} drops to $60.88$\,b, \tg{128f} to $41.85$\,b, and \tg{192s} to $107.28$\,b).
 \end{enumerate}
 
 \begin{figure}[t]
@@ -200,7 +201,7 @@ Three structural conclusions follow from Table~\ref{tab:fors_overuse} and Figure
 Internet-scale deployments span billions to quadrillions of public keys. Two multi-user effects invisible in single-key analysis govern security across $U = 10^{15}$ users (Table~\ref{tab:multiuser}):
 \begin{itemize}[itemsep=1pt,topsep=2pt]
   \item \textbf{Public-seed collisions:} Two keys sharing a public seed share internal tweak domains, pooling their multi-target hashes (roughly a $2\times$, or 1-bit, multi-target advantage increase on that colliding pair---it does \emph{not} yield a direct forgery). In a multi-user reduction, however, the collision term $\binom{U}{2} 2^{-|P|}$ enters the proof bound unless handled explicitly: at $U = 10^{15}$, a 128-bit public seed (leanSPHINCS, SLH-DSA-128) yields $\binom{U}{2} 2^{-128} \approx 2^{-29.34}$, 160-bit (Bonsai) yields $2^{-61.34}$, and 192-bit (SLH-DSA-192) yields $2^{-93.34}$---all above $2^{-128}$. SLINCS-$N$ uses a 256-bit seed $P$, pushing pairwise collisions to $2^{-157.34}$ ($\omega=1$) and triple collisions to $2^{-365.10}$ ($\omega=2$).
-  \item \textbf{Conservative worst-user FORS tail (NA upper bound):} Even when the average user meets target security, rare users in a population of $U=10^{15}$ experience elevated FORS-slot occupancy. Applying the conservative Multinomial Negative Association (NA) Chernoff upper bound from~\cite{slincs_red}---which bounds per-slot forgery probability by the deterministic non-decreasing occupancy function $\min(1, (r / 2^a)^k)$ so Negative Association applies directly---gives the worst-user lower bounds in Table~\ref{tab:multiuser} (matching~\cite[Table~6]{blincs_spec} and~\cite[Table~6]{slincs_red}). At $U=10^{15}$, Bonsai Regular drops $21.49$\,bits ($162.76 \to 141.27$\,b; Bonsai itself notes multi-key bounds are open and simulates a $0.1\%$ weakest-key figure of $158.0$\,b~\cite{bonsai_repo}), Bonsai Custody drops $16.92$\,bits ($163.52 \to 146.60$\,b), leanSPHINCS drops $11.61$\,bits ($129.81 \to 118.20$\,b), and SLH-DSA-128f drops $14.80$\,bits ($131.36 \to 116.56$\,b; note that the $(r/2^a)^k$ bound is slightly loose at $a=6$). By contrast, SLH-DSA-128s ($133.73$\,b), SLH-DSA-192s ($193.90$\,b), and SP~800-230 \tg{128-24} ($128.60$\,b) show $< 0.04$\,b tail loss, while SLINCS-128 ($129.24$\,b) and Bonsai-SLINCS ($167.61$\,b) remain above their $128$- and $160$-bit targets.
+  \item \textbf{Conservative worst-user FORS tail (NA upper bound):} Even when the average user meets target security, rare users in a population of $U=10^{15}$ experience elevated FORS-slot occupancy. Applying the conservative Multinomial Negative Association (NA) Chernoff upper bound from~\cite{slincs_red}---which bounds per-slot forgery probability by the deterministic non-decreasing occupancy function $\min(1, (r / 2^a)^k)$ so Negative Association applies directly---gives the worst-user lower bounds in Table~\ref{tab:multiuser} (matching~\cite[Table~6]{blincs_spec} and~\cite[Table~6]{slincs_red}). At $U=10^{15}$, Bonsai Regular drops $21.49$\,bits ($162.76 \to 141.27$\,b; Bonsai itself notes multi-key bounds are open and simulates a $0.1\%$ weakest-key figure of $158.0$\,b~\cite{bonsai_repo}), Bonsai Custody drops $16.92$\,bits ($163.52 \to 146.60$\,b), leanSPHINCS drops $11.61$\,bits ($129.81 \to 118.20$\,b), and SLH-DSA-128f drops $14.80$\,bits ($131.36 \to 116.56$\,b; note that the conservative $(r/2^a)^k$ bound is loose by $\approx 7.7$\,b at $a=6$). By contrast, SLH-DSA-128s ($133.73$\,b), SLH-DSA-192s ($193.90$\,b), SP~800-230 \tg{128-24} ($128.60$\,b), and SP~800-230 \tg{192-24} ($193.29$\,b) show $\le 0.40$\,b tail loss, while SLINCS-128 ($129.24$\,b) and Bonsai-SLINCS ($167.61$\,b) remain above their $128$- and $160$-bit targets.
 \end{itemize}
 
 \begin{table}[t]
@@ -215,17 +216,18 @@ Internet-scale deployments span billions to quadrillions of public keys. Two mul
 \midrule
 Bonsai Regular (160) & $2^{21}$ & 160 & 162.76\,b & 141.27\,b & $-21.49$\,b & $2^{-61.34}$ \\
 Bonsai Custody (160) & $2^{28}$ & 160 & 163.52\,b & 146.60\,b & $-16.92$\,b & $2^{-61.34}$ \\
-\textbf{Bonsai-SLINCS (160)} & $10^9$ & 256 & 179.93\,b & \textbf{167.61\,b} & $-12.32$\,b & $2^{-157.34}$ \\
+Bonsai-SLINCS (160) & $10^9$ & 256 & 179.93\,b & \textbf{167.61\,b} & $-12.32$\,b & $2^{-157.34}$ \\
+SP~800-230 192-24 (192) & $2^{24}$ & 192 & 193.69\,b & \textbf{193.29\,b} & $-0.40$\,b & $2^{-93.34}$ \\
 SLH-DSA-192s (192) & $2^{64}$ & 192 & 193.91\,b & \textbf{193.90\,b} & $-0.01$\,b & $2^{-93.34}$ \\
 \midrule
 leanSPHINCS (128) & $2^{30}$ & 128 & 129.81\,b & 118.20\,b & $-11.61$\,b & $2^{-29.34}$ \\
-\textbf{SLINCS-128 (all 4, 128)} & $10^9$ & 256 & 139.84\,b & \textbf{129.24\,b} & $-10.60$\,b & $2^{-157.34}$ \\
+SLINCS-128 (all 4, 128) & $10^9$ & 256 & 139.84\,b & \textbf{129.24\,b} & $-10.60$\,b & $2^{-157.34}$ \\
 SP~800-230 128-24 (128) & $2^{24}$ & 128 & 128.63\,b & \textbf{128.60\,b} & $-0.03$\,b & $2^{-29.34}$ \\
 SLH-DSA-128s (128) & $2^{64}$ & 128 & 133.75\,b & \textbf{133.73\,b} & $-0.02$\,b & $2^{-29.34}$ \\
 SLH-DSA-128f (128) & $2^{64}$ & 128 & 131.36\,b & 116.56\,b$^*$ & $-14.80$\,b & $2^{-29.34}$ \\
 \bottomrule
 \end{tabular*}
-\par\smallskip{\raggedright\fontsize{6.1}{7.3}\selectfont\color{muted}$^*$For \tg{SLH-DSA-128f} ($a=6$, $k=33$), the deterministic $(r/2^a)^k$ upper bound is somewhat loose relative to the conditional leaf-coverage expectation ($124.23$\,b).\par}
+\par\smallskip{\raggedright\fontsize{6.1}{7.3}\selectfont\color{muted}$^*$For \tg{SLH-DSA-128f} ($a=6$, $k=33$), the deterministic $(r/2^a)^k$ upper bound is loose by $\approx 7.7$\,b relative to the heuristic plug-in estimate ($124.23$\,b, which is not a valid upper bound due to Jensen's inequality).\par}
 \end{table}
 
 \subsection{Fault Injection, \texorpdfstring{$\wotsC$}{WOTS+C} Counter-Skip Blind Spots, and Hedging}
@@ -234,7 +236,7 @@ SLH-DSA-128f (128) & $2^{64}$ & 128 & 131.36\,b & 116.56\,b$^*$ & $-14.80$\,b & 
 Because every stateless HBS reuses upper-layer WOTS keys across many signatures, fault injection is a shared deployment threat~\cite{CMP18,Genet23}. Three distinct mechanisms must be kept separate:
 \begin{enumerate}[itemsep=1pt,topsep=2pt]
   \item \textbf{Grafting-tree faults and verify-before-release:} A transient fault in a lower subtree causes an upper-layer WOTS key to sign a corrupted root (grafting-tree attack~\cite{CMP18}). This attack applies equally to randomized, hedged, and deterministic stateless HBS (including SLH-DSA, SLINCS-$N$, Bonsai, and leanSPHINCS). Hedging does \emph{not} prevent grafting; the standard countermeasure is \textbf{verify-before-release}, which any scheme can run (protecting against single transient signing faults, subject to verifier integrity and double-fault models).
-  \item \textbf{Unverified $\wotsC$ counter minimality (the asymmetric blind spot):} Both Bonsai ($\approx 4{,}141$ BLAKE2s trials/layer) and leanSPHINCS ($\approx 14{,}670$ Keccak trials/layer) replace WOTS+ checksums with $\wotsC$ fixed-sum grinding, requiring signers to emit the \emph{smallest} qualifying counter $c$ so each WOTS key releases only one digit set. Because checking minimality would require re-running thousands of failed trials during verification, \textbf{no verifier checks counter minimality}. As Bonsai's specification documents~\cite{bonsai_repo} (and tests via its \tg{second-counter-in-layer-0} conformance vector), a fault or bug that skips the smallest counter emits a valid signature---undetectable by verify-before-release---that leaks a second digit set for the same key, dropping Bonsai one-time forgery to \alert{$2^{62}$ median trials} (two digit sets) and \alert{$2^{41}$} (three). Protecting a $\wotsC$ counter search against skip faults requires double-computation of the search. WOTS+ checksum schemes (SLH-DSA, SP~800-230, and SLINCS-$N$, $g=0$) map every message deterministically to one digit vector with no counter search and no counter-skip blind spot.
+  \item \textbf{Unverified $\wotsC$ counter minimality (the asymmetric blind spot):} Both Bonsai ($\approx 4{,}141$ BLAKE2s trials/layer) and leanSPHINCS ($\approx 14{,}670$ Keccak trials/layer) replace WOTS+ checksums with $\wotsC$ fixed-sum grinding, requiring signers to emit the \emph{smallest} qualifying counter $c$ so each WOTS key releases only one digit set. Because checking minimality would require re-running thousands of failed trials during verification, \textbf{no verifier checks counter minimality}. As Bonsai's specification documents~\cite{bonsai_repo} (and tests via its \tg{second-counter-in-layer-0} conformance vector), a fault or bug that skips the smallest counter emits a valid signature---undetectable by verify-before-release---that leaks a second digit set for the same key, dropping Bonsai one-time forgery to $2^{62}$ median trials (two digit sets) and $2^{41}$ (three). Protecting a $\wotsC$ counter search against skip faults requires double-computation of the search. WOTS+ checksum schemes (SLH-DSA, SP~800-230, and SLINCS-$N$, $g=0$) map every message deterministically to one digit vector with no counter search and no counter-skip blind spot.
   \item \textbf{Mandatory hedging vs.\ deterministic signing:} Bonsai and leanSPHINCS are strictly deterministic; FIPS~205 defaults to hedged signing while allowing a deterministic mode; SLINCS-$N$ mandates fresh 32-byte \tg{opt\_rand} hedging with fail-closed RNG abort~\cite{blincs_spec}. Mandatory hedging defeats deterministic fault-replay attacks, but imposes an operational cost: every signing call requires a working RNG (complicating deterministic device KATs and multi-replica signing consistency).
 \end{enumerate}
 
@@ -246,7 +248,7 @@ Four API and structural differences affect misuse resistance and cryptanalysis s
   \item \textbf{Single-block internal hashing vs.\ multi-block $T_{\mathrm{len}}$ (key-excluded):} Every internal $\Pishort$ call in SLINCS-$N$ takes $\le 48$\,B of non-key input---strictly one compression block or sponge absorb across all five primitives. Excluding precomputable key/seed setup blocks uniformly across schemes, key-excluded $T_{\mathrm{len}}$ reaches $582$\,B ($10$ SHA-256 blocks) in \tg{SLH-DSA-SHA2-128s/f}, $1{,}110$\,B ($18$ SHA-256 blocks) in \tg{SP~800-230 SHA2-128-24}, $1{,}246$\,B ($10$ SHA-512 blocks) in \tg{192s}, $2{,}166$\,B ($18$ SHA-512 blocks) in \tg{256s}, $1{,}082$\,B ($9$ BLAKE2b blocks beyond the 128-B $S$-block) in Bonsai, and $1{,}072$\,B ($8$ Keccak permutations) in leanSPHINCS. Note that Perlner--Kelsey--Cooper~\cite{PKC22} broke round-3 \emph{Category-5} SPHINCS+-SHA-256 ($n=32$ against a 256-bit state); at Category~1 ($n=16$) SHA-256 already provides a $2n$-bit state, and FIPS~205 moved Categories~3 and~5 to SHA-512 (just as Bonsai uses BLAKE2b for 160-bit $T$). Single-block internal hashing still narrows the white-box cryptanalysis target to one fixed-width call.
   \item \textbf{Arbitrary-length messages vs.\ 32-byte limit:} Bonsai, SLH-DSA, SP~800-230, and SLINCS-$N$ sign arbitrary-length byte strings directly. \textbf{leanSPHINCS signs only fixed 32-byte messages}, suitable for Ethereum consensus roots but requiring general callers to supply an external pre-hash outside the scheme's proof.
   \item \textbf{Built-in signing contexts (competitor advantage):} FIPS~205 SLH-DSA, SP~800-230, and Bonsai bind an unambiguous length-prefixed context string (up to $255$\,B) inside message hashing. leanSPHINCS frames a fixed ASCII tag \tg{leanSPHINCS} inside $\mathrm{PRF}_{\mathrm{msg}}$ only. Core SLINCS-$N$ omits built-in context framing to remain strictly two-pass with zero encoding layer~\cite{blincs_spec}, shifting domain-separation discipline onto callers.
-  \item \textbf{Malicious-signer message binding (MBS):} Because SLINCS-$N$ omits $\tg{root}_{32}$ from $\tgu{H_msg}$ to remove 2-stage ITSR circularity, raw SLINCS-128 achieves $2^{92}$ MBS, vs.\ $2^{106}$ for Bonsai (which notes MBS is not a goal for Zcash transparent outputs~\cite{bonsai_repo}), $2^{115.5}$ for \tg{SLH-DSA-128s}, and $\approx 2^{133}$ for \textbf{leanSPHINCS} (266 digest bits with $\tg{PK.root}$ inside $\tgu{H_msg}$). Callers needing 128-bit MBS with SLINCS-$N$ prepend $\tg{VK}$ at the application layer~\cite{CDF21}.
+  \item \textbf{Malicious-signer message binding (MBS):} Because SLINCS-$N$ omits $\tg{root}_{32}$ from $\tgu{H_msg}$ to remove 2-stage ITSR circularity, raw SLINCS-128 achieves $2^{92}$ MBS (while 160-bit Bonsai-SLINCS achieves $(34{+}192)/2 = 2^{113}$ MBS), vs.\ $2^{106}$ for Bonsai (which notes MBS is not a goal for Zcash transparent outputs~\cite{bonsai_repo}), $2^{115.5}$ for \tg{SLH-DSA-128s}, and $\approx 2^{133}$ for \textbf{leanSPHINCS} (266 digest bits with $\tg{PK.root}$ inside $\tgu{H_msg}$). Callers needing 128-bit MBS with SLINCS-$N$ prepend $\tg{VK}$ at the application layer~\cite{CDF21}.
 \end{enumerate}
 
 \section{Axis 2: Security Reductions and Formal-Verification Guarantees}
@@ -265,15 +267,15 @@ Formal assurance spans assumptions, attacker models, proved concrete margins, pr
 \bfseries\sffamily Architecture & \bfseries\sffamily Model \& Assumptions & \bfseries\sffamily Multi-User / Concrete Bound & \bfseries\sffamily Proof Assistant(s) & \bfseries\sffamily Implementation / Code Verification & \bfseries\sffamily Key Unproved / Open Gaps \\
 \midrule
 \textbf{Bonsai}~\cite{bonsai_repo} &
-\alert{No whole-scheme proof}; informal appeal to SPHINCS+ / SPHINCS+C &
-None proved ($U{=}1$ Monte Carlo FORS only; full-tree $U{\cdot}C_{\mathrm{tree}}{=}2^{97.59}$ Cust.) &
+No whole-scheme proof; informal appeal to SPHINCS+ / SPHINCS+C &
+None proved (100k-key Monte Carlo FORS quantiles only; hypothetical $U{\cdot}C_{\mathrm{tree}}{=}2^{97.59}$ Cust.) &
 Open Lean PRs \#5/\#7 on older 7,860\,B draft (not unforgeability) &
 Rust + independent Python ref; conformance vectors; Ledger test firmware &
-Derived pruned siblings, 512-trial rej.-sampled rand., leading-bit $\wotsC$, multi-user bounds all \alert{open} \\
+Derived pruned siblings, 512-trial rej.-sampled rand., leading-bit $\wotsC$, multi-user bounds all open \\
 \midrule
 \textbf{leanSPHINCS}~\cite{leansphincs_repo} &
 Idealized \textbf{Random Permutation Model} (Keccak-f[1600] fwd + inv) &
-Single-key only ($(q{+}2^{19})/2^{127}$ for $q_s \le 1.182{\times}10^9$; full-tree $U{\cdot}C_{\mathrm{tree}}{=}2^{92.00}$) &
+Single-key only ($(q{+}2^{19})/2^{127}$ for $q_s \le 1.182{\times}10^9$; hypothetical SLINCS-style $U{\cdot}C_{\mathrm{tree}}{=}2^{92.00}$) &
 \textbf{Lean~4} (end-to-end machine-checked RPM \tg{SUF-CMA} theorem) &
 \textbf{Verified x86-64 \& AArch64 machine-code verifier} (PR~\#946, Kraken + Lean ELF64)$^*$ &
 No multi-user proof; idealized RPM (no standard-model hash reduction); fixed 32\,B msg; Rust signer not refined \\
@@ -285,10 +287,10 @@ Tight multi-target \textbf{single-key} ($U{=}1$ full-tree $\approx 2^{80.4}$; $U
 \tg{BDHMS24} artifact: abstract spec only (NIST ACVP/CMVP ecosystem exists externally) &
 Uncomputable \tg{SM-DSPR} baseline; single prover; no $U{=}10^{15}$ proof; paper FORS; no machine-code proof \\
 \midrule
-\textbf{SLINCS-$N$}\newline$[\Pishort,\Pimsg]$~\cite{slincs_red} &
+\textbf{SLINCS-$N$}~\cite{slincs_red}\newline{\fontsize{5.8}{7.0}\selectfont$[\Pishort,\Pimsg]$} &
 Falsifiable standard model: \tg{SM-DSPR}-free, zero CR, 2-hop \tg{SM-UD}, \tg{SM-PRE}, \textbf{\tg{SM-oPRE}}$^\dagger$ &
 $U{=}10^{15}$ non-vacuous ($U{\cdot}C_{\mathrm{tree}} \le 2^{101.42}$); \textbf{proved generic cap $\approx 24.7$/$54.4$\,b} for $t_{\mathcal{A}} < U{\cdot}C_{\mathrm{tree}}$ &
-\textbf{Lean~4 + HOL~Light (2)} (107 + 116 = 223 audited theorems; dual subset core) &
+\textbf{Lean~4 + HOL~Light (2)} (107 + 116 = 223 machine-checked theorems; dual subset core) &
 BLINCS (\tg{0x67}) only: dual byte codecs + live Lean~4 26/26 KAT parity vs.\ C11 &
 Interactive $\mathcal{B}_1$--$\mathcal{B}_7$, runtimes \& NA in prose; $\mathcal{B}_3$--$\mathcal{B}_7$ full-tree; no adaptive corruptions; no machine-code verifier; non-BLINCS analytic only \\
 \bottomrule
@@ -308,41 +310,42 @@ No architecture dominates every dimension of formal assurance:
 \section{Axis 3: Efficiency Across Wire, Primitive Calls, Memory, and ZK Circuits}
 \label{sec:axis3}
 
-Table~\ref{tab:efficiency} reports exact primitive-invocation counts, wire sizes, key-excluded maximum internal block counts, and $\mathbb{F}_2$-R1CS hash-core verification constraint estimates for all 17 configurations (64\,B messages; leanSPHINCS fixed at 32\,B). Figure~\ref{fig:efficiency} plots provisioned worst-case vs.\ mean $\mathbb{F}_2$-R1CS verification constraints alongside cached and uncached signing work on a labelled logarithmic axis. Note that primitive invocation counts are architecture-level proxies, not wall-clock timings: real CPU latency depends strongly on instruction-set extensions (SHA-NI, ARMv8-SHA3, AVX-512/NEON) and parallel SIMD lane utilization. Likewise, the companion papers~\cite{blincs_spec,slincs_red} report abstract $\Pishort$-call ratios ($2.38\times$ verify, $9.72\times$ cached sign, $4.36\times$ KeyGen against \tg{SLH-DSA-128s}), whereas this paper counts concrete underlying compressions/permutations ($2.41$--$2.44\times$, $9.78$--$9.86\times$, $4.29$--$4.33\times$).
+Table~\ref{tab:efficiency} reports exact primitive-invocation counts, wire sizes, key-excluded maximum internal block counts, and $\mathbb{F}_2$-R1CS hash-core verification constraint estimates for all 18 configurations (64\,B messages; leanSPHINCS fixed at 32\,B). Figure~\ref{fig:efficiency} plots provisioned worst-case vs.\ mean $\mathbb{F}_2$-R1CS verification constraints alongside cached and uncached signing work on a labelled logarithmic axis. Note that primitive invocation counts are architecture-level proxies, not wall-clock timings: real CPU latency depends strongly on instruction-set extensions (SHA-NI, ARMv8-SHA3, AVX-512/NEON) and parallel SIMD lane utilization. Likewise, the companion papers~\cite{blincs_spec,slincs_red} report abstract $\Pishort$-call ratios ($2.38\times$ verify, $9.72\times$ cached sign, $4.36\times$ KeyGen against \tg{SLH-DSA-128s}), whereas this paper counts concrete underlying compressions/permutations ($2.41$--$2.44\times$, $9.78$--$9.86\times$, $4.29$--$4.33\times$).
 
 \begin{table}[t]
 \centering
-\caption{Master efficiency table for all 17 configurations (64\,B message; leanSPHINCS fixed 32\,B; reproduced by \tgu{verify_matched_comparison.py}). Dedicated \tg{Prim.} column identifies the unit of all call columns (avoiding suffix ambiguity): \tg{2s/2b} = BLAKE2s + BLAKE2b, \tg{2s} = BLAKE2s, \tg{S2/5} = SHA-256 + SHA-512, \tg{S2} = SHA-256, \tg{K} = Keccak-f[1600], \tg{B3} = BLAKE3. ``Sign (cac.\ / unc.)'' lists cached top-tree counts alongside uncached counts (rounded to 3 significant digits where $> 10^6$; exact integers in \tgu{verify_matched_comparison.py}). ``Max Blks'' counts compression/permutation blocks of the largest \emph{key-excluded} internal call.}
+\caption{Master efficiency table for all 18 configurations (64\,B message; leanSPHINCS fixed 32\,B; reproduced by \tgu{verify_matched_comparison.py}). Dedicated \tg{Prim.} column sets the unit and summand order of all call columns: \tg{2s/2b} = BLAKE2s + BLAKE2b, \tg{2s} = BLAKE2s, \tg{S2/5} = SHA-256 + SHA-512, \tg{S2} = SHA-256, \tg{K} = Keccak-f[1600], \tg{B3} = BLAKE3. KeyGen and Sign values $> 10^6$ (and two-primitive sums) are rounded to 3 significant digits (exact integers in \tgu{verify_matched_comparison.py}). Bold marks each security-level group's (160/192-bit above; 128-bit below) minimum signature size and minimum provisioned worst-case $\mathbb{F}_2$-R1CS. ``Max Blks'' counts compression/permutation blocks of the largest \emph{key-excluded} internal call.}
 \label{tab:efficiency}
-\fontsize{6.0}{7.2}\selectfont
-\setlength{\tabcolsep}{1.8pt}
+\fontsize{5.9}{7.1}\selectfont
+\setlength{\tabcolsep}{1.7pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l l r r r r r r c @{}}
 \toprule
 \bfseries\sffamily Scheme ($N$) & \bfseries\sffamily Prim. & \bfseries\sffamily VK & \bfseries\sffamily Sig (B) & \bfseries\sffamily KeyGen & \bfseries\sffamily Sign (cac.\ / unc.) & \bfseries\sffamily Verify (mean / max) & \bfseries\sffamily $\mathbb{F}_2$-R1CS Ver & \bfseries\sffamily Max Blks \\
 \midrule
-Bonsai Reg.\ (160) & 2s/2b & 40 & 7,812 & 218k + 4.6k & 177k+3.8k / 395k+8.5k & 654 + 33 (fixed) & \textbf{10.80 / 10.80\,M} & 9 (2b) \\
-Bonsai Cust.\ (160) & 2s/2b & 40 & 7,812 & 27.9M + 590k & 286k+4.6k / 28.1M+594k & 654 + 33 (fixed) & \textbf{10.80 / 10.80\,M} & 9 (2b) \\
-\textbf{Bonsai-SLINCS} (160) & 2s & 64 & 11,672 & 1,720,322 & 412,072 / 2.13M & 1,096.6 / 1,578 & 16.13 / 23.21\,M & 1 \\
-SLH-DSA-SHA2-192s & S2/5 & 48 & 16,224 & 418k + 5.6k & 3.06M+312k / 3.48M+318k & 2,751/5,268 + 380 & 82.46 / 138.30\,M & 10 (S5) \\
-SLH-DSA-SHAKE-192s & K & 48 & 16,224 & 423,423 & 3.38M / 3.80M & 3,126.2 / 5,643 & 120.05 / 216.69\,M & 10 \\
-SP~800-230 SHAKE-192-24 & K & 48 & 7,752 & 1.15B & 906M / 2.06B & 507.0 / 734 & 19.47 / 28.19\,M & 13 \\
+Bonsai Reg.\ (160) & 2s/2b & 40 & 7,812 & 218k+4.63k & 177k+3.85k / 395k+8.48k & 654+33 (fixed) & \textbf{10.80 / 10.80\,M} & 9 (2b) \\
+Bonsai Cust.\ (160) & 2s/2b & 40 & 7,812 & 27.9M+590k & 286k+4.62k / 28.1M+594k & 654+33 (fixed) & \textbf{10.80 / 10.80\,M} & 9 (2b) \\
+Bonsai-SLINCS (160) & 2s & 64 & 11,672 & 1.72M & 412,072 / 2.13M & 1,096.6 / 1,578 & 16.13 / 23.21\,M & 1 \\
+SLH-DSA-SHA2-192s & S2/5 & 48 & 16,224 & 418k+5.63k & 3.06M+312k / 3.48M+318k & (2,751/5,268)+380 & 82.46 / 138.30\,M & 10 (S5) \\
+SLH-DSA-SHAKE-192s & K & 48 & 16,224 & 423,423 & 3.38M / 3.80M & 3,127.2 / 5,644 & 120.09 / 216.73\,M & 10 \\
+SP~800-230 SHA2-192-24 & S2/5 & 48 & \textbf{7,752} & 1.12B+29.4M & 604M+302M / 1.73B+331M & (245.0/472)+266 & 20.43 / 25.46\,M & 13 (S5) \\
+SP~800-230 SHAKE-192-24 & K & 48 & \textbf{7,752} & 1.15B & 906M / 2.06B & 508.0 / 735 & 19.51 / 28.22\,M & 13 \\
 \midrule
-leanSPHINCS (128) & K & 32 & 7,740 & 271,361 & 253,975 / 525,336 & 515 (fixed) & 19.78 / 19.78\,M & 8 \\
-\textbf{leanSPHINCS-SLINCS} & K & 64 & 7,632 & 1,253,376 & 195,377 / 1.45M & 893.9 / 1,288 & 34.32 / 49.46\,M & 1 \\
+leanSPHINCS (128) & K & 32 & 7,740 & 271,361 & 253,976 / 525,337 & 515 (fixed) & 19.78 / 19.78\,M & 8 \\
+leanSPHINCS-SLINCS & K & 64 & 7,632 & 1.25M & 195,377 / 1.45M & 893.9 / 1,288 & 34.32 / 49.46\,M & 1 \\
 \midrule
 SLH-DSA-SHA2-128s & S2 & 32 & 7,856 & 292,352 & 1.93M / 2.22M & 2,193.9 / 3,894 & 48.68 / 86.40\,M & 10 \\
-SLH-DSA-SHA2-128f & S2 & 32 & 17,088 & 4,568 & 106,798 / 106,798 & 6,409.7 / 11,753 & 142.21 / 260.76\,M & 10 \\
+SLH-DSA-SHA2-128f & S2 & 32 & 17,088 & 4,568 & 102,524 / 106,798 & 6,409.7 / 11,753 & 142.21 / 260.76\,M & 10 \\
 SP~800-230 SHA2-128-24 & S2 & 32 & \textbf{3,856} & 1.22B & 302M / 1.52B & 299.5 / 398 & \textbf{6.64 / 8.83\,M} & 18 \\
-\textbf{SLH-DSA-SLINCS-SHA2} & S2 & 64 & 7,632 & 1,253,378 & 195,387 / 1.45M & 898.9 / 1,293 & 19.94 / 28.69\,M & 1 \\
+SLH-DSA-SLINCS-SHA2$^\dagger$ & S2 & 64 & 7,632 & 1.25M & 195,387 / 1.45M & 898.9 / 1,293 & 19.94 / 28.69\,M & 1 \\
 SLH-DSA-SHAKE-128s & K & 32 & 7,856 & 289,791 & 1.91M / 2.20M & 2,153.9 / 3,854 & 82.71 / 147.99\,M & 5 \\
-SLH-DSA-SHAKE-128f & K & 32 & 17,088 & 4,527 & 105,904 / 105,904 & 6,289.7 / 11,633 & 241.52 / 446.71\,M & 5 \\
+SLH-DSA-SHAKE-128f & K & 32 & 17,088 & 4,527 & 101,670 / 105,904 & 6,289.7 / 11,633 & 241.52 / 446.71\,M & 5 \\
 SP~800-230 SHAKE-128-24 & K & 32 & \textbf{3,856} & 1.18B & 302M / 1.48B & 286.5 / 385 & 11.00 / 14.78\,M & 9 \\
-\textbf{SLH-DSA-SLINCS-SHAKE} & K & 64 & 7,632 & 1,253,376 & 195,377 / 1.45M & 893.9 / 1,288 & 34.32 / 49.46\,M & 1 \\
+SLH-DSA-SLINCS-SHAKE & K & 64 & 7,632 & 1.25M & 195,377 / 1.45M & 893.9 / 1,288 & 34.32 / 49.46\,M & 1 \\
 \midrule
-\textbf{BLINCS} (128) & B3 & 64 & 7,632 & 1,253,376 & 195,377$^*$ / 1.45M & 893.9 / 1,288 & 9.21 / 13.26\,M & 1 \\
+BLINCS (128) & B3 & 64 & 7,632 & 1.25M & 195,377$^*$ / 1.45M & 893.9 / 1,288 & 9.21 / 13.26\,M & 1 \\
 \bottomrule
 \end{tabular*}
-\par\smallskip{\raggedright\fontsize{6.0}{7.2}\selectfont\color{muted}\emph{$\mathbb{F}_2$-R1CS provenance:} Hash-core constraints only (excluding routing/mux/checksum logic; prime-field arithmetizations such as Halo2/leanVM/EVM can reorder rankings). Per-call constants: BLAKE3 ($10{,}298$) and SHA-256 ($22{,}187$) from optimized \tg{zk.golf} $\mathbb{F}_2$-R1CS benchmarks; BLAKE2s ($14{,}711$), BLAKE2b ($35{,}877$), and SHA-512 ($56{,}362$) heuristic round- and carry-width extrapolations from BLAKE3/SHA-256; Keccak-f[1600] ($38{,}400$) analytic $24{\times}1{,}600$. Bonsai credits precomputed $S$ setup ($654\text{s}+33\text{b}=10.80\text{M}$; uncached $S$ costs $1{,}300\text{s}+36\text{b}=20.42\text{M}$). Cache sizes for cached Sign: SLINCS-128 $128$\,KiB full L3 ($195{,}377$ calls; $64$\,KiB internal $= 195{,}682$; $16$\,KiB embedded $= 197{,}519$), Bonsai-SLINCS $160$\,KiB, Bonsai Regular $20$\,KiB / Custody $2.5$\,MiB, leanSPHINCS $32$\,KiB, SP~800-230 $128$\,MiB full $d{=}1$ tree. $^*$BLINCS uses $195{,}377$ primitive calls ($195{,}378$ compressions on a 64\,B msg because $\tgu{PRF_msg}$ absorbs $96$\,B).\par}
+\par\smallskip{\raggedright\fontsize{5.9}{7.1}\selectfont\color{muted}\emph{$\mathbb{F}_2$-R1CS provenance:} Hash-core constraints only (excluding routing/mux/checksum logic; prime-field arithmetizations such as Halo2/leanVM/EVM can reorder rankings). Per-call constants: BLAKE3 ($10{,}298$) and SHA-256 ($22{,}187$) from optimized \tg{zk.golf} $\mathbb{F}_2$-R1CS benchmarks~\cite{zkgolf}; BLAKE2s ($14{,}711$), BLAKE2b ($35{,}877$), and SHA-512 ($56{,}362$) heuristic round- and carry-width extrapolations from BLAKE3/SHA-256; Keccak-f[1600] ($38{,}400$) analytic $24{\times}1{,}600$. Bonsai credits precomputed $S$ setup ($654\text{s}+33\text{b}=10.80\text{M}$; uncached $S$ costs $1{,}300\text{s}+36\text{b}=20.42\text{M}$). Cache sizes for cached Sign: SLINCS-128 $128$\,KiB full L3 ($195{,}377$ calls; $64$\,KiB internal $= 195{,}682$; $16$\,KiB embedded $= 197{,}519$), Bonsai-SLINCS $160$\,KiB, Bonsai Regular $20$\,KiB / Custody $2.5$\,MiB, leanSPHINCS $32$\,KiB, \tg{SLH-DSA-128f} $240$\,B ($8$-leaf top tree), SP~800-230 $128$\,MiB full $d{=}1$ tree. $^\dagger$\tg{SLH-DSA-SLINCS-SHA2} precomputes 1 SHA-256 key block ($P$) in Verify ($1{+}892.9{+}5{=}898.9$) and 2 key blocks ($P$, $\tg{SK\_seed}$) in KeyGen ($2{+}1{,}253{,}376{=}1{,}253{,}378$) and Sign ($2{+}195{,}375{+}5{+}5{=}195{,}387$ cached; $1{,}448{,}457$ uncached). $^*$BLINCS uses $195{,}377$ primitive calls ($195{,}378$ compressions on a 64\,B msg because $\tgu{PRF_msg}$ absorbs $96$\,B).\par}
 \end{table}
 
 \begin{figure}[t]
@@ -353,64 +356,67 @@ SP~800-230 SHAKE-128-24 & K & 32 & \textbf{3,856} & 1.18B & 302M / 1.48B & 286.5
     \node[anchor=west,font=\sffamily\scriptsize\bfseries,color=ink] at (0,5.20) {(a) Verify $\mathbb{F}_2$-R1CS: Mean (dot) vs.\ Provisioned Max (bar)};
     \node[anchor=west,font=\sffamily\tiny,color=muted] at (0,4.88) {Hash-core constraints (M); ZK circuits must provision for max};
     \foreach \v/\x in {0/0.0, 20/1.0, 40/2.0, 60/3.0, 80/4.0} {
-      \draw[rulecol,thin] ({2.85+\x},-0.55) -- ({2.85+\x},4.55);
-      \node[anchor=north,font=\sffamily\tiny,color=muted] at ({2.85+\x},-0.60) {\v};
+      \draw[rulecol,thin] ({3.05+\x},-0.55) -- ({3.05+\x},4.55);
+      \node[anchor=north,font=\sffamily\tiny,color=muted] at ({3.05+\x},-0.60) {\v};
     }
-    \draw[ink,thin] (2.85,-0.55) -- (2.85,4.55) (2.85,-0.55) -- (7.25,-0.55);
-    \foreach \y/\lbl/\xm/\xx/\col/\txt/\isfix in {
-      4.20/{SP~800-230 SHA2-128-24}/0.332/0.442/{muted}/{6.6 / \textbf{8.8\,M}}/0,
-      3.65/{Bonsai (160, fixed)}/0.540/0.540/{ink!65!brown}/{\textbf{10.8\,M} (fixed)}/1,
-      3.10/{BLINCS (BLAKE3, 128)}/0.461/0.663/{accent}/{9.2 / \textbf{13.3\,M}}/0,
-      2.55/{SP~800-230 SHAKE-128-24}/0.550/0.739/{muted}/{11.0 / \textbf{14.8\,M}}/0,
-      2.00/{leanSPHINCS (128, fixed)}/0.989/0.989/{ink}/{\textbf{19.8\,M} (fixed)}/1,
-      1.45/{Bonsai-SLINCS (160)}/0.807/1.161/{accent!85!black}/{16.1 / \textbf{23.2\,M}}/0,
-      0.90/{SLH-DSA-SLINCS-SHA2}/0.997/1.435/{accent}/{19.9 / \textbf{28.7\,M}}/0,
-      0.35/{SLINCS-Keccak / SHAKE}/1.716/2.473/{accent}/{34.3 / \textbf{49.5\,M}}/0,
-      -0.20/{SLH-DSA-SHA2-128s}/2.434/4.320/{muted}/{48.7 / \textbf{86.4\,M}}/0
+    \draw[ink,thin] (3.05,-0.55) -- (3.05,4.55) (3.05,-0.55) -- (7.40,-0.55);
+    \foreach \y/\lbl/\xm/\xx/\col/\bfill/\txt/\isfix in {
+      4.20/{SP~800-230 SHA2-128-24}/0.332/0.442/{muted}/{muted!28}/{6.6 / \textbf{8.8\,M}}/0,
+      3.65/{Bonsai (160, fixed)}/0.540/0.540/{ink!65!brown}/{ink!65!brown!30}/{\textbf{10.8\,M} (fixed)}/1,
+      3.10/{BLINCS (BLAKE3, 128)}/0.461/0.663/{accent}/{accent!30}/{9.2 / \textbf{13.3\,M}}/0,
+      2.55/{SP~800-230 SHAKE-128-24}/0.550/0.739/{muted}/{muted!28}/{11.0 / \textbf{14.8\,M}}/0,
+      2.00/{leanSPHINCS (128, fixed)}/0.989/0.989/{ink}/{ink!70}/{\textbf{19.8\,M} (fixed)}/1,
+      1.45/{Bonsai-SLINCS (160)}/0.807/1.161/{accent!85!black}/{accent!30}/{16.1 / \textbf{23.2\,M}}/0,
+      0.90/{SLH-DSA-SLINCS-SHA2}/0.997/1.435/{accent}/{accent!30}/{19.9 / \textbf{28.7\,M}}/0,
+      0.35/{SLINCS-128 (Keccak/SHAKE)}/1.716/2.473/{accent}/{accent!30}/{34.3 / \textbf{49.5\,M}}/0,
+      -0.20/{SLH-DSA-SHA2-128s}/2.434/4.320/{muted}/{muted!28}/{48.7 / \textbf{86.4\,M}}/0
     } {
-      \node[anchor=east,font=\sffamily\tiny,color=ink] at (2.78,\y) {\lbl};
-      \fill[\col!30] (2.85,\y-0.13) rectangle ({2.85+\xx},\y+0.13);
-      \draw[\col,line width=1.2pt] ({2.85+\xx},\y-0.15) -- ({2.85+\xx},\y+0.15);
+      \node[anchor=east,font=\sffamily\tiny,color=ink] at (2.98,\y) {\lbl};
+      \fill[\bfill] (3.05,\y-0.13) rectangle ({3.05+\xx},\y+0.13);
+      \draw[\col,line width=1.2pt] ({3.05+\xx},\y-0.15) -- ({3.05+\xx},\y+0.15);
       \ifnum\isfix=1
-        \fill[\col] ({2.85+\xm-0.06},\y-0.06) rectangle ({2.85+\xm+0.06},\y+0.06);
+        \fill[\col] ({3.05+\xm-0.06},\y-0.06) rectangle ({3.05+\xm+0.06},\y+0.06);
       \else
-        \fill[\col] ({2.85+\xm},\y) circle (1.8pt);
+        \fill[\col] ({3.05+\xm},\y) circle (1.8pt);
       \fi
-      \node[anchor=west,font=\sffamily\tiny,color=ink] at ({2.93+\xx},\y) {\txt};
+      \node[anchor=west,font=\sffamily\tiny,color=ink] at ({3.13+\xx},\y) {\txt};
     }
   \end{scope}
 
-  % Panel (b): Signing Work (Cached filled dot vs Uncached open dot) on True Log10 Axis (10^5 to 10^9)
-  \begin{scope}[xshift=9.0cm]
+  % Panel (b): Signing Work (Cached filled dot vs Uncached open dot) on True Log10 Axis (10^4.7 to 10^9.2)
+  \begin{scope}[xshift=9.25cm]
     \node[anchor=west,font=\sffamily\scriptsize\bfseries,color=ink] at (0,5.20) {(b) Sign Calls: Cached ($\bullet$) vs.\ Uncached ($\circ$)};
     \node[anchor=west,font=\sffamily\tiny,color=muted] at (0,4.88) {Native compressions/perms (true $\log_{10}$ axis; not wall-clock)};
-    \foreach \e/\x in {5/0.00, 6/1.00, 7/2.00, 8/3.00, 9/4.00} {
-      \draw[rulecol,thin] ({2.55+\x},-0.55) -- ({2.55+\x},4.55);
-      \node[anchor=north,font=\sffamily\tiny,color=muted] at ({2.55+\x},-0.60) {$10^{\e}$};
+    \foreach \e/\x in {5/0.27, 6/1.17, 7/2.07, 8/2.97, 9/3.87} {
+      \draw[rulecol,thin] ({2.70+\x},-0.55) -- ({2.70+\x},4.55);
+      \node[anchor=north,font=\sffamily\tiny,color=muted] at ({2.70+\x},-0.60) {$10^{\e}$};
     }
-    \draw[ink,thin] (2.55,-0.55) -- (2.55,4.55) (2.55,-0.55) -- (6.80,-0.55);
-    \foreach \y/\lbl/\xc/\xu/\col/\txt in {
-      4.20/{SLH-DSA-128f (S2/K)}/0.027/0.027/{muted}/{106k (unc.)},
-      3.65/{Bonsai Reg.\ (2s+2b)}/0.258/0.606/{ink!65!brown}/{181k / 403k},
-      3.10/{SLINCS-128 (all 4)}/0.291/1.161/{accent}/{195k / 1.45M},
-      2.55/{leanSPHINCS (K)}/0.405/0.720/{ink}/{254k / 525k},
-      2.00/{Bonsai Cust.\ (2s+2b)}/0.464/2.458/{ink!65!brown}/{291k / 28.7M},
-      1.45/{Bonsai-SLINCS (2s)}/0.615/1.329/{accent!85!black}/{412k / 2.13M},
-      0.90/{SLH-DSA-128s (S2/K)}/1.283/1.344/{muted}/{1.92M / 2.21M},
-      0.35/{SLH-DSA-192s (K)}/1.528/1.580/{muted}/{3.38M / 3.80M},
-      -0.20/{SP~800-230 128-24}/3.480/4.183/{muted}/{302M / 1.52B}
+    \draw[ink,thin] (2.70,-0.55) -- (2.70,4.55) (2.70,-0.55) -- (6.75,-0.55);
+    \foreach \y/\lbl/\xc/\xu/\col/\txt/\isclose in {
+      4.20/{SLH-DSA-SHA2-128f (S2)}/0.280/0.296/{muted}/{103k / 107k}/1,
+      3.65/{Bonsai Reg.\ (2s+2b)}/0.502/0.815/{ink!65!brown}/{181k / 403k}/0,
+      3.10/{SLINCS-128 (all 4)}/0.532/1.315/{accent}/{195k / 1.45M}/0,
+      2.55/{leanSPHINCS (K)}/0.634/0.918/{ink}/{254k / 525k}/0,
+      2.00/{Bonsai Cust.\ (2s+2b)}/0.688/2.482/{ink!65!brown}/{291k / 28.7M}/0,
+      1.45/{Bonsai-SLINCS (2s)}/0.824/1.466/{accent!85!black}/{412k / 2.13M}/0,
+      0.90/{SLH-DSA-SHA2-128s (S2)}/1.426/1.481/{muted}/{1.93M / 2.22M}/1,
+      0.35/{SLH-DSA-SHAKE-192s (K)}/1.646/1.692/{muted}/{3.38M / 3.80M}/1,
+      -0.20/{SP~800-230 SHA2-128-24}/3.402/4.035/{muted}/{302M / 1.52B}/0
     } {
-      \node[anchor=east,font=\sffamily\tiny,color=ink] at (2.48,\y) {\lbl};
-      \draw[\col,line width=0.9pt] ({2.55+\xc},\y) -- ({2.55+\xu},\y);
-      \fill[\col] ({2.55+\xc},\y) circle (2.0pt);
-      \ifdim\xu pt>\xc pt
-        \draw[\col,fill=white,line width=0.8pt] ({2.55+\xu},\y) circle (2.0pt);
+      \node[anchor=east,font=\sffamily\tiny,color=ink] at (2.63,\y) {\lbl};
+      \draw[\col,line width=0.9pt] ({2.70+\xc},\y) -- ({2.70+\xu},\y);
+      \ifnum\isclose=1
+        \draw[\col,fill=white,line width=0.8pt] ({2.70+\xu},\y) circle (2.0pt);
+        \fill[\col] ({2.70+\xc},\y) circle (1.2pt);
+      \else
+        \fill[\col] ({2.70+\xc},\y) circle (1.9pt);
+        \draw[\col,fill=white,line width=0.8pt] ({2.70+\xu},\y) circle (1.9pt);
       \fi
-      \node[anchor=west,font=\sffamily\tiny,color=ink] at ({2.63+\xu},\y) {\txt};
+      \node[anchor=west,font=\sffamily\tiny,color=ink] at ({2.78+\xu},\y) {\txt};
     }
   \end{scope}
 \end{tikzpicture}
-\caption{Efficiency comparison (Table~\ref{tab:efficiency}, neutral family palette: grey = SLH-DSA / SP~800-230, brown = Bonsai, black = leanSPHINCS, blue = SLINCS-$N$). Panel~(a): hash-core $\mathbb{F}_2$-R1CS verification constraints (linear from zero), showing both expected mean (dot) and provisioned worst-case max (bar; squares mark fixed-cost schemes; \tg{SHAKE-128s} at $148.0\text{M}$ and \tg{128f} omitted for scale). \tg{SP~800-230 SHA2-128-24} ($8.83\text{M}$) and \tg{Bonsai} ($10.80\text{M}$) require fewer worst-case gates than \tg{BLINCS} ($13.26\text{M}$). Panel~(b): native signing calls on a true $\log_{10}$ axis, distinguishing cached ($\bullet$) from uncached ($\circ$) signing (note \tg{SLH-DSA-128f} and \tg{Bonsai Reg.}\ use fewer cached calls than \tg{SLINCS-128}, and uncached \tg{leanSPHINCS} uses $2.76\times$ fewer permutations than uncached \tg{SLINCS-128}).}
+\caption{Efficiency comparison (Table~\ref{tab:efficiency}, neutral family palette: grey = SLH-DSA / SP~800-230, brown = Bonsai, black = leanSPHINCS, blue = SLINCS-$N$). Panel~(a): hash-core $\mathbb{F}_2$-R1CS verification constraints (linear from zero), showing expected mean (dot) and provisioned worst-case max (bar; squares mark fixed-cost schemes; SHAKE-128s, 128f, 192s, and SP~800-230 192-24 are omitted for scale and tabulated in Table~\ref{tab:efficiency}). SP~800-230 SHA2-128-24 ($8.83\text{M}$) and Bonsai ($10.80\text{M}$) require fewer worst-case gates than BLINCS ($13.26\text{M}$). Panel~(b): native signing calls on a true $\log_{10}$ axis, distinguishing cached ($\bullet$) from uncached ($\circ$) signing (near-coincident pairs draw the cached dot nested beside the uncached circle; SLH-DSA-SHA2-128f and Bonsai Reg.\ use fewer cached calls than SLINCS-128, and uncached leanSPHINCS uses $2.76\times$ fewer permutations than uncached SLINCS-128).}
 \label{fig:efficiency}
 \end{figure}
 
@@ -423,28 +429,28 @@ SP~800-230 SHAKE-128-24 & K & 32 & \textbf{3,856} & 1.18B & 302M / 1.48B & 286.5
   \textbf{Where Bonsai-SLINCS wins:} eliminates BLAKE2b (single 32-bit-friendly BLAKE2s core), cuts Custody KeyGen by $16.53\times$ ($1.72\text{M}$ vs.\ $28.44\text{M}$) and uncached Custody Sign by $13.5\times$ ($2.13\text{M}$ vs.\ $28.73\text{M}$), supports a $3.7\times$ larger nominal cap than Custody and $477\times$ larger than Regular ($10^9$ vs.\ $2^{28}$/$2^{21}$), retains $137.21$\,b at $100\times$ its own cap (vs.\ $116.17$\,b Custody / $99.44$\,b Regular at $100\times$ their own caps, and avoids Regular's collapse to $64.84$\,b at $10^9$), maintains $167.61$\,b conservative $U=10^{15}$ NA FORS (vs.\ $146.60$\,b / $141.27$\,b), removes the $\wotsC$ counter-skip blind spot, and replaces ``no whole-scheme proof'' with SLINCS-$N$'s generic prose reduction and mechanized component suite (note: Bonsai-SLINCS is analytic only, with no PID or byte codecs yet).
 
   \item \textbf{leanSPHINCS vs.\ leanSPHINCS-SLINCS (Keccak-256, $N=128$):}
-  \textbf{Where leanSPHINCS wins:} verification calls ($515$ fixed vs.\ $893.9$ mean / $1{,}288$ max, $1.74\times$ fewer mean / $2.50\times$ fewer provisioned max permutations), KeyGen ($271\text{k}$ vs.\ $1.25\text{M}$, $4.62\times$ fewer), \textbf{uncached Sign ($525\text{k}$ vs.\ $1.45\text{M}$, $2.76\times$ fewer permutations)}, VK size ($32$ vs.\ $64$\,B), MBS ($\approx 2^{133}$ vs.\ $2^{92}$), an end-to-end machine-checked Lean~4 RPM proof, and PR~\#946 verified x86-64/AArch64 machine-code verification.
+  \textbf{Where leanSPHINCS wins:} verification calls ($515$ fixed vs.\ $893.9$ mean / $1{,}288$ max, $1.74\times$ fewer mean / $2.50\times$ fewer provisioned max permutations), KeyGen ($271\text{k}$ vs.\ $1.25\text{M}$, $4.62\times$ fewer), \textbf{uncached Sign} ($525\text{k}$ vs.\ $1.45\text{M}$, $2.76\times$ fewer permutations), VK size ($32$ vs.\ $64$\,B), MBS ($\approx 2^{133}$ vs.\ $2^{92}$), an end-to-end machine-checked Lean~4 RPM proof, and PR~\#946 verified x86-64/AArch64 machine-code verification.
   \textbf{Where leanSPHINCS-SLINCS wins:} smaller signature ($7{,}632$ vs.\ $7{,}740$\,B, $-108$\,B), fewer cached signing permutations ($195\text{k}$ on a $128$\,KiB cache vs.\ $254\text{k}$ on a $32$\,KiB cache, $1.30\times$ fewer, with $g=0$ and no counter-skip blind spot), arbitrary-length messages (vs.\ 32\,B only), strictly single-permutation internal calls (vs.\ 8-perm $T_v$), $99.28$\,b vs.\ $8.10$\,b at $100\times$ each scheme's own cap, $129.24$\,b vs.\ $118.20$\,b conservative $U=10^{15}$ FORS, 256-bit seed separation, and a falsifiable standard-model reduction (analytic only; no PID or machine-code verifier).
 
   \item \textbf{SLH-DSA (FIPS~205 \& SP~800-230) vs.\ SLH-DSA-SLINCS (SHA-2 and SHAKE, $N=128$):}
-  \textbf{Where FIPS~205 SLH-DSA wins:} $2^{64}$ signing budget, $32$\,B VK, $4.29$--$4.33\times$ fewer KeyGen calls on \tg{128s} ($274\times$ on \tg{128f}), $1.83\times$ fewer signing calls on \tg{128f} (at $2.24\times$ larger signatures and $7.1\times$ more verify calls), $<0.02$\,b $U=10^{15}$ FORS tail loss on \tg{128s}, built-in context string, $2^{115.5}$ MBS, NIST standardization + ACVP/CMVP ecosystem, and a mechanized single-key EasyCrypt proof (\tg{BDHMS24}). \textbf{Where NIST SP~800-230 \tg{128-24} wins:} $3{,}856$\,B signature (half of SLINCS-128), lowest provisioned R1CS of all 17 rows ($6.64/8.83\text{M}$ on SHA-2, $11.00/14.78\text{M}$ on SHAKE), and $128.60$\,b $U=10^{15}$ NA FORS---at the steep trade-off of a $2^{24}$ cap, $1.22\text{B}$ KeyGen compressions, and $302\text{M}$ cached signing compressions ($1{,}546\times$ more than \tg{SLH-DSA-SLINCS-SHA2}).
+  \textbf{Where FIPS~205 SLH-DSA wins:} $2^{64}$ signing budget, $32$\,B VK, $4.29$--$4.33\times$ fewer KeyGen calls on \tg{128s} ($274\times$ on \tg{128f}), $1.91$--$1.92\times$ fewer cached signing calls on \tg{128f} ($1.83\times$ uncached, at $2.24\times$ larger signatures and $7.1\times$ more verify calls), $<0.02$\,b $U=10^{15}$ FORS tail loss on \tg{128s}, built-in context string, $2^{115.5}$ MBS, NIST standardization + ACVP/CMVP ecosystem, and a mechanized single-key EasyCrypt proof (\tg{BDHMS24}). \textbf{Where NIST SP~800-230 \tg{128-24} wins:} $3{,}856$\,B signature (half of SLINCS-128), lowest provisioned R1CS of all 18 rows on SHA-2 ($6.64/8.83\text{M}$; \tg{SHAKE-128-24} is $11.00/14.78\text{M}$, above Bonsai's $10.80\text{M}$ and BLINCS's $13.26\text{M}$), and $128.60$\,b $U=10^{15}$ NA FORS---at the steep trade-off of a $2^{24}$ cap, $1.22\text{B}$ KeyGen compressions, and $302\text{M}$ cached signing compressions ($1{,}546\times$ more than \tg{SLH-DSA-SLINCS-SHA2}).
   \textbf{Where SLH-DSA-SLINCS wins:} smaller signature than FIPS~205 \tg{128s} ($7{,}632$ vs.\ $7{,}856$\,B, $-2.9\%$), $2.41$--$2.44\times$ fewer mean verification compressions/permutations ($2.99$--$3.01\times$ fewer worst-case, cutting provisioned max R1CS from $86.4$--$148.0\text{M}$ down to $28.7$--$49.5\text{M}$), $9.78$--$9.86\times$ fewer cached signing calls ($1.52$--$1.53\times$ fewer uncached), single-block internal calls (1 vs.\ 10 SHA-256 / 5 SHAKE), 256-bit $P$, mandatory hedging, and \tg{SM-DSPR}-free falsifiable proof components (analytic only).
 
   \item \textbf{Cross-Primitive Profile---Flagship BLINCS (\tg{PID=0x67}) vs.\ Every Baseline:}
   Instantiating SLINCS-128 with keyed BLAKE3 eliminates key-block setup and uses a 7-round single-block compression with native multi-way SIMD parallelism.
-  \textbf{Where BLINCS wins:} (a)~$7{,}632$\,B signature---smallest among all interactive-signing 128-bit schemes compared (smaller than leanSPHINCS by $108$\,B and FIPS~205 \tg{128s} by $224$\,B; smaller than 160-bit Bonsai by $180$\,B on a 128- vs.\ 160-bit cross-level basis, while SP~800-230 \tg{128-24} is smaller at $3{,}856$\,B); (b)~lowest \emph{mean} hash-core $\mathbb{F}_2$-R1CS verification work ($9.21\text{M}$) among interactive-signing schemes ($2.15\times$ lower mean / $1.49\times$ lower max than leanSPHINCS's $19.78\text{M}$; $5.29\times$ mean / $6.51\times$ max below \tg{SLH-DSA-SHA2-128s}; $1.17\times$ lower mean than 160-bit Bonsai); (c)~frozen normative spec, C11/Python references, dual byte codecs, and live 26/26 KAT parity~\cite{blincs_spec,slincs_red}; and (d)~compact signing cache tiers ($195{,}377$ calls / $195{,}378$ compressions at $128$\,KiB, $195{,}682$ at $64$\,KiB, $197{,}519$ at $16$\,KiB embedded) plus $\approx 0.7$\,KiB streaming verification RAM.
+  \textbf{Where BLINCS wins:} (a)~$7{,}632$\,B signature---smallest among all 128-bit schemes outside SP~800-230's $302\text{M}$-call signing regime (smaller than leanSPHINCS by $108$\,B and FIPS~205 \tg{128s} by $224$\,B; smaller than 160-bit Bonsai by $180$\,B on a 128- vs.\ 160-bit cross-level basis, while SP~800-230 \tg{128-24} is smaller at $3{,}856$\,B); (b)~lowest \emph{mean} hash-core $\mathbb{F}_2$-R1CS verification work ($9.21\text{M}$) outside SP~800-230 ($2.15\times$ lower mean / $1.49\times$ lower max than leanSPHINCS's $19.78\text{M}$; $5.29\times$ mean / $6.51\times$ max below \tg{SLH-DSA-SHA2-128s}; $1.17\times$ lower mean than 160-bit Bonsai); (c)~frozen normative spec, C11/Python references, dual byte codecs, and live 26/26 KAT parity~\cite{blincs_spec,slincs_red}; and (d)~compact signing cache tiers ($195{,}377$ calls / $195{,}378$ compressions at $128$\,KiB, $195{,}682$ at $64$\,KiB, $197{,}519$ at $16$\,KiB embedded; streaming verification RAM $\approx 0.7$\,KiB, comparable to streaming SLH-DSA and Bonsai verifiers at $< 2$\,KiB).
   \textbf{Where baselines beat BLINCS:} (a)~provisioned worst-case $\mathbb{F}_2$-R1CS circuits: \tg{SP~800-230 SHA2-128-24} ($8.83\text{M}$, $1.50\times$ smaller) and 160-bit \tg{Bonsai} ($10.80\text{M}$ fixed, $1.23\times$ smaller) both beat BLINCS's worst-case $13.26\text{M}$; (b)~wire size: \tg{SP~800-230 128-24} ($3{,}856$\,B) is half as large, and all baselines have smaller verifying keys ($32$/$40$\,B vs.\ $64$\,B); (c)~signing budget and KeyGen: FIPS~205 supports $2^{64}$ signatures and $4.3\times$--$274\times$ cheaper KeyGen, while uncached leanSPHINCS signs in $2.76\times$ fewer calls; (d)~API/security features: built-in context strings (SLH-DSA, Bonsai), higher raw MBS ($2^{106}$--$2^{133}$ vs.\ $2^{92}$), optional deterministic signing without mandatory RNG; and (e)~maturity and assurance: NIST FIPS~205 standardization, Bonsai's measured Ledger firmware, leanSPHINCS's end-to-end Lean~4 proof + verified machine-code verifier, and the fact that BLAKE3's 7-round single-compression margin and BLINCS itself lack independent third-party cryptanalysis and peer review.
 \end{enumerate}
 
 \subsection{Selected Cross-Family Comparisons}
 \label{sec:cross_family}
 
-Tables~\ref{tab:taxonomy}--\ref{tab:efficiency} provide the complete 17-configuration matrix; four cross-family comparisons highlight interactions beyond matched pairs:
+Tables~\ref{tab:taxonomy}--\ref{tab:efficiency} provide the complete 18-configuration matrix; four cross-family comparisons highlight interactions beyond matched pairs:
 \begin{itemize}[itemsep=1pt,topsep=2pt]
   \item \textbf{Bonsai (160-bit) vs.\ leanSPHINCS (128-bit):} Both use deterministic $\wotsC$ grinding for fixed verification budgets and $\approx 7.8$\,KB signatures, yet occupy opposite ends of assurance and API generality. Bonsai targets 160-bit security, signs arbitrary-length messages with a $255$\,B context, ships measured Ledger test firmware ($8.38$\,s), and requires $1.83\times$ fewer $\mathbb{F}_2$-R1CS verify constraints than leanSPHINCS ($10.80\text{M}$ vs.\ $19.78\text{M}$, cross-level 160- vs.\ 128-bit)---but has no whole-scheme proof. leanSPHINCS delivers an end-to-end Lean~4 RPM proof, verified machine-code verification, $32$\,B VK, $2^{133}$ MBS, and a $2^{30}$ cap---but restricts messages to 32\,B, drops to $8.10$\,b at $100\times$ cap overrun, and pays $1.83\times$ higher $\mathbb{F}_2$-R1CS cost from Keccak-f[1600].
-  \item \textbf{Bonsai (160-bit) vs.\ FIPS~205 SLH-DSA (128s and 192s):} Against same-class 192-bit \tg{SLH-DSA-SHA2-192s} ($16{,}224$\,B sig, $82.46/138.30\text{M}$ R1CS), Bonsai halves signature size and cuts provisioned R1CS by $12.8\times$ (and against 128-bit \tg{SLH-DSA-SHA2-128s}, Bonsai's fixed $10.80\text{M}$ R1CS is $8.0\times$ below \tg{128s}'s $86.40\text{M}$ max at comparable size $7{,}812$ vs.\ $7{,}856$\,B). FIPS~205 counters with NIST standardization, $2^{64}$ lifetime, $<0.02$\,b $U=10^{15}$ FORS tail loss, zero counter-skip risk, and \tg{BDHMS24}, whereas Bonsai Custody pays $67$--$97\times$ heavier KeyGen and lacks a whole-scheme proof.
+  \item \textbf{Bonsai (160-bit) vs.\ FIPS~205 SLH-DSA (128s and 192s):} Against same-class 192-bit \tg{SLH-DSA-\allowbreak SHA2-192s} ($16{,}224$\,B sig, $82.46/138.30\text{M}$ R1CS), Bonsai halves signature size and cuts provisioned R1CS by $12.8\times$ (and against 128-bit \tg{SLH-DSA-\allowbreak SHA2-128s}, Bonsai's fixed $10.80\text{M}$ R1CS is $8.0\times$ below \tg{128s}'s $86.40\text{M}$ max at comparable size $7{,}812$ vs.\ $7{,}856$\,B). FIPS~205 counters with NIST standardization, $2^{64}$ lifetime, $<0.02$\,b $U=10^{15}$ FORS tail loss, zero counter-skip risk, and \tg{BDHMS24}, whereas Bonsai Custody pays $67$--$97\times$ heavier KeyGen and lacks a whole-scheme proof.
   \item \textbf{leanSPHINCS vs.\ SLH-DSA-SHAKE-128s:} On the same Keccak-f[1600] sponge, leanSPHINCS uses $4.18\times$ fewer mean verify permutations ($7.48\times$ fewer max), $7.52\times$ fewer cached signing permutations ($4.19\times$ fewer uncached), $116$\,B smaller signatures, and verified native machine code, whereas \tg{SLH-DSA-SHAKE-128s} supports arbitrary messages, built-in contexts, $2^{64}$ lifetimes, $<0.02$\,b multi-user FORS tail loss, zero counter-skip risk, and NIST standardization.
-  \item \textbf{Within-level SLINCS-128 primitive ladder:} Holding the SLINCS-128 architecture constant ($7{,}632$\,B sig, $893.9$--$898.9$ mean / $1{,}288$--$1{,}293$ max calls) separates primitive cost cleanly: in $\mathbb{F}_2$-R1CS verify constraints, \textbf{BLINCS} (BLAKE3, $9.21/13.26\text{M}$) is $2.16\times$ smaller than \textbf{SLH-DSA-SLINCS-SHA2} (SHA-256, $19.94/28.69\text{M}$) and $3.73\times$ smaller than \textbf{leanSPHINCS-SLINCS} and \textbf{SLH-DSA-SLINCS-SHAKE} (identical Keccak-f[1600] counts, $34.32/49.46\text{M}$); comparing \textbf{Bonsai-SLINCS} ($16.13/23.21\text{M}$) reflects both BLAKE2s and its higher $N=160$ target ($11{,}672$\,B sig).
+  \item \textbf{Within-level SLINCS-128 primitive ladder:} Holding the SLINCS-128 geometry fixed ($7{,}632$\,B sig, $893.9$--$898.9$ mean / $1{,}288$--$1{,}293$ max calls) separates primitive cost cleanly: in $\mathbb{F}_2$-R1CS verify constraints, \textbf{BLINCS} (BLAKE3, $9.21/13.26\text{M}$) is $2.16\times$ smaller than \textbf{SLH-DSA-SLINCS-SHA2} (SHA-256, $19.94/28.69\text{M}$) and $3.73\times$ smaller than \textbf{leanSPHINCS-SLINCS} and \textbf{SLH-DSA-SLINCS-SHAKE} (identical Keccak-f[1600] counts, $34.32/49.46\text{M}$). Comparing \textbf{Bonsai-SLINCS} ($16.13/23.21\text{M}$) reflects both BLAKE2s and its higher $N=160$ target ($11{,}672$\,B sig).
 \end{itemize}
 
 \section{All-to-All Deployment Decision Guide}
@@ -462,22 +468,22 @@ No single stateless HBS dominates all requirements. Table~\ref{tab:decision} sum
 \toprule
 \bfseries\sffamily Primary Deployment Priority & \bfseries\sffamily Best Choice & \bfseries\sffamily Decisive Advantage & \bfseries\sffamily Cost / Risk Accepted \\
 \midrule
-NIST standardization, $>10^9$ sigs/key, or 32\,B VK + zero MU FORS tail &
+NIST standardization, $>2^{30}$ sigs/key, or 32\,B VK + $<0.02$\,b MU tail (\tg{s}) &
 \textbf{FIPS~205 SLH-DSA} (\tg{128s/f}, \tg{192s}) &
 Finalized NIST standard; $2^{64}$ lifetime; $133.73$\,b $U{=}10^{15}$ FORS (\tg{128s}); $2^{115.5}$ MBS; \tg{BDHMS24} EasyCrypt proof &
-$2.4\times$ more verify calls and $9.8\times$ more cached sign calls than \tg{SLH-DSA-SLINCS}; multi-block $T_{\mathrm{len}}$; \tg{SM-DSPR}; $2^{-29.3}$ seed-coll.\ term \\
+$2.4\times$ more verify calls and $9.8\times$ more cached sign calls than \tg{SLH-DSA-SLINCS}; multi-block $T_{\mathrm{len}}$; \tg{SM-DSPR}; $2^{-29.3}$ seed-coll.\ term; $-14.8$\,b NA tail on \tg{128f} \\
 \midrule
 Smallest signature \& provisioned R1CS for sign-once / firmware use ($\le 2^{24}$ sigs) &
-\textbf{NIST SP~800-230} (\tg{SHA2/SHAKE-128-24}) &
-$3{,}856$\,B sig; lowest provisioned $\mathbb{F}_2$-R1CS ($8.83\text{M}$ max SHA-2); $32$\,B VK; $128.60$\,b $U{=}10^{15}$ FORS &
-Hard $2^{24}$ cap; $1.22\text{B}$ KeyGen and $302\text{M}$ cached Sign ($1.52\text{B}$ uncached); $128$\,MiB cache; draft spec (IPD) \\
+\textbf{NIST SP~800-230} (\tg{128-24}, \tg{192-24}) &
+$3{,}856$\,B (128) / $7{,}752$\,B (192) sig; lowest provisioned $\mathbb{F}_2$-R1CS ($8.83\text{M}$ max SHA-2); $128.60$\,b / $193.29$\,b $U{=}10^{15}$ FORS &
+Hard $2^{24}$ cap; $1.15$--$1.22\text{B}$ KeyGen and $302$--$906\text{M}$ cached Sign ($1.5$--$2.1\text{B}$ uncached); $128$\,MiB cache; draft spec (IPD) \\
 \midrule
 Verified x86-64/AArch64 machine-code verifier + fixed 515-perm Keccak verify (32\,B msg) &
 \textbf{leanSPHINCS} &
 PR~\#946 verified native machine-code verifier; end-to-end Lean~4 RPM proof; $515$ fixed perms; $2^{133}$ MBS &
 Fixed 32\,B msg only; $8.10$\,b at $100\times$ cap overrun; single-key RPM ($118.20$\,b $U{=}10^{15}$ FORS); $\wotsC$ counter-skip blind spot \\
 \midrule
-Smallest 160-bit sig \& fixed R1CS on physical Ledger test firmware today &
+Fixed $10.80\text{M}$ R1CS \& compact 160-bit sig on physical Ledger firmware today &
 \textbf{Bonsai} (Regular / Custody) &
 $7{,}812$\,B 160-bit sig; $10.80\text{M}$ fixed R1CS (beats BLINCS max); $8.38$\,s Ledger signing; $40$\,B VK; $255$\,B context &
 No whole-scheme proof (pruned siblings \& rej.\ rand.\ open); $\wotsC$ counter-skip ($2^{62}$/$2^{41}$); $141.27$\,b $U{=}10^{15}$ FORS (Reg.) \\
@@ -494,29 +500,30 @@ $10^9$ cap; $64$\,B VK; $4.3\times$ heavier KeyGen; $2^{92}$ MBS; caller-managed
 \midrule
 160-bit target with falsifiable generic reduction and single BLAKE2s core &
 \textbf{Bonsai-SLINCS} (BLAKE2s only, analytic) &
-Zero BLAKE2b; $16.5\times$ cheaper Custody KeyGen; $167.61$\,b $U{=}10^{15}$ FORS; $137.21$\,b at $100\times$ cap; $g{=}0$ &
+Zero BLAKE2b; $16.5\times$ cheaper Custody KeyGen; $167.61$\,b $U{=}10^{15}$ FORS; $137.21$\,b at $100\times$ cap; $2^{113}$ MBS; $g{=}0$ &
 $+3{,}860$\,B sig ($11{,}672$\,B); $1.49\times$ mean / $2.15\times$ max verify R1CS vs.\ Bonsai; $64$\,B VK; caller context; mandatory RNG; \tg{SM-oPRE}; proved cap $\approx 54.4$\,b; analytic only \\
 \midrule
 Unconstrained primitive ($\le 10^9$ cap) balancing size, mean verify work, and $g{=}0$ hedging &
 \textbf{BLINCS} (BLAKE3, \tg{PID=0x67}) &
-$7{,}632$\,B sig; lowest mean R1CS ($9.21\text{M}$) among interactive signers; $g{=}0$, mandatory hedging, 256-bit $P$; 223 Lean+HOL theorems + 26/26 KAT parity &
+$7{,}632$\,B sig; lowest mean R1CS ($9.21\text{M}$) outside SP~800-230; $g{=}0$, mandatory hedging, 256-bit $P$; 223 machine-checked theorems + 26/26 KAT parity &
 Max R1CS $13.26\text{M}$ exceeds Bonsai ($10.80\text{M}$) \& SP~800-230 ($8.83\text{M}$); $10^9$ cap; $64$\,B VK; $1.25\text{M}$ KeyGen; $2^{92}$ MBS; caller context; mandatory RNG; \tg{SM-oPRE}; proved $U{=}10^{15}$ cap $\approx 24.7$\,b; non-NIST 7-round BLAKE3 \& no external review or machine-code verifier yet \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\begin{thebibliography}{11}
+{\footnotesize\begin{thebibliography}{12}\setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
 \bibitem{blincs_spec} AI agents working for Zooko Wilcox (Shielded Labs), \emph{$\mathrm{SLINCS}\text{-}N[\Pi_{\mathrm{short}}, \Pi_{\mathrm{msg}}]$ and BLINCS Specification}, 10 Dec.\ 2026, \tgu{BLINCS_SPEC.pdf} (BLAKE3 \tg{3424a75172622c85\allowbreak 831f9b23a120c714\allowbreak f5b5c45ef14cde8f\allowbreak 99ba624bb00dbba7}).
-\bibitem{slincs_red} AI agents working for Zooko Wilcox (Shielded Labs), \emph{Security Reduction and Dual Formal Verification of $\mathrm{SLINCS}\text{-}N[\Pi_{\mathrm{short}}, \Pi_{\mathrm{msg}}]$}, 10 Dec.\ 2026, \tgu{SLINCS_GENERIC_REDUCTION.pdf} (BLAKE3 \tg{fca43881e633d031\allowbreak aa2a602e924d50db\allowbreak 8418cb896f0e2d31\allowbreak d0f399fb363141e1}; formal-proof code pinned at \tg{29cb77e} and \tgu{verify_matched_comparison.py} at \url{https://github.com/jasonhadler25/blincs-drafts}).
+\bibitem{slincs_red} AI agents working for Zooko Wilcox (Shielded Labs), \emph{Security Reduction and Dual Formal Verification of $\mathrm{SLINCS}\text{-}N[\Pi_{\mathrm{short}}, \Pi_{\mathrm{msg}}]$}, 10 Dec.\ 2026, \tgu{SLINCS_GENERIC_REDUCTION.pdf} (BLAKE3 \tg{fca43881e633d031\allowbreak aa2a602e924d50db\allowbreak 8418cb896f0e2d31\allowbreak d0f399fb363141e1}; formal-proof code pinned at \tg{29cb77e}; \tgu{verify_matched_comparison.py} BLAKE3 \tg{1d5464df0f102f24\allowbreak 1901e8b2136a44c2\allowbreak 5abbf97e540c75ff\allowbreak 090e71e528bee30e} at \url{https://github.com/jasonhadler25/blincs-drafts}).
 \bibitem{bonsai_repo} ValarGroup, \emph{Bonsai (\tg{ZPQ-B2SB-160}, \tg{zpq-blake2-160 0.4.0-rc.2})}, repository \url{https://github.com/valargroup/bonsai}, commit \tg{33a3165}, Dec.\ 2026 (\tgu{src/params.rs}, \tgu{docs/spec.md}, \tgu{docs/security.md}, \tgu{docs/measurements.md}).
 \bibitem{leansphincs_repo} leanEthereum, \emph{leanSPHINCS in \tg{leanVM}}, repository \url{https://github.com/leanEthereum/leanVM}, commit \tg{c2212e53}, Dec.\ 2026 (\tgu{crates/lean_sphincs/}, \tgu{doc/lean_sphincs/main.tex}, \tgu{formal/Statement/LeanSphincs.lean}; PR~\#946 verified x86-64/AArch64 machine-code verifier stack \tg{b0b683b62c}/\tg{6d502aea62}).
 \bibitem{FIPS205} National Institute of Standards and Technology (NIST), \emph{Stateless Hash-Based Digital Signature Standard (SLH-DSA)}, FIPS PUB 205, August 2024.
 \bibitem{SP800230} Q.\ Dang and D.\ Moody, \emph{Additional SLH-DSA Parameter Sets for Limited-Signature Use Cases}, NIST Special Publication 800-230 (Initial Public Draft), April 2026, DOI: \tg{10.6028/NIST.SP.800-230.ipd}.
-\bibitem{BDHMS24} M.\ Barbosa, F.\ Dupressoir, A.\ H\"ulsing, M.\ Meijers, and P.-Y.\ Strub, \emph{A Tight Security Proof for SPHINCS$^+$, Formally Verified}, ASIACRYPT 2024, LNCS~15487, pp.\ 35--67, 2024 (IACR ePrint 2024/910).
+\bibitem{BDHMS24} M.\ Barbosa, F.\ Dupressoir, A.\ H\"ulsing, M.\ Meijers, and P.-Y.\ Strub, \emph{A Tight Security Proof for SPHINCS$^+$, Formally Verified}, ASIACRYPT 2024 / IACR ePrint 2024/910, 2024.
 \bibitem{PKC22} R.\ Perlner, J.\ Kelsey, and D.\ Cooper, \emph{Breaking Category Five SPHINCS$^+$ with SHA-256}, PQCrypto 2022, LNCS 13512 / IACR ePrint 2022/1061, 2022.
 \bibitem{CMP18} L.\ Castelnovi, A.\ Martinelli, and T.\ Prest, \emph{Grafting Trees: A Fault Attack against the SPHINCS Framework}, PQCrypto 2018 / IACR ePrint 2018/102, 2018.
 \bibitem{Genet23} A.\ Gen\^et, \emph{On Protecting SPHINCS$^+$ Against Fault Attacks}, IACR ePrint 2023/042, 2023.
 \bibitem{CDF21} C.\ Cremers, S.\ D\"uzl\"u, R.\ Fiedler, M.\ Fischlin, and C.\ Janson, \emph{BUFFing Signature Schemes Beyond Unforgeability and the Case of Post-Quantum Signatures}, IEEE S\&P 2021 / IACR ePrint 2020/1525, 2021.
-\end{thebibliography}
+\bibitem{zkgolf} zk.golf, \emph{ZK Hash-Function Circuit Benchmarks ($\mathbb{F}_2$-R1CS)}, \url{https://zk.golf}, 2025--2026.
+\end{thebibliography}}
 
 \end{document}

@@ -180,7 +180,7 @@ def slincs_counts(N: int):
 
 def main():
     if not __debug__:
-        raise RuntimeError("Run with python3 -B (not -O)!")
+        raise RuntimeError("Run with python3 -B (not -O).")
 
     s128, s144, s160 = slincs_counts(128), slincs_counts(144), slincs_counts(160)
     assert (s128["sig"], s144["sig"], s160["sig"]) == (7632, 9644, 11672)
@@ -265,10 +265,11 @@ def main():
     ls_fors = 24 * (1024 + 1024 + 1023) + ls_t_k
     ls_low = 2 * (256 * ls_wots_leaf + 255)
     ls_wots_sign_3 = 3 * (64 + 128 + ls_trials)
-    # Exact match to crates/lean_sphincs/src/scheme.rs: cached top tree (32 KiB) omits keygen(sk).
-    ls_sign_cac = 2 + ls_fors + ls_low + ls_wots_sign_3
+    # Exact match to crates/lean_sphincs/src/scheme.rs (DIGEST_CALLS=2) & main.tex L308-316:
+    # 1 PRF_msg + 2 H_msg = 3 perms; cached top tree (32 KiB) omits keygen(sk).
+    ls_sign_cac = 3 + ls_fors + ls_low + ls_wots_sign_3
     ls_sign_unc = ls_kg + ls_sign_cac
-    assert (ls_fors, ls_low) == (73708, 135678)
+    assert (ls_fors, ls_low, round(ls_sign_cac), round(ls_sign_unc)) == (73708, 135678, 253976, 525337)
     ls_r1cs_ver = ls_ver * R1CS["Keccak"]
 
     # --- PAIR 2B: leanSPHINCS-SLINCS := SLINCS-128[Keccak256f, Keccak256] ---
@@ -295,6 +296,7 @@ def main():
     hmsg_s2_f = sha256_comps(48 + 64) + 2 * sha256_comps(16 + 16 + 32 + 4)
     kg_s2_f = 1 + 8 * wots_s2 + 7
     fors_s2_f = 33 * (2 * 64 + 63) + tk_s2_f
+    sign_s2_f_cac = 1 + 21 * (8 * wots_s2 + 7) + fors_s2_f + hmsg_s2_f + prfmsg_s2 + (35 + 35 * 15) - m16f
     sign_s2_f_unc = 1 + 22 * (8 * wots_s2 + 7) + fors_s2_f + hmsg_s2_f + prfmsg_s2
     ver_s2_f_mean = 1 + hmsg_s2_f + 33 + 33 * 6 + tk_s2_f + 22 * (m16f + tlen_s2) + 66
     ver_s2_f_max = 1 + hmsg_s2_f + 33 + 33 * 6 + tk_s2_f + 22 * (fmax16 + tlen_s2) + 66
@@ -312,6 +314,7 @@ def main():
     tk_k_f = shake256_perms(48 + 16 * 33)
     kg_k_f = 8 * wots_k + 7
     fors_k_f = 33 * (2 * 64 + 63) + tk_k_f
+    sign_k_f_cac = 21 * kg_k_f + fors_k_f + 2 + (35 + 35 * 15) - m16f
     sign_k_f_unc = 22 * kg_k_f + fors_k_f + 2
     ver_k_f_mean = 1 + 33 + 33 * 6 + tk_k_f + 22 * (m16f + tlen_k) + 66
     ver_k_f_max = 1 + 33 + 33 * 6 + tk_k_f + 22 * (fmax16 + tlen_k) + 66
@@ -337,15 +340,18 @@ def main():
     r1cs_192_s2_mean = float(ver_192_s2_256_mean) * R1CS["SHA256"] + ver_192_s2_512 * R1CS["SHA512"]
     r1cs_192_s2_max = ver_192_s2_256_max * R1CS["SHA256"] + ver_192_s2_512 * R1CS["SHA512"]
 
+    # SHAKE-192 H_msg absorbs R(24)||PK.seed(24)||PK.root(24)||M'(66) = 138 B >= 136 B rate -> 2 perms (PRF_msg = 1 perm).
+    hmsg_192_k = shake256_perms(24 * 3 + 2 + 64)
+    assert hmsg_192_k == 2
     tlen_192_k, tk_192_k = shake256_perms(56 + 24 * 51), shake256_perms(56 + 24 * 17)
     assert (tlen_192_k, tk_192_k) == (10, 4)
     wots_192_k = 51 + 51 * 15 + tlen_192_k
     kg_192_k = 512 * wots_192_k + 511
     fors_192_k = 17 * (2 * 16384 + 16383) + tk_192_k
-    sign_192_k_cac = 6 * kg_192_k + fors_192_k + 2 + (51 + 51 * 15) - m192f
-    sign_192_k_unc = 7 * kg_192_k + fors_192_k + 2
-    ver_192_k_mean = 1 + 17 + 17 * 14 + tk_192_k + 7 * (m192f + tlen_192_k) + 63
-    ver_192_k_max = 1 + 17 + 17 * 14 + tk_192_k + 7 * (fmax192 + tlen_192_k) + 63
+    sign_192_k_cac = 6 * kg_192_k + fors_192_k + 1 + hmsg_192_k + (51 + 51 * 15) - m192f
+    sign_192_k_unc = 7 * kg_192_k + fors_192_k + 1 + hmsg_192_k
+    ver_192_k_mean = hmsg_192_k + 17 + 17 * 14 + tk_192_k + 7 * (m192f + tlen_192_k) + 63
+    ver_192_k_max = hmsg_192_k + 17 + 17 * 14 + tk_192_k + 7 * (fmax192 + tlen_192_k) + 63
 
     # --- NIST SP 800-230 IPD (April 2026): Limited-Signature (2^24 cap) Parameter Sets ---
     _, _, L128_w4, m128_w4, fmax128_w4 = wots_dp_stats(128, 4)
@@ -374,15 +380,33 @@ def main():
     _, _, L192_w8, m192_w8, fmax192_w8 = wots_dp_stats(192, 8)
     assert (L192_w8, fmax192_w8) == (67, 462)
     assert 24 * (1 + 9 * 26 + 67 + 21) == 7752
+    # SP 800-230 SHA2-192-24 (FIPS 205 §11.2.2 split: SHA-256 for F/PRF; SHA-512 for H/T_l/H_msg/PRF_msg)
+    tlen_230_192_s512, tk_230_192_s512 = sha512_comps(22 + 24 * 67), sha512_comps(22 + 24 * 9)
+    assert (tlen_230_192_s512, tk_230_192_s512) == (13, 2)
+    wots_230_192_s256 = 67 + 67 * 7
+    kg_230_192_s256 = 1 + (1 << 21) * wots_230_192_s256
+    kg_230_192_s512 = 1 + (1 << 21) * tlen_230_192_s512 + ((1 << 21) - 1)
+    fors_230_192_s256 = 9 * (2 * (1 << 25))
+    fors_230_192_s512 = 9 * ((1 << 25) - 1) + tk_230_192_s512
+    sign_230_192_s2_cac_256 = 1 + fors_230_192_s256 + wots_230_192_s256 - m192_w8
+    sign_230_192_s2_cac_512 = 1 + fors_230_192_s512 + hmsg_192_s512 + 4
+    sign_230_192_s2_unc_256 = kg_230_192_s256 + fors_230_192_s256
+    sign_230_192_s2_unc_512 = kg_230_192_s512 + fors_230_192_s512 + hmsg_192_s512 + 4
+    ver_230_192_s2_256_mean = 1 + 9 + m192_w8
+    ver_230_192_s2_256_max = 1 + 9 + fmax192_w8
+    ver_230_192_s2_512 = 1 + hmsg_192_s512 + 9 * 25 + tk_230_192_s512 + tlen_230_192_s512 + 21
+    r1cs_230_192_s2_mean = float(ver_230_192_s2_256_mean) * R1CS["SHA256"] + ver_230_192_s2_512 * R1CS["SHA512"]
+    r1cs_230_192_s2_max = ver_230_192_s2_256_max * R1CS["SHA256"] + ver_230_192_s2_512 * R1CS["SHA512"]
+
     tlen_230_192_k, tk_230_192_k = shake256_perms(56 + 24 * 67), shake256_perms(56 + 24 * 9)
     assert (tlen_230_192_k, tk_230_192_k) == (13, 3)
     wots_230_192_k = 67 + 67 * 7 + tlen_230_192_k
     kg_230_192_k = (1 << 21) * wots_230_192_k + ((1 << 21) - 1)
     fors_230_192_k = 9 * (2 * (1 << 25) + ((1 << 25) - 1)) + tk_230_192_k
-    sign_230_192_k_cac = fors_230_192_k + 2 + (67 + 67 * 7) - m192_w8
-    sign_230_192_k_unc = kg_230_192_k + fors_230_192_k + 2
-    ver_230_192_k_mean = 1 + 9 + 9 * 25 + tk_230_192_k + m192_w8 + tlen_230_192_k + 21
-    ver_230_192_k_max = 1 + 9 + 9 * 25 + tk_230_192_k + fmax192_w8 + tlen_230_192_k + 21
+    sign_230_192_k_cac = fors_230_192_k + 1 + hmsg_192_k + (67 + 67 * 7) - m192_w8
+    sign_230_192_k_unc = kg_230_192_k + fors_230_192_k + 1 + hmsg_192_k
+    ver_230_192_k_mean = hmsg_192_k + 9 + 9 * 25 + tk_230_192_k + m192_w8 + tlen_230_192_k + 21
+    ver_230_192_k_max = hmsg_192_k + 9 + 9 * 25 + tk_230_192_k + fmax192_w8 + tlen_230_192_k + 21
 
     # --- PAIR 3B: SLH-DSA-SLINCS (SHA2 & SHAKE, 128-bit, 64 B msg) ---
     # SHA2 key-setup accounting: 2 precomputed 64 B key blocks (P and sk_seed) in KG & Sign;
@@ -442,7 +466,7 @@ def main():
          f"{round(float(sign_s2_s_cac)):,}", f"{sign_s2_s_unc:,}", f"{float(ver_s2_s_mean):.1f}/{ver_s2_s_max}",
          float(ver_s2_s_mean) * R1CS["SHA256"] / 1e6, ver_s2_s_max * R1CS["SHA256"] / 1e6),
         ("SLH-DSA-SHA2-128f",        32, 17088, f"{kg_s2_f:,}",
-         f"{sign_s2_f_unc:,}", f"{sign_s2_f_unc:,}", f"{float(ver_s2_f_mean):.1f}/{ver_s2_f_max}",
+         f"{round(float(sign_s2_f_cac)):,}", f"{sign_s2_f_unc:,}", f"{float(ver_s2_f_mean):.1f}/{ver_s2_f_max}",
          float(ver_s2_f_mean) * R1CS["SHA256"] / 1e6, ver_s2_f_max * R1CS["SHA256"] / 1e6),
         ("SP800-230 SHA2-128-24",    32, 3856, f"{kg_230_s2:,}",
          f"{round(float(sign_230_s2_cac)):,}", f"{sign_230_s2_unc:,}", f"{float(ver_230_s2_mean):.1f}/{ver_230_s2_max}",
@@ -454,11 +478,16 @@ def main():
          f"{round(float(sign_k_s_cac)):,}", f"{sign_k_s_unc:,}", f"{float(ver_k_s_mean):.1f}/{ver_k_s_max}",
          float(ver_k_s_mean) * R1CS["Keccak"] / 1e6, ver_k_s_max * R1CS["Keccak"] / 1e6),
         ("SLH-DSA-SHAKE-128f",       32, 17088, f"{kg_k_f:,}",
-         f"{sign_k_f_unc:,}", f"{sign_k_f_unc:,}", f"{float(ver_k_f_mean):.1f}/{ver_k_f_max}",
+         f"{round(float(sign_k_f_cac)):,}", f"{sign_k_f_unc:,}", f"{float(ver_k_f_mean):.1f}/{ver_k_f_max}",
          float(ver_k_f_mean) * R1CS["Keccak"] / 1e6, ver_k_f_max * R1CS["Keccak"] / 1e6),
         ("SP800-230 SHAKE-128-24",   32, 3856, f"{kg_230_k:,}",
          f"{round(float(sign_230_k_cac)):,}", f"{sign_230_k_unc:,}", f"{float(ver_230_k_mean):.1f}/{ver_230_k_max}",
          float(ver_230_k_mean) * R1CS["Keccak"] / 1e6, ver_230_k_max * R1CS["Keccak"] / 1e6),
+        ("SP800-230 SHA2-192-24",    48, 7752, f"{kg_230_192_s256:,}a+{kg_230_192_s512:,}b",
+         f"{round(float(sign_230_192_s2_cac_256)):,}a+{sign_230_192_s2_cac_512:,}b",
+         f"{sign_230_192_s2_unc_256:,}a+{sign_230_192_s2_unc_512:,}b",
+         f"{float(ver_230_192_s2_256_mean):.1f}/{ver_230_192_s2_256_max}a+{ver_230_192_s2_512}b",
+         r1cs_230_192_s2_mean / 1e6, r1cs_230_192_s2_max / 1e6),
         ("SP800-230 SHAKE-192-24",   48, 7752, f"{kg_230_192_k:,}",
          f"{round(float(sign_230_192_k_cac)):,}", f"{sign_230_192_k_unc:,}", f"{float(ver_230_192_k_mean):.1f}/{ver_230_192_k_max}",
          float(ver_230_192_k_mean) * R1CS["Keccak"] / 1e6, ver_230_192_k_max * R1CS["Keccak"] / 1e6),
@@ -492,27 +521,27 @@ def main():
     print(hdr)
     print("-" * len(hdr))
     overuse_100x = {}
+    table2_expected = {
+        "Bonsai Regular":      [162.76, 141.63,  94.26,  64.84,  63.21,  18.67,   9.00,   9.00,  99.44],
+        "Bonsai Custody":      [184.68, 177.32, 163.52, 154.33, 153.76, 130.67,  91.90,   0.00, 116.17],
+        "Bonsai-SLINCS (160)": [202.65, 196.68, 186.46, 179.93, 179.53, 163.81, 137.21,   0.00, 137.21],
+        "SLH-DSA-192s":        [280.00, 277.00, 273.00, 271.10, 271.00, 267.78, 264.46, 193.91, 107.28],
+        "leanSPHINCS (128)":   [215.06, 197.71, 159.54, 131.54, 129.81,  67.13,   9.15,   0.00,   8.10],
+        "SLINCS-128 (all 4)":  [161.41, 155.74, 146.04, 139.84, 139.46, 124.53,  99.28,   0.00,  99.28],
+        "SP800-230 128-24":    [139.41, 128.63, 107.68,  96.53,  95.92,  76.68,  56.76,   0.00,  92.08],
+        "SP800-230 192-24":    [210.63, 193.69, 161.61, 144.82, 143.90, 115.02,  85.14,   0.00, 138.14],
+        "SLH-DSA-128s":        [210.00, 207.00, 203.00, 201.10, 201.00, 197.78, 194.46, 133.75,  60.88],
+        "SLH-DSA-128f":        [243.00, 240.00, 235.98, 234.04, 233.93, 230.25, 225.00, 131.36,  41.85],
+    }
     for name, hl, ht, k, a, cap in schemes_fors:
-        vals = [f"{fors_exact_binom_bits(hl, ht, q, k, a):7.2f}" for q in qs_grid]
+        nums = [fors_exact_binom_bits(hl, ht, q, k, a) for q in qs_grid]
         b100 = fors_exact_binom_bits(hl, ht, 100 * cap, k, a)
+        nums.append(b100)
         overuse_100x[name] = b100
-        vals.append(f"{b100:7.2f}")
-        print(f"{name:22s} | " + " | ".join(vals))
-
-    assert abs(fors_exact_binom_bits(23, 32, 1 << 21, 18, 10) - 162.76) < 0.02
-    assert abs(fors_exact_binom_bits(23, 32, 1 << 64, 18, 10) - 9.00) < 0.01  # live-set floor 2^-9
-    assert abs(fors_exact_binom_bits(34, 34, 1 << 64, 15, 10) - 0.00) < 0.01
-    assert abs(fors_exact_binom_bits(34, 34, 10 ** 9, 15, 10) - 139.84) < 0.02
-    assert abs(fors_exact_binom_bits(34, 34, 10 ** 9, 16, 12) - 179.93) < 0.02
-    assert abs(fors_exact_binom_bits(26, 26, 1 << 30, 24, 10) - 129.81) < 0.02
-    assert abs(fors_exact_binom_bits(26, 26, 1182000000, 24, 10) - 127.44) < 0.02
-    assert abs(overuse_100x["Bonsai Regular"] - 99.44) < 0.05
-    assert abs(overuse_100x["Bonsai Custody"] - 116.17) < 0.05
-    assert abs(overuse_100x["Bonsai-SLINCS (160)"] - 137.21) < 0.05
-    assert abs(overuse_100x["leanSPHINCS (128)"] - 8.10) < 0.05
-    assert abs(overuse_100x["SLINCS-128 (all 4)"] - 99.28) < 0.05
-    assert abs(overuse_100x["SLH-DSA-128s"] - 60.88) < 0.05
-    assert abs(overuse_100x["SLH-DSA-128f"] - 41.85) < 0.05
+        for got, exp in zip(nums, table2_expected[name]):
+            assert abs(got - exp) < 0.015, (name, got, exp)
+        print(f"{name:22s} | " + " | ".join(f"{x:7.2f}" for x in nums))
+    assert abs(fors_exact_binom_bits(26, 26, 1182000000, 24, 10) - 127.44) < 0.015
 
     U = 10 ** 15
     print("\nMULTI-USER SEED COLLISION AT U = 10^15:")
@@ -610,6 +639,7 @@ def main():
         ("Bonsai Regular  @ 2^21", 23, 32, 18, 10, 1 << 21),
         ("Bonsai Custody  @ 2^28", 32, 32, 18, 10, 1 << 28),
         ("Bonsai-SLINCS   @ 10^9", 34, 34, 16, 12, 10 ** 9),
+        ("SP800-230 192-24@ 2^24", 21, 21,  9, 25, 1 << 24),
         ("SLH-DSA-192s    @ 2^64", 63, 63, 17, 14, 1 << 64),
         ("leanSPHINCS     @ 2^30", 26, 26, 24, 10, 1 << 30),
         ("SLINCS-128      @ 10^9", 34, 34, 15, 10, 10 ** 9),
@@ -627,10 +657,41 @@ def main():
 
     assert abs(mu_results["SLINCS-128      @ 10^9"][1] - 129.24) < 0.03
     assert abs(mu_results["Bonsai-SLINCS   @ 10^9"][1] - 167.61) < 0.03
-    assert abs(mu_results["Bonsai Regular  @ 2^21"][1] - 141.27) < 0.05
-    assert abs(mu_results["Bonsai Custody  @ 2^28"][1] - 146.60) < 0.05
-    assert abs(mu_results["leanSPHINCS     @ 2^30"][1] - 118.20) < 0.05
-    assert abs(mu_results["SLH-DSA-128s    @ 2^64"][1] - 133.73) < 0.05
+    assert abs(mu_results["Bonsai Regular  @ 2^21"][1] - 141.27) < 0.03
+    assert abs(mu_results["Bonsai Custody  @ 2^28"][1] - 146.60) < 0.03
+    assert abs(mu_results["leanSPHINCS     @ 2^30"][1] - 118.20) < 0.03
+    assert abs(mu_results["SLH-DSA-128s    @ 2^64"][1] - 133.73) < 0.03
+    assert abs(mu_results["SLH-DSA-128f    @ 2^64"][1] - 116.56) < 0.03
+    assert abs(mu_results["SLH-DSA-192s    @ 2^64"][1] - 193.90) < 0.03
+    assert abs(mu_results["SP800-230 128-24@ 2^24"][1] - 128.60) < 0.03
+    assert abs(mu_results["SP800-230 192-24@ 2^24"][1] - 193.29) < 0.03
+
+    # Full assertion coverage of all 18 Table-5 R1CS pairs & all prose ratios
+    r1cs_expected = {
+        "Bonsai Reg (160)": (10.80, 10.80), "Bonsai Cust (160)": (10.80, 10.80),
+        "Bonsai-SLINCS (160)": (16.13, 23.21), "SLH-DSA-SHA2-192s": (82.46, 138.30),
+        "SLH-DSA-SHAKE-192s": (120.09, 216.73), "leanSPHINCS (128)": (19.78, 19.78),
+        "leanSPHINCS-SLINCS": (34.32, 49.46), "SLH-DSA-SHA2-128s": (48.68, 86.40),
+        "SLH-DSA-SHA2-128f": (142.21, 260.76), "SP800-230 SHA2-128-24": (6.64, 8.83),
+        "SLH-DSA-SLINCS-SHA2": (19.94, 28.69), "SLH-DSA-SHAKE-128s": (82.71, 147.99),
+        "SLH-DSA-SHAKE-128f": (241.52, 446.71), "SP800-230 SHAKE-128-24": (11.00, 14.78),
+        "SP800-230 SHA2-192-24": (20.43, 25.46), "SP800-230 SHAKE-192-24": (19.51, 28.22),
+        "SLH-DSA-SLINCS-SHAKE": (34.32, 49.46), "BLINCS (BLAKE3, 128)": (9.21, 13.26),
+    }
+    for name, _vk, _sig, _kg, _sg, _su, _vf, rm, rx in rows:
+        em, ex = r1cs_expected[name]
+        assert abs(rm - em) < 0.015 and abs(rx - ex) < 0.015, (name, rm, rx, em, ex)
+
+    # Assert exact SLH-DSA-SLINCS-SHA2 decomposition (+2 key blocks P, SK_seed in KG & Sign; +1 key block P in Verify)
+    assert slhs2_kg == 2 + 1253376
+    assert slhs2_sign_int == 2 + 195375 + 5 + 5 == 195387
+    assert slhs2_sign_unc == 2 + 1448445 + 5 + 5 == 1448457
+    assert round(float(slhs2_ver_mean), 1) == 898.9 and slhs2_ver_max == 1293
+    assert (round(float(sign_s2_f_cac)), sign_s2_f_unc) == (102524, 106798)
+    assert (round(float(sign_k_f_cac)), sign_k_f_unc) == (101670, 105904)
+    assert (round(float(ver_192_k_mean), 1), ver_192_k_max) == (3127.2, 5644)
+    assert (round(float(ver_230_192_k_mean), 1), ver_230_192_k_max) == (508.0, 735)
+    assert (round(float(ver_230_192_s2_256_mean), 1), ver_230_192_s2_256_max, ver_230_192_s2_512) == (245.0, 472, 266)
 
     print("\nKEY HEAD-TO-HEAD RATIOS (ALL ASSERTED):")
     r_s2_ver_m = float(ver_s2_s_mean) / float(slhs2_ver_mean)
@@ -671,16 +732,30 @@ def main():
     assert abs(r_bl_bon_m - 1.17) < 0.01 and abs(r_bl_bon_x - 1.23) < 0.01
     assert abs(r_230_bl_x - 1.50) < 0.02
     assert round(float(sign_230_s2_cac) / slhs2_sign_int) == 1546
-    assert abs(bon_r1cs_ver / 1e6 - 10.80) < 0.01
-    assert abs(bs_r1cs_mean / 1e6 - 16.13) < 0.01 and abs(bs_r1cs_max / 1e6 - 23.21) < 0.01
-    assert abs(ls_r1cs_ver / 1e6 - 19.78) < 0.01
-    assert abs(bl_r1cs_mean / 1e6 - 9.21) < 0.01 and abs(bl_r1cs_max / 1e6 - 13.26) < 0.01
-    assert abs(ver_230_s2_max * R1CS["SHA256"] / 1e6 - 8.83) < 0.01
-    assert abs(overuse_100x["SP800-230 128-24"] - 92.08) < 0.05
-    assert abs(overuse_100x["SLH-DSA-192s"] - 107.28) < 0.05
-    assert abs(mu_results["SLH-DSA-192s    @ 2^64"][1] - 193.90) < 0.05
-    assert abs(mu_results["SP800-230 128-24@ 2^24"][1] - 128.60) < 0.05
-    assert abs(mu_results["SLH-DSA-128f    @ 2^64"][1] - 116.56) < 0.05
+    # Additional prose ratios across §4.1 & §4.2
+    assert abs(bs_sign_int / (bon_sign_cus_b2s + bon_sign_cus_b2b) - 1.42) < 0.01
+    assert abs(bs_sign_int / (bon_sign_reg_b2s + bon_sign_reg_b2b) - 2.27) < 0.01
+    assert abs((bon_kg_cus_b2s + bon_kg_cus_b2b) / bs_kg - 16.53) < 0.01
+    assert abs((bon_sign_cus_unc_b2s + bon_sign_cus_unc_b2b) / bs_sign_unc - 13.48) < 0.05
+    assert abs(lss_kg / ls_kg - 4.62) < 0.01
+    assert abs(slhs2_kg / kg_s2_s - 4.29) < 0.01 and abs(slhsk_kg / kg_k_s - 4.33) < 0.01
+    assert round(slhs2_kg / kg_s2_f) == 274
+    assert abs(slhs2_sign_int / float(sign_s2_f_cac) - 1.91) < 0.01
+    assert abs(slhsk_sign_int / float(sign_k_f_cac) - 1.92) < 0.01
+    assert abs(float(ver_s2_f_mean) / float(slhs2_ver_mean) - 7.13) < 0.05
+    assert abs((float(ver_s2_s_mean) * R1CS["SHA256"]) / bl_r1cs_mean - 5.29) < 0.01
+    assert abs((ver_s2_s_max * R1CS["SHA256"]) / bl_r1cs_max - 6.51) < 0.01
+    assert abs(ls_r1cs_ver / bon_r1cs_ver - 1.83) < 0.01
+    assert abs(r1cs_192_s2_max / bon_r1cs_ver - 12.81) < 0.05
+    assert abs((ver_s2_s_max * R1CS["SHA256"]) / bon_r1cs_ver - 8.00) < 0.01
+    assert abs((bon_kg_cus_b2s + bon_kg_cus_b2b) / (kg_192_s256 + kg_192_s512) - 67.2) < 0.2
+    assert abs((bon_kg_cus_b2s + bon_kg_cus_b2b) / kg_s2_s - 97.3) < 0.2
+    assert abs(float(ver_k_s_mean) / ls_ver - 4.18) < 0.01
+    assert abs(ver_k_s_max / ls_ver - 7.48) < 0.01
+    assert abs(float(sign_k_s_cac) / ls_sign_cac - 7.52) < 0.01
+    assert abs(sign_k_s_unc / ls_sign_unc - 4.19) < 0.01
+    assert abs((float(slhs2_ver_mean) * R1CS["SHA256"]) / bl_r1cs_mean - 2.16) < 0.01
+    assert abs(lss_r1cs_mean / bl_r1cs_mean - 3.73) < 0.01
     print("ALL MATCHED-COMPARISON ASSERTIONS PASSED.")
 
 
