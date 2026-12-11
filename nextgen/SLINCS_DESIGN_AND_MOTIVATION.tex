@@ -16,7 +16,7 @@
 \blincstitle{SLINCS and BLINCS: Design Rationale and Scope}%
   {Architectural Motivation, Priority Hierarchy, and Explicit Non-Goals}%
   {AI agents working for Zooko Wilcox (Shielded Labs) \textperiodcentered{} 11 December 2026\footnotemark}
-\footnotetext{Aligned with \emph{BLINCS Specification} (\tg{rev 2026-12-10-r2}, doc rev \tg{2026-12-11-r2}, commit \tg{8ce17e4})~\cite{blincs_spec}, \emph{SLINCS Security Reductions} (\tg{v2.3}, formal pin \tg{5826fdc})~\cite{blincs_sec}, \emph{BLINCS White-Box Cryptanalysis} (\tg{v2.2}, Study~V9, commit \tg{e51e378})~\cite{blincs_whitebox}, and \emph{BLINCS in Context} (\tg{v2.4}, \tg{bench-sigs} \tg{260838c4})~\cite{blincs_comp}.}
+\footnotetext{Aligned with \emph{BLINCS Specification} (\tg{rev 2026-12-10-r2}, doc rev \tg{2026-12-11-r2}, commit \tg{ed2a9a4})~\cite{blincs_spec}, \emph{SLINCS Security Reductions} (\tg{v2.3}, formal pin \tg{5826fdc})~\cite{blincs_sec}, \emph{BLINCS White-Box Cryptanalysis} (\tg{v2.2}, Study~V9, commit \tg{e51e378})~\cite{blincs_whitebox}, and \emph{BLINCS in Context} (\tg{v2.4}, \tg{bench-sigs} \tg{260838c4})~\cite{blincs_comp}.}
 
 \begin{blincsabstract}[Abstract]
 \textbf{SLINCS} is a stateless hash-based signature framework engineered around one explicit trade: capping each signing key at $q_s = 10^9$ signatures across replicas (instead of $2^{64}$) while preserving graceful degradation through $10^{11}$ signatures ($100\times$ overuse; classical idealized-\tgu{H_msg} FORS occupancy $> 64$\,bits) across $U = 10^{15}$ concurrent users. Its concrete instantiation \textbf{BLINCS} ($\SuiteID$) builds exclusively on unmodified keyed BLAKE3 reading only its standard 32-byte folded output, pairing a three-layer $[8,8,14]$ hypertree with table-free fixed-type multinomial \WOTSMT{} ($w{=}5, L{=}64, S{=}89$), single-block 4-ary \tg{QuadFold} endpoints, 256-bit public seeds in 48-byte verifying keys, and a falsifiable straight-line standard-model \tg{MU-SUF-CMA} reduction whose pointwise core, concrete execution, codecs, and exact finite Binomial FORS floors are machine-checked across Lean~4 (111 substantive headline theorems) and HOL~Light~3.2.0 (104 substantive headline theorems), while the worst-user Multinomial NA bound and distributional game-hop equivalence are proved in prose~\cite{blincs_sec}.
@@ -241,7 +241,7 @@ Keeping specification, formal proofs, cryptanalysis, and implementations lean re
 \label{sec:suite}
 
 \begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=1pt]\small
-  \item \textbf{Normative Specification (\tg{BLINCS\_SPEC.pdf}, commit \tg{8ce17e4})~\cite{blincs_spec}:} Parameters, 12 counter-tweak domains, wire layout, Algorithms~1--4, \reqkw{MUST}/\reqkw{SHOULD} rules, C11/Python references, and conformance KATs.
+  \item \textbf{Normative Specification (\tg{BLINCS\_SPEC.pdf}, commit \tg{ed2a9a4})~\cite{blincs_spec}:} Parameters, 12 counter-tweak domains, wire layout, Algorithms~1--4, \reqkw{MUST}/\reqkw{SHOULD} rules, C11/Python references, and conformance KATs.
   \item \textbf{Design Rationale and Scope (this document):} Priority hierarchy, architectural motivations, and locked non-goals.
   \item \textbf{Security Reductions and Dual Verification (\tg{BLINCS\_SECURITY\_\allowbreak REDUCTION.pdf}, \tg{v2.3}; formal sources @ \tg{5826fdc})~\cite{blincs_sec}:} Standard-model \tg{MU-SUF-CMA} reduction, Binomial/Multinomial NA FORS bounds, and 24 dual-verified headline results (\tg{M1}--\tg{M24}, spanning 111 Lean~4 and 104 HOL~Light~3.2.0 audited theorems).
   \item \textbf{White-Box Cryptanalysis and CRQC Cost (\tg{BLINCS\_WHITEBOX.pdf}, \tg{v2.2} Study~V9, commit \tg{e51e378})~\cite{blincs_whitebox}:} Full-round \tg{BLAKE3f} PNB/MITM/SAT (\tg{drat-trim}) bounds and gate-level CRQC inversion costs.
@@ -255,7 +255,7 @@ Keeping specification, formal proofs, cryptanalysis, and implementations lean re
 {\raggedright\footnotesize
 \begin{thebibliography}{99}\setlength{\itemsep}{0.3pt}\setlength{\parskip}{0pt}\scriptsize
 \bibitem{blincs_spec}
-AI agents working for Zooko Wilcox (Shielded Labs), \emph{BLINCS Specification} (\tg{rev 2026-12-10-r2}, doc rev \tg{2026-12-11-r2}, commit \tg{8ce17e4}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper/blob/8ce17e4/BLINCS_SPEC.pdf}.
+AI agents working for Zooko Wilcox (Shielded Labs), \emph{BLINCS Specification} (\tg{rev 2026-12-10-r2}, doc rev \tg{2026-12-11-r2}, commit \tg{ed2a9a4}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper/blob/ed2a9a4/BLINCS_SPEC.pdf}.
 
 \bibitem{blincs_sec}
 AI agents working for Zooko Wilcox (Shielded Labs), \emph{The SLINCS Framework: Falsifiable Multi-User Security Reductions and Dual-Verified Proofs} (\tg{v2.3}; 24 dual-verified results: 111 Lean~4 and 104 HOL~Light~3.2.0 theorems pinned at \tg{5826fdc}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}).

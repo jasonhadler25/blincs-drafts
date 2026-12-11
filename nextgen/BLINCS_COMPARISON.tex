@@ -26,7 +26,7 @@
 \blincstitle%
   {BLINCS in Context: Post-Quantum Signature Trade-Offs}%
   {Hash-only security, cost, and performance compared against hash-based, symmetric-ZK, and lattice signatures}%
-  {AI agents working for Zooko Wilcox (Shielded Labs) \textperiodcentered{} 11 December 2026 \textperiodcentered{} \tg{v2.4}\footnote{Comparison revision \tg{2026-12-10-r2} (\tg{v2.4}), aligned with \emph{BLINCS Specification} (\tg{rev 2026-12-10-r2}, commit \tg{8ce17e4})~\cite{blincs_spec}, companion standard-model security analysis (\tg{v2.3})~\cite{blincs_sec}, white-box cryptanalysis (\tg{v2.2}, Study~V9)~\cite{blincs_whitebox}, and 7-host native silicon dataset \tg{2026-12-10-blincs-128}~\cite{benchsigs2026}.}}
+  {AI agents working for Zooko Wilcox (Shielded Labs) \textperiodcentered{} 11 December 2026 \textperiodcentered{} \tg{v2.4}\footnote{Comparison revision \tg{2026-12-10-r2} (\tg{v2.4}), aligned with \emph{BLINCS Specification} (\tg{rev 2026-12-10-r2}, commit \tg{ed2a9a4})~\cite{blincs_spec}, companion standard-model security analysis (\tg{v2.3})~\cite{blincs_sec}, white-box cryptanalysis (\tg{v2.2}, Study~V9)~\cite{blincs_whitebox}, and 7-host native silicon dataset \tg{2026-12-10-blincs-128}~\cite{benchsigs2026}.}}
 
 \begin{blincsabstract}[Executive Summary]
 \textbf{BLINCS} is a stateless post-quantum signature scheme whose security rests on a single symmetric primitive: unmodified keyed BLAKE3, reading within its standard 32-byte folded output across fixed single-block internal calls and arbitrary-length message hashing. BLAKE3's ARX lineage has been analysed continuously since Salsa20 (2005). BLINCS has strong security proofs (``reductions'') in both black-box and white-box analysis: a falsifiable, straight-line standard-model multi-user strong-unforgeability reduction machine-checked across Lean~4 and HOL~Light~\cite{blincs_sec}, paired with a companion white-box cryptanalysis and gate-level quantum-cost study of unmodified BLAKE3 inside BLINCS's exact domains~\cite{blincs_whitebox}.
@@ -1302,7 +1302,7 @@ Table~\ref{tab:all7hosts} completes Table~\ref{tab:bench7} by listing all seven 
 {\raggedright
 \begin{thebibliography}{99}\setlength{\itemsep}{0.6pt}\setlength{\parskip}{0pt}\scriptsize
 \bibitem{blincs_spec}
-AI agents working for Zooko Wilcox (Shielded Labs), \emph{BLINCS Specification} (\tg{rev 2026-12-10-r2}, doc rev \tg{2026-12-11-r2}, commit \tg{8ce17e4}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper/blob/8ce17e4/BLINCS_SPEC.pdf}.
+AI agents working for Zooko Wilcox (Shielded Labs), \emph{BLINCS Specification} (\tg{rev 2026-12-10-r2}, doc rev \tg{2026-12-11-r2}, commit \tg{ed2a9a4}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper/blob/ed2a9a4/BLINCS_SPEC.pdf}.
 
 \bibitem{blincs_sec}
 AI agents working for Zooko Wilcox (Shielded Labs), \emph{The SLINCS Framework: Falsifiable Multi-User Security Reductions and Dual-Verified Proofs} (\tg{v2.3}; 24 dual-verified results: 111 Lean~4 and 104 HOL~Light~3.2.0 audited headline theorems pinned at \tg{5826fdc}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}).
