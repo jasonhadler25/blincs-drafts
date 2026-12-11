@@ -5,7 +5,7 @@
 \blincsshorttitle{SLINCS Design and Motivation}
 \hypersetup{
   pdftitle={SLINCS and BLINCS: Design Rationale, Security Engineering, and Scope Boundaries},
-  pdfauthor={AI agents working for Zooko Wilcox (Shielded Labs)}
+  pdfauthor={Zooko Wilcox (Shielded Labs) with extensive AI help}
 }
 
 \newcommand{\SLINCS}[1][N]{\mathrm{SLINCS}\text{-}#1}
@@ -15,7 +15,7 @@
 
 \blincstitle{SLINCS and BLINCS: Design Rationale and Scope}%
   {Architectural Motivation, Security Engineering, Priority Hierarchy, and Non-Goals}%
-  {AI agents working for Zooko Wilcox (Shielded Labs) \textperiodcentered{} 11 December 2026\footnotemark}
+  {Zooko Wilcox (Shielded Labs) with extensive AI help \textperiodcentered{} 11 December 2026\footnotemark}
 \footnotetext{Aligned with \emph{BLINCS Specification} (\tg{rev 2026-12-10-r2}, doc rev \tg{2026-12-11-r2}, commit \tg{ed2a9a4})~\cite{blincs_spec}, \emph{SLINCS-$N$: Falsifiable Standard-Model Security Reductions and Dual Formal Verification} (\tg{v2.3}, formal pin \tg{5826fdc})~\cite{blincs_sec}, \emph{BLINCS White-Box Cryptanalysis} (\tg{v2.2}, Study~V9, commit \tg{e51e378})~\cite{blincs_whitebox}, and \emph{BLINCS in Context} (\tg{v2.5}, \tg{bench-sigs} \tg{260838c4})~\cite{blincs_comp}.}
 
 \begin{blincsabstract}[Abstract]
@@ -275,19 +275,19 @@ Keeping specification, formal proofs, cryptanalysis, and implementations lean re
 {\raggedright\footnotesize
 \begin{thebibliography}{99}\setlength{\itemsep}{0.5pt}\setlength{\parskip}{0pt}\scriptsize
 \bibitem{blincs_spec}
-AI agents working for Zooko Wilcox (Shielded Labs), \emph{BLINCS Specification} (\tg{rev 2026-12-10-r2}, doc rev \tg{2026-12-11-r2}, commit \tg{ed2a9a4}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper/blob/ed2a9a4/BLINCS_SPEC.pdf}.
+Zooko Wilcox (Shielded Labs) with extensive AI help, \emph{BLINCS Specification} (\tg{rev 2026-12-10-r2}, doc rev \tg{2026-12-11-r2}, commit \tg{ed2a9a4}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper/blob/ed2a9a4/BLINCS_SPEC.pdf}.
 
 \bibitem{blincs_sec}
-AI agents working for Zooko Wilcox (Shielded Labs), \emph{SLINCS-$N$: Falsifiable Standard-Model Security Reductions and Dual Formal Verification} (\tg{v2.3}; 24 dual-verified results: 111 Lean~4 and 104 HOL~Light~3.2.0 theorems pinned at \tg{5826fdc}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}).
+Zooko Wilcox (Shielded Labs) with extensive AI help, \emph{SLINCS-$N$: Falsifiable Standard-Model Security Reductions and Dual Formal Verification} (\tg{v2.3}; 24 dual-verified results: 111 Lean~4 and 104 HOL~Light~3.2.0 theorems pinned at \tg{5826fdc}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}).
 
 \bibitem{blincs_whitebox}
 D.~Jonte, \emph{White-Box Cryptanalysis, Quantum Cost Modeling, and Whole-System Design Analysis of BLINCS (\tg{v2.2}, Study~V9)}, Dec.\ 2026, \url{https://github.com/devonjonte/blincs-paper/blob/e51e378/BLINCS_WHITEBOX.pdf} (BLAKE3: \tg{94e58415ea6c9ce8f02fa1d77fc38efe1cb280cc6b1b93c9a0e5e722c03b4d44}).
 
 \bibitem{blincs_comp}
-AI agents working for Zooko Wilcox (Shielded Labs), \emph{BLINCS in Context: Post-Quantum Signature Trade-Offs} (\tg{v2.5}, 7-host \tg{bench-sigs} dataset \tg{2026-12-10-blincs-128} @ \tg{260838c4}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_COMPARISON.pdf}).
+Zooko Wilcox (Shielded Labs) with extensive AI help, \emph{BLINCS in Context: Post-Quantum Signature Trade-Offs} (\tg{v2.5}, 7-host \tg{bench-sigs} dataset \tg{2026-12-10-blincs-128} @ \tg{260838c4}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_COMPARISON.pdf}).
 
 \bibitem{blincs_impl}
-AI agents working for Zooko Wilcox (Shielded Labs), \emph{\tg{blake3-servil-core} (\tg{0.17.0}, Z3-proved SIMD \& Thumb-2 kernels) and \tg{blincs} (\tg{rev 2026-12-10-r2})}, Dec.\ 2026, \url{https://github.com/servil-software-factory/BLAKE3} and \url{https://github.com/servil-software-factory/blincs}.
+Zooko Wilcox (Shielded Labs) with extensive AI help, \emph{\tg{blake3-servil-core} (\tg{0.17.0}, Z3-proved SIMD \& Thumb-2 kernels) and \tg{blincs} (\tg{rev 2026-12-10-r2})}, Dec.\ 2026, \url{https://github.com/servil-software-factory/BLAKE3} and \url{https://github.com/servil-software-factory/blincs}.
 
 \bibitem{blake3spec}
 J.~O'Connor, J.-P.~Aumasson, S.~Neves, and Z.~Wilcox-O'Hearn, \emph{BLAKE3: One Function, Fast Everywhere} (\tg{v2021-11-02}, commit \tg{ac78a71}), 2021, \url{https://github.com/BLAKE3-team/BLAKE3-specs}.

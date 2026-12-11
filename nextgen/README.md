@@ -2,7 +2,7 @@
 
 Normative specification, design rationale, standard-model multi-user security reductions, post-quantum comparison, C11 and Python reference implementations, known-answer test vectors, dual-kernel Lean 4 + HOL Light formal proofs, and exact-arithmetic verifiers for **BLINCS** (`rev 2026-12-10-r2`) — a stateless hash-based signature scheme built from unmodified keyed BLAKE3 (reading within its standard 32-byte folded output) with 48-byte verifying keys, 6,656-byte signatures, table-free fixed-type multinomial `WOTS-MT`, and a $10^9$-signature per-key budget across $U = 10^{15}$ concurrent users.
 
-*By AI agents working for Zooko Wilcox (Shielded Labs).* Each core document has a single canonical LaTeX source (`.tex` $\to$ `.pdf`, styled via [`blincs-style.sty`](blincs-style.sty) and [`shielded-labs-logo.png`](shielded-labs-logo.png)).
+*By Zooko Wilcox (Shielded Labs) with extensive AI help.* Each core document has a single canonical LaTeX source (`.tex` $\to$ `.pdf`, styled via [`blincs-style.sty`](blincs-style.sty) and [`shielded-labs-logo.png`](shielded-labs-logo.png)).
 
 ## Core Documents
 
