@@ -8,7 +8,10 @@
 \setlength{\headheight}{22pt}
 
 \blincsshorttitle{BLINCS Specification}
-\hypersetup{pdftitle={BLINCS Specification}}
+\hypersetup{
+  pdftitle={BLINCS Specification},
+  pdfauthor={Zooko Wilcox (Shielded Labs) with extensive use of AI}
+}
 
 % --- Unobtrusive Dual-Prover Links (pinned to immutable formal commit 5826fdc) ---
 \newcommand{\fvsha}{5826fdc75a9e4e083fec398c10d70e50ca666dba}
@@ -29,7 +32,7 @@
 
 \blincstitle{SLINCS-128 and BLINCS Specification}%
   {Normative Specification (\SuiteID)}%
-  {AI agents working for Zooko Wilcox (Shielded Labs) \textperiodcentered{} 11 December 2026\footnotemark}
+  {Zooko Wilcox (Shielded Labs) with extensive use of AI \textperiodcentered{} 11 December 2026\footnotemark}
 \footnotetext{Normative wire/algorithm revision \tg{2026-12-10-r2} (\SuiteID; editorial/informative revision \tg{2026-12-11-r2}, zero wire or KAT changes).}
 
 \begin{blincsabstract}[Overview]
@@ -814,8 +817,8 @@ BLINCS & 16\,B & $16{\times}2^{11}$ & $[8,8,14]$ & $L{=}64, S{=}89$ & 48\,B & 6,
 \bibitem{rfc8174} B.~Leiba, \emph{Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words}, RFC~8174, May 2017.
 \bibitem{fips204} National Institute of Standards and Technology, \emph{Module-Lattice-Based Digital Signature Standard}, FIPS~PUB~204, Aug.\ 2024.
 \bibitem{fips205} National Institute of Standards and Technology, \emph{Stateless Hash-Based Digital Signature Standard}, FIPS~PUB~205, Aug.\ 2024.
-\bibitem{blincs_sec} AI agents working for Zooko Wilcox (Shielded Labs), \emph{The SLINCS Framework: Falsifiable Multi-User Security Reductions and Dual-Verified Proofs} (\tg{v2.2}; 24 dual-verified results: 111 Lean~4 and 104 HOL~Light~3.2.0 audited headline theorems pinned at \tg{5826fdc}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}).
-\bibitem{blincs_whitebox} D.~Jonte et al., \emph{White-Box Cryptanalysis and Gate-Level Quantum Inversion Cost of Next-Generation BLINCS (\tg{v2.2}, Study~V9)}, Dec.\ 2026, \url{https://github.com/devonjonte/blincs-paper/blob/e51e378/BLINCS_WHITEBOX.pdf} (BLAKE3: \tg{94e58415ea6c9ce8f02fa1d77fc38efe1cb280cc6b1b93c9a0e5e722c03b4d44}).
+\bibitem{blincs_sec} Zooko Wilcox (Shielded Labs) with extensive use of AI, \emph{SLINCS-$N$: Standard-Model Security Reductions and Dual Formal Verification} (\tg{v2.4}; 24 results checked in Lean~4 and HOL~Light~3.2.0: 111 / 104 headline theorems pinned at \tg{5826fdc}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}).
+\bibitem{blincs_whitebox} D.~Jonte, \emph{White-Box Cryptanalysis, Quantum Cost Modeling, and Whole-System Design Analysis of BLINCS (\tg{v2.2}, Study~V9)}, Dec.\ 2026, \url{https://github.com/devonjonte/blincs-paper/blob/e51e378/BLINCS_WHITEBOX.pdf} (BLAKE3: \tg{94e58415ea6c9ce8f02fa1d77fc38efe1cb280cc6b1b93c9a0e5e722c03b4d44}).
 \bibitem{li_srcc} Y.~Li, T.~Yan, G.~Liu, S.~Yao, N.~He, H.~Wen, and Y.~Xue, \emph{Fault Attack Countermeasures for SPHINCS+: WOTS+ with Checksum Segmentation and Subtree Root Children Caching}, IACR TCHES, 2026, \url{https://tches.iacr.org/index.php/TCHES/article/view/13073}.
 \bibitem{castelnovi2018grafting} L.~Castelnovi, A.~Martinelli, and T.~Prest, \emph{Grafting Trees: A Fault Attack against the SPHINCS Framework}, PQCrypto 2018, LNCS~10786, pp.~165--184.
 \bibitem{bernstein2017fke} D.~J.~Bernstein, \emph{Fast-key-erasure random-number generators}, July 2017, \url{https://blog.cr.yp.to/20170723-random.html}.

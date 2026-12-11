@@ -16,7 +16,7 @@
 \blincstitle{SLINCS and BLINCS: Design Rationale and Scope}%
   {Architectural Motivation, Security Engineering, Priority Hierarchy, and Non-Goals}%
   {Zooko Wilcox (Shielded Labs) with extensive use of AI \textperiodcentered{} 11 December 2026\footnotemark}
-\footnotetext{Aligned with \emph{BLINCS Specification} (\tg{rev 2026-12-10-r2}, doc rev \tg{2026-12-11-r2}, commit \tg{ed2a9a4})~\cite{blincs_spec}, \emph{SLINCS-$N$: Standard-Model Security Reductions and Dual Formal Verification} (\tg{v2.4}, formal pin \tg{5826fdc})~\cite{blincs_sec}, \emph{BLINCS White-Box Cryptanalysis} (\tg{v2.2}, Study~V9, commit \tg{e51e378})~\cite{blincs_whitebox}, and \emph{BLINCS in Context} (\tg{v2.5}, \tg{bench-sigs} \tg{260838c4})~\cite{blincs_comp}.}
+\footnotetext{Aligned with \emph{BLINCS Specification} (\tg{rev 2026-12-10-r2}, doc rev \tg{2026-12-11-r2}, commit \tg{7d70bfe})~\cite{blincs_spec}, \emph{SLINCS-$N$: Standard-Model Security Reductions and Dual Formal Verification} (\tg{v2.4}, formal pin \tg{5826fdc})~\cite{blincs_sec}, \emph{BLINCS White-Box Cryptanalysis} (\tg{v2.2}, Study~V9, commit \tg{e51e378})~\cite{blincs_whitebox}, and \emph{BLINCS in Context} (\tg{v2.5}, \tg{bench-sigs} \tg{260838c4})~\cite{blincs_comp}.}
 
 \begin{blincsabstract}[Abstract]
 \textbf{SLINCS} is a post-quantum stateless hash-based signature framework---normatively instantiated as \textbf{BLINCS} (\emph{BLAKE3 SPHINCS}, $\SuiteID$)---originating from three linked motivations: (i)~building on unmodified keyed BLAKE3, whose twenty-year ARX lineage avoids SHA-2's Merkle--Damg\aa rd baggage while running far faster than SHA-2 or SHA-3; (ii)~incorporating recent hash-based signature research (tight \tg{SM-DSPR}-free proof techniques, multi-block internal tree cryptanalysis, fixed-sum Winternitz encodings, and fault-injection analysis); and (iii)~pursuing an \textbf{integrated whole-system design strategy} rather than treating high-level SLINCS and BLAKE3 as decoupled pluggable black boxes.
@@ -261,7 +261,7 @@ Keeping specification, formal proofs, cryptanalysis, and implementations lean re
 \label{sec:suite}
 
 \begin{enumerate}[leftmargin=1.6em,itemsep=1.2pt,topsep=1.5pt]\small
-  \item \textbf{Normative Specification (\tg{BLINCS\_SPEC.pdf}, commit \tg{ed2a9a4})~\cite{blincs_spec}:} Parameters, 12 counter-tweak domains, wire layout, Algorithms~1--4, \reqkw{MUST}/\reqkw{SHOULD} rules, C11/Python references, conformance KATs, and inline Lean~4 / HOL~Light links.
+  \item \textbf{Normative Specification (\tg{BLINCS\_SPEC.pdf}, commit \tg{7d70bfe})~\cite{blincs_spec}:} Parameters, 12 counter-tweak domains, wire layout, Algorithms~1--4, \reqkw{MUST}/\reqkw{SHOULD} rules, C11/Python references, conformance KATs, and inline Lean~4 / HOL~Light links.
   \item \textbf{Design Rationale and Scope (this document):} Motivating pillars, security engineering rationale, priority hierarchy, and twelve locked non-goals.
   \item \textbf{Security Reductions and Dual Verification (\tg{BLINCS\_SECURITY\_\allowbreak REDUCTION.pdf}, \tg{v2.3}; formal sources @ \tg{5826fdc})~\cite{blincs_sec}:} Standard-model \tg{MU-SUF-CMA} reduction, Binomial/Multinomial NA FORS bounds, and 24 dual-verified headline results (\tg{M1}--\tg{M24}, spanning 111 Lean~4 and 104 HOL~Light~3.2.0 audited theorems).
   \item \textbf{White-Box Cryptanalysis and CRQC Cost (\tg{BLINCS\_WHITEBOX.pdf}, \tg{v2.2} Study~V9, commit \tg{e51e378})~\cite{blincs_whitebox}:} Full-round \tg{BLAKE3f} PNB/MITM/SAT (\tg{drat-trim}) bounds and gate-level CRQC inversion costs.
@@ -275,7 +275,7 @@ Keeping specification, formal proofs, cryptanalysis, and implementations lean re
 {\raggedright\footnotesize
 \begin{thebibliography}{99}\setlength{\itemsep}{0.5pt}\setlength{\parskip}{0pt}\scriptsize
 \bibitem{blincs_spec}
-Zooko Wilcox (Shielded Labs) with extensive use of AI, \emph{BLINCS Specification} (\tg{rev 2026-12-10-r2}, doc rev \tg{2026-12-11-r2}, commit \tg{ed2a9a4}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper/blob/ed2a9a4/BLINCS_SPEC.pdf}.
+Zooko Wilcox (Shielded Labs) with extensive use of AI, \emph{BLINCS Specification} (\tg{rev 2026-12-10-r2}, doc rev \tg{2026-12-11-r2}, commit \tg{7d70bfe}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper/blob/7d70bfe/BLINCS_SPEC.pdf}.
 
 \bibitem{blincs_sec}
 Zooko Wilcox (Shielded Labs) with extensive use of AI, \emph{SLINCS-$N$: Standard-Model Security Reductions and Dual Formal Verification} (\tg{v2.4}; 24 results checked in Lean~4 and HOL~Light~3.2.0: 111 / 104 headline theorems pinned at \tg{5826fdc}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}).
