@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verification & modeling script for BLINCS_COMPARISON.tex (v2.4, rev 2026-12-10-r2; run with `python3 -B`, NOT `-O`).
+"""Verification & modeling script for BLINCS_COMPARISON.tex (v2.5, rev 2026-12-10-r2; run with `python3 -B`, NOT `-O`).
 
 Explicitly separates five categories of verified quantities (external benchmark TSVs,
 hardware-wallet timings, and zk.golf records are transcribed constants, not ingested raw):
@@ -962,7 +962,10 @@ def main():
     assert round((ver_r2 * 660 + 7050) / 400e3, 2) == 0.94
     assert (round(sign_r2_16k * 757.1 / 1e8, 2), round(sign_r2_4k * 757.1 / 1e8, 2),
             round(sign_r2_512k * 757.1 / 1e8, 2), round(kg_r2 * 757.1 / 1e8, 1)) == (1.90, 2.12, 1.82, 38.5)
-    # Cortex-M55 + Helium MVE (400 MHz, bench-sigs @ 260838c4: pinned 378,000 Ver cyc vs 560*660+7050=376,650, both 0.94 ms)
+    # Cortex-M55 + Helium MVE (400 MHz, bench-sigs @ 260838c4):
+    # Note: build_map.py rounds Verify to 378,000 cyc (vs 560*660+7050 = 376,650) and 4 KiB Sign
+    # to 280,384*650 = 182,249,600 cyc (vs Spec 280,312*650 = 182,202,800); both round to 0.94 ms and 0.46 s.
+    assert round((sign_r2_4k * 650) / 400e6, 2) == 0.46
     assert (round(378000 / 400e3, 2), round(sign_r2_16k * 650 / 400e6, 2),
             round(182249600 / 400e6, 2), round(3301375350 / 400e6, 2)) == (0.94, 0.41, 0.46, 8.25)
     assert (round(3113248 / 400e3, 2), round(2774477597 / 400e6, 2)) == (7.78, 6.94)
