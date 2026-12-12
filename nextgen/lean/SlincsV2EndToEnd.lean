@@ -15,8 +15,8 @@
        exact query/opening-log bounds on `B_prfMsg`, `B_itsr`, `B_opre` and game-hop identities.
     5. Finite-sum `MU-SUF-CMA` event-decomposition master theorem, 4 unconditional
        non-vacuity regressions, and concrete 48 B VK / 6,656 B Sig byte-level soundness.
-  Distributional game-hop equivalence and asymptotic runtime bounds are proved in prose
-  in BLINCS_SECURITY_REDUCTION.tex.
+  For the distributional layer see SlincsV2Prob and its extensions.
+  Asymptotic runtime bounds are argued in BLINCS_SECURITY_REDUCTION.tex.
 -/
 
 namespace SlincsV2EndToEnd
@@ -1927,7 +1927,7 @@ theorem honest_sig_not_itsrWin {N Seed Msg Opt Rand : Type}
   exact hfresh (msg, signHybrid Pi P uc 3 rand msg) hmem ⟨rfl, rfl⟩
 
 /-- Helper: on an honest `signHybrid` signature, `forgedLayerMsg` equals `honestTargetMsg` at every layer. -/
-private theorem honest_forgedLayerMsg_eq {N Seed Msg Opt Rand : Type}
+theorem honest_forgedLayerMsg_eq {N Seed Msg Opt Rand : Type}
     (Pi : SlincsPrim N Seed Msg Opt Rand) (P : Seed) (uc : UserCoins N)
     (t : Nat) (rand : Rand) (msg : Msg) :
     let sig := signHybrid Pi P uc t rand msg
@@ -3409,7 +3409,7 @@ verifying keys upfront and interacting with the stateful lazy signing oracle `G_
     `+ count(GameSmTcrWin(B_tcr A))`
     `+ distAdv(B_ud1) + distAdv(B_ud2) + distAdv(B_ud3)`
     `+ count(GameSmPreWin(B_pre A)) + count(GameSmOpreWin(B_opre A)) + count(GameItsr1StageWin(B_itsr A))`!
-All 9 wrappers are explicit; distributional game-hop equivalence is proved in prose. -/
+This is the counting layer. See SlincsV2Prob for the distributional layer. -/
 theorem slincs128_end_to_end_mu_suf_cma {U : Nat} {N Seed Msg Opt Rand : Type} [DecidableEq N]
     (Pi : SlincsPrim N Seed Msg Opt Rand)
     (BadSeed : (Fin U → Seed) → Prop)
@@ -3637,7 +3637,7 @@ def execG0Bytes {U : Nat} {N Seed Msg Opt Rand : Type} (Pi : SlincsPrim N Seed M
     encSig (signLazyG0 Pi (tp.P u) (Pi.prfFors (tp.skSeed u)) (Pi.prfWots (tp.skSeed u)) r m)
   runOracle (logOracle respB) (0, []) (A_bytes vkB)
 
-private theorem runOracle_liftByteStrat {U : Nat} {N Msg Rand : Type}
+theorem runOracle_liftByteStrat {U : Nat} {N Msg Rand : Type}
     (encSig : Sig128 N Rand → List UInt8) (decSig : List UInt8 → Option (Sig128 N Rand))
     (defaultSig : Sig128 N Rand) (resp : Nat → Fin U × Msg → Sig128 N Rand) :
     ∀ (s : Nat) (tr : List ((Fin U × Msg) × Sig128 N Rand))

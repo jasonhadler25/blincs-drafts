@@ -19,7 +19,7 @@
         budgets (q, 16*q), unconditional real-valued PROB_EVENT
         SLINCS128_END_TO_END_MU_SUF_CMA, and canonical byte-level
         SLINCS128_BYTE_LEVEL_MU_SUF_CMA.
-   Distributional game-hop equivalence is proved in prose in BLINCS_SECURITY_REDUCTION.tex.
+   See slincs_v2_prob.ml and its extensions for the distributional layer.
    ============================================================================ *)
 
 (* ----------------------------------------------------------------------------
@@ -516,6 +516,8 @@ let MERKLE_EVAL_MERKLE_AUTH = prove
 
 let MERKLE_PATH_HAS_COL = define
  `(MERKLE_PATH_HAS_COL (H:num->num->A->A->A) lvl idx c1 [] c2 [] = F) /\
+  (MERKLE_PATH_HAS_COL H lvl idx c1 [] c2 (CONS s t) = F) /\
+  (MERKLE_PATH_HAS_COL H lvl idx c1 (CONS s t) c2 [] = F) /\
   (MERKLE_PATH_HAS_COL H lvl idx c1 (CONS s1 t1) c2 (CONS s2 t2) =
      let l1 = if EVEN idx then c1 else s1 in
      let r1 = if EVEN idx then s1 else c1 in
@@ -4111,7 +4113,7 @@ let () =
     if h <> 0 then failwith ("NON-EMPTY HYPOTHESES in " ^ n);
     Printf.printf "[HOL-PASS] %s (hyp=%d)\n" n h) audited;
   let ax = axioms () in
-  if List.length ax <> 3 then failwith "UNEXPECTED AXIOM COUNT";
+  if List.length ax <> 3 || not (set_eq ax [ETA_AX; SELECT_AX; INFINITY_AX]) then failwith "UNEXPECTED AXIOM SET";
   Printf.printf "=== HOL_END_TO_END_AUDIT: %d theorems verified, hyp=0, axioms=%d ===\n"
     (List.length audited) (List.length ax);
   flush stdout;;

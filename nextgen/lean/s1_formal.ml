@@ -947,6 +947,6 @@ let () =
     if nh <> 0 then failwith ("NONZERO HYP in " ^ name);
     Printf.printf "[HOL-PASS] %-28s hyp=%d\n%!" name nh) audit_thms;
   let nax = List.length (axioms ()) in
-  if nax <> 3 then failwith (Printf.sprintf "UNEXPECTED AXIOM COUNT: %d" nax);
+  if nax <> 3 || not (set_eq (axioms ()) [ETA_AX; SELECT_AX; INFINITY_AX]) then failwith "UNEXPECTED AXIOM SET";
   Printf.printf "[HOL-AUDIT] %d/%d theorems verified | axioms=%d\n%!"
     (List.length audit_thms) (List.length audit_thms) nax;;

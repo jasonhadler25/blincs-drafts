@@ -918,7 +918,7 @@ let () =
   let axs = axioms () in
   Printf.printf "HOL Light %s (OCaml %s) — slincs_v2_fors.ml active axioms (%d):\n"
     hol_version Sys.ocaml_version (List.length axs);
-  if List.length axs <> 3 then failwith "UNEXPECTED CUSTOM AXIOMS!";
+  if List.length axs <> 3 || not (set_eq axs [ETA_AX; SELECT_AX; INFINITY_AX]) then failwith "UNEXPECTED AXIOM SET";
   List.iter (fun (name, th) ->
     if hyp th <> [] then failwith ("UNDISCHARGED HYPOTHESIS in " ^ name);
     Printf.printf "[HOL LIGHT VERIFIED] %s (hyp=0)\n" name
