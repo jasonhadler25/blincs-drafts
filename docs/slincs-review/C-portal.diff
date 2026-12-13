@@ -1,0 +1,33 @@
+diff --git a/docs/index.html b/docs/index.html
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -709,15 +709,15 @@
+           BLINCS confines tree and chain hashing to single blocks and routes its security reduction to keyed, targeted properties of those calls and of the message hash. Historical primitive margins are tracked in the <a href="margins.html">Primitive Headroom Chart</a> and the <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a>.
+         </p>
+         <p>
+-          Every signature mixes the message hash with a fresh random salt, so a hash collision cannot produce a forgery. The design routes security to small, scoped, keyed or targeted single-block compression calls.
++          Finding two inputs that hash alike is one thing. Matching the value of a node in an honest tree is another. In BLINCS, four 16-byte children fit in one block. To change any of them and keep their parent&rsquo;s value, a forger must find a different block that gives that same value at that same address.
+         </p>
+ 
+         <h3>3. A straight-line standard-model proof</h3>
+         <p>
+-          Many schemes are proved secure by pretending the hash is a perfect black box. BLINCS makes the concrete claim instead: anyone who can forge a BLINCS signature has broken the underlying single-block hash compression function itself.
+-        </p>
+-        <p>
+-          That keeps the security argument close to the primitive that actually does the work. No stack of modeling shortcuts. No dependence on collision resistance where BLINCS does not need it.
++          A forger can see all the verifying keys, ask for signatures under any of them, then choose whom to attack. We bound the chance of producing a valid signature on a message never signed under the chosen key. Another user may have signed that very message.
++        </p>
++        <p>
++          The proof spells out the properties we need from the hash instead of treating it as a perfectly random function. Only the two calls that read the message itself, for the salt and the digest, may span many blocks. One question for cryptanalysts is how hard it is to find a new message and salt that select only leaves that the signer has already opened.
+         </p>
+         <details class="inline-details">
+           <summary>For cryptographers: exact proof terms and reduction properties</summary>
+@@ -739,7 +739,7 @@
+ 
+         <h3>4. Built to withstand quantum computers and AI cryptanalysts</h3>
+         <p>
+-          We examine the structure of BLAKE3 directly through white-box ARX cryptanalysis and estimate quantum attack costs with physical two-dimensional circuit models (about 2<sup>113</sup>&ndash;2<sup>114</sup> T-gates for key recovery under MAXDEPTH&nbsp;=&nbsp;2<sup>40</sup>), alongside the standard-model reduction.
++          The companion white-box study examines the structure of BLAKE3 and models the cost of quantum attacks. Its reversible-circuit model estimates 2<sup>113.0</sup>&ndash;2<sup>114.2</sup> logical T-gates to find a preimage of a single 128-bit target at MAXDEPTH&nbsp;=&nbsp;2<sup>40</sup>.
+         </p>
+ 
+         <h3>5. Built to protect against the ways signing fails in production</h3>
