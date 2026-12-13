@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Astra · independent report · SLINCS editorial review</title><link href="reading.css" rel="stylesheet"></head>
+<body id="top"><header><div class="label"><a href="index.html">SLINCS &amp; BLINCS</a> &nbsp;/&nbsp; Second reading &nbsp;/&nbsp; Editorial board</div><h1>Astra · independent report</h1><p>Independent AI review of the <a href="board-copy.html">earlier draft</a>. The editor was not shown the other report. Numerical section and table references in the report are the reader’s own, not corrections to the layout.</p><div class="jump"><a href="editors.html">How the reports compare</a><a href="board-edits.html">Every subsequent edit</a><a href="brief.html">The commission</a></div></header>
+<nav aria-label="Editorial review"><a href="index.html">Review</a><a href="article.html#part-i">Design</a><a href="article.html#part-ii">Analysis</a><a href="proof.html">Reduction</a><a href="editors.html">Editors</a><a href="evidence.html">Checks</a><a href="index.html#files">All changes</a></nav>
+<main><article class="prose"><h2>Editorial report</h2>
+<h2>Verdict</h2>
+<p><strong>Keep the two parts together, subject to revision and to each author’s approval of his part and the common matter.</strong> The paper has found a subject that neither of its predecessors could handle quite so well alone: what the designers did when the proof left them a choice.</p>
+<p>The best example is the decision to take four children into a hash and only two secrets out of it. In one direction the designers accepted an extra half-round of detectable bias in some tests to save the verifier 136 calls. In the other they declined a saving of 16,400 compressions per fully cached signature because the extra output supplied a relation that proved useful in a reduced-round study. The two decisions look inconsistent until one knows what the tests measured and who pays for the calls. There is a paper in that distinction.</p>
+<p>The opening of Part I sets the right standard. The ambition is to give people good reason to rely on signatures despite an unforeseen advance, at a cost that will let them use the scheme. The authors have undertaken a many-key reduction, checked its classical probability argument in two systems, examined the actual primitive and measured or modeled the work of using it. Their account is most persuasive when they tell us what they gave up. The billion-signature limit, the expensive key generation and the dependence of fast signing on a cache deserve as good a place in the abstract as the seven rounds.</p>
+<p>Keep the Specification, Reduction, Comparison and <em>When Trails Align</em> independent. Each has a job that would be harder to do in this article.</p>
+<h2>Must fix before publication</h2>
+<h3>1. Make the common abstract answer both opening questions</h3>
+<p>“One BLAKE3 call … could also supply four 16-byte secrets” runs two quite different calls together. “An analysis of reduced rounds showed what the extra output would reveal” slightly misplaces the discovery. The output identity is algebra; the usefulness of the identity was studied on reduced rounds. And the present abstract tells the prospective user practically nothing about cost.</p>
+<p>After the first three sentences, I suggest:</p>
+<blockquote>
+<p>Limiting each key to a billion signatures lets us use three tree layers instead of seven in SLH-DSA-128s. A BLINCS signature occupies 6,656 bytes. For a message of at most 64 bytes, verification takes 560 BLAKE3 compressions. Signing takes 240,832 with a 512 KiB cache, before the required path check. Key generation takes 5,079,039.</p>
+<p>Part I explains these choices. Part II examines the BLAKE3 calls they entail. It reports why the designers rejected a longer output for secret generation, bounds individual trails through seven rounds and estimates the cost of selected quantum searches.</p>
+</blockquote>
+<p>The separate credits on the title page, at the second entrance and in the references work well. Use “Part I” and “Part II” in common matter rather than a collective “we” taking credit for decisions and experiments alike. Obtain Jonte’s agreement particularly to the revised statements of results and to “we kept” in <em>Which Results Affected the Design?</em></p>
+<h3>2. Put the bridge where the decision is made</h3>
+<p>Part I §5 is the natural meeting place. The account of the two halves is good. Give the reader the total price there, not only after the technical investigation. I would end <em>Two secrets or four?</em> this way:</p>
+<blockquote>
+<p>With the full top-layer cache, the signer generates secrets for 513 Winternitz keys and 16 FORS trees. Taking two secrets instead of four costs 16,400 extra compressions per signature. It costs the verifier nothing and adds no bytes to the signature.</p>
+<p>The reduction asks whether the secrets look random. To judge that assumption we need to know which output words a signature can reveal. Part II follows those words through BLAKE3. It shows how the extra words helped predict bits in the three-round version of the rejected design. Whether the method would work through seven rounds is a different question. We chose not to supply the words.</p>
+</blockquote>
+<p>Link directly to <em>Two Secrets or Four: The Rejected Output Length</em>. Retain its opening qualification that the alternative would require a different PRF interface and accounting. This is not a switch a conforming implementer can throw.</p>
+<h3>3. Correct the conclusion’s account of the proof</h3>
+<p>“Limiting the input gives the reduction an honest target at a particular address” is wrong in just the way the revised Reduction is careful to avoid. SPHINCS+ already had honest targets and addresses. The change is in what must be matched at one address. Nor does “half a block out” tell the whole story: tree nodes keep only 16 bytes.</p>
+<blockquote>
+<p>If a changed list of endpoints gives the same root, we can locate two different blocks that gave the same 16-byte result at the same address. One block is the signer’s. Building a tree over the list limits that comparison to one block of data. In secret generation we made a separate choice: we read only the first 32 output bytes. That withholds a relation used in the reduced-round study.</p>
+</blockquote>
+<p>Keep the second paragraph of the conclusion. It is notably better than the assurances scattered through the technical sections.</p>
+<h3>4. Make the evidence tables safe to read on their own</h3>
+<p>The decision table is the likeliest destination for a reader coming from Part I. Its caption says “Each column reports the first half-round” with no signal. Several columns do nothing of the sort. A degree bound reaching the full width is not an observation that a signal vanished. Replace that sentence:</p>
+<blockquote>
+<p>“CBDP full” gives the first half-round at which the model permits full degree. “Cube 0” gives the first with no balanced bits in the tested cubes. “DL clear” and “Boom. clear” give the first at which the respective tests detected no significant deviation. The weight columns concern one round.</p>
+</blockquote>
+<p>In the rejected-output row, <strong>do not pair <math display="inline"><mrow><mn>54.97</mn><mi>σ</mi></mrow></math> with <math display="inline"><msup><mn>2</mn><mn>203.7</mn></msup></math></strong>. The former is backward agreement at threshold 0.35; the latter uses direct joint bias at 0.70, reported at <math display="inline"><mrow><mn>24.57</mn><mi>σ</mi></mrow></math>. Label the latter an estimated work factor, not a demonstrated recovery. The five-key demonstration ranks a 14-bit slice. Say so in its heading rather than calling it “end-to-end recovery.”</p>
+<p>Remove the unrestricted state count from the accepted row’s cost column. Proposition 2 and its remark carefully explain why it measures neither security nor work. Put the 16,400 there instead.</p>
+<p>In <em>Seven-Round Bounds</em>, move “Assume additive weights” and the nonzero-cut condition ahead of the displayed results. Replace “machine-checked … dual SHA-256 and BLAKE3 pinned” with:</p>
+<blockquote>
+<p>The reported certificate checks concern the encoded sub-block problems. Lean and HOL Light check the arithmetic combining their bounds. Neither checks the translation of BLAKE3 into clauses.</p>
+</blockquote>
+<p>The appendix makes an admirable distinction between manifests, digest prefixes and replay. Carry it into the hull-table caption too. “Real-cipher verification” overstates what sampling establishes; “sampling on the reduced-round function” will do. In the observations column, distinguish a prediction below sampling resolution from a measured upper bound.</p>
+<h3>5. Settle several questions with the scientists</h3>
+<ul>
+<li>Have Jonte confirm the one-round wide-input linear floor of 11 against the earlier 13, and reconcile the twelve archived compression circuits with the earlier sixteen tested oracles. The current circuit caption sensibly limits itself to the layout archive.</li>
+<li>Ask him to explain the relation between the reported 2.5-round work estimate of <math display="inline"><msup><mn>2</mn><mn>41</mn></msup></math> and the displayed cost formula, including the <math display="inline"><msup><mn>2</mn><mrow><mn>256</mn><mo>−</mo><mi>α</mi></mrow></msup></math> term, the chosen advantage and the data available. A reader cannot check the estimate from the numbers alongside it.</li>
+<li>In <em>Slide and Rotational-XOR Analysis</em>, the random-permutation expectation and constant mismatches do not warrant “Thus … needs no message-asymmetry additive.” End with the observations. In the local <code>0xA</code> discussion, replace “continues to rest on … one-wayness” with the precise honest-target property required there.</li>
+<li>Have the proof author check the salt proposition’s coverage of the empty message and state explicitly how the chunk-count convention applies to <math display="inline"><mrow><msub><mi>L</mi><mi mathvariant="normal">max</mi></msub><mo>=</mo><mn>0</mn></mrow></math>. Keep the fresh-randomizer restriction prominent. The repeated-input law of the Reduction is not the fresh-key argument of this proposition.</li>
+</ul>
+<h2>The Reduction</h2>
+<p><strong>Keep the new introduction. Theorem 1 is the news.</strong> The most consequential difference is that the forger can use each reply to choose the next request under any key and postpone the choice of victim until the end. “Another user may have signed that very message” earns its place. So does the explanation of where <math display="inline"><mi>U</mi></math> still costs something. Give this paragraph precedence over <em>One block at each address</em>, or at least put the theorem’s many-key result immediately after the opening question.</p>
+<p>The changed-endpoint walk is the finest piece of exposition in either paper. Keep the 35-endpoint example, the separate historical Category 5 example and the approved abstract sentences. One block limits the data at the interface; it neither rules out a collision nor specifies the primitive’s internal work. The two raw message passes remain outside that restriction. The new §2 and metrics note observe these distinctions.</p>
+<p><em>What a forgery yields</em> gets the order right. Retain “In the final game” and the exclusion of the observable collision. Do not shorten this to a claim about what every actual forgery yields. Add one sentence to <em>What the machines check</em>:</p>
+<blockquote>
+<p>The reduction registers the honest inputs from the leaves up, using the replies to earlier requests to form later ones.</p>
+</blockquote>
+<p>That explains how registration before seed disclosure is possible. The introduction now gives proper credit to the tight SPHINCS+ proof and the EasyCrypt reconstruction. Keep the distinction between HK22’s transition count and stated coefficient, the different address commitments, and the price of stopping at adaptive openings. Three advantages versus fourteen transitions is not a security ratio. The revised Scope and §5.1 correctly leave the packed short function unspecified and the executable unverified.</p>
+<h2>Companion corrections and suggested cuts</h2>
+<ul>
+<li><strong>Specification:</strong> The informative wrapper guidance is a substantial improvement. Rename “Scaled-margin preservation” to “Comparing wrappers”; preservation is precisely what the evidence does not establish. In the security table identify the 128-weight differential result as requiring zero difference across the <strong>full 256-bit folded output</strong>. Reconcile the single-user setup estimates <math display="inline"><msup><mn>2</mn><mrow><mi>−</mi><mn>79.09</mn></mrow></msup></math> here and <math display="inline"><msup><mn>2</mn><mrow><mi>−</mi><mn>78.09</mn></mrow></msup></math> in Design Table 1 by displaying the different coefficients.</li>
+<li><strong>Comparison:</strong> Replace “Every internal hash is a single 64-byte compression call” with “Each internal call uses one keyed BLAKE3 compression on at most 64 bytes of data.” Explain that 646 bytes includes the padded seed block; the Reduction’s 582 excludes it. Drop “scores highest” in the fault paragraph and report the estimated mean coverage. Keep the two experiments and sample sizes separate. The title footnote currently assigns “design and white-box analysis” to Part II alone.</li>
+<li><strong>Portal and indexes:</strong> The corrected quantum task and separate proof credits are welcome. Narrow “formal verification of its assembly kernels” to the selected kernels and harnesses actually checked. Replace “fast … very fast” with the fixed short-message count. Test the named destinations in the distributed PDF.</li>
+</ul>
+<p>Finally, let the operator finish reading about the billion signatures before taking up McEliece, AES and word widths. Move §3’s second question beside §8, and bring the four cache counts from Part II to §3. Start §4 with Johnston’s observation about pooling hash cores. It gives the reader a reason to care about the arithmetic. In Part II, shorten the long excursion into <em>When Trails Align</em> to the finding about signs and a reference. The technical reader already has a good independent entrance, a call map and a useful route to the archives. Give that reader an equally short route back to the decisions.</p>
+<details><summary>Original report · Markdown</summary><pre id="transcript"># Editorial report
+
+## Verdict
+
+**Keep the two parts together, subject to revision and to each author’s approval of his part and the common matter.** The paper has found a subject that neither of its predecessors could handle quite so well alone: what the designers did when the proof left them a choice.
+
+The best example is the decision to take four children into a hash and only two secrets out of it. In one direction the designers accepted an extra half-round of detectable bias in some tests to save the verifier 136 calls. In the other they declined a saving of 16,400 compressions per fully cached signature because the extra output supplied a relation that proved useful in a reduced-round study. The two decisions look inconsistent until one knows what the tests measured and who pays for the calls. There is a paper in that distinction.
+
+The opening of Part I sets the right standard. The ambition is to give people good reason to rely on signatures despite an unforeseen advance, at a cost that will let them use the scheme. The authors have undertaken a many-key reduction, checked its classical probability argument in two systems, examined the actual primitive and measured or modeled the work of using it. Their account is most persuasive when they tell us what they gave up. The billion-signature limit, the expensive key generation and the dependence of fast signing on a cache deserve as good a place in the abstract as the seven rounds.
+
+Keep the Specification, Reduction, Comparison and *When Trails Align* independent. Each has a job that would be harder to do in this article.
+
+## Must fix before publication
+
+### 1. Make the common abstract answer both opening questions
+
+“One BLAKE3 call … could also supply four 16-byte secrets” runs two quite different calls together. “An analysis of reduced rounds showed what the extra output would reveal” slightly misplaces the discovery. The output identity is algebra; the usefulness of the identity was studied on reduced rounds. And the present abstract tells the prospective user practically nothing about cost.
+
+After the first three sentences, I suggest:
+
+&gt; Limiting each key to a billion signatures lets us use three tree layers instead of seven in SLH-DSA-128s. A BLINCS signature occupies 6,656 bytes. For a message of at most 64 bytes, verification takes 560 BLAKE3 compressions. Signing takes 240,832 with a 512 KiB cache, before the required path check. Key generation takes 5,079,039.
+&gt;
+&gt; Part I explains these choices. Part II examines the BLAKE3 calls they entail. It reports why the designers rejected a longer output for secret generation, bounds individual trails through seven rounds and estimates the cost of selected quantum searches.
+
+The separate credits on the title page, at the second entrance and in the references work well. Use “Part I” and “Part II” in common matter rather than a collective “we” taking credit for decisions and experiments alike. Obtain Jonte’s agreement particularly to the revised statements of results and to “we kept” in *Which Results Affected the Design?*
+
+### 2. Put the bridge where the decision is made
+
+Part I §5 is the natural meeting place. The account of the two halves is good. Give the reader the total price there, not only after the technical investigation. I would end *Two secrets or four?* this way:
+
+&gt; With the full top-layer cache, the signer generates secrets for 513 Winternitz keys and 16 FORS trees. Taking two secrets instead of four costs 16,400 extra compressions per signature. It costs the verifier nothing and adds no bytes to the signature.
+&gt;
+&gt; The reduction asks whether the secrets look random. To judge that assumption we need to know which output words a signature can reveal. Part II follows those words through BLAKE3. It shows how the extra words helped predict bits in the three-round version of the rejected design. Whether the method would work through seven rounds is a different question. We chose not to supply the words.
+
+Link directly to *Two Secrets or Four: The Rejected Output Length*. Retain its opening qualification that the alternative would require a different PRF interface and accounting. This is not a switch a conforming implementer can throw.
+
+### 3. Correct the conclusion’s account of the proof
+
+“Limiting the input gives the reduction an honest target at a particular address” is wrong in just the way the revised Reduction is careful to avoid. SPHINCS+ already had honest targets and addresses. The change is in what must be matched at one address. Nor does “half a block out” tell the whole story: tree nodes keep only 16 bytes.
+
+&gt; If a changed list of endpoints gives the same root, we can locate two different blocks that gave the same 16-byte result at the same address. One block is the signer’s. Building a tree over the list limits that comparison to one block of data. In secret generation we made a separate choice: we read only the first 32 output bytes. That withholds a relation used in the reduced-round study.
+
+Keep the second paragraph of the conclusion. It is notably better than the assurances scattered through the technical sections.
+
+### 4. Make the evidence tables safe to read on their own
+
+The decision table is the likeliest destination for a reader coming from Part I. Its caption says “Each column reports the first half-round” with no signal. Several columns do nothing of the sort. A degree bound reaching the full width is not an observation that a signal vanished. Replace that sentence:
+
+&gt; “CBDP full” gives the first half-round at which the model permits full degree. “Cube 0” gives the first with no balanced bits in the tested cubes. “DL clear” and “Boom. clear” give the first at which the respective tests detected no significant deviation. The weight columns concern one round.
+
+In the rejected-output row, **do not pair \(54.97\sigma\) with \(2^{203.7}\)**. The former is backward agreement at threshold 0.35; the latter uses direct joint bias at 0.70, reported at \(24.57\sigma\). Label the latter an estimated work factor, not a demonstrated recovery. The five-key demonstration ranks a 14-bit slice. Say so in its heading rather than calling it “end-to-end recovery.”
+
+Remove the unrestricted state count from the accepted row’s cost column. Proposition 2 and its remark carefully explain why it measures neither security nor work. Put the 16,400 there instead.
+
+In *Seven-Round Bounds*, move “Assume additive weights” and the nonzero-cut condition ahead of the displayed results. Replace “machine-checked … dual SHA-256 and BLAKE3 pinned” with:
+
+&gt; The reported certificate checks concern the encoded sub-block problems. Lean and HOL Light check the arithmetic combining their bounds. Neither checks the translation of BLAKE3 into clauses.
+
+The appendix makes an admirable distinction between manifests, digest prefixes and replay. Carry it into the hull-table caption too. “Real-cipher verification” overstates what sampling establishes; “sampling on the reduced-round function” will do. In the observations column, distinguish a prediction below sampling resolution from a measured upper bound.
+
+### 5. Settle several questions with the scientists
+
+* Have Jonte confirm the one-round wide-input linear floor of 11 against the earlier 13, and reconcile the twelve archived compression circuits with the earlier sixteen tested oracles. The current circuit caption sensibly limits itself to the layout archive.
+* Ask him to explain the relation between the reported 2.5-round work estimate of \(2^{41}\) and the displayed cost formula, including the \(2^{256-\alpha}\) term, the chosen advantage and the data available. A reader cannot check the estimate from the numbers alongside it.
+* In *Slide and Rotational-XOR Analysis*, the random-permutation expectation and constant mismatches do not warrant “Thus … needs no message-asymmetry additive.” End with the observations. In the local `0xA` discussion, replace “continues to rest on … one-wayness” with the precise honest-target property required there.
+* Have the proof author check the salt proposition’s coverage of the empty message and state explicitly how the chunk-count convention applies to \(L_{\max}=0\). Keep the fresh-randomizer restriction prominent. The repeated-input law of the Reduction is not the fresh-key argument of this proposition.
+
+## The Reduction
+
+**Keep the new introduction. Theorem 1 is the news.** The most consequential difference is that the forger can use each reply to choose the next request under any key and postpone the choice of victim until the end. “Another user may have signed that very message” earns its place. So does the explanation of where \(U\) still costs something. Give this paragraph precedence over *One block at each address*, or at least put the theorem’s many-key result immediately after the opening question.
+
+The changed-endpoint walk is the finest piece of exposition in either paper. Keep the 35-endpoint example, the separate historical Category 5 example and the approved abstract sentences. One block limits the data at the interface; it neither rules out a collision nor specifies the primitive’s internal work. The two raw message passes remain outside that restriction. The new §2 and metrics note observe these distinctions.
+
+*What a forgery yields* gets the order right. Retain “In the final game” and the exclusion of the observable collision. Do not shorten this to a claim about what every actual forgery yields. Add one sentence to *What the machines check*:
+
+&gt; The reduction registers the honest inputs from the leaves up, using the replies to earlier requests to form later ones.
+
+That explains how registration before seed disclosure is possible. The introduction now gives proper credit to the tight SPHINCS+ proof and the EasyCrypt reconstruction. Keep the distinction between HK22’s transition count and stated coefficient, the different address commitments, and the price of stopping at adaptive openings. Three advantages versus fourteen transitions is not a security ratio. The revised Scope and §5.1 correctly leave the packed short function unspecified and the executable unverified.
+
+## Companion corrections and suggested cuts
+
+* **Specification:** The informative wrapper guidance is a substantial improvement. Rename “Scaled-margin preservation” to “Comparing wrappers”; preservation is precisely what the evidence does not establish. In the security table identify the 128-weight differential result as requiring zero difference across the **full 256-bit folded output**. Reconcile the single-user setup estimates \(2^{-79.09}\) here and \(2^{-78.09}\) in Design Table 1 by displaying the different coefficients.
+* **Comparison:** Replace “Every internal hash is a single 64-byte compression call” with “Each internal call uses one keyed BLAKE3 compression on at most 64 bytes of data.” Explain that 646 bytes includes the padded seed block; the Reduction’s 582 excludes it. Drop “scores highest” in the fault paragraph and report the estimated mean coverage. Keep the two experiments and sample sizes separate. The title footnote currently assigns “design and white-box analysis” to Part II alone.
+* **Portal and indexes:** The corrected quantum task and separate proof credits are welcome. Narrow “formal verification of its assembly kernels” to the selected kernels and harnesses actually checked. Replace “fast … very fast” with the fixed short-message count. Test the named destinations in the distributed PDF.
+
+Finally, let the operator finish reading about the billion signatures before taking up McEliece, AES and word widths. Move §3’s second question beside §8, and bring the four cache counts from Part II to §3. Start §4 with Johnston’s observation about pooling hash cores. It gives the reader a reason to care about the arithmetic. In Part II, shorten the long excursion into *When Trails Align* to the finding about signs and a reference. The technical reader already has a good independent entrance, a call map and a useful route to the archives. Give that reader an equally short route back to the decisions.
+</pre></details></article></main>
+<footer><a href="editors.html">← Editorial decisions</a> &nbsp;·&nbsp; <a href="all.html">Full diff</a> · <a href="since-first.html">Since the first reading</a> &nbsp;·&nbsp; <a href="#top">Back to top ↑</a><p>13 December 2026 · Proposal for manual review. No changes applied to the papers or official website.</p></footer></body></html>
