@@ -1,0 +1,131 @@
+diff --git a/SLINCS_DESIGN_AND_MOTIVATION.tex b/SLINCS_DESIGN_AND_MOTIVATION.tex
+--- a/SLINCS_DESIGN_AND_MOTIVATION.tex
++++ b/SLINCS_DESIGN_AND_MOTIVATION.tex
+@@ -56,11 +56,11 @@
+ Part~I explains how the signing limit lets BLINCS use three tree layers instead of seven in SLH-DSA-128s. A verifying key occupies 48 bytes and a signature 6,656. For a message of at most 64 bytes, verification takes 560 BLAKE3 compressions. Signing takes 240,832 with a 512\,KiB cache, before the required path check. Key generation takes 5,079,039.
+ 
+ \medskip
+-Part~II examines the BLAKE3 calls behind these figures. The verifier hashes four Winternitz chain endpoints at a time. In a different call, the signer takes two 16-byte secrets where four would fit. Tests on three of BLAKE3's seven rounds showed how the extra output could help predict bits of the computation. The analysis also bounds individual trails through all seven rounds and estimates the cost of selected quantum searches.
++Part~II adapts Devon Jonte's study of the BLAKE3 calls behind these figures. The verifier hashes four Winternitz chain endpoints at a time. In a different call, the signer takes two 16-byte secrets where four would fit. Tests on three of BLAKE3's seven rounds showed how the extra output could help predict bits of the computation. The analysis also bounds individual trails through all seven rounds and estimates the cost of selected quantum searches.
+ 
+ \end{blincsabstract}
+ 
+-\noindent\textbf{Where to start.} For the signing budget, key sizes and verification costs, see \hyperref[part:design]{Part~I} (p.~\pageref{part:design}). For the BLAKE3 call definitions, Devon Jonte's experiments and his quantum cost model, go directly to \hyperref[part:analysis]{Part~II} (p.~\pageref{part:analysis}). \hyperref[app:repro]{Appendix~\ref*{app:repro}} gives the sources and checks.
++\noindent\textbf{Where to start.} For the signing budget, key sizes and verification costs, see \hyperref[part:design]{Part~I} (p.~\pageref{part:design}). For the BLAKE3 call definitions, experiments and quantum cost model, go directly to \hyperref[part:analysis]{Part~II} (p.~\pageref{part:analysis}). \hyperref[app:repro]{Appendix~\ref*{app:repro}} gives the sources and checks.
+ 
+ \part{Design Rationale and Scope}
+ \label{part:design}
+@@ -366,7 +366,7 @@
+ \blincsshorttitle{BLINCS: White-Box Analysis}
+ \part{White-Box Security Analysis of BLINCS}
+ \label{part:analysis}
+-Part~II adapts the \href{https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.pdf}{white-box study of BLINCS} by Devon Jonte (Shielded Labs).
++Part~II adapts the \href{https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.pdf}{white-box study of BLINCS} by Devon Jonte (Shielded Labs). Appendix~\ref{app:repro} identifies the original paper, data and proof files.
+ 
+ \section{What the Reduction Leaves Open}
+ \label{sec:intro}
+@@ -376,7 +376,7 @@
+ Here we look inside the seven rounds of BLAKE3. Consider two ways to generate 16-byte secrets. One takes four from the full 64-byte output block. The other, used in BLINCS, takes two from the first 32 bytes. Both proposals ask for pseudorandom outputs, but the distributions to be studied differ. In the four-secret proposal, combining the two halves of an output reveals a relation between the key and the final state. Section~\ref{sec:study_quadxof} reports what Jonte found on reduced rounds. \hyperref[choice:secrets]{Part~I} (p.~\pageref{choice:secrets}) gives the cost. With the input width the designers made a different trade. They accepted another half-round of detectable bias in some tests to save 136 verification calls. With the output width they gave up a saving of 16,400 calls in signing. The two tests concern different properties of different calls.
+ 
+ \paragraph{How to read the evidence.}
+-Table~\ref{tab:s1map} identifies the inputs and outputs of each call. Section~\ref{sec:decomp} states the assumptions used in the estimates. Table~\ref{tab:catalog} asks which of those properties a hypothetical result would affect. For a comparison of the designs he tested, see Table~\ref{tab:decision}.
++Table~\ref{tab:s1map} identifies the inputs and outputs of each call. Section~\ref{sec:decomp} states the assumptions used in the estimates. Table~\ref{tab:catalog} asks which of those properties a hypothetical result would affect. For a comparison of the designs Jonte tested, see Table~\ref{tab:decision}.
+ 
+ A \emph{trail} follows one sequence of intermediate differences or masks through the rounds. Several trails can connect the same endpoints. Section~\ref{sec:study_fullround} bounds individual trails over seven rounds. Section~\ref{sec:study_hulls} studies how trails combine over fewer rounds. Section~\ref{sec:formal} identifies the statements checked in proof assistants. Section~\ref{sec:crqc} costs quantum circuits, and Section~\ref{sec:wholesystem} considers faults, key reuse across calls and long messages. Appendix~\ref{app:repro} identifies the data and proof files.
+ 
+@@ -668,7 +668,7 @@
+ 
+ \begin{remark}[Single-trail scope, encoding TCB, and defense-in-depth role]
+ \label{rem:single_trail_scope}
+-Lemma~\ref{lem:subblock} and the bounds above certify \emph{single-trail} Wall\'en linear and Lipmaa--Moriai XOR differential weights under independent-round weight additivity, and the differential bounds $D_{14,\mathrm{coll}}\ge 128$\,b and $D_{14}\ge 118$\,b apply specifically to the zero-message ($m{=}0$) secret-generation domains \texttt{0x4}/\texttt{0x8}. Note two explicit boundaries: (i)~while \texttt{drat-trim} independently checks each UNSAT proof, the Python CNF generator translating $\mathrm{BLAKE3f}$ into Lipmaa--Moriai / Wall\'en clauses is trusted; and (ii)~these bounds serve as white-box defense-in-depth (the generic $\mathsf{CR}$-free reduction in~\cite{blincs_sec} does not require tight 7-round single-trail differential bounds). Section~\ref{sec:study_hulls} directly investigates multi-trail hull clustering and cross-round carry coupling beyond single trails.
++Lemma~\ref{lem:subblock} and the bounds above certify \emph{single-trail} Wall\'en linear and Lipmaa--Moriai XOR differential weights under independent-round weight additivity, and the differential bounds $D_{14,\mathrm{coll}}\ge 128$\,b and $D_{14}\ge 118$\,b apply specifically to the zero-message ($m{=}0$) secret-generation domains \texttt{0x4}/\texttt{0x8}. Note two explicit boundaries: (i)~while \texttt{drat-trim} independently checks each UNSAT proof, the Python CNF generator translating $\mathrm{BLAKE3f}$ into Lipmaa--Moriai / Wall\'en clauses is assumed correct in Jonte's study; and (ii)~these bounds serve as white-box defense-in-depth (the generic $\mathsf{CR}$-free reduction in~\cite{blincs_sec} does not require tight 7-round single-trail differential bounds). Section~\ref{sec:study_hulls} directly investigates multi-trail hull clustering and cross-round carry coupling beyond single trails.
+ \end{remark}
+ 
+ \paragraph{When four endpoints go directly into a fold.}
+@@ -681,7 +681,7 @@
+ \subsection{How Trails Combine}
+ \label{sec:study_hulls}
+ 
+-For fixed endpoints in one quarter-round or $\HR=2,3,4$ half-rounds, Jonte enumerated the trails one weight at a time. The CaDiCaL program \texttt{allsat\_hull.cpp} uses projected enumeration. It freezes projection, weight and shell variables, then runs until the solver reports that no more trails of that weight exist. He checked the lowest-weight differential trails against a joint 32-bit carry model in Z3 and compared predictions with $2^{28}$ samples per hull on the reduced-round function using 32 OpenMP threads.
++For fixed endpoints in one quarter-round or $\HR=2,3,4$ half-rounds, Jonte enumerated the trails one weight at a time. The CaDiCaL program \texttt{allsat\_hull.cpp} uses projected enumeration. It freezes projection, weight and shell variables, then runs until the solver reports that no more trails of that weight exist. Jonte checked the lowest-weight differential trails against a joint 32-bit carry model in Z3 and compared predictions with $2^{28}$ samples per hull on the reduced-round function using 32 OpenMP threads.
+ 
+ \paragraph{When the signs agree.}
+ On \texttt{Lin\_free\_HR3} (1.5 rounds, $m{=}0$), shell-by-shell AllSAT proves exactly \textbf{5 trails} across $w\in[6..14]$ ($N_6{=}N_8{=}N_{10}{=}N_{12}{=}N_{14}{=}1$). Single-trail weight predicts $\mathrm{cor}^2{=}2^{-12.00}$ and random-sign Parseval predicts $\sum N_w 2^{-2w}{=}2^{-11.91}$ ($+0.09$\,b), whereas the \emph{coherent all-same-sign geometric sum} predicts $\bigl(\sum_{k=0}^{\infty} 2^{-(6+2k)}\bigr)^2 = (\frac{4}{3}\cdot 2^{-6})^2 = \mathbf{2^{-11.170}}$ ($+0.83$\,b). Sampling the reduced-round function at $N{=}2^{28}$ measured $|\mathrm{cor}|{=}0.02074$, i.e., \textbf{$\mathrm{cor}^2{=}2^{-11.18}$ ($z{=}339.80\sigma$)}---within \textbf{$0.45\%$ of the coherent prediction for absolute correlation}. Removing independent round-key XORs between half-rounds eliminates one mechanism of sign randomization (though absence of round keys does not by itself imply same-sign accumulation for arbitrary keyless ARX hulls, and keyed instances may exhibit partial sign cancellation). Extending to two rounds (\texttt{Lin\_free\_HR4}, exact UNSAT-proven over $w\in[26..32]$) yields the following spectrum up to weight 32: \textbf{146 trails} ($N_{26}{=}2, N_{28}{=}12, N_{30}{=}38, N_{32}{=}94$; strictly even-weight parity), giving (\textbf{$+1.55$\,b} Parseval clustering: $2^{-52}\to 2^{-50.45}$) with a worst-case coherent all-same-sign ceiling of \textbf{$+6.29$\,b} ($2^{-45.71}$). These totals cover the enumerated shells only. The signs matter; random signs need not give a good estimate. \emph{When Trails Align}~\cite{when_trails_align} gives examples of both reinforcement and cancellation and extends the signed analysis to nine primitive families.
+@@ -886,7 +886,7 @@
+ \[
+   p_{\mathrm{forge}}(M) = \frac{1}{|T|} \binom{n_4}{6}\binom{n_4{+}n_3{-}6}{9}\binom{n_4{+}n_3{+}n_2{-}15}{12}\binom{n_4{+}n_3{+}n_2{+}n_1{-}27}{14}.
+ \]
+-In Jonte's sample of 10,000 pairs ($r=2$), the estimated mean fraction for \WOTSMT{} was $2^{-47.29}$ and the median $2^{-50.97}$. The corresponding figures reported for checksum \tg{WOTS+} ($w=16,L=35$) were $2^{-20.72}$ and $2^{-27.92}$. The largest observed fractions were $2^{-40.11}$ and $2^{-10.60}$, respectively. They are sample maxima, not worst cases. The independent experiment in~\cite{blincs_comp} used different samples and obtained $2^{-47.35}$ and $2^{-18.43}$ for the means. Small samples can miss rare pairs with unusually large fractions. Neither experiment models the distribution of targets caused by a particular fault.
++In Jonte's sample of 10,000 pairs ($r=2$), the estimated mean fraction for \WOTSMT{} was $2^{-47.29}$ and the median $2^{-50.97}$. In the same study the corresponding figures for checksum \tg{WOTS+} ($w=16,L=35$) were $2^{-20.72}$ and $2^{-27.92}$. The largest observed fractions were $2^{-40.11}$ and $2^{-10.60}$, respectively. They are sample maxima, not worst cases. The independent experiment in~\cite{blincs_comp} used different samples and obtained $2^{-47.35}$ and $2^{-18.43}$ for the means. Small samples can miss rare pairs with unusually large fractions. Neither experiment models the distribution of targets caused by a particular fault.
+ 
+ \paragraph{Where addresses repeat.}
+ \begin{enumerate}
+@@ -902,7 +902,7 @@
+ 
+ If a changed list of endpoints gives the same root, we can locate two different blocks that gave the same 16-byte result at the same address. One block is the signer's. The SPHINCS$^+$ proof already distinguished this match from a collision between freely chosen inputs. Building a tree over the list limits that comparison to one block of data. In secret generation BLINCS makes a separate choice: it reads only the first 32 output bytes. That withholds a relation used in the reduced-round study.
+ 
+-The seven-round bounds here apply to individual trails. Jonte's shorter experiments show why combining them is a separate problem: some trails reinforce one another, while others disappear when we impose the joint carry constraints. Bounding their combined effect over seven rounds remains open. The quantum estimates likewise depend on the circuit, routing and time limit. The questions worth revisiting are which effects persist over more rounds and how much the best costs change with a different layout.
++The seven-round bounds here apply to individual trails. Jonte's shorter experiments show why combining them is a separate problem: some trails reinforce one another, while others are inconsistent with the joint carry constraints. Bounding their combined effect over seven rounds remains open. The quantum estimates likewise depend on the circuit, routing and time limit. The questions worth revisiting are which effects persist over more rounds and how much the best costs change with a different layout.
+ 
+ \section*{Acknowledgments for Part II}
+ In the original study, Jonte thanked Jason Hadler, John Servil, Zooko Wilcox, Daira-Emma Hopwood, Dev Ojha, Kobi Gurkan, Ulrich Hab\"ock, Mark Henderson, and Sam Smith for discussions, architectural collaboration, and critical review.
+diff --git a/BLINCS_SECURITY_REDUCTION.tex b/BLINCS_SECURITY_REDUCTION.tex
+--- a/BLINCS_SECURITY_REDUCTION.tex
++++ b/BLINCS_SECURITY_REDUCTION.tex
+@@ -938,7 +938,7 @@
+ \bibitem{BHKNRS19} D.\ J.\ Bernstein, A.\ H\"ulsing, S.\ K\"olbl, R.\ Niederhagen, J.\ Rijneveld, and P.\ Schwabe, \emph{The SPHINCS$^+$ Signature Framework}, ACM CCS 2019, pp.~2129--2146, 2019 (full version: IACR ePrint 2019/1086).
+ \bibitem{blincs_design} Zooko Wilcox (Shielded Labs) with extensive use of AI, \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf\#nameddest=part.1}{\emph{Design Rationale and Scope}}, Part~I of \emph{SLINCS and BLINCS: Design and White-Box Security Analysis}, December 2026.
+ \bibitem{blincs_spec} Zooko Wilcox (Shielded Labs) with extensive use of AI, \href{https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0d/BLINCS_SPEC.pdf}{\emph{BLINCS Specification}}, December 2026, commit \tg{6cbeca0d}.
+-\bibitem{blincs_whitebox} Zooko Wilcox (Shielded Labs) with extensive use of AI, \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf\#nameddest=part.2}{\emph{White-Box Security Analysis of BLINCS}}, Part~II of \emph{SLINCS and BLINCS: Design and White-Box Security Analysis}, December 2026. Adapted from \href{https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.pdf}{D.~Jonte's study}.
++\bibitem{blincs_whitebox} Zooko Wilcox (Shielded Labs) with extensive use of AI, \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf\#nameddest=part.2}{\emph{White-Box Security Analysis of BLINCS}}, Part~II of \emph{SLINCS and BLINCS: Design and White-Box Security Analysis}, December 2026. Adapted from D.~Jonte, \href{https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.pdf}{\emph{White-Box Cryptanalysis, 2D Quantum Cost Modeling, and Whole-System Design Analysis of BLINCS}}, 13 December 2026, commit \tg{5f049520}.
+ \bibitem{fips205} National Institute of Standards and Technology (NIST), \emph{Stateless Hash-Based Digital Signature Standard (SLH-DSA)}, FIPS~PUB~205, August 2024.
+ \bibitem{HK22} A.\ H\"ulsing and M.\ Kudinov, \emph{Recovering the Tight Security Proof of SPHINCS$^+$}, ASIACRYPT 2022, LNCS~13794, pp.~3--33, 2022.
+ \bibitem{HRS16} A.\ H\"ulsing, J.\ Rijneveld, and F.\ Song, \emph{Mitigating Multi-Target Attacks in Hash-Based Signatures}, PKC 2016, LNCS~9614, pp.~387--416, 2016.
+diff --git a/BLINCS_SPEC.tex b/BLINCS_SPEC.tex
+--- a/BLINCS_SPEC.tex
++++ b/BLINCS_SPEC.tex
+@@ -837,7 +837,7 @@
+ \bibitem{fips204} National Institute of Standards and Technology, \emph{Module-Lattice-Based Digital Signature Standard}, FIPS~PUB~204, Aug.\ 2024.
+ \bibitem{fips205} National Institute of Standards and Technology, \emph{Stateless Hash-Based Digital Signature Standard}, FIPS~PUB~205, Aug.\ 2024.
+ \bibitem{blincs_sec} Zooko Wilcox (Shielded Labs) with extensive use of AI, \emph{SLINCS-$N$: Standard-Model Security Reductions and Dual Formal Verification} (\tg{v2.5}; 32 results checked in Lean~4 and HOL~Light~3.2.0: 221 / 251 audited statements at \tg{7532a57}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}).
+-\bibitem{blincs_whitebox} Zooko Wilcox (Shielded Labs) with extensive use of AI, \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf\#nameddest=part.2}{\emph{White-Box Security Analysis of BLINCS}}, Part~II of \emph{SLINCS and BLINCS: Design and White-Box Security Analysis}, December 2026. Adapted from \href{https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.pdf}{D.~Jonte's study}.
++\bibitem{blincs_whitebox} Zooko Wilcox (Shielded Labs) with extensive use of AI, \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf\#nameddest=part.2}{\emph{White-Box Security Analysis of BLINCS}}, Part~II of \emph{SLINCS and BLINCS: Design and White-Box Security Analysis}, December 2026. Adapted from D.~Jonte, \href{https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.pdf}{\emph{White-Box Cryptanalysis, 2D Quantum Cost Modeling, and Whole-System Design Analysis of BLINCS}}, 13 December 2026, commit \tg{5f049520}.
+ \bibitem{li_srcc} Y.~Li, T.~Yan, G.~Liu, S.~Yao, N.~He, H.~Wen, and Y.~Xue, \emph{Fault Attack Countermeasures for SPHINCS+: WOTS+ with Checksum Segmentation and Subtree Root Children Caching}, IACR TCHES, 2026, \url{https://tches.iacr.org/index.php/TCHES/article/view/13073}.
+ \bibitem{castelnovi2018grafting} L.~Castelnovi, A.~Martinelli, and T.~Prest, \emph{Grafting Trees: A Fault Attack against the SPHINCS Framework}, PQCrypto 2018, LNCS~10786, pp.~165--184.
+ \bibitem{bernstein2017fke} D.~J.~Bernstein, \emph{Fast-key-erasure random-number generators}, July 2017, \url{https://blog.cr.yp.to/20170723-random.html}.
+diff --git a/BLINCS_COMPARISON.tex b/BLINCS_COMPARISON.tex
+--- a/BLINCS_COMPARISON.tex
++++ b/BLINCS_COMPARISON.tex
+@@ -1292,7 +1292,7 @@
+ Zooko Wilcox (Shielded Labs) with extensive use of AI, \emph{SLINCS-$N$: Standard-Model Security Reductions and Dual Formal Verification} (\tg{v2.5}; 32 results checked in Lean~4 and HOL~Light~3.2.0, 221 / 251 audit entries; \href{https://github.com/servil-software-factory/blincs-paper/tree/7532a57fda904a043bc89aeafcef0cafe9965acd/lean}{sources at \tg{7532a57}}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}).
+ 
+ \bibitem{blincs_whitebox}
+-Zooko Wilcox (Shielded Labs) with extensive use of AI, \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf\#nameddest=part.2}{\emph{White-Box Security Analysis of BLINCS}}, Part~II of \emph{SLINCS and BLINCS: Design and White-Box Security Analysis}, December 2026. Adapted from \href{https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.pdf}{D.~Jonte's study}.
++Zooko Wilcox (Shielded Labs) with extensive use of AI, \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf\#nameddest=part.2}{\emph{White-Box Security Analysis of BLINCS}}, Part~II of \emph{SLINCS and BLINCS: Design and White-Box Security Analysis}, December 2026. Adapted from D.~Jonte, \href{https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.pdf}{\emph{White-Box Cryptanalysis, 2D Quantum Cost Modeling, and Whole-System Design Analysis of BLINCS}}, 13 December 2026, commit \tg{5f049520}.
+ 
+ \bibitem{blincs_impl}
+ Zooko Wilcox (Shielded Labs) with extensive use of AI, \emph{\tg{blincs}: Rust \& \tg{\#![no\_std]} BLINCS Implementation and Cortex-M Footprints} (\tg{rev 2026-12-10-r2} @ \tg{5b6e809b} on \tg{blake3-servil-core} @ \tg{06050b98} for 7-host desktop/server benchmarks; \tg{\#![no\_std]} streaming ELF build @ \tg{54f5d4d6} for measured M33/M55 footprints with Z3-proved Thumb-2 \tg{b53f6d86}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs}.
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -8,7 +8,7 @@
+ 
+ - [SLINCS and BLINCS: Design and White-Box Security Analysis](SLINCS_DESIGN_AND_MOTIVATION.pdf) · [LaTeX](SLINCS_DESIGN_AND_MOTIVATION.tex) — Zooko Wilcox (Shielded Labs) with extensive use of AI
+   - Part I: Design Rationale and Scope
+-  - [Part II: White-Box Security Analysis of BLINCS](https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf#nameddest=part.2) — adapted from [Devon Jonte’s study](https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.pdf)
++  - [Part II: White-Box Security Analysis of BLINCS](https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf#nameddest=part.2) — adapted from [the study](https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.pdf) by Devon Jonte (Shielded Labs)
+ - [BLINCS Specification](BLINCS_SPEC.pdf) · [LaTeX](BLINCS_SPEC.tex) · [KATs](blincs_v2_kat.json)
+ - [SLINCS-N: Standard-Model Security Reductions and Dual Formal Verification](BLINCS_SECURITY_REDUCTION.pdf) · [LaTeX](BLINCS_SECURITY_REDUCTION.tex) · [Lean 4 & HOL Light proofs](lean/README.md)
+ - [BLINCS in Context: Post-Quantum Signature Trade-Offs](BLINCS_COMPARISON.pdf) · [LaTeX](BLINCS_COMPARISON.tex)
+diff --git a/docs/index.html b/docs/index.html
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -859,7 +859,7 @@
+               <li>
+                 <a href="SLINCS_DESIGN_AND_MOTIVATION.pdf"><strong>SLINCS and BLINCS: Design and White-Box Security Analysis</strong></a>
+                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/SLINCS_DESIGN_AND_MOTIVATION.tex">LaTeX</a>
+-                <span class="doc-meta">Zooko Wilcox (Shielded Labs) with extensive use of AI. Part&nbsp;I: design choices, costs and scope. <a href="SLINCS_DESIGN_AND_MOTIVATION.pdf#nameddest=part.2">Part&nbsp;II: white-box analysis of BLINCS</a>, adapted from Devon Jonte&rsquo;s study.</span>
++                <span class="doc-meta">Zooko Wilcox (Shielded Labs) with extensive use of AI. Part&nbsp;I: design choices, costs and scope. <a href="SLINCS_DESIGN_AND_MOTIVATION.pdf#nameddest=part.2">Part&nbsp;II: white-box analysis of BLINCS</a>, adapted from <a href="https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.pdf">the study</a> by Devon Jonte (Shielded Labs).</span>
+               </li>
+               <li>
+                 <a href="BLINCS_SPEC.pdf"><strong>BLINCS Specification</strong></a>

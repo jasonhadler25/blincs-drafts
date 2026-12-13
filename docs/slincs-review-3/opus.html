@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Opus · attribution review · SLINCS editorial review</title><link href="reading.css" rel="stylesheet"></head>
+<body id="top"><header><div class="label"><a href="index.html">SLINCS &amp; BLINCS</a> &nbsp;/&nbsp; Third reading &nbsp;/&nbsp; Independent report</div>
+<h1>Opus · attribution review</h1><p>Independent AI review of the <a href="board-copy.html">attribution proposal</a>. Read the <a href="editors.html">editorial decisions</a> for the response.</p></header>
+<nav aria-label="Review navigation"><a href="index.html">Review</a><a href="SLINCS_DESIGN_AND_MOTIVATION.pdf">Read PDF</a><a href="article.html#part-i">Design</a><a href="article.html#part-ii">Analysis</a><a href="proof.html">Reduction</a><a href="editors.html">Editors</a><a href="all.html">Complete diff</a></nav>
+<main><article class="prose"><h2>Editorial report: attribution in <em>SLINCS and BLINCS: Design and White-Box Security Analysis</em></h2>
+<p><strong>Overall.</strong> The revision works. The document has one byline, and Jonte’s credit has moved to the places where readers look for it: the “Where to start” note, the opening of Part II, the description of each experiment, the acknowledgments, Appendix A and the README and index. Appendix A gives the original’s full title, date and commit. The new acknowledgment (“In the original study, Jonte thanked…”) correctly replaces “I thank”. A few loose ends remain.</p>
+<h2>Essential fixes</h2>
+<ol type="1">
+<li><p><strong>Title-block date.</strong> “13 December 2026” now stands beside Wilcox’s name, but that is the date of Jonte’s original. The bibliography entries for Parts I and II say “December 2026”. If the combined document’s own date is different, use it: “Zooko Wilcox (Shielded Labs) with extensive use of AI · <em>[document date]</em>”. Otherwise readers may take the date as evidence that this is the original paper.</p></li>
+<li><p><strong>Unclear “he” (Part II, “How to read the evidence”).</strong> “For a comparison of the designs he tested” has no nearby antecedent. Write: “the designs Jonte tested”.</p></li>
+<li><p><strong>“We” inside Jonte’s experiment (closing section).</strong> “some trails reinforce one another, while others disappear when we impose the joint carry constraints.” Write: “when the joint carry constraints are imposed”.</p></li>
+<li><p><strong>Links that disappear in print.</strong> The text shown in the Part II opening (“white-box study of BLINCS”) and the bibliography (“D. Jonte’s study”) does not include the commit. A printed copy or plain-text extraction loses the pinned source. Minimal replacements:</p>
+<ul>
+<li>Part II opening: “Part II adapts the white-box study of BLINCS by Devon Jonte (Shielded Labs), 13 December 2026, commit 5f049520 (Appendix A).”</li>
+<li>The bibliography entry for Part II (cited as [7] in the Reduction, and also in the Specification and Comparison): “Adapted from D. Jonte, <em>White-Box Cryptanalysis, 2D Quantum Cost Modeling, and Whole-System Design Analysis of BLINCS</em>, 13 December 2026, commit 5f049520.”</li>
+</ul>
+<p>This also fixes a small mismatch in the Reduction’s acknowledgments. They thank Jonte “for the white-box study” but cite an entry under Wilcox’s name. With the original named in [7], the credit and the citation agree.</p></li>
+</ol>
+<h2>Suggestions</h2>
+<ul>
+<li><strong>Abstract.</strong> Readers of the abstract alone, and indexes that copy it, never see Jonte’s name. Change “Part II examines the BLAKE3 calls…” to “Part II, adapted from Devon Jonte’s study, examines the BLAKE3 calls…”.</li>
+<li><strong>“is trusted”</strong> (on the CNF generator). The phrase can read as endorsement. Write “is not independently checked”, which matches “Neither checks the translation of BLAKE3 into clauses.”</li>
+<li><strong>“The corresponding figures reported for checksum WOTS+”</strong> does not say who reported them. Write “reported in Jonte’s sample”.</li>
+<li><strong>“He checked the lowest-weight…”</strong> Repeat “Jonte” here. Readers who jump to this paragraph will not have seen the name.</li>
+<li><strong>Unpinned links.</strong> Parts I and II are cited by links to the live site; the Specification is pinned to a commit. If possible, pin Parts I and II to a commit too, so later edits don’t change what a citation points to.</li>
+<li><strong>Index page.</strong> Add “(Shielded Labs)” after Jonte’s name, to match the README and Part II.</li>
+</ul>
+<h2>No change needed</h2>
+<p>The remaining “we” in Part II is expository or about design decisions (“Here we look inside”, “We store it as one object”, “We retain … as an assumption”). It does not claim Jonte’s experiments for Wilcox. “The designers” is clear in context. The approved opening paragraphs are untouched. Nothing in the revision implies that either scientist has endorsed the edits.</p>
+<details><summary>Original Markdown</summary><pre id="transcript"># Editorial report: attribution in *SLINCS and BLINCS: Design and White-Box Security Analysis*
+
+**Overall.** The revision works. The document has one byline, and Jonte's credit has moved to the places where readers look for it: the "Where to start" note, the opening of Part II, the description of each experiment, the acknowledgments, Appendix A and the README and index. Appendix A gives the original's full title, date and commit. The new acknowledgment ("In the original study, Jonte thanked…") correctly replaces "I thank". A few loose ends remain.
+
+## Essential fixes
+
+1. **Title-block date.** "13 December 2026" now stands beside Wilcox's name, but that is the date of Jonte's original. The bibliography entries for Parts I and II say "December 2026". If the combined document's own date is different, use it: "Zooko Wilcox (Shielded Labs) with extensive use of AI · *[document date]*". Otherwise readers may take the date as evidence that this is the original paper.
+
+2. **Unclear "he" (Part II, "How to read the evidence").** "For a comparison of the designs he tested" has no nearby antecedent. Write: "the designs Jonte tested".
+
+3. **"We" inside Jonte's experiment (closing section).** "some trails reinforce one another, while others disappear when we impose the joint carry constraints." Write: "when the joint carry constraints are imposed".
+
+4. **Links that disappear in print.** The text shown in the Part II opening ("white-box study of BLINCS") and the bibliography ("D. Jonte's study") does not include the commit. A printed copy or plain-text extraction loses the pinned source. Minimal replacements:
+   - Part II opening: "Part II adapts the white-box study of BLINCS by Devon Jonte (Shielded Labs), 13 December 2026, commit 5f049520 (Appendix A)."
+   - The bibliography entry for Part II (cited as [7] in the Reduction, and also in the Specification and Comparison): "Adapted from D. Jonte, *White-Box Cryptanalysis, 2D Quantum Cost Modeling, and Whole-System Design Analysis of BLINCS*, 13 December 2026, commit 5f049520."
+
+   This also fixes a small mismatch in the Reduction's acknowledgments. They thank Jonte "for the white-box study" but cite an entry under Wilcox's name. With the original named in [7], the credit and the citation agree.
+
+## Suggestions
+
+- **Abstract.** Readers of the abstract alone, and indexes that copy it, never see Jonte's name. Change "Part II examines the BLAKE3 calls…" to "Part II, adapted from Devon Jonte's study, examines the BLAKE3 calls…".
+- **"is trusted"** (on the CNF generator). The phrase can read as endorsement. Write "is not independently checked", which matches "Neither checks the translation of BLAKE3 into clauses."
+- **"The corresponding figures reported for checksum WOTS+"** does not say who reported them. Write "reported in Jonte's sample".
+- **"He checked the lowest-weight…"** Repeat "Jonte" here. Readers who jump to this paragraph will not have seen the name.
+- **Unpinned links.** Parts I and II are cited by links to the live site; the Specification is pinned to a commit. If possible, pin Parts I and II to a commit too, so later edits don't change what a citation points to.
+- **Index page.** Add "(Shielded Labs)" after Jonte's name, to match the README and Part II.
+
+## No change needed
+
+The remaining "we" in Part II is expository or about design decisions ("Here we look inside", "We store it as one object", "We retain … as an assumption"). It does not claim Jonte's experiments for Wilcox. "The designers" is clear in context. The approved opening paragraphs are untouched. Nothing in the revision implies that either scientist has endorsed the edits.
+</pre></details></article></main>
+<footer><a href="index.html">Review home</a> · <a href="SLINCS_DESIGN_AND_MOTIVATION.pdf">Full PDF</a> · <a href="since-second.html">Attribution changes</a> · <a href="all.html">Complete diff</a> · <a href="#top">Back to top ↑</a>
+<p>13 December 2026 · For manual review. The manuscripts, published PDFs and official website are unchanged.</p></footer></body></html>

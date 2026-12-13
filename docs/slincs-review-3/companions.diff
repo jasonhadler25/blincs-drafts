@@ -1,0 +1,276 @@
+diff --git a/BLINCS_SPEC.tex b/BLINCS_SPEC.tex
+--- a/BLINCS_SPEC.tex
++++ b/BLINCS_SPEC.tex
+@@ -36,7 +36,7 @@
+ \footnotetext{Normative wire/algorithm revision \tg{2026-12-10-r2} (\SuiteID; editorial/informative revision \tg{2026-12-11-r3}, no wire or KAT changes).}
+ 
+ \begin{blincsabstract}[Overview]
+-\href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf}{The design paper} explains our aim in building SLINCS and BLINCS: to make digital signatures as secure and conservative as we know how. This specification gives the algorithms, byte encodings, and conformance tests.
++\href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf\#nameddest=part.1}{Part~I of the design paper} explains our aim in building SLINCS and BLINCS: to make digital signatures as secure and conservative as we know how. This specification gives the algorithms, byte encodings, and conformance tests.
+ 
+ \medskip
+ SLINCS-128 is a stateless hash-based signature scheme parameterized by three keyed 256-bit primitives: a fixed-input tweakable pseudorandom function $\Pi_{\mathrm{PRF}}(K, B, t)$ ($|B| \le 32$\,B, oracle-only), a fixed-length tweakable hash function $\Pi_{\mathrm{THF}}(K, B, t)$ ($|B| \le 64$\,B, key-given), and an arbitrary-length keyed message hash $\Pi_{\mathrm{msg}}(K, M) \to \{0,1\}^{256}$. \textbf{BLINCS} is the normative BLAKE3 profile, $\mathrm{SLINCS}\text{-}128[\mathrm{BLAKE3f},\allowbreak\mathrm{BLAKE3f},\allowbreak\mathrm{BLAKE3}]$, in which every evaluation uses standard keyed BLAKE3 and reads only its standard 32-byte folded output (bytes $0..31$).
+@@ -161,8 +161,8 @@
+   \item\label{prim:ct} \textbf{Constant-time execution on secret inputs.} Implementations of $\Pi_{\mathrm{PRF}}$ (on secret keys $K$ and secret inputs), $\Pi_{\mathrm{THF}}$ (on secret input bytes $B$ during signing, notably domains~\tg{0x5} and~\tg{0x9}), and $\Pi_{\mathrm{msg}}$ (when keyed by secret $K_{\mathrm{salt}}$ in \tgu{H_SALT}) \reqkw{MUST NOT} leak secret bytes through timing, control flow, or memory-access patterns (Requirement~\ref{req:sc}).
+ \end{enumerate}
+ 
+-\paragraph{Scaled-margin preservation (informative).}
+-\ref{prim:fidelity}--\ref{prim:finalize} specify full-strength behavior; \ref{prim:ct} governs implementation. When any of $\Pi_{\mathrm{PRF}}$, $\Pi_{\mathrm{THF}}$, or $\Pi_{\mathrm{msg}}$ is instantiated from a parameterized family (scaled by round count, step count, or algebraic/lattice dimension), wrapping it into SLINCS's interface (256-bit keys, single-block inputs, and 58-bit tweaks for the short-input primitives, and variable-length messages for $\Pi_{\mathrm{msg}}$) under the stateless query/tweak regime should preserve its scaled security margin: at reduced parameters, attacks on the games in~\ref{prim:prf}--\ref{prim:finalize} should cost at least as much as the underlying primitive's standard best cryptanalytic attack (e.g., collision search for unbroken hashes, or key-recovery, preimage, or LWE/LWR solving for block ciphers, lattice PRFs, and collision-broken hashes). White-box analysis across thirteen symmetric primitive families (the companion \href{https://devonjonte.github.io/blincs-paper/slincs-sufficiency.html}{Thirteen-Family SLINCS Study}, extending~\cite{blincs_whitebox}) identifies three wrapper choices that reduce the scaled security margin even when full-round black-box claims hold: (i) exposing invertible full-state feedforward; (ii) feeding message or tweak bytes into a block-cipher key schedule; and (iii) injecting public tweaks late in a sequential schedule or into a linear-layer kernel. BLINCS addresses each: it reads only the 32-byte folded output, concealing the internal state~(i); it passes message bytes through the message block of a dedicated compression function~(ii); and it initializes $v[12..13]$ with the tweak counter before the first round~(iii).
++\paragraph{Comparing wrappers (informative).}
++\ref{prim:fidelity}--\ref{prim:finalize} specify full-strength behavior; \ref{prim:ct} governs implementation. When adapting a primitive, compare how its security margin changes as the number of rounds or steps varies. The way a wrapper exposes state, mixes an address or uses a key schedule can affect this comparison. \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf\#nameddest=section.6}{Section~6 of the design paper} explains these three checks (\tg{W1}--\tg{W3}) and links to the \href{https://devonjonte.github.io/blincs-paper/slincs-sufficiency.html}{cross-family measurements}. For BLINCS the counter enters before the first round and the output comes from the first 32 bytes. Part~II~\cite{blincs_whitebox} examines these choices. The checks are design guidance, not additional premises of the reduction.
+ 
+ \paragraph{Application-level domain separation.}
+ BLINCS signs exactly the bytes of $M$, so any application context belongs inside $M$. Deployments that share one verifying key $\mathrm{PK}$ across multiple protocols, message types, or hash-then-sign modes \reqkw{SHOULD} prepend an explicit, unambiguous protocol tag to $M$ before invoking \tg{Sign} or \tg{Verify} to bind each signature to its application.
+@@ -544,12 +544,12 @@
+ \subsection{Companion Security Summary (Informative)}
+ \label{sec:sec_summary}
+ 
+-BLINCS targets multi-user existential unforgeability (\tg{MU-EUF-CMA}) across up to $U = 10^{15}$ signing keys, each signing its $10^{9}$-signature budget. The companion analysis~\cite{blincs_sec} gives a straight-line standard-model reduction to falsifiable games for $(\Pi_{\mathrm{PRF}},\allowbreak \Pi_{\mathrm{THF}},\allowbreak \Pi_{\mathrm{msg}})$. Both kernels check the byte-game inequality over arbitrary primitives~\cite{blincs_sec}; concrete primitive security is studied in~\cite{blincs_whitebox}. Public seeds are independent uniform 256-bit strings, giving a pair-collision bound below $U^2/2^{257}$. Table~\ref{tab:sec} distinguishes the classical FORS occupancy calculation under idealized \tgu{H_msg} from the full-tree simulation cost and the companion white-box analysis.
++BLINCS targets multi-user existential unforgeability (\tg{MU-EUF-CMA}) across up to $U = 10^{15}$ signing keys, each signing its $10^{9}$-signature budget. The companion analysis~\cite{blincs_sec} gives a straight-line standard-model reduction to falsifiable games for $(\Pi_{\mathrm{PRF}},\allowbreak \Pi_{\mathrm{THF}},\allowbreak \Pi_{\mathrm{msg}})$. Both kernels check the byte-game inequality over arbitrary primitives~\cite{blincs_sec}; Part~II of the design paper studies BLAKE3 in these roles~\cite{blincs_whitebox}. Public seeds are independent uniform 256-bit strings, giving a pair-collision bound below $U^2/2^{257}$. Table~\ref{tab:sec} distinguishes the classical FORS occupancy calculation under idealized \tgu{H_msg} from the full-tree simulation cost and the white-box analysis.
+ \fvnote{Capped byte games and FORS occupancy: \fvl{SlincsV2Capped.lean}{508}{slincs128\_packed\_capped\_mu\_suf\_cma}, \fvl{SlincsV2Fors.lean}{830}{fors\_slincs\_128\_binom\_1e9\_gt\_143p45}, \fvl{SlincsV2MuNa.lean}{402}{fors\_mu\_na\_side} (Lean~4); \fvh{slincs_v2_early.ml}{149}{SLINCS128\_EARLY\_CAPPED\_MU\_SUF\_CMA}, \fvh{slincs_v2_fors.ml}{855}{FORS\_SLINCS\_128\_BINOM\_1E9\_GT\_143P45}, \fvh{slincs_v2_mu_na.ml}{384}{SLINCS\_FORS\_MU\_NA\_SIDE} (HOL~Light).}
+ 
+ \begin{table}[htbp]
+ \centering
+-\caption{Concrete security summary for BLINCS (informative; full reductions and proofs in~\cite{blincs_sec,blincs_whitebox}; all FORS figures are classical under idealized \tgu{H_msg}).}
++\caption{Concrete security summary for BLINCS (informative; reduction~\cite{blincs_sec} and white-box evidence~\cite{blincs_whitebox}; all FORS figures are classical under idealized \tgu{H_msg}).}
+ \label{tab:sec}
+ \scriptsize
+ \setlength{\tabcolsep}{3.6pt}
+@@ -561,8 +561,8 @@
+ FORS $10\times$ overrun ($q_s = 10^{10}$) & $114.01$\,bits ($U{=}1$) / $112.38$\,bits ($U{=}10^{15}$) & Budget overrun, not a recommended operating point \\
+ FORS $100\times$ overrun ($q_s = 10^{11}$) & $70.25$\,bits ($U{=}1$) / $69.65$\,bits ($U{=}10^{15}$) & Kernel-certified $U{=}1$ floor $>69.64$\,bits; $69.65$\,bits across $U = 10^{15}$ keys \\
+ Key separation ($U = 10^{15}$) & $< 2^{-157.3}$ coll.; ${\sim}U{\cdot}q_{\mathrm{pre}}/2^{256}$ (heur.) & Full 256-bit uniform random key $P = \mathrm{PK}[0:32)$ \\
+-Black-box reduction & Straight-line std.-model \tg{MU-EUF-CMA} & Direct \tg{SM-oPRE} assumption. Illustrative full-tree setup term: $2^{-29.26}$ at $U{=}10^{15}$, $2^{-79.09}$ at $U{=}1$ under unit-coefficient estimates~\cite{blincs_sec} \\
+-White-box \tg{BLAKE3f} analysis & Full-round ARX \& CRQC cost & \tg{drat-trim} single-trail bounds ($W_{14}\ge 77$ for $b{>}0$; $W_{14}\ge 69$ and $D_{14,\mathrm{coll}}\ge 128$\,bits on \tg{0x4}/\tg{0x8}) and CRQC cost ($\approx 2^{113.0}$--$2^{114.2}$ $T$-gates, $\mathrm{MAXDEPTH}{=}2^{40}$)~\cite{blincs_whitebox} \\
++Black-box reduction & Straight-line std.-model \tg{MU-EUF-CMA} & Direct \tg{SM-oPRE} assumption. With unit slope and distinct seeds, setup alone contributes an estimated $6 U C_{\mathrm{all}}/2^{128}$: $2^{-29.26}$ at $U{=}10^{15}$ and $2^{-79.09}$ at $U{=}1$~\cite[Cor.~1]{blincs_sec}. \\
++White-box \tg{BLAKE3f} analysis & Trails and circuit estimates & Seven-round single-trail weights ($W_{14}\ge 77$ for $b{>}0$; $W_{14}\ge 69$ and $D_{14,\mathrm{coll}}\ge 128$ on \tg{0x4}/\tg{0x8}, the latter for zero difference across all 256 folded bits) under the additive model. Separate circuit estimates for inversion of a 128-bit target~\cite{blincs_whitebox}. \\
+ Formal verification & Lean~4 + HOL~Light~3.2.0 & 32 results (221 Lean~4 / 251 HOL~Light checks at \tg{7532a57}): packed counters, CNS, concrete codecs, adaptive game distributions, indexed extraction, seed caps, FORS bounds and structural counts~\cite{blincs_sec} \\
+ \bottomrule
+ \end{tabularx}
+@@ -837,7 +837,7 @@
+ \bibitem{fips204} National Institute of Standards and Technology, \emph{Module-Lattice-Based Digital Signature Standard}, FIPS~PUB~204, Aug.\ 2024.
+ \bibitem{fips205} National Institute of Standards and Technology, \emph{Stateless Hash-Based Digital Signature Standard}, FIPS~PUB~205, Aug.\ 2024.
+ \bibitem{blincs_sec} Zooko Wilcox (Shielded Labs) with extensive use of AI, \emph{SLINCS-$N$: Standard-Model Security Reductions and Dual Formal Verification} (\tg{v2.5}; 32 results checked in Lean~4 and HOL~Light~3.2.0: 221 / 251 audited statements at \tg{7532a57}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}).
+-\bibitem{blincs_whitebox} D.~Jonte, \emph{White-Box Cryptanalysis, Quantum Cost Modeling, and Whole-System Design Analysis of BLINCS (\tg{v2.2}, Study~V9)}, Dec.\ 2026, \url{https://github.com/devonjonte/blincs-paper/blob/e51e378/BLINCS_WHITEBOX.pdf} (BLAKE3: \tg{94e58415ea6c9ce8f02fa1d77fc38efe1cb280cc6b1b93c9a0e5e722c03b4d44}).
++\bibitem{blincs_whitebox} Zooko Wilcox (Shielded Labs) with extensive use of AI, \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf\#nameddest=part.2}{\emph{White-Box Security Analysis of BLINCS}}, Part~II of \emph{SLINCS and BLINCS: Design and White-Box Security Analysis}, December 2026. Adapted from D.~Jonte, \href{https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.pdf}{\emph{White-Box Cryptanalysis, 2D Quantum Cost Modeling, and Whole-System Design Analysis of BLINCS}}, 13 December 2026, commit \tg{5f049520}.
+ \bibitem{li_srcc} Y.~Li, T.~Yan, G.~Liu, S.~Yao, N.~He, H.~Wen, and Y.~Xue, \emph{Fault Attack Countermeasures for SPHINCS+: WOTS+ with Checksum Segmentation and Subtree Root Children Caching}, IACR TCHES, 2026, \url{https://tches.iacr.org/index.php/TCHES/article/view/13073}.
+ \bibitem{castelnovi2018grafting} L.~Castelnovi, A.~Martinelli, and T.~Prest, \emph{Grafting Trees: A Fault Attack against the SPHINCS Framework}, PQCrypto 2018, LNCS~10786, pp.~165--184.
+ \bibitem{bernstein2017fke} D.~J.~Bernstein, \emph{Fast-key-erasure random-number generators}, July 2017, \url{https://blog.cr.yp.to/20170723-random.html}.
+diff --git a/BLINCS_COMPARISON.tex b/BLINCS_COMPARISON.tex
+--- a/BLINCS_COMPARISON.tex
++++ b/BLINCS_COMPARISON.tex
+@@ -25,13 +25,13 @@
+ \blincstitle%
+   {BLINCS in Context: Post-Quantum Signature Trade-Offs}%
+   {Hash-only security, cost, and performance compared against hash-based, symmetric-ZK, and lattice signatures}%
+-  {Zooko Wilcox (Shielded Labs) with extensive use of AI \textperiodcentered{} 11 December 2026\footnote{Companion to the \emph{BLINCS Specification}~\cite{blincs_spec}, \emph{SLINCS-$N$: Standard-Model Security Reductions and Dual Formal Verification}~\cite{blincs_sec}, the \emph{BLINCS White-Box Cryptanalysis}~\cite{blincs_whitebox}, and the 7-host \tg{bench-sigs} dataset~\cite{benchsigs2026}; exact pins appear in the references.}}
++  {Zooko Wilcox (Shielded Labs) with extensive use of AI \textperiodcentered{} 11 December 2026\footnote{Companion to the \emph{BLINCS Specification}~\cite{blincs_spec}, \emph{SLINCS-$N$: Standard-Model Security Reductions and Dual Formal Verification}~\cite{blincs_sec}, Part~II of the design paper (white-box analysis)~\cite{blincs_whitebox}, and the 7-host \tg{bench-sigs} dataset~\cite{benchsigs2026}.}}
+ 
+ \begin{blincsabstract}[Executive Summary]
+-The \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf}{design paper} explains the choices we made for SLINCS and BLINCS. To protect people, a signature scheme must be both secure and practical. Here we measure BLINCS against other post-quantum signatures on both questions: what a forger would have to break, and what using the scheme costs.
++The \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf\#nameddest=part.1}{first part of the design paper} explains the choices we made for SLINCS and BLINCS. To protect people, a signature scheme must be both secure and practical. Here we measure BLINCS against other post-quantum signatures on both questions: what a forger would have to break, and what using the scheme costs.
+ 
+ \medskip
+-\textbf{BLINCS} is a stateless post-quantum signature scheme resting on one symmetric primitive: keyed BLAKE3 with its default 32-byte output. Every internal hash is a single 64-byte compression call; only hashing messages longer than 64 bytes (to derive the 32-byte per-signature salt and message digest) spans multiple blocks. BLAKE3's ARX lineage has been analysed since Salsa20 (2005). Lean~4 and HOL~Light check the probability bound for the standard-model reduction, including adaptive queries and byte encodings~\cite{blincs_sec}. A companion white-box study analyzes BLAKE3 in the BLINCS domains and estimates quantum circuit costs~\cite{blincs_whitebox}.
++\textbf{BLINCS} is a stateless post-quantum signature scheme resting on one symmetric primitive: keyed BLAKE3 with its default 32-byte output. Each internal call uses one keyed BLAKE3 compression on at most 64 bytes of data. Only the salt and digest calls that read the message itself may span blocks. BLAKE3's ARX lineage has been analysed since Salsa20 (2005). Lean~4 and HOL~Light check the probability bound for the standard-model reduction, including adaptive queries and byte encodings~\cite{blincs_sec}. Part~II of the design paper examines the BLAKE3 calls and estimates quantum circuit costs~\cite{blincs_whitebox}.
+ 
+ \medskip
+ \noindent\textbf{\sffamily Operational properties.} Signing keeps no state, so keys can be backed up, restored, and replicated without reconstructing a one-time-key counter. Operators must keep each key within $10^{9}$ signatures. Even at $100\times$ overrun ($10^{11}$ signatures), the classical ideal-hash FORS margin exceeds $64$\,bits. Signing mixes fresh randomness with the secret key and stops on a reported generator error. The tree work is fixed, with no retry loop for a fault to skip. A cached signer can verify a signature before release for $0.23\%$ more compression calls.
+@@ -172,7 +172,7 @@
+ Why 128-bit nodes? Wider nodes raise the cost of generic search. They also enlarge every signature and change which inputs fit into a single compression block. Against ``unknown unknown'' attacks, a larger width alone offers no assurance that a structural weakness will be harder to exploit~\cite{hashsurvey2026}. BLINCS pairs 128-bit nodes with 256-bit public seeds for multi-user isolation. It avoids an ordinary collision-resistance assumption, keeps internal calls to one block and uses fixed-work signing without grinding. The companion paper gives the same reduction on paper for the wider \tg{SLINCS-144} and \tg{SLINCS-160} profiles~\cite{blincs_sec}. Section~\ref{sec:proofs} explains why BLINCS pairs a standard-model reduction with white-box quantum costing.
+ 
+ \paragraph{3.\enspace Hash primitives and their margins.}
+-The NIST profiles here use SHA-2 or SHAKE256. The other designs use Keccak-256 (leanSPHINCS), BLAKE2s and BLAKE2b (Bonsai~\cite{blake2spec,bonsai2026}) or BLAKE3 (BLINCS~\cite{blake3spec}). BLAKE3 descends from an ARX line through Salsa20 (2005), ChaCha20, BLAKE (a SHA-3 finalist) and BLAKE2~\cite{hashsurvey2026}. NIST called 14-round BLAKE's margin ``very large''~\cite[p.~5]{nistir7896}; BLAKE2s cut it to 10 rounds and BLAKE3 to 7 (peer-reviewed attacks on the closely related ChaCha family reach 7--7.5 of 14 half-rounds~\cite{aumasson2008,beierle2020,coutinho2021}, providing historical context for BLAKE3's 7 full rounds). The companion white-box study~\cite{blincs_whitebox} audits full 7-round \tg{BLAKE3f} inside BLINCS's twelve domains: because every output stays within BLAKE3's 32-byte digest, neutral-bit and splice-and-cut attacks gain zero half-rounds; it adds full-round SAT trail bounds and gate-level quantum circuit costs. Table~\ref{tab:hash_crypt} lists the furthest reported reduced-round collisions on each primitive.
++The NIST profiles here use SHA-2 or SHAKE256. The other designs use Keccak-256 (leanSPHINCS), BLAKE2s and BLAKE2b (Bonsai~\cite{blake2spec,bonsai2026}) or BLAKE3 (BLINCS~\cite{blake3spec}). BLAKE3 descends from an ARX line through Salsa20 (2005), ChaCha20, BLAKE (a SHA-3 finalist) and BLAKE2~\cite{hashsurvey2026}. NIST called 14-round BLAKE's margin ``very large''~\cite[p.~5]{nistir7896}; BLAKE2s cut it to 10 rounds and BLAKE3 to 7 (peer-reviewed attacks on the closely related ChaCha family reach 7--7.5 of 14 half-rounds~\cite{aumasson2008,beierle2020,coutinho2021}, providing historical context for BLAKE3's 7 full rounds). The white-box analysis~\cite{blincs_whitebox} explains why BLINCS takes only two 16-byte secrets per call. Tests of a four-secret alternative used output bytes that BLINCS leaves unread. The study also reports seven-round bounds on individual trails and models quantum circuit costs. Table~\ref{tab:hash_crypt} lists the furthest reported reduced-round collisions on each primitive.
+ 
+ \begin{table}[!htbp]
+ \centering
+@@ -260,7 +260,7 @@
+ 
+ Table~\ref{tab:hazards} summarizes seven operational failure modes across signature families. Every stateless hypertree scheme faces the Castelnovi--Martinelli--Prest tree-grafting fault attack~\cite{castelnovi2018grafting}. BLINCS can verify each signature before releasing it (\tg{VerifyCore}): the check costs 557 compressions ($+0.23\%$ of cached \tg{Sign}, reusing pass-2 digest $X$ and satisfying cache rule~C3 automatically~\cite[\S4.2]{blincs_spec}). It catches any fault that breaks the link between a reconstructed lower root and its authenticated target. It cannot catch a fault that yields an internally consistent signature on a different target; releasing that signature alongside another from the same WOTS key exposes the key twice.
+ 
+-Because \tg{WOTS-MT} uses deterministic CNS unranking with no counter loop, there is no counter for a glitch to skip. In grinded \tg{WOTS+C} schemes (Bonsai and leanSPHINCS), skipping the first valid counter $c_0$ to a later valid counter $c_1$ gives an attacker a second valid signature on the same message. Even if a fault forces 2-signature reuse on uniform targets, \tg{WOTS-MT} scores highest of the non-grinding encodings in Table~\ref{tab:wots_reuse} (\textbf{47.4\,bits} mean, \textbf{51.0\,bits} median); Bonsai's per-raw-trial 56.1\,b includes $+12.0$\,b of counter grinding, which BLINCS omits by design~\cite{blincs_whitebox}.
++\tg{WOTS-MT} computes the digits directly, without the counter search used by \tg{WOTS+C}. Table~\ref{tab:wots_reuse} asks how often two signatures under one one-time key suffice to cover a random target. For \tg{WOTS-MT}, the estimated mean fraction is about $2^{-47.4}$ and the median about $2^{-51.0}$. For Bonsai, the $56.1$\,bit per-trial estimate includes $12.0$\,bits of counter search. The white-box study~\cite{blincs_whitebox} reports a separate experiment with 10,000 pairs.
+ 
+ \begin{table}[!htbp]
+ \centering
+@@ -873,7 +873,7 @@
+ \label{sec:proofs}
+ % ====================================================================
+ 
+-One difference between proofs is where the reduction stops. Earlier SPHINCS+ work~\cite{bernstein2019sphincsplus} uses decisional second-preimage resistance (\tg{sm-dspr}). H\"ulsing and Kudinov~\cite[Thm.~1, \S5]{hulsing2022sphincsplus} avoid it on Winternitz chains with $w-2=14$ \tg{sm-ud} hops. For FORS, the EasyCrypt proof by Barbosa et al.~\cite[Thms.~1--2]{BDHMS24} reaches an opening-preimage game, then bounds it by a decisional term plus three times a target-collision term. BLINCS retains the opening game directly, in a multi-key form (\tg{SM-oPRE}). It uses three \tg{SM-UD} hops at $w=5$ and \tg{SM-PRE} for chains. The adversary may forge a signature on a message previously unsigned under the chosen key, among $10^{15}$ verifying keys~\cite{blincs_sec}.
++One difference between proofs is where the reduction stops. Earlier SPHINCS+ work~\cite{bernstein2019sphincsplus} uses decisional second-preimage resistance (\tg{sm-dspr}). H\"ulsing and Kudinov~\cite[Thm.~1, \S5]{hulsing2022sphincsplus} avoid it on Winternitz chains. The coefficient of the undetectability term is $w$ in their bound and $w-2$ in the EasyCrypt proof~\cite{BDHMS24}, hence 14 in the latter at $w=16$. For FORS, Barbosa et al.~\cite[Thms.~1--2]{BDHMS24} isolate an opening-preimage game, then bound success in that game by a decisional term plus three times a target-collision term. The SLINCS reduction for BLINCS~\cite{blincs_sec} takes the multi-key opening game (\tg{SM-oPRE}) as a direct assumption. For chains it uses three \tg{SM-UD} steps at $w=5$ and \tg{SM-PRE}. The forger chooses among up to $10^{15}$ verifying keys and wins by producing a valid signature on a message never signed under the chosen key.
+ 
+ The same choice is available for other schemes. Appendix~\ref{app:proofs} gives single-key arguments for the abstract interfaces of SLH-DSA, SP~800-230, Bonsai Custody and injective constant-sum WOTS variants. Adaptive opening is a substantive assumption. For example, a reduction to plain one-wayness can mark each target independently with probability $1/(kq_s+1)$, embed challenges only at marked positions, and abort on a marked opening. The chance of marking the winning index but none of the opened indices is at least $1/(e(kq_s+1))$. This particular guessing argument costs a factor of about $2^{35.34}$ for BLINCS or $2^{69.25}$ for SLH-DSA-128s.
+ 
+@@ -910,8 +910,8 @@
+   Custody: 2-stage \tg{ITSR} ($163.5$\,b avg); Regular: \textbf{filtered-\tg{ITSR}} ($162.8$\,b avg) &
+   \textbf{Genuine.} Digest inputs differ in their use of the public root. Regular's filter takes about 512 trials on average. \\
+ \textbf{Endpoint hash ($T_\ell$ vs.\ fold)} &
+-  1-block 4-ary \tg{QuadFold} (\tg{0xA}, \tg{0x7}), 32\,B output throughout &
+-  Multi-block $T_\ell$ (560\,B payload; 646\,B raw SHA-2 for 128s) and $T_k$; needs multi-block \tg{sm-tcr} &
++  Four-way single-block \tg{QuadFold} (\tg{0xA}, \tg{0x7}); 16-byte nodes from the first 32 bytes &
++  Multi-block $T_\ell$ (560\,B endpoints, 582\,B with address, 646\,B including the padded seed block in SHA2-128s) and $T_k$; needs multi-block \tg{sm-tcr} &
+   Multi-block BLAKE2b-512 $T$ (1,060/360\,B payload; 1,210/510\,B raw) &
+   \textbf{Genuine difference.} Single-block tree calls remove multi-block chaining inside trees and simplify formal and white-box analysis. \\
+ \textbf{Virtual setup overhead ($U{=}10^{15}$)} &
+@@ -923,7 +923,7 @@
+   \tg{MU-EUF-CMA}, standard model, $U\le10^{15}$; 32 results (221 Lean~4 / 251 HOL~Light checks at \tg{7532a57}) &
+   Conditional standard-model bound for one key (\tg{s-m-etcr}, \tg{s-ITSR}, \tg{sm-tcr}; Prop.~\ref{prop:slh_suf}) &
+   Conditional std.-model bound for Custody (deterministic $c$ release); leanSPHINCS proves classical RPM \tg{SUF-CMA} in Lean~4 &
+-  \textbf{Mixed:} deterministic encoding gives \tg{SUF-CMA} without counter-skip assumptions; all bounds are conditional on primitive games. \\
++  \textbf{Different goals.} Check the winning condition and the number of keys in each theorem. All the bounds depend on primitive assumptions. \\
+ \bottomrule
+ \end{tabularx}
+ \end{table}
+@@ -1286,13 +1286,13 @@
+ {\raggedright
+ \begin{thebibliography}{99}\setlength{\itemsep}{0.6pt}\setlength{\parskip}{0pt}\scriptsize
+ \bibitem{blincs_spec}
+-Zooko Wilcox (Shielded Labs) with extensive use of AI, \emph{BLINCS Specification} (\tg{rev 2026-12-10-r2}, doc rev \tg{2026-12-11-r3}, commit \tg{1490aa1}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper/blob/1490aa1/BLINCS_SPEC.pdf}.
++Zooko Wilcox (Shielded Labs) with extensive use of AI, \href{https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0d/BLINCS_SPEC.pdf}{\emph{BLINCS Specification}}, Dec.\ 2026, commit \tg{6cbeca0d}.
+ 
+ \bibitem{blincs_sec}
+ Zooko Wilcox (Shielded Labs) with extensive use of AI, \emph{SLINCS-$N$: Standard-Model Security Reductions and Dual Formal Verification} (\tg{v2.5}; 32 results checked in Lean~4 and HOL~Light~3.2.0, 221 / 251 audit entries; \href{https://github.com/servil-software-factory/blincs-paper/tree/7532a57fda904a043bc89aeafcef0cafe9965acd/lean}{sources at \tg{7532a57}}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}).
+ 
+ \bibitem{blincs_whitebox}
+-D.~Jonte, \emph{White-Box Cryptanalysis, Quantum Cost Modeling, and Whole-System Design Analysis of BLINCS (\tg{v2.2}, Study~V9)}, Dec.\ 2026, \url{https://github.com/devonjonte/blincs-paper/blob/e51e378/BLINCS_WHITEBOX.pdf} (BLAKE3: \tg{94e58415ea6c9ce8f02fa1d77fc38efe1cb280cc6b1b93c9a0e5e722c03b4d44}).
++Zooko Wilcox (Shielded Labs) with extensive use of AI, \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf\#nameddest=part.2}{\emph{White-Box Security Analysis of BLINCS}}, Part~II of \emph{SLINCS and BLINCS: Design and White-Box Security Analysis}, December 2026. Adapted from D.~Jonte, \href{https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.pdf}{\emph{White-Box Cryptanalysis, 2D Quantum Cost Modeling, and Whole-System Design Analysis of BLINCS}}, 13 December 2026, commit \tg{5f049520}.
+ 
+ \bibitem{blincs_impl}
+ Zooko Wilcox (Shielded Labs) with extensive use of AI, \emph{\tg{blincs}: Rust \& \tg{\#![no\_std]} BLINCS Implementation and Cortex-M Footprints} (\tg{rev 2026-12-10-r2} @ \tg{5b6e809b} on \tg{blake3-servil-core} @ \tg{06050b98} for 7-host desktop/server benchmarks; \tg{\#![no\_std]} streaming ELF build @ \tg{54f5d4d6} for measured M33/M55 footprints with Z3-proved Thumb-2 \tg{b53f6d86}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs}.
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,15 +2,17 @@
+ 
+ *Zooko Wilcox (Shielded Labs) with extensive use of AI*
+ 
+-**SLINCS** is a framework for stateless post-quantum signatures; **BLINCS** instantiates it with keyed BLAKE3 (48-byte verifying keys, 6,656-byte signatures, 560 compressions to verify a 0–64 B message, and 10^9 signatures per key). The security target is MU-EUF-CMA across 10^15 keys, checked in Lean 4 and HOL Light. See the [BLINCS web portal](https://servil-software-factory.github.io/blincs-paper/) and [the Rust implementation](https://github.com/servil-software-factory/blincs).
++**SLINCS** is a framework for stateless post-quantum signatures; **BLINCS** instantiates it with keyed BLAKE3 (48-byte verifying keys, 6,656-byte signatures, 560 compressions to verify a 0–64 B message, and 10^9 signatures per key). The security target is MU-EUF-CMA across 10^15 keys. Lean 4 and HOL Light check the classical probability bound for SLINCS-128. See the [BLINCS web portal](https://servil-software-factory.github.io/blincs-paper/) and [the Rust implementation](https://github.com/servil-software-factory/blincs).
+ 
+ ## Documents
+ 
+-- [Design Rationale and Scope](SLINCS_DESIGN_AND_MOTIVATION.pdf) · [LaTeX](SLINCS_DESIGN_AND_MOTIVATION.tex)
++- [SLINCS and BLINCS: Design and White-Box Security Analysis](SLINCS_DESIGN_AND_MOTIVATION.pdf) · [LaTeX](SLINCS_DESIGN_AND_MOTIVATION.tex) — Zooko Wilcox (Shielded Labs) with extensive use of AI
++  - Part I: Design Rationale and Scope
++  - [Part II: White-Box Security Analysis of BLINCS](https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf#nameddest=part.2) — adapted from [the study](https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.pdf) by Devon Jonte (Shielded Labs)
+ - [BLINCS Specification](BLINCS_SPEC.pdf) · [LaTeX](BLINCS_SPEC.tex) · [KATs](blincs_v2_kat.json)
+ - [SLINCS-N: Standard-Model Security Reductions and Dual Formal Verification](BLINCS_SECURITY_REDUCTION.pdf) · [LaTeX](BLINCS_SECURITY_REDUCTION.tex) · [Lean 4 & HOL Light proofs](lean/README.md)
+ - [BLINCS in Context: Post-Quantum Signature Trade-Offs](BLINCS_COMPARISON.pdf) · [LaTeX](BLINCS_COMPARISON.tex)
+-- [BLINCS White-Box Cryptanalysis](https://github.com/devonjonte/blincs-paper/blob/e51e378/BLINCS_WHITEBOX.pdf) · [Primitive Headroom Chart](https://servil-software-factory.github.io/blincs-paper/margins.html)
++- [Primitive Headroom Chart](https://servil-software-factory.github.io/blincs-paper/margins.html)
+ 
+ ## Reproduce the checks
+ 
+diff --git a/lean/README.md b/lean/README.md
+--- a/lean/README.md
++++ b/lean/README.md
+@@ -26,4 +26,4 @@
+ ## Related directories
+ 
+ - `Blincs128/`, the Lake project files, and `VerifyKat.lean` are archival; `check_suite.sh` runs the active suite above.
+-- Companion white-box ARX and verifier-model Lean theorems are linked from [`BLINCS_WHITEBOX.pdf`](https://github.com/devonjonte/blincs-paper/blob/e51e378/BLINCS_WHITEBOX.pdf).
++- [Part II of the design paper](https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf#nameddest=part.2) describes the separate white-box and verifier-model proofs. The [sources at `5f049520`](https://github.com/devonjonte/blincs-paper/tree/5f0495206f889483e5bf000fb05589b3d966d4fe/lean) and the audit logs linked in its appendix are not part of `check_suite.sh`.
+diff --git a/docs/index.html b/docs/index.html
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -669,7 +669,7 @@
+         </p>
+ 
+         <div class="actions">
+-          <a class="btn btn-primary" href="SLINCS_DESIGN_AND_MOTIVATION.pdf">Read the design rationale</a>
++          <a class="btn btn-primary" href="SLINCS_DESIGN_AND_MOTIVATION.pdf">Design and white-box analysis</a>
+           <a class="btn" href="BLINCS_SPEC.pdf">Specification</a>
+           <a class="btn" href="BLINCS_SECURITY_REDUCTION.pdf">Security reductions</a>
+           <a class="btn" href="BLINCS_COMPARISON.pdf">Comparison</a>
+@@ -681,10 +681,10 @@
+           <ul>
+             <li><strong>Hash-only security:</strong> BLINCS rests on one primitive: a cryptographic hash compression function. No lattice assumptions. No number-theory trapdoors.</li>
+             <li><strong>Built on targeted hash properties:</strong> BLINCS relies on keyed, targeted properties&mdash;pseudorandomness, preimage and target-collision resistance, undetectability, and target-subset resilience&mdash;without assuming ordinary collision resistance. Every internal tree and chain call is a single compression block. See <a href="BLINCS_SECURITY_REDUCTION.pdf">the SLINCS security reductions paper</a>.</li>
+-            <li><strong>Machine-checked reductions and white-box analysis:</strong> Lean&nbsp;4 and HOL&nbsp;Light independently check the classical byte-game bound behind the standard-model reduction over three keyed primitives. A companion white-box study supplies concrete ARX cryptanalysis and quantum-circuit cost models.</li>
+-            <li><strong>Efficient and practical:</strong> a 48&nbsp;B verifying key, fixed 6,656&nbsp;B signature, fast signing, and very fast verification.</li>
+-            <li><strong>Hardened against real failures:</strong> BLINCS protects against bad randomness, rollback, glitch attacks, software defects, hardware faults, and long-lived keys.</li>
+-            <li><strong>Implementation:</strong> the <a href="https://github.com/servil-software-factory/blincs">BLINCS Rust library</a> keeps the core small, eliminates third-party dependencies, uses memory-safe Rust throughout the signature engine, and comes with formal verification of its assembly kernels.</li>
++            <li><strong>Machine-checked reductions and white-box analysis:</strong> Lean&nbsp;4 and HOL&nbsp;Light independently check the classical byte-game bound behind the standard-model reduction over three keyed primitives. Part&nbsp;II of the design paper examines the BLAKE3 calls and models the cost of quantum circuits.</li>
++            <li><strong>Sizes and work:</strong> a 48&nbsp;B verifying key, a 6,656&nbsp;B signature and 560 compressions to verify a message of up to 64&nbsp;B.</li>
++            <li><strong>Hardened against real failures:</strong> BLINCS mixes fresh randomness with a secret, checks paths from the signing cache, and sets a signing limit across replicas.</li>
++            <li><strong>Implementation:</strong> the <a href="https://github.com/servil-software-factory/blincs">BLINCS Rust library</a> keeps the core small, eliminates third-party dependencies, uses memory-safe Rust throughout the signature engine, and uses selected BLAKE3 assembly kernels checked with Z3 under the assumptions of their verification harnesses.</li>
+           </ul>
+         </div>
+       </section>
+@@ -709,15 +709,15 @@
+           BLINCS confines tree and chain hashing to single blocks and routes its security reduction to keyed, targeted properties of those calls and of the message hash. Historical primitive margins are tracked in the <a href="margins.html">Primitive Headroom Chart</a> and the <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a>.
+         </p>
+         <p>
+-          Every signature mixes the message hash with a fresh random salt, so a hash collision cannot produce a forgery. The design routes security to small, scoped, keyed or targeted single-block compression calls.
++          Finding two inputs that hash alike is one thing. Matching the value of a node in an honest tree is another. In BLINCS, four 16-byte children fit in one block. To change any of them and keep their parent&rsquo;s value, a forger must find a different block that gives that same value at that same address.
+         </p>
+ 
+         <h3>3. A straight-line standard-model proof</h3>
+         <p>
+-          Many schemes are proved secure by pretending the hash is a perfect black box. BLINCS makes the concrete claim instead: anyone who can forge a BLINCS signature has broken the underlying single-block hash compression function itself.
+-        </p>
+-        <p>
+-          That keeps the security argument close to the primitive that actually does the work. No stack of modeling shortcuts. No dependence on collision resistance where BLINCS does not need it.
++          A forger can see all the verifying keys, ask for signatures under any of them, then choose whom to attack. We bound the chance of producing a valid signature on a message never signed under the chosen key. Another user may have signed that very message.
++        </p>
++        <p>
++          The proof spells out the properties we need from the hash instead of treating it as a perfectly random function. Only the two calls that read the message itself, for the salt and the digest, may span many blocks. One question for cryptanalysts is how hard it is to find a new message and salt that select only leaves that the signer has already opened.
+         </p>
+         <details class="inline-details">
+           <summary>For cryptographers: exact proof terms and reduction properties</summary>
+@@ -728,7 +728,7 @@
+               <li>multi-key preimage resistance, adaptive-opening preimage resistance, and three undetectability hops (<code>SM-PRE</code>, <code>SM-oPRE</code>, <code>SM-UD</code>), directly as testable games;</li>
+               <li>two-phase single-block target-collision resistance (<code>SM-TCR</code>) and one-stage target-subset resilience (<code>ITSR</code>).</li>
+             </ul>
+-            Lean&nbsp;4 and HOL&nbsp;Light independently check 32 results covering the classical byte-level probability bound, exact binomial FORS certificates, and worst-user negative association. A companion white-box study analyzes full-round BLAKE3 and reversible-circuit quantum costs.
++            Lean&nbsp;4 and HOL&nbsp;Light independently check 32 results covering the classical byte-level probability bound, exact binomial FORS certificates, and worst-user negative association. These results concern the reduction and idealized occupancy, not the security of BLAKE3 itself.
+           </div>
+         </details>
+       </section>
+@@ -737,9 +737,9 @@
+       <section id="quantum-and-failures">
+         <h2>Quantum Security &amp; Real-World Risks</h2>
+ 
+-        <h3>4. Built to withstand quantum computers and AI cryptanalysts</h3>
+-        <p>
+-          We examine the structure of BLAKE3 directly through white-box ARX cryptanalysis and estimate quantum attack costs with physical two-dimensional circuit models (about 2<sup>113</sup>&ndash;2<sup>114</sup> T-gates for key recovery under MAXDEPTH&nbsp;=&nbsp;2<sup>40</sup>), alongside the standard-model reduction.
++        <h3>4. What would a quantum search cost?</h3>
++        <p>
++          <a href="SLINCS_DESIGN_AND_MOTIVATION.pdf#nameddest=part.2">Part&nbsp;II of the design paper</a> compares reversible circuits for finding a preimage of a 128-bit target. It estimates both the number of physical qubits and the time they would be in use, including the cost of routing wires on a two-dimensional grid.
+         </p>
+ 
+         <h3>5. Built to protect against the ways signing fails in production</h3>
+@@ -749,7 +749,7 @@
+         <ul>
+           <li><strong>Stateless, with a 1-billion-signature budget:</strong> stateless signing lets replicas share a key without a synchronized one-time-key counter. Operators keep aggregate signing across all replicas within <strong>10<sup>9</sup> (one billion) signatures</strong> and re-initialize the local randomness file after restoring a VM snapshot; modeled FORS occupancy degrades gradually past the budget.</li>
+           <li><strong>Hedged signing for RNG failure:</strong> signing mixes fresh platform entropy with the secret key and message, and stops immediately on a reported RNG error. Secret-keyed, message-dependent randomization continues to operate when the RNG repeats an output, and the Rust signer maintains a persisted local randomness state file.</li>
+-          <li><strong>Fault and glitch resistance:</strong> the signer verifies its own output before returning it, at small overhead. Hostile deployments can add redundant checks or independent double-signing without changing the signature format.</li>
++          <li><strong>Fault and glitch resistance:</strong> the Rust signer checks its own output by default. The specification requires a path check when signing from a cache. Hostile deployments can add redundant checks or independent double-signing without changing the signature format.</li>
+           <li><strong>Side-channel and misuse resistance:</strong> the implementation uses simple integer operations instead of lookup-heavy designs. Verification work is fixed and predictable, and parsing is strict and fail-closed.</li>
+         </ul>
+       </section>
+@@ -857,9 +857,9 @@
+             <h3>Papers</h3>
+             <ul>
+               <li>
+-                <a href="SLINCS_DESIGN_AND_MOTIVATION.pdf"><strong>Design Rationale and Scope</strong></a>
++                <a href="SLINCS_DESIGN_AND_MOTIVATION.pdf"><strong>SLINCS and BLINCS: Design and White-Box Security Analysis</strong></a>
+                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/SLINCS_DESIGN_AND_MOTIVATION.tex">LaTeX</a>
+-                <span class="doc-meta">Design hypotheses, security engineering, priorities, and scope.</span>
++                <span class="doc-meta">Zooko Wilcox (Shielded Labs) with extensive use of AI. Part&nbsp;I: design choices, costs and scope. <a href="SLINCS_DESIGN_AND_MOTIVATION.pdf#nameddest=part.2">Part&nbsp;II: white-box analysis of BLINCS</a>, adapted from <a href="https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.pdf">the study</a> by Devon Jonte (Shielded Labs).</span>
+               </li>
+               <li>
+                 <a href="BLINCS_SPEC.pdf"><strong>BLINCS Specification</strong></a>
+@@ -876,10 +876,6 @@
+                 <a href="BLINCS_COMPARISON.pdf"><strong>BLINCS in Context</strong></a>
+                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.tex">LaTeX</a>
+                 <span class="doc-meta">Security, embedded, circuit, and 7-host silicon comparisons across post-quantum signatures.</span>
+-              </li>
+-              <li>
+-                <a href="https://github.com/devonjonte/blincs-paper/blob/e51e378/BLINCS_WHITEBOX.pdf"><strong>BLINCS White-Box Cryptanalysis</strong></a>
+-                <span class="doc-meta">Concrete ARX cryptanalysis of BLAKE3 and physical quantum-circuit cost modeling.</span>
+               </li>
+             </ul>
+           </div>
