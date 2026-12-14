@@ -1,0 +1,34 @@
+--- a/BLINCS_SECURITY_REDUCTION.tex
++++ b/BLINCS_SECURITY_REDUCTION.tex
+@@ -60,5 +60,5 @@
+ 
+ \begin{blincsabstract}[Abstract]
+-\textbf{SLINCS} ($\SLINCSfull$, for $N \in \{128,144,160\}$) is a stateless hash-based signature framework. Its design addresses an ``unknown unknown'' in post-quantum cryptography: which property of a widely deployed hash function might fail next?
++\textbf{SLINCS} ($\SLINCSfull$, for $N \in \{128,144,160\}$) is a stateless hash-based signature framework. Its design aims to reduce the risk that novel cryptanalysis of the underlying hash function enables forgery.
+ \par\smallskip
+ Nine straight-line reductions establish a standard-model bound on multi-user existential unforgeability (\tg{MU-EUF-CMA}) for up to $10^{15}$ users signing up to $10^9$ messages each (Theorem~\ref{thm:main}). The reduction uses pseudorandomness, target-collision and preimage resistance, three undetectability hops, and one-stage target-subset resilience. It assumes adaptive-opening preimage resistance directly, as a testable game, in place of the decisional second-preimage resistance (\tg{SM-DSPR}) used by earlier SPHINCS$^+$ proofs.
+@@ -72,5 +72,5 @@
+ \label{sec:intro}
+ 
+-A signature scheme deployed today may have to survive cryptanalysis that does not yet exist---unforeseen ``unknown unknown'' attacks breaking assumptions that looked safe at deployment. We cannot predict those attacks, but we can choose what they would have to break. The \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf}{design of SLINCS and BLINCS} rests on that choice: assume as little about the hash function as possible, expose as little of it to the attacker as possible, and check the argument by machine.
++A signature scheme deployed today may have to survive cryptanalysis that does not yet exist---attacks breaking assumptions that looked safe at deployment. We cannot predict those attacks, but we can choose what they would have to break. The \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf}{design of SLINCS and BLINCS} rests on that choice: assume as little about the hash function as possible, expose as little of it to the attacker as possible, and check the argument by machine.
+ 
+ History suggests one distinction worth making. Practical collisions for MD5~\cite{Wang05} and SHA-1~\cite{SBKAM17} let the attacker construct both inputs. A forger here must instead contend with targets set by honest keys and signatures. We reduce multi-user existential unforgeability (\tg{MU-EUF-CMA}) to games for preimages, honest-target collisions, pseudorandomness, undetectability and target-subset resilience. Each game has a checkable outcome (Definition~\ref{def:assumptions}). The reduction does not assume ordinary collision resistance.
+--- a/BLINCS_COMPARISON.tex
++++ b/BLINCS_COMPARISON.tex
+@@ -170,5 +170,5 @@
+ The 128-bit profiles of BLINCS, SLH-DSA and SP~800-230 store 16 bytes per node. The corresponding widths are 18 bytes for leanSPHINCS, 20 for Bonsai and 32 or 24 for HSS/LMS. See the companion papers for multi-user reductions~\cite{blincs_sec} and quantum circuit costs~\cite{blincs_whitebox}.
+ 
+-Why 128-bit nodes? Wider nodes raise the cost of generic search. They also enlarge every signature and change which inputs fit into a single compression block. Against ``unknown unknown'' attacks, a larger width alone offers no assurance that a structural weakness will be harder to exploit~\cite{hashsurvey2026}. BLINCS pairs 128-bit nodes with 256-bit public seeds for multi-user isolation. It avoids an ordinary collision-resistance assumption, keeps internal calls to one block and uses fixed-work signing without grinding. The companion paper gives the same reduction on paper for the wider \tg{SLINCS-144} and \tg{SLINCS-160} profiles~\cite{blincs_sec}. Section~\ref{sec:proofs} explains why BLINCS pairs a standard-model reduction with white-box quantum costing.
++Why 128-bit nodes? Wider nodes raise the cost of generic search. They also enlarge every signature and change which inputs fit into a single compression block. A larger width alone offers no assurance that a structural weakness will be harder to exploit~\cite{hashsurvey2026}. BLINCS pairs 128-bit nodes with 256-bit public seeds for multi-user isolation. It avoids an ordinary collision-resistance assumption, keeps internal calls to one block and uses fixed-work signing without grinding. The companion paper gives the same reduction on paper for the wider \tg{SLINCS-144} and \tg{SLINCS-160} profiles~\cite{blincs_sec}. Section~\ref{sec:proofs} explains why BLINCS pairs a standard-model reduction with white-box quantum costing.
+ 
+ \paragraph{3.\enspace Hash primitives and their margins.}
+--- a/SLINCS_DESIGN_AND_MOTIVATION.tex
++++ b/SLINCS_DESIGN_AND_MOTIVATION.tex
+@@ -78,5 +78,5 @@
+ FIPS~205~\cite{fips205} SLH-DSA-128s budgets $q_s = 2^{64} \approx 1.8 \times 10^{19}$ signatures per key, using $H = 63$ ($2^{63}$ slots) across $d = 7$ layers of height~9 (and $H = 66$ for SLH-DSA-128f). A key issuing ten signatures per second continuously for three years uses fewer than $10^9$. Designing for that budget lets SLINCS use $H=30$ ($2^{30}$ slots) and three layers. We spent some of the savings on $16$ trees of $2^{11} = 2{,}048$ leaves per slot ($\lambda \approx 0.931$ signatures/slot at $10^9$), buying $143.45$\,bits single-user / $133.21$\,bits worst-user classical FORS occupancy at the operator-enforced $10^9$ budget \emph{and} maintaining $112.38$\,bits at $10\times$ overuse ($10^{10}$) and $69.65$\,bits at $100\times$ overuse ($10^{11}$) across $U = 10^{15}$ keys---avoiding the single-reuse cliff of stateful schemes.
+ 
+-\paragraph{2.\enspace Which margins help against an ``unknown unknown''?}
++\paragraph{2.\enspace Which margins help against novel cryptanalysis?}
+ The 2026 work on Classic McEliece illustrates how much the answer depends on the attack. Heuristic subexponential key recovery on challenge instances~\cite{briaud2026mceliece}, a quasipolynomial-time hold-out distinguisher~\cite{ghoshal2026mceliece} and key recovery on TII-254~\cite{saarinen2026tii254} are different results. None by itself gives practical key recovery at full NIST parameter sizes. Larger dimensions and rank constraints can matter greatly for those attacks~\cite{apon2026mceliece}.
+ 

@@ -1,0 +1,134 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Reduction Abstract Edit · Editorial Review</title>
+<style>
+:root{--ink:#1c2e34;--muted:#50636a;--teal:#006961;--line:#d3ded9;--accent:#a13e1c;--paper:#fdfcf8;--shade:#eff5f2;--serif:Charter,'Iowan Old Style',Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17.5px/1.58 var(--serif)}code{overflow-wrap:anywhere}
+header{border-top:6px solid var(--teal);background:#f3f5ed;border-bottom:1px solid var(--line);padding:26px 24px 24px}
+.wrap{max-width:960px;margin:auto;padding:0 24px}header .wrap{padding:0}
+.kicker{font:700 12px/1.3 var(--sans);letter-spacing:.11em;text-transform:uppercase;color:var(--accent)}
+.kicker a{color:var(--teal);text-decoration:none}h1{margin:.25em 0 .2em;font-size:clamp(26px,4vw,40px);line-height:1.15}
+.sub{color:var(--muted);font:15px/1.5 var(--sans);margin:0}
+main{padding:28px 0 48px}h2{font:650 22px/1.25 var(--sans);color:#1f4845;margin:2rem 0 .6rem;padding-top:1.2rem;border-top:1px solid var(--line)}
+main section:first-child h2{margin-top:0;padding-top:0;border:0}
+a{color:var(--teal)}.card{background:white;border:1px solid var(--line);border-radius:6px;padding:16px 20px;margin:12px 0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}@media(max-width:780px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card pre{overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f5ed;padding:10px 12px;border-radius:4px;font-size:13.5px}
+pre.diff{background:#182428;color:#e6efec;padding:16px;border-radius:6px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.48 'SFMono-Regular',Menlo,Consolas,monospace;margin:12px 0}
+pre.diff span{display:block}pre.diff .add{background:#163c2c;color:#b8f3d4}pre.diff .del{background:#451f1c;color:#ffcbc4}pre.diff .hdr{color:#9ad1cc;font-weight:700}
+.note{font:14.5px/1.5 var(--sans);background:var(--shade);padding:12px 16px;border-radius:5px;color:var(--muted)}
+.btn{display:inline-block;font:600 14px/1 var(--sans);padding:9px 14px;border-radius:5px;border:1px solid var(--teal);color:var(--teal);text-decoration:none;margin-right:8px;margin-top:6px}
+.btn.pri{background:var(--teal);color:white}
+</style></head><body>
+<header><div class="wrap">
+<div class="kicker"><a href="../index.html">← Review Hub</a> &nbsp;/&nbsp; Stage 1 · BLINCS_SECURITY_REDUCTION</div>
+<h1>Targeted Abstract Edit &amp; Harmonization Check</h1>
+<p class="sub">14 December 2026 · Against <code>servil-software-factory/blincs-paper</code> (docs unchanged between <code>6cbeca0d</code> and <code>edf86bea</code>). No PR opened yet.</p>
+<div style="margin-top:12px">
+  <a class="btn pri" href="proposed.diff" download>Download proposed.diff</a>
+  <a class="btn" href="../slincs-review-3/proof.html">Compare with earlier full Reduction polish (proof.html)</a>
+  <a class="btn" href="../slincs-review-3/reduction.html">Earlier Reduction diff</a>
+</div>
+</div></header>
+<main class="wrap">
+<section>
+<h2>1. Your literal wording vs. dual-editor recommendation</h2>
+<div class="card">
+  <p><strong>Current (<code>BLINCS_SECURITY_REDUCTION.tex:62</code>):</strong><br>
+  <em>Its design addresses an “unknown unknown” in post-quantum cryptography: which property of a widely deployed hash function might fail next?</em></p>
+  <p><strong>Option 1A — Your literal wording (Reduction Abstract only):</strong><br>
+  <em>Its design is intended to minimize the risk of failure due to novel cryptanalysis.</em></p>
+  <p><strong>Option 1B — Dual E. B. White refined wording (plus line 74 &amp; optional Comparison/Design sync):</strong><br>
+  <em>Its design aims to reduce the risk that novel cryptanalysis of the underlying hash function enables forgery.</em></p>
+</div>
+<p class="note">Across the entire supported set, “unknown unknown” appears in only four places: <code>BLINCS_SECURITY_REDUCTION.tex:62</code>, <code>:74</code>, <code>BLINCS_COMPARISON.tex:172</code>, and <code>SLINCS_DESIGN_AND_MOTIVATION.tex:80</code>. Also see <a href="../slincs-review-3/proof.html"><code>slincs-review-3/proof.html</code></a> if you want to compare against the earlier broader Reduction prose cleanup.</p>
+</section>
+<section>
+<h2>2. Complete proposed diff (editor-refined, 3-file harmonization)</h2>
+<pre class="diff"><span class="hdr">--- a/BLINCS_SECURITY_REDUCTION.tex</span>
+<span class="hdr">+++ b/BLINCS_SECURITY_REDUCTION.tex</span>
+<span class="hdr">@@ -60,5 +60,5 @@</span>
+<span class="ctx"> </span>
+<span class="ctx"> \begin{blincsabstract}[Abstract]</span>
+<span class="del">-\textbf{SLINCS} ($\SLINCSfull$, for $N \in \{128,144,160\}$) is a stateless hash-based signature framework. Its design addresses an ``unknown unknown&#x27;&#x27; in post-quantum cryptography: which property of a widely deployed hash function might fail next?</span>
+<span class="add">+\textbf{SLINCS} ($\SLINCSfull$, for $N \in \{128,144,160\}$) is a stateless hash-based signature framework. Its design aims to reduce the risk that novel cryptanalysis of the underlying hash function enables forgery.</span>
+<span class="ctx"> \par\smallskip</span>
+<span class="ctx"> Nine straight-line reductions establish a standard-model bound on multi-user existential unforgeability (\tg{MU-EUF-CMA}) for up to $10^{15}$ users signing up to $10^9$ messages each (Theorem~\ref{thm:main}). The reduction uses pseudorandomness, target-collision and preimage resistance, three undetectability hops, and one-stage target-subset resilience. It assumes adaptive-opening preimage resistance directly, as a testable game, in place of the decisional second-preimage resistance (\tg{SM-DSPR}) used by earlier SPHINCS$^+$ proofs.</span>
+<span class="hdr">@@ -72,5 +72,5 @@</span>
+<span class="ctx"> \label{sec:intro}</span>
+<span class="ctx"> </span>
+<span class="del">-A signature scheme deployed today may have to survive cryptanalysis that does not yet exist---unforeseen ``unknown unknown&#x27;&#x27; attacks breaking assumptions that looked safe at deployment. We cannot predict those attacks, but we can choose what they would have to break. The \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf}{design of SLINCS and BLINCS} rests on that choice: assume as little about the hash function as possible, expose as little of it to the attacker as possible, and check the argument by machine.</span>
+<span class="add">+A signature scheme deployed today may have to survive cryptanalysis that does not yet exist---attacks breaking assumptions that looked safe at deployment. We cannot predict those attacks, but we can choose what they would have to break. The \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf}{design of SLINCS and BLINCS} rests on that choice: assume as little about the hash function as possible, expose as little of it to the attacker as possible, and check the argument by machine.</span>
+<span class="ctx"> </span>
+<span class="ctx"> History suggests one distinction worth making. Practical collisions for MD5~\cite{Wang05} and SHA-1~\cite{SBKAM17} let the attacker construct both inputs. A forger here must instead contend with targets set by honest keys and signatures. We reduce multi-user existential unforgeability (\tg{MU-EUF-CMA}) to games for preimages, honest-target collisions, pseudorandomness, undetectability and target-subset resilience. Each game has a checkable outcome (Definition~\ref{def:assumptions}). The reduction does not assume ordinary collision resistance.</span>
+<span class="hdr">--- a/BLINCS_COMPARISON.tex</span>
+<span class="hdr">+++ b/BLINCS_COMPARISON.tex</span>
+<span class="hdr">@@ -170,5 +170,5 @@</span>
+<span class="ctx"> The 128-bit profiles of BLINCS, SLH-DSA and SP~800-230 store 16 bytes per node. The corresponding widths are 18 bytes for leanSPHINCS, 20 for Bonsai and 32 or 24 for HSS/LMS. See the companion papers for multi-user reductions~\cite{blincs_sec} and quantum circuit costs~\cite{blincs_whitebox}.</span>
+<span class="ctx"> </span>
+<span class="del">-Why 128-bit nodes? Wider nodes raise the cost of generic search. They also enlarge every signature and change which inputs fit into a single compression block. Against ``unknown unknown&#x27;&#x27; attacks, a larger width alone offers no assurance that a structural weakness will be harder to exploit~\cite{hashsurvey2026}. BLINCS pairs 128-bit nodes with 256-bit public seeds for multi-user isolation. It avoids an ordinary collision-resistance assumption, keeps internal calls to one block and uses fixed-work signing without grinding. The companion paper gives the same reduction on paper for the wider \tg{SLINCS-144} and \tg{SLINCS-160} profiles~\cite{blincs_sec}. Section~\ref{sec:proofs} explains why BLINCS pairs a standard-model reduction with white-box quantum costing.</span>
+<span class="add">+Why 128-bit nodes? Wider nodes raise the cost of generic search. They also enlarge every signature and change which inputs fit into a single compression block. A larger width alone offers no assurance that a structural weakness will be harder to exploit~\cite{hashsurvey2026}. BLINCS pairs 128-bit nodes with 256-bit public seeds for multi-user isolation. It avoids an ordinary collision-resistance assumption, keeps internal calls to one block and uses fixed-work signing without grinding. The companion paper gives the same reduction on paper for the wider \tg{SLINCS-144} and \tg{SLINCS-160} profiles~\cite{blincs_sec}. Section~\ref{sec:proofs} explains why BLINCS pairs a standard-model reduction with white-box quantum costing.</span>
+<span class="ctx"> </span>
+<span class="ctx"> \paragraph{3.\enspace Hash primitives and their margins.}</span>
+<span class="hdr">--- a/SLINCS_DESIGN_AND_MOTIVATION.tex</span>
+<span class="hdr">+++ b/SLINCS_DESIGN_AND_MOTIVATION.tex</span>
+<span class="hdr">@@ -78,5 +78,5 @@</span>
+<span class="ctx"> FIPS~205~\cite{fips205} SLH-DSA-128s budgets $q_s = 2^{64} \approx 1.8 \times 10^{19}$ signatures per key, using $H = 63$ ($2^{63}$ slots) across $d = 7$ layers of height~9 (and $H = 66$ for SLH-DSA-128f). A key issuing ten signatures per second continuously for three years uses fewer than $10^9$. Designing for that budget lets SLINCS use $H=30$ ($2^{30}$ slots) and three layers. We spent some of the savings on $16$ trees of $2^{11} = 2{,}048$ leaves per slot ($\lambda \approx 0.931$ signatures/slot at $10^9$), buying $143.45$\,bits single-user / $133.21$\,bits worst-user classical FORS occupancy at the operator-enforced $10^9$ budget \emph{and} maintaining $112.38$\,bits at $10\times$ overuse ($10^{10}$) and $69.65$\,bits at $100\times$ overuse ($10^{11}$) across $U = 10^{15}$ keys---avoiding the single-reuse cliff of stateful schemes.</span>
+<span class="ctx"> </span>
+<span class="del">-\paragraph{2.\enspace Which margins help against an ``unknown unknown&#x27;&#x27;?}</span>
+<span class="add">+\paragraph{2.\enspace Which margins help against novel cryptanalysis?}</span>
+<span class="ctx"> The 2026 work on Classic McEliece illustrates how much the answer depends on the attack. Heuristic subexponential key recovery on challenge instances~\cite{briaud2026mceliece}, a quasipolynomial-time hold-out distinguisher~\cite{ghoshal2026mceliece} and key recovery on TII-254~\cite{saarinen2026tii254} are different results. None by itself gives practical key recovery at full NIST parameter sizes. Larger dimensions and rank constraints can matter greatly for those attacks~\cite{apon2026mceliece}.</span>
+<span class="ctx"> </span></pre>
+</section>
+<section>
+<h2>3. Independent E. B. White reviews</h2>
+<div class="grid">
+  <div class="card"><h3>Editor 1 · Opus</h3><p><strong>1. The Abstract sentence (line 62)</strong></p>
+<p>The author is right to replace the current sentence. It frames the paper around a question the paper cannot answer, and "unknown unknown" works as a slogan here, not a claim.</p>
+<p>"Is intended to" fits the author's rule: it states an aim, not a result. "Aims to" says the same thing in fewer words. "Minimize" overclaims. It implies an optimum, and nothing in the paper shows that no other design carries less risk. "Reduce" claims only what the design can support.</p>
+<p>"Failure" is vague. A reader could take it as an implementation or runtime failure, which Section 1 explicitly separates from the paper's results. What the reduction bounds is forgery.</p>
+<p>Dropping "hash function" costs something. The old question named the thing that might fail, and the next paragraph answers it by listing the hash properties the reduction relies on. Keeping "hash function" preserves that link without the rhetorical question.</p>
+<p>Recommended wording:</p>
+<blockquote>
+<p>Its design aims to reduce the risk that novel cryptanalysis of the underlying hash function enables forgery.</p>
+</blockquote>
+<p>It is still one sentence and still states an intention. It names the real threat, which is forgery under MU-EUF-CMA, and it sets up "Nine straight-line reductions…" directly. "Underlying" matters because SLINCS is a framework with replaceable primitives. BLAKE3 belongs to BLINCS, not to SLINCS.</p>
+<p><strong>2. Line 74</strong></p>
+<p>Yes, change it in the same diff. "Unforeseen" and "unknown unknown" say the same thing, and "cryptanalysis that does not yet exist" has already said it. Once the Abstract drops the phrase, the quoted term arrives here with nothing introducing it. Recommended wording:</p>
+<blockquote>
+<p>A signature scheme deployed today may have to survive cryptanalysis that does not yet exist---attacks breaking assumptions that looked safe at deployment.</p>
+</blockquote>
+<p>The sentence keeps its rhythm, and "We cannot predict those attacks" still follows naturally.</p>
+<p><strong>3. Design (line 80) and Comparison (line 172)</strong></p>
+<p>Leave both unchanged.</p>
+<ul>
+<li><strong>Design:</strong> The phrase is a question heading, and asking it is that section's job. The document is also due for a separate restructure, so editing it now creates churn that the restructure will redo.</li>
+<li><strong>Comparison:</strong> The phrase is used precisely there. It sets up the point that a larger width alone offers no assurance against a structural weakness. It doesn't read as a slogan.</li>
+</ul>
+<p>Nothing requires the three papers to share one phrase. Removing a redundancy inside one paper doesn't create an obligation across the set. Keeping the diff to <code>BLINCS_SECURITY_REDUCTION.tex</code> matches the scope.</p>
+<p><strong>4. Anything else</strong></p>
+<p>Only one thing is worth noting, and it needs no edit. With the new first sentence, the Abstract's third paragraph ("The design also limits what an attacker can work with") now follows an explicit statement of the design's aim. That gives "also" a cleaner antecedent than before.</p>
+<p>The new wording also echoes Section 1's "cryptanalysis that does not yet exist" without repeating it. It sits comfortably next to the Spec's "our aim" and the index page's "We designed them to withstand." I see no other edits that would earn their place in these passages.</p>
+</div>
+  <div class="card"><h3>Editor 2 · Astra</h3><p><strong>1. <code>BLINCS_SECURITY_REDUCTION.tex:62</code> — Revise the proposed sentence.</strong></p>
+<blockquote>
+<p>We designed SLINCS to reduce the risk that a new attack on the hash function will enable forgery.</p>
+</blockquote>
+<p>“We designed” says whose purpose this is and dispenses with “Its design is intended to.” “Reduce” states a reasonable aim without suggesting that the authors know how to find a minimum. “Forgery” names the failure the theorem concerns.</p>
+<p>Drop the rhetorical question, but keep the hash function. The question invites the reader to expect a prediction about which property will fail next. The next paragraph does something more useful: it names the properties on which the bound depends. The proposed replacement loses that connection. The wording above restores it and leaves the theorem to say what the reductions establish.</p>
+<p><strong>2. <code>BLINCS_SECURITY_REDUCTION.tex:74</code> — Change the opening sentence too.</strong></p>
+<blockquote>
+<p>A signature scheme deployed today may have to withstand attacks that overturn assumptions we now consider safe.</p>
+</blockquote>
+<p>The original says three times that the attacks are unforeseen. The point worth keeping is that we may be wrong about what looks safe today. The next sentence, “We cannot predict those attacks, but we can choose what they would have to break,” now carries the argument forward.</p>
+<p><strong>3. Harmonize both remaining occurrences in the same diff.</strong> Design is live, and changing one heading need not wait for the restructure.</p>
+<p><code>SLINCS_DESIGN_AND_MOTIVATION.tex:80</code>:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode latex"><code class="sourceCode latex"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">\paragraph</span>{2.<span class="fu">\enspace</span> Which margins help against unforeseen attacks?}</span></code></pre></div>
+<p><code>BLINCS_COMPARISON.tex:172</code>:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode latex"><code class="sourceCode latex"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>Wider nodes alone offer no assurance that a structural weakness will be harder to exploit~<span class="kw">\cite</span>{<span class="ex">hashsurvey2026</span>}.</span></code></pre></div>
+<p>In Comparison, the distinction is between generic search and exploiting a structural weakness. It holds whether or not anyone foresaw the attack. Dropping the qualifier makes that distinction clearer.</p>
+<p><strong>4. One subtlety worth preserving:</strong> Keep “The reduction does not assume ordinary collision resistance” at the end of the Introduction’s second paragraph. After the MD5 and SHA-1 examples, it gives the reader a concrete instance of what the authors mean by choosing what an attack would have to break.</p>
+</div>
+</div>
+</section>
+</main></body></html>

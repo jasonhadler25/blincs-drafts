@@ -1,0 +1,3 @@
+[PASS] C11 gen_kat_v2 wrote regenerated.json (KeyGen=5079039 comps exact, 3/3 E2E verified!)
+f2a8d7e4235166fdfaa677e485e45e3ab5ed11b23de1ea829a4465437a5d6cb3  regenerated.json
+8a2b93ad1a2194066dc03da1949619ab2fea13c69cee84fdd7f932e3596b2aae  regenerated.json

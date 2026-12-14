@@ -1,0 +1,156 @@
+CLASSICAL | fixed levels of success, one ideal target
+space = 340282366920938463463374607431768211456   50% cap = 170141183460469231731687303715884105728
+100 Julian years, seconds                             3155760000
+50% cap, complete tests/s                             5.391448762e+28
+50% cap in last 10 years only, complete tests/s       5.391448762e+29
+independent random preimage analogue, median tests    2.358657632e+38
+success 1/2 : tests = 170141183460469231731687303715884105728
+  complete tests/s                                    5.391448762e+28
+  energy ceiling at $1T and $45/MWh, J/test           4.701977403e-19
+  $ at 1 pJ/test (electricity only)                   2.126764793e+18
+  $ at 1 fJ/test (electricity only)                   2.126764793e+15
+success 1/100 : tests = 3402823669209384634633746074317682115
+  complete tests/s                                    1.078289752e+27
+  energy ceiling at $1T and $45/MWh, J/test           2.350988702e-17
+  $ at 1 pJ/test (electricity only)                   4.253529587e+16
+  $ at 1 fJ/test (electricity only)                   4.253529587e+13
+success 1/1000000 : tests = 340282366920938463463374607431769
+  complete tests/s                                    1.078289752e+23
+  energy ceiling at $1T and $45/MWh, J/test           2.350988702e-13
+  $ at 1 pJ/test (electricity only)                   4.253529587e+12
+  $ at 1 fJ/test (electricity only)                   4253529587
+
+UNITS | $45/MWh, 50% cap throughout
+2025 world electricity, J                             1.1438046e+20
+all that electricity 100 times, J/test                6.722679229e-17
+mining reference, J/hash                              2.82e-11
+AES accelerator reference, J/128 bits                 1.386782232e-10
+one ideal irreversible bit erasure at 300 K, J        2.870978885e-21
+energy-only allowance in units of that erasure        163.7761053
+Shan block scale per test (hypothetical)
+  total J                                             2.359487701e+28
+  mean W                                              7.476765347e+18
+  multiple of 2025 world generation each year         2062841.591
+  electricity USD                                     2.949359627e+20
+  success fraction if $1T electricity only            1.695283259e-09
+  energy per test divided by budget ceiling           294935962.7
+Cambridge hash scale per test (hypothetical)
+  total J                                             4.797981374e+27
+  mean W                                              1.520388551e+18
+  multiple of 2025 world generation each year         419475.6144
+  electricity USD                                     5.997476717e+19
+  success fraction if $1T electricity only            8.336839368e-09
+  energy per test divided by budget ceiling           59974767.17
+1 pJ per test (hypothetical)
+  total J                                             1.701411835e+26
+  mean W                                              5.391448762e+16
+  multiple of 2025 world generation each year         14875.02179
+  electricity USD                                     2.126764793e+18
+  success fraction if $1T electricity only            2.350988702e-07
+  energy per test divided by budget ceiling           2126764.793
+1 fJ per test (hypothetical)
+  total J                                             1.701411835e+23
+  mean W                                              5.391448762e+13
+  multiple of 2025 world generation each year         14.87502179
+  electricity USD                                     2.126764793e+15
+  success fraction if $1T electricity only            0.0002350988702
+  energy per test divided by budget ceiling           2126.764793
+1 aJ per test (hypothetical)
+  total J                                             1.701411835e+20
+  mean W                                              5.391448762e+10
+  multiple of 2025 world generation each year         0.01487502179
+  electricity USD                                     2.126764793e+12
+  success fraction if $1T electricity only            0.2350988702
+  energy per test divided by budget ceiling           2.126764793
+0.1 aJ per test (hypothetical)
+  total J                                             1.701411835e+19
+  mean W                                              5391448762
+  multiple of 2025 world generation each year         0.001487502179
+  electricity USD                                     2.126764793e+11
+  success fraction if $1T electricity only            1
+  energy per test divided by budget ceiling           0.2126764793
+budget ceiling per test (hypothetical)
+  total J                                             8e+19
+  mean W                                              2.535047025e+10
+  multiple of 2025 world generation each year         0.006994201632
+  electricity USD                                     1e+12
+  success fraction if $1T electricity only            0.5
+  energy per test divided by budget ceiling           1
+
+SENSITIVITY | hypothetical amounts, constant dollars
+$1e+09 electricity at $45/MWh, J/test                 4.701977403e-22
+$1e+12 electricity at $45/MWh, J/test                 4.701977403e-19
+$1e+12 electricity at $1/MWh, J/test                  2.115889831e-17
+$1e+14 electricity at $45/MWh, J/test                 4.701977403e-17
+half of $1T on electricity, J/test                    2.350988702e-19
+other half, USD per 10^12 tests/s per 5-year lot      4.636972566e-07
+all-in USD per 10^12 tests                            5.877471754e-15
+reusable-test extreme (U=10^15), 50% tests            1.701411835e+23
+reusable-test extreme at 1 pJ/test, electricity USD   2126.764793
+log2(10^15) multi-target ceiling in bits              49.82892142
+
+FAVORABLE CASE | 0.1 aJ/test for 100 years, five-year replacements
+  equipment at $240,000/MW, USD                       2.587895406e+10
+  USD including direct energy only                    2.385554334e+11
+  equipment at $1,200,000/MW, USD                     1.293947703e+11
+  USD including direct energy only                    3.420712496e+11
+CBECI modeled mining efficiency ratio 2024/2022       1.652173913
+CBECI implied two-year doubling period, years         2.761036854
+
+TIME | fixed power, whole tests/J doubling every d years
+target gain vs 1 pJ/test                              2126764.793
+doublings if best efficiency available throughout     21.02022906
+d = 5 years
+  mean gain                                           75638.69763
+  success fraction at 100 pJ/test initially           0.0001778257235
+  final J/test                                        9.536743164e-19
+  final J/test in units of one 300 K erasure          332.1774052
+  success fraction if $1T electricity only            0.01778257235
+  electricity USD to reach 50% at this mean           2.811741688e+13
+d = 4 years
+  mean gain                                           1936352.448
+  success fraction at 100 pJ/test initially           0.004552342728
+  final J/test                                        2.980232239e-20
+  final J/test in units of one 300 K erasure          10.38054391
+  success fraction if $1T electricity only            0.4552342728
+  electricity USD to reach 50% at this mean           1.098335582e+12
+  mean gain in final decade alone                     15940505.09
+  final decade only, USD for 50%                      1.334189087e+11
+  final decade only, W for 50%                        3.382232076e+10
+d = 3.9 years
+  mean gain                                           2944129.95
+  success fraction at 100 pJ/test initially           0.006921616248
+  final J/test                                        1.911094499e-20
+  final J/test in units of one 300 K erasure          6.656595453
+  success fraction if $1T electricity only            0.6921616248
+  electricity USD to reach 50% at this mean           7.223746335e+11
+d = 3.8 years
+  mean gain                                           4579310.813
+  success fraction at 100 pJ/test initially           0.01076590798
+  final J/test                                        1.197176019e-20
+  final J/test in units of one 300 K erasure          4.169922758
+  success fraction if $1T electricity only            1
+  electricity USD to reach 50% at this mean           4.644290113e+11
+
+QUANTUM | abstract query scale, then one illustrative logical circuit
+50% serial coherent iterations                        7.244019458e+18
+mean serial iterations/s                              2295491247
+serial logical oracle layers/s                        4.811349654e+12
+1 ns per logical layer (hypothetical)
+  serial duration / century                           4811.349654
+  idealized parallel width factor                     23149085.49
+  aggregate logical qubit-years                       1.303987986e+13
+  all-in USD ceiling per logical qubit-year           0.07668782311
+0.01 ns per logical layer (hypothetical)
+  serial duration / century                           48.11349654
+  idealized parallel width factor                     2314.908549
+  aggregate logical qubit-years                       1303987986
+  all-in USD ceiling per logical qubit-year           766.8782311
+
+WIDTH | query-scale exponents, not implementation strength
+b=192, t=128: distinguishing exponent                 128
+b=192, t=192: distinguishing exponent                 96
+144 vs 128, classical ideal work ratio                65536
+144 vs 128, ideal serial quantum query ratio          256
+160 vs 128, classical ideal work ratio                4294967296
+160 vs 128, ideal serial quantum query ratio          65536

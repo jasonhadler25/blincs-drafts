@@ -1,0 +1,75 @@
+
+ paper 2026-12-10-blincs-128 260838c45eb2b8885c07d6bbb4c564ca6cc9f907 
+ keygen64 / sign64 / verify64 / sign1MiB / verify1MiB in µs per call; 64B observations Sign/Verify
+ apple-m4        39710.514 2003.358 11.531 2320.96 167.795 [32, 32]
+ apple-m6        34758.694 1730.017 10.254 2007.028 147.739 [32, 32]
+ arm-vm          154865.02 7503.895 29.86 8976.241 707.041 [32, 32]
+ x86-9700x       13725.26 677.1 5.397 800.488 65.58 [32, 32]
+ x86-avx2        55577.794 2702.609 12.145 3116.548 219.904 [32, 32]
+ x86-epyc-9255   17205.158 843.737 6.826 995.89 81.344 [32, 32]
+ x86-icelake     57433.667 2803.598 16.416 3329.07 274.414 [32, 32]
+raw metadata ['0.1.0 (BLINCS-128 = SLINCS-128[BLAKE3], rev 2026-12-10-r2 + blake3-servil-core 06050b98)', '5b6e809b3dccd3e831af444880438979f7b211f3'] checksums mismatched [] median cells matched 0
+
+ wave2 2026-12-11-blincs-128-wave2 764c00d6f513e4beb05327a8c9808acd6e5da740 
+ keygen64 / sign64 / verify64 / sign1MiB / verify1MiB in µs per call; 64B observations Sign/Verify
+ apple-m6        31761.958 1672.229 9.002 1944.75 147.675 [32, 32]
+ arm-vm          155830.49 7510.569 26.469 9002.213 706.239 [32, 32]
+ x86-epyc-9255   17226.613 842.818 6.147 993.995 80.664 [32, 32]
+ x86-9700x       13751.655 672.48 4.884 794.667 65.071 [32, 32]
+ apple-m4        36548.709 1965.033 10.132 2285.252 167.136 [32, 32]
+ x86-icelake     57453.371 2800.156 15.406 3325.658 273.228 [32, 32]
+ x86-avx2        55147.486 2687.988 11.258 3109.835 219.303 [32, 32]
+raw metadata ['0.1.0 (BLINCS-128 = SLINCS-128[BLAKE3], rev 2026-12-10-r2 + Wave 2 + blake3-servil-core b7a00d35)', '106ddb90d798c3de28ca15006bbff8251360fa03'] checksums mismatched [] median cells matched 0
+
+ first-0180 2026-12-11-blincs-128-0180 ec421cee4e87e9ee9135906070637517b4954e94 
+ keygen64 / sign64 / verify64 / sign1MiB / verify1MiB in µs per call; 64B observations Sign/Verify
+ metrics metadata 99b5a194039ebf5abdb48a085d5bd97db8f2b6a5 0.1.0 (BLINCS-128 = SLINCS-128[BLAKE3], rev 2026-12-10-r2 + blake3-servil-core 0.18.0)
+ apple-m4        36196.486 1921.44 10.36 2227.319 167.136 [32, 32]
+ apple-m6        31491.458 1625.816 9.068 1903.233 147.708 [32, 32]
+ arm-vm          155077.06 7537.636 26.494 9016.844 686.634 [32, 32]
+ x86-9700x       13750.28 674.279 4.909 795.538 65.002 [32, 32]
+ x86-avx2        55245.526 2689.972 11.27 3108.433 218.889 [32, 32]
+ x86-epyc-9255   17205.032 842.398 6.444 992.716 81.31 [32, 32]
+ x86-icelake     57368.151 2801.14 15.404 3326.105 273.371 [32, 32]
+raw metadata ['0.1.0 (BLINCS-128 = SLINCS-128[BLAKE3], rev 2026-12-10-r2 + blake3-servil-core 0.18.0)', '99b5a194039ebf5abdb48a085d5bd97db8f2b6a5'] checksums mismatched [] median cells matched 91
+
+ before 2026-12-11-blincs-128-0180 20e0d743e38614c07b7c7e5d709020b846e912af 
+ keygen64 / sign64 / verify64 / sign1MiB / verify1MiB in µs per call; 64B observations Sign/Verify
+ metrics metadata 99b5a194039ebf5abdb48a085d5bd97db8f2b6a5 0.1.0 (BLINCS-128 = SLINCS-128[BLAKE3], rev 2026-12-10-r2 + blake3-servil-core 0.18.0)
+ apple-m4        36196.486 1921.44 10.36 2227.319 167.136 [32, 32]
+ apple-m6        31491.458 1625.816 9.068 1903.233 147.708 [32, 32]
+ arm-vm          155077.06 7537.636 26.494 9016.844 686.634 [32, 32]
+ x86-9700x       13750.28 674.279 4.909 795.538 65.002 [32, 32]
+ x86-avx2        55245.526 2689.972 11.27 3108.433 218.889 [32, 32]
+ x86-epyc-9255   17205.032 842.398 6.444 992.716 81.31 [32, 32]
+ x86-icelake     57368.151 2801.14 15.404 3326.105 273.371 [32, 32]
+raw metadata ['0.1.0 (BLINCS-128 = SLINCS-128[BLAKE3], rev 2026-12-10-r2 + blake3-servil-core 0.18.0)', '99b5a194039ebf5abdb48a085d5bd97db8f2b6a5'] checksums mismatched [] median cells matched 91
+
+ merge 2026-12-11-blincs-128-0180 626483517de0b81e05a92555c155f16ea91d6112 
+ keygen64 / sign64 / verify64 / sign1MiB / verify1MiB in µs per call; 64B observations Sign/Verify
+ metrics metadata 106ddb90d798c3de28ca15006bbff8251360fa03 0.1.0 (BLINCS-128 = SLINCS-128[BLAKE3], rev 2026-12-10-r2 + Wave 2 + blake3-servil-core b7a00d35)
+ apple-m4        36196.486 1921.44 10.36 2227.319 167.136 [32, 32]
+ apple-m6        31491.458 1625.816 9.068 1903.233 147.708 [32, 32]
+ arm-vm          155077.06 7537.636 26.494 9016.844 686.634 [32, 32]
+ x86-9700x       13750.28 674.279 4.909 795.538 65.002 [32, 32]
+ x86-avx2        55245.526 2689.972 11.27 3108.433 218.889 [32, 32]
+ x86-epyc-9255   17205.032 842.398 6.444 992.716 81.31 [32, 32]
+ x86-icelake     57368.151 2801.14 15.404 3326.105 273.371 [32, 32]
+raw metadata ['0.1.0 (BLINCS-128 = SLINCS-128[BLAKE3], rev 2026-12-10-r2 + Wave 2 + blake3-servil-core b7a00d35)', '106ddb90d798c3de28ca15006bbff8251360fa03'] checksums mismatched [] median cells matched 91
+
+ main 2026-12-11-blincs-128-0180 393cc41f49db5147eeab16b9c47540fdabc51cfc 
+ keygen64 / sign64 / verify64 / sign1MiB / verify1MiB in µs per call; 64B observations Sign/Verify
+ metrics metadata 106ddb90d798c3de28ca15006bbff8251360fa03 0.1.0 (BLINCS-128 = SLINCS-128[BLAKE3], rev 2026-12-10-r2 + Wave 2 + blake3-servil-core b7a00d35)
+ apple-m4        36196.486 1921.44 10.36 2227.319 167.136 [32, 32]
+ apple-m6        31491.458 1625.816 9.068 1903.233 147.708 [32, 32]
+ arm-vm          155077.06 7537.636 26.494 9016.844 686.634 [32, 32]
+ x86-9700x       13750.28 674.279 4.909 795.538 65.002 [32, 32]
+ x86-avx2        55245.526 2689.972 11.27 3108.433 218.889 [32, 32]
+ x86-epyc-9255   17205.032 842.398 6.444 992.716 81.31 [32, 32]
+ x86-icelake     57368.151 2801.14 15.404 3326.105 273.371 [32, 32]
+raw metadata ['0.1.0 (BLINCS-128 = SLINCS-128[BLAKE3], rev 2026-12-10-r2 + Wave 2 + blake3-servil-core b7a00d35)', '106ddb90d798c3de28ca15006bbff8251360fa03'] checksums mismatched [] median cells matched 91
+wave2 vs main BLINCS-only data rows: 3136 3136 hosts matching as ordered lines 0 hosts matching as line multisets 0
+first-0180 vs before BLINCS-only data rows: 3136 3136 hosts matching as ordered lines 7 hosts matching as line multisets 7
+before vs merge BLINCS-only data rows: 3136 3136 hosts matching as ordered lines 7 hosts matching as line multisets 7
+merge vs main BLINCS-only data rows: 3136 3136 hosts matching as ordered lines 7 hosts matching as line multisets 7
+first-0180 vs main BLINCS-only data rows: 3136 3136 hosts matching as ordered lines 7 hosts matching as line multisets 7

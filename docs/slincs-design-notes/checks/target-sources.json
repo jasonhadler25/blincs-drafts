@@ -1,0 +1,164 @@
+{
+  "prp": {
+    "title": "Gilboa & Gueron · The Advantage of Truncated Permutations",
+    "locator": "arXiv:1610.02518v5, Theorem 1 (PDF 4); DOI 10.1016/j.dam.2021.01.029",
+    "citation": "https://arxiv.org/pdf/1610.02518v5#page=4",
+    "fetched": "https://arxiv.org/pdf/1610.02518v5",
+    "retrieved_utc": "2026-12-14",
+    "bytes": 192620,
+    "sha256": "83d24972b39067939b820097d7a31d8d8a8f8094cb6e98e75ecdd2718c4ce564"
+  },
+  "aes": {
+    "title": "FIPS 197, update 1 · Advanced Encryption Standard",
+    "locator": "Table 3 (PDF 19); §5.2 KeyExpansion",
+    "citation": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf#page=19",
+    "fetched": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf",
+    "retrieved_utc": "2026-12-14",
+    "bytes": 1184436,
+    "sha256": "62c86eb567f13edb8f71826e985da870b04ef6381634f303cdb16e84d47becd1"
+  },
+  "aesjournal": {
+    "title": "Biryukov & Khovratovich · Related-Key Cryptanalysis of the Full AES-192 and AES-256",
+    "locator": "ASIACRYPT 2009, published abstract; 2^99.5 time and data",
+    "citation": "https://link.springer.com/chapter/10.1007/978-3-642-10366-7_1",
+    "fetched": "https://link.springer.com/chapter/10.1007/978-3-642-10366-7_1",
+    "retrieved_utc": "2026-12-14",
+    "bytes": 244717,
+    "sha256": "342abb7302e090b394b160a362c7244a88dedd9d90dc3cce267c36aca5052f8f"
+  },
+  "abstract09": {
+    "title": "Biryukov & Khovratovich · ePrint 2009/317",
+    "locator": "Abstract and separate revision note, not the PDF",
+    "citation": "https://eprint.iacr.org/2009/317",
+    "fetched": "https://eprint.iacr.org/2009/317",
+    "retrieved_utc": "2026-12-14",
+    "bytes": 14673,
+    "sha256": "80ff6d1a13f9c0d113634c9305b2f3eaaf62a8fbf3dbc014d7a8e1580edc84d9"
+  },
+  "abstract11": {
+    "title": "Bogdanov, Khovratovich & Rechberger · Biclique Cryptanalysis of the Full AES",
+    "locator": "ePrint 2011/449 abstract, items 1 and 3; see also NISTIR 8319 Table 2",
+    "citation": "https://eprint.iacr.org/2011/449",
+    "fetched": "https://eprint.iacr.org/2011/449",
+    "retrieved_utc": "2026-12-14",
+    "bytes": 16118,
+    "sha256": "c0f95220a7933e862b08db97ac4a6452b7ce7ebf4140a99c2b13e1f53299ad1f"
+  },
+  "reviewaes": {
+    "title": "Mouha · NISTIR 8319, Review of the Advanced Encryption Standard",
+    "locator": "2021, Table 2 and §§3.2–3.3 (printed pp. 6–9)",
+    "citation": "https://nvlpubs.nist.gov/nistpubs/ir/2021/NIST.IR.8319.pdf#page=11",
+    "fetched": "https://nvlpubs.nist.gov/nistpubs/ir/2021/NIST.IR.8319.pdf",
+    "retrieved_utc": "2026-12-14",
+    "bytes": 513862,
+    "sha256": "6ab73d7ba780fa9de069b8f7cea0187e62ed2364ddb3b9e8aec942baa5866731"
+  },
+  "nistcall": {
+    "title": "NIST · Post-quantum call for proposals",
+    "locator": "Dec 2016, §4.A.5, pp. 16–18: reference tasks and resources",
+    "citation": "https://csrc.nist.gov/CSRC/media/Projects/Post-Quantum-Cryptography/documents/call-for-proposals-final-dec-2016.pdf#page=16",
+    "fetched": "https://csrc.nist.gov/CSRC/media/Projects/Post-Quantum-Cryptography/documents/call-for-proposals-final-dec-2016.pdf",
+    "retrieved_utc": "2026-12-14",
+    "bytes": 230881,
+    "sha256": "441fa7d5aacb1daeb203f1715521e176fcf78456dcc30702197c6b71b7488a0b"
+  },
+  "nistfaq": {
+    "title": "NIST · Post-Quantum Cryptography FAQs",
+    "locator": "Question on doubling AES key length added 2018-11-18",
+    "citation": "https://csrc.nist.gov/projects/post-quantum-cryptography/faqs",
+    "fetched": "https://csrc.nist.gov/projects/post-quantum-cryptography/faqs",
+    "retrieved_utc": "2026-12-14",
+    "bytes": 131407,
+    "sha256": "a984df69cf95221ab7331bdb2f5f45c44ce725ca930591113430d43ae6b4c7a5"
+  },
+  "silicon": {
+    "title": "Shan et al. · A 923 Gbps/W, 113-Cycle, 2-Sbox Energy-efficient AES Accelerator in 28nm CMOS",
+    "locator": "2019 Symposium on VLSI Circuits. Title figure only; receipt hashes Crossref metadata, not a chip measurement or the paper.",
+    "citation": "https://doi.org/10.23919/VLSIC.2019.8778189",
+    "fetched": "https://api.crossref.org/works/10.23919/VLSIC.2019.8778189",
+    "retrieved_utc": "2026-12-14",
+    "bytes": 2570,
+    "sha256": "4330f2a0281ec7de747d861727846c31469e9a46522a97750a52b014f133fabb"
+  },
+  "minerpdf": {
+    "title": "Cambridge Centre for Alternative Finance · Cambridge Digital Mining Industry Report",
+    "locator": "April 2025, pp. 9, 59 (Fig. 26a–b), 86–87 (Fig. 44a), 112 (notes to Fig. 60a): 28.2 J/TH weighted, CBECI 41.8→25.3 J/TH, $45/MWh median direct, mining capex $0.24–1.2 million/MW",
+    "citation": "https://www.jbs.cam.ac.uk/wp-content/uploads/2025/04/2025-04-cambridge-digital-mining-industry-report.pdf#page=59",
+    "fetched": "https://www.jbs.cam.ac.uk/wp-content/uploads/2025/04/2025-04-cambridge-digital-mining-industry-report.pdf",
+    "retrieved_utc": "2026-12-14",
+    "bytes": 19988568,
+    "sha256": "948f2fbc9afa4d8e537ef8c5fbc9c0fc6e8c193b4073565c48d1abd7c4c046ee"
+  },
+  "world": {
+    "title": "Ember via Our World in Data · Total electricity generation",
+    "locator": "World,OWID_WRL,2025,31772.35 (TWh); numerical input from the CSV",
+    "citation": "https://ourworldindata.org/grapher/electricity-generation.csv?country=~OWID_WRL",
+    "fetched": "https://ourworldindata.org/grapher/electricity-generation.csv?country=~OWID_WRL",
+    "retrieved_utc": "2026-12-14",
+    "bytes": 207697,
+    "sha256": "50d5d8eb0b22c6ede1553f190705dd911f5aba5c4227bc4bc7cdf04b10ea6d53"
+  },
+  "worldinfo": {
+    "title": "Our World in Data · series metadata",
+    "locator": "Variable 1295558, revision 2026-06-30, Ember since 2000; accessed 2026-12-14",
+    "citation": "https://ourworldindata.org/grapher/electricity-generation.metadata.json",
+    "fetched": "https://ourworldindata.org/grapher/electricity-generation.metadata.json",
+    "retrieved_utc": "2026-12-14",
+    "bytes": 2330,
+    "sha256": "ababe9d63c489902997cd4c8961216da077142f018a8ab68b7c3c7a1d63d6177"
+  },
+  "si": {
+    "title": "NIST · Kelvin: Boltzmann Constant",
+    "locator": "Exact revised SI k_B in J/K",
+    "citation": "https://www.nist.gov/si-redefinition/kelvin/kelvin-boltzmann-constant",
+    "fetched": "https://www.nist.gov/si-redefinition/kelvin/kelvin-boltzmann-constant",
+    "retrieved_utc": "2026-12-14",
+    "bytes": 92947,
+    "sha256": "e87defa1db78751ebbf2f48bb9d6322e86bd4411ed993cfea90e1d9290c6b9fe"
+  },
+  "berut": {
+    "title": "Bérut et al. · Experimental verification of Landauer’s principle linking information and thermodynamics",
+    "locator": "Nature 483 (2012), abstract: slow erasure of a one-bit memory",
+    "citation": "https://www.nature.com/articles/nature10872",
+    "fetched": "https://www.nature.com/articles/nature10872",
+    "retrieved_utc": "2026-12-14",
+    "bytes": 305767,
+    "sha256": "2ce2b4f8a367bb32ce809fd0cec60d4a529976505495ba00230137906cc45034"
+  },
+  "thermolimits": {
+    "title": "Perlner & Liu · Thermodynamic Analysis of Classical and Quantum Search Algorithms",
+    "locator": "arXiv:1709.10510v1 §§8–9: relative resource costs, one-year scenario",
+    "citation": "https://arxiv.org/pdf/1709.10510#page=15",
+    "fetched": "https://arxiv.org/pdf/1709.10510",
+    "retrieved_utc": "2026-12-14",
+    "bytes": 550031,
+    "sha256": "55ada2a70befc48c75566474c5b75dd93cd02701d2ef771f1ce73094ba2eec41"
+  },
+  "zalka": {
+    "title": "Zalka · Grover’s quantum searching algorithm is optimal",
+    "locator": "arXiv:quant-ph/9711070v2, Eq. (6), §4: probability and parallelism",
+    "citation": "https://arxiv.org/pdf/quant-ph/9711070#page=3",
+    "fetched": "https://arxiv.org/pdf/quant-ph/9711070",
+    "retrieved_utc": "2026-12-14",
+    "bytes": 142557,
+    "sha256": "5a65281cdca1eba79185adf9d5833243cba899270fb9a3b8b497dff171e1d169"
+  },
+  "j20": {
+    "title": "Jaques, Naehrig, Roetteler & Virdia · Implementing Grover oracles for quantum key search on AES and LowMC",
+    "locator": "arXiv:1910.01700v1, Eqs. (5)–(8), Table 8 p. 24, AES-128 M’s MC r=2. EUROCRYPT 2020; DOI 10.1007/978-3-030-45724-2_10",
+    "citation": "https://arxiv.org/pdf/1910.01700#page=24",
+    "fetched": "https://arxiv.org/pdf/1910.01700",
+    "retrieved_utc": "2026-12-14",
+    "bytes": 662153,
+    "sha256": "1c9eb4d4ed2249daeb52b8ee25297972ce0fcdd74e60a5d7850dfe039e80338f"
+  },
+  "costreport": {
+    "title": "Riedinger · Thermodynamic Limits of Quantum Search",
+    "locator": "arXiv:2603.13654v1 (March 2026) §§V–VI: ideal autonomous search, not a hardware projection",
+    "citation": "https://arxiv.org/pdf/2603.13654#page=4",
+    "fetched": "https://arxiv.org/pdf/2603.13654",
+    "retrieved_utc": "2026-12-14",
+    "bytes": 425706,
+    "sha256": "4060cf45bd7a51d45035ca5ad7fa122955ccb9fabc6b4504f7762dadd89d52a2"
+  }
+}

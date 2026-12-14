@@ -1,13 +1,139 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>BLINCS Research Draft PDFs</title>
-<style>body{font-family:system-ui,-apple-system,sans-serif;max-width:760px;margin:3rem auto;padding:0 1.2rem;line-height:1.6}a{color:#0969da}</style>
-</head><body>
-<h1>BLINCS Research Draft PDFs</h1>
-<ul>
-  <li><strong>Paper 1 — Black-Box Generic Reduction (vs. SPHINCS+/SLH-DSA):</strong><br>
-      <a href="BLINCS_0x66_GENERIC_REDUCTION.pdf">BLINCS_0x66_GENERIC_REDUCTION.pdf</a></li>
-  <li><strong>Paper 2 — White-Box BLINCS[BLAKE3] → BLAKE3 Reductions:</strong><br>
-      <a href="BLINCS_0x66_BLAKE3_WHITEBOX.pdf">BLINCS_0x66_BLAKE3_WHITEBOX.pdf</a></li>
-</ul>
-<p>Sources, Lean 4 proofs, and reference verifier: <a href="https://github.com/jasonhadler25/blincs-drafts">github.com/jasonhadler25/blincs-drafts</a></p>
-</body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>SLINCS &amp; BLINCS · Editorial Review Hub</title>
+<style>
+:root{--ink:#1c2e34;--muted:#50636a;--teal:#006961;--line:#d3ded9;--accent:#a13e1c;--paper:#fdfcf8;--shade:#eff5f2;--serif:Charter,'Iowan Old Style',Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17.5px/1.55 var(--serif)}
+header{border-top:6px solid var(--teal);background:#f3f5ed;border-bottom:1px solid var(--line);padding:32px 24px 28px}
+.wrap{max-width:1000px;margin:auto;padding:0 24px}header .wrap{padding:0}
+.kicker{font:700 12px/1.3 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{margin:.22em 0 .18em;font-size:clamp(30px,4.8vw,46px);line-height:1.12;letter-spacing:-.03em}
+.deck{color:var(--muted);font:16px/1.5 var(--sans);max-width:68ch;margin:0}
+main{padding:30px 0 56px}
+h2{font:700 13px/1.3 var(--sans);letter-spacing:.11em;text-transform:uppercase;color:var(--accent);margin:2.2rem 0 .8rem;padding-bottom:6px;border-bottom:2px solid var(--teal)}
+main section:first-child h2{margin-top:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.card{background:white;border:1px solid var(--line);border-radius:7px;padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between}
+.card h3{margin:0 0 .45em;font:680 18px/1.25 var(--sans);color:#1b4142}
+.card p{margin:0 0 .9em;font-size:16px;color:var(--ink)}
+.meta{font:13.5px/1.45 var(--sans);color:var(--muted);margin-bottom:.9em}
+.links{display:flex;flex-wrap:wrap;gap:8px;font-family:var(--sans);font-size:14px}
+a{color:var(--teal);text-underline-offset:.16em}
+.btn{display:inline-block;padding:8px 13px;border-radius:5px;border:1px solid var(--teal);text-decoration:none;font-weight:600}
+.btn.pri{background:var(--teal);color:white}
+.btn:hover{border-color:var(--accent);color:var(--accent)}.btn.pri:hover{background:var(--accent);color:white}
+table{width:100%;border-collapse:collapse;font:14.5px/1.45 var(--sans);background:white;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.tscroll{overflow-x:auto;margin-top:14px;border:1px solid var(--line);border-radius:6px;background:white}.tscroll table{border:0;border-radius:0}
+th,td{padding:11px 13px;text-align:left;vertical-align:top;border-bottom:1px solid #e2eae6;overflow-wrap:anywhere}
+th{background:#e1ede7;color:#1b4142;font-size:13.5px}tr:last-child td{border-bottom:0}
+.spine{background:var(--shade);padding:15px 18px;border-radius:6px;font:15px/1.55 var(--sans);color:var(--ink)}
+.spine strong{color:#1b4142}
+footer{margin-top:42px;padding-top:16px;border-top:1px solid var(--line);font:13px/1.5 var(--sans);color:var(--muted)}
+</style></head><body>
+<header><div class="wrap">
+<div class="kicker">14 December 2026 &nbsp;/&nbsp; Personal Editorial Review Host</div>
+<h1>SLINCS &amp; BLINCS · Document Hub</h1>
+<p class="deck">One place to read the live published baseline, review the active Reduction and Design work in sequence, and inspect diffs before anything changes on <code>servil-software-factory/blincs-paper</code>.</p>
+</div></header>
+<main class="wrap">
+
+<section>
+<h2>The Shared Spine · One Job Per Paper</h2>
+<div class="spine">
+  <strong>Shared contract:</strong> <code>SLINCS-N[Π_PRF, Π_THF, Π_msg]</code> (general framework) vs. <code>BLINCS</code> (BLAKE3 at N=128) · primary target <code>MU-EUF-CMA</code> across <code>U = 10¹⁵</code> keys, <code>10⁹</code> signatures/key, 128-bit classical <em>target</em> · state our intention and effort, never claim to be “leading”.
+</div>
+<div class="tscroll"><table>
+<thead><tr><th>Document</th><th>Owner / Role</th><th>Live Published Copy (<code>main</code>)</th><th>Next Editorial Step</th></tr></thead>
+<tbody>
+<tr><td><strong>BLINCS Specification</strong></td><td>Normative algorithms, wire bytes, KATs</td><td><a href="https://servil-software-factory.github.io/blincs-paper/BLINCS_SPEC.pdf">BLINCS_SPEC.pdf</a></td><td>Freeze; minor cross-links only in Stage 3.</td></tr>
+<tr><td><strong>SLINCS Security Reduction</strong></td><td>Black-box standard-model proof &amp; Lean/HOL</td><td><a href="https://servil-software-factory.github.io/blincs-paper/BLINCS_SECURITY_REDUCTION.pdf">BLINCS_SECURITY_REDUCTION.pdf</a></td><td><strong>Stage 1 (now):</strong> land Abstract edit (or combine with earlier polish).</td></tr>
+<tr><td><strong>Design &amp; Motivation</strong></td><td>Front door &amp; whole-system narrative (<code>I</code>, <code>II.A–E</code>, <code>III</code>)</td><td><a href="https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf">SLINCS_DESIGN_AND_MOTIVATION.pdf</a></td><td><strong>Stage 2 (next):</strong> lock outline &amp; Security Targets notes, then draft once.</td></tr>
+<tr><td><strong>BLINCS Comparison</strong></td><td>Benchmarks &amp; trade-offs vs. PQ alternatives</td><td><a href="https://servil-software-factory.github.io/blincs-paper/BLINCS_COMPARISON.pdf">BLINCS_COMPARISON.pdf</a></td><td>Stage 3 alignment sweep after Design &amp; Reduction.</td></tr>
+<tr><td><strong>White-Box Study</strong> <em>(open PR #119)</em></td><td>Devon Jonte’s ARX, hulls &amp; 2D quantum models</td><td><a href="https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.pdf">BLINCS_WHITEBOX.pdf (PR #119)</a> · <a href="https://github.com/servil-software-factory/blincs-paper/issues/131">Issue #131</a></td><td>Confirm keeping standalone, summarized in Design II.B.</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>Stage 1 · BLINCS_SECURITY_REDUCTION (Ready for Decision)</h2>
+<div class="cards">
+  <div class="card">
+    <div>
+      <h3>Option 1A · Targeted Abstract Edit (14 Dec)</h3>
+      <p>Your exact “novel cryptanalysis” sentence alongside the two independent E. B. White reviews and the 4-place “unknown unknown” check.</p>
+      <div class="meta">Fastest clean PR — touches only the Abstract (or the 3 harmonized files if you choose).</div>
+    </div>
+    <div class="links">
+      <a class="btn pri" href="reduction-abstract/">Review edit &amp; editors</a>
+      <a class="btn" href="reduction-abstract/proposed.diff">Raw diff</a>
+    </div>
+  </div>
+  <div class="card">
+    <div>
+      <h3>Option 1B · Earlier Full Reduction Polish (13 Dec)</h3>
+      <p>The unapplied <code>slincs-review-3</code> Reduction pass (<code>+117 / -88</code> lines): cleaner Abstract, sharper Introduction, tighter paragraphs, and fixed-block contrast with SPHINCS+.</p>
+      <div class="meta">Independent of the Design restructure; can incorporate your exact Abstract wording.</div>
+    </div>
+    <div class="links">
+      <a class="btn pri" href="slincs-review-3/proof.html">Read revised passages</a>
+      <a class="btn" href="slincs-review-3/reduction.html">Side-by-side diff</a>
+      <a class="btn" href="slincs-review-3/reduction.diff">Raw diff</a>
+    </div>
+  </div>
+</div>
+</section>
+
+<section>
+<h2>Stage 2 · New Design Outline &amp; Research Notes (No Prose Yet)</h2>
+<div class="cards">
+  <div class="card">
+    <div>
+      <h3>Complete Working Outline &amp; Notes (14 Dec)</h3>
+      <p>Prescribed structure: <strong>I. Motivations</strong> (with new <strong>Security level targets</strong>), <strong>II. Integrated design &amp; engineering (A–E)</strong>, and <strong>III. Formal verification</strong>. Public-source editorial view.</p>
+      <div class="meta">Includes Gilboa–Gueron, AES related-key vs. single-key, century classical/quantum break-even arithmetic, dual reader checks, and Devon Jonte’s Issue #131.</div>
+    </div>
+    <div class="links">
+      <a class="btn pri" href="slincs-design-notes/">Open full notebook</a>
+      <a class="btn" href="slincs-design-notes/#targets">Jump to Security Targets</a>
+      <a class="btn" href="slincs-design-notes/OUTLINE.md">Outline (MD)</a>
+      <a class="btn" href="slincs-design-notes/SECURITY-TARGETS.md">Targets (MD)</a>
+    </div>
+  </div>
+</div>
+</section>
+
+<section>
+<h2>Stage 3 &amp; Archive · Earlier Editing Packs (Reference Only)</h2>
+<div class="cards">
+  <div class="card">
+    <div>
+      <h3>Third Reading (<code>slincs-review-3</code> · 13 Dec)</h3>
+      <p>Full 7-file editing pack and 25-page Design+White-Box PDF. Design structure superseded by Stage 2 above; Reduction &amp; companion diffs preserved here.</p>
+    </div>
+    <div class="links">
+      <a class="btn" href="slincs-review-3/">Review 3 home</a>
+      <a class="btn" href="slincs-review-3/SLINCS_DESIGN_AND_MOTIVATION.pdf">25-page PDF</a>
+      <a class="btn" href="slincs-review-3/all.html">Complete 7-file diff</a>
+      <a class="btn" href="slincs-review-3/editors.html">Editors</a>
+    </div>
+  </div>
+  <div class="card">
+    <div>
+      <h3>Earlier Snapshots</h3>
+      <p>Kept untouched for provenance: earlier editorial passes and the original <code>0x66</code> draft PDFs.</p>
+    </div>
+    <div class="links">
+      <a class="btn" href="slincs-review-2/">Review 2</a>
+      <a class="btn" href="slincs-review/">Review 1</a>
+      <a class="btn" href="BLINCS_0x66_GENERIC_REDUCTION.pdf">0x66 Reduction PDF</a>
+      <a class="btn" href="BLINCS_0x66_BLAKE3_WHITEBOX.pdf">0x66 White-Box PDF</a>
+    </div>
+  </div>
+</div>
+</section>
+
+<footer>
+  Published portal: <a href="https://servil-software-factory.github.io/blincs-paper/">servil-software-factory.github.io/blincs-paper</a> ·
+  Note: <code>blincs.shieldedlabs.net</code> still mirrors an older 11 Dec build.<br>
+  Drafts repo: <a href="https://github.com/jasonhadler25/blincs-drafts">github.com/jasonhadler25/blincs-drafts</a> · Unapplied editorial materials only; no manuscript on <code>main</code> has been modified.
+</footer>
+</main></body></html>

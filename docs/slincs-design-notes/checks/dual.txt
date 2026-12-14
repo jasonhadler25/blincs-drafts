@@ -1,0 +1,46 @@
+Pin: servil-software-factory/blincs-paper 7532a57fda904a043bc89aeafcef0cafe9965acd. Scratch git archive.
+Command: sh lean/check_suite.sh all (410 s cap). Successful stages before timeout:
+
+Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+[Lean] S1_Formal                29
+[Lean] SlincsV2Fors             18
+[Lean] SlincsV2Reduction        12
+[Lean] SlincsV2EndToEnd         52
+[Lean] SlincsV2Prob             39
+[Lean] SlincsV2MuNa             9
+[Lean] SlincsV2Log              7
+[Lean] SlincsV2Registration     6
+[Lean] SlincsV2Views            10
+[Lean] SlincsV2Sampling         11
+[Lean] SlincsV2Targets          8
+[Lean] SlincsV2Capped           12
+[Lean] SlincsV2Wire             8
+[Lean] 221 audited statements
+[HOL-AUDIT] 25/25 theorems verified | axioms=3
+=== HOL_END_TO_END_AUDIT: 47 theorems verified, hyp=0, axioms=3 ===
+[SL-AUDIT] prob 38
+[SL-AUDIT] log 10
+[SL-AUDIT] registration 9
+[SL-AUDIT] unique 7
+[SL-AUDIT] views 11
+[SL-AUDIT] sampling 11
+[SL-AUDIT] targets 14
+[SL-AUDIT] capped 14
+[SL-AUDIT] packed 18
+[SL-AUDIT] early 5
+[SL-AUDIT] mu_na 10
+[SL-AUDIT] M25-M32: 147 closed theorems; exact standard axioms
+[HOL Light] hol passed
+=== ALL 12/12 SLINCS-V2 DSPR & CODEC THEOREMS VERIFIED (hyp=0, axioms=3) ===
+[HOL Light] appendix passed
+
+The all-in-one run reached the limit during binomial. An initial separate 710 s binomial run also timed out. Neither exit 124 is evidence for that stage.
+
+Command: sh lean/check_suite.sh binomial (1140 s cap), same pinned sources. Exit 0.
+Start
+Sun Dec 13 19:28:00 UTC 2026
+FORS EXACT HOL LIGHT AUDIT PASSED: 20 theorems, 3 standard axioms only.
+[HOL Light] binomial passed
+Sun Dec 13 19:41:46 UTC 2026
+
+All groups accounted for across runs. HOL Light: 25 + 47 + 147 + 12 + 20 = 251.

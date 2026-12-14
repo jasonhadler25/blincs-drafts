@@ -1,0 +1,1 @@
+[PASS] Full Python cross-verification of blincs_v2_kat.json: 14 domain + 5 chunk + 1 WOTS-MT + 3 E2E (Sign+Verify) + 87 negative tests!

@@ -1,0 +1,2769 @@
+{
+ "files": [
+  {
+   "id": "D",
+   "name": "Design",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "6cbeca0de4ca5e95948909a58f0d8a9e6bcad427",
+   "path": "SLINCS_DESIGN_AND_MOTIVATION.tex",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex",
+   "sha256": "20092ee8d1b24ae5d7dcc48f71385090cc051df5f41e7d4198f06eace9cf32ae",
+   "lines": 392,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex"
+  },
+  {
+   "id": "S",
+   "name": "Spec",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "6cbeca0de4ca5e95948909a58f0d8a9e6bcad427",
+   "path": "BLINCS_SPEC.tex",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex",
+   "sha256": "79098dece606cd6cb5f7c477865b16dd206b1669247d67e0ee4882146aad6e00",
+   "lines": 849,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex"
+  },
+  {
+   "id": "R",
+   "name": "Reduction",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "6cbeca0de4ca5e95948909a58f0d8a9e6bcad427",
+   "path": "BLINCS_SECURITY_REDUCTION.tex",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex",
+   "sha256": "d8f824f6538259fba3d050d09aeb8d587bc783a96702b0761130dd8ff06640fe",
+   "lines": 925,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex"
+  },
+  {
+   "id": "C",
+   "name": "Comparison",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "6cbeca0de4ca5e95948909a58f0d8a9e6bcad427",
+   "path": "BLINCS_COMPARISON.tex",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_COMPARISON.tex",
+   "sha256": "0c1a7279f6e6bdfba4243f01bf1c859b3cf30efd4ffcc31ddb59a6f7d5aea8a1",
+   "lines": 1422,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_COMPARISON.tex"
+  },
+  {
+   "id": "Index",
+   "name": "Proof index",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "6cbeca0de4ca5e95948909a58f0d8a9e6bcad427",
+   "path": "lean/README.md",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/lean/README.md?plain=1",
+   "sha256": "133265232352ae812cc1f0fab95f30c28fc563046dba2b97e6a39be2c9dc8008",
+   "lines": 29,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/lean/README.md"
+  },
+  {
+   "id": "Kat",
+   "name": "KATs",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "6cbeca0de4ca5e95948909a58f0d8a9e6bcad427",
+   "path": "blincs_v2_kat.json",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/blincs_v2_kat.json",
+   "sha256": "f2a8d7e4235166fdfaa677e485e45e3ab5ed11b23de1ea829a4465437a5d6cb3",
+   "lines": 78,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/blincs_v2_kat.json"
+  },
+  {
+   "id": "Fors",
+   "name": "Enclosures",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "6cbeca0de4ca5e95948909a58f0d8a9e6bcad427",
+   "path": "check_fors_bounds.py",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/check_fors_bounds.py",
+   "sha256": "729dd563b18ad2128d78660a7a63ddc3b2c9186314951a93744435c83eb2f545",
+   "lines": 124,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/check_fors_bounds.py"
+  },
+  {
+   "id": "S1",
+   "name": "S1_Formal.lean",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "7532a57fda904a043bc89aeafcef0cafe9965acd",
+   "path": "lean/S1_Formal.lean",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/S1_Formal.lean",
+   "sha256": "ad3e023b97562dee7362692c8901fc8aea6bf5b9a41776dd8841b49e8d4d3ace",
+   "lines": 832,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/S1_Formal.lean"
+  },
+  {
+   "id": "Kernel",
+   "name": "check_suite.sh",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "7532a57fda904a043bc89aeafcef0cafe9965acd",
+   "path": "lean/check_suite.sh",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/check_suite.sh",
+   "sha256": "8f9529a5e7c6a546ebe0f17c97f66e63f16a4269ff5851985c3cc4d5ecd3a1a7",
+   "lines": 78,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/check_suite.sh"
+  },
+  {
+   "id": "Cap",
+   "name": "Capped.lean",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "7532a57fda904a043bc89aeafcef0cafe9965acd",
+   "path": "lean/SlincsV2Capped.lean",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Capped.lean",
+   "sha256": "9eac52d858e4df0ed9cb00f7c96573c96ec9033086891cb7aa25b6fc57130f0e",
+   "lines": 529,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Capped.lean"
+  },
+  {
+   "id": "Hol",
+   "name": "slincs_v2_packed.ml",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "7532a57fda904a043bc89aeafcef0cafe9965acd",
+   "path": "lean/slincs_v2_packed.ml",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/slincs_v2_packed.ml",
+   "sha256": "21775756615355b94db9cc0184443bf610ce624bdc54cc0030dee2a5b4e5213f",
+   "lines": 412,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/slincs_v2_packed.ml"
+  },
+  {
+   "id": "Early",
+   "name": "slincs_v2_early.ml",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "7532a57fda904a043bc89aeafcef0cafe9965acd",
+   "path": "lean/slincs_v2_early.ml",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/slincs_v2_early.ml",
+   "sha256": "5a35f48674ae2f4bbac530db81bb6b0377923ff2caadbd8acee230124c931f91",
+   "lines": 163,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/slincs_v2_early.ml"
+  },
+  {
+   "id": "HolFors",
+   "name": "slincs_v2_fors.ml",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "7532a57fda904a043bc89aeafcef0cafe9965acd",
+   "path": "lean/slincs_v2_fors.ml",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/slincs_v2_fors.ml",
+   "sha256": "a85cc3829dd66070fb6fc123773cd21f2268e929aa5863e82086e2c70d3aaf6b",
+   "lines": 927,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/slincs_v2_fors.ml"
+  },
+  {
+   "id": "Wire",
+   "name": "Wire.lean",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "7532a57fda904a043bc89aeafcef0cafe9965acd",
+   "path": "lean/SlincsV2Wire.lean",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Wire.lean",
+   "sha256": "9d9a5e40b9eda4b7f7cf9410ebb0953abcb15f3c1df1da6d0f116caffa1245c1",
+   "lines": 255,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Wire.lean"
+  },
+  {
+   "id": "Sam",
+   "name": "Sampling.lean",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "7532a57fda904a043bc89aeafcef0cafe9965acd",
+   "path": "lean/SlincsV2Sampling.lean",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Sampling.lean",
+   "sha256": "805fbd83c009697bb97fc4c78bd9dd4ca2d4b13c9b293f078cbe1cebd4869e98",
+   "lines": 389,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Sampling.lean"
+  },
+  {
+   "id": "Mu",
+   "name": "MuNa.lean",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "7532a57fda904a043bc89aeafcef0cafe9965acd",
+   "path": "lean/SlincsV2MuNa.lean",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2MuNa.lean",
+   "sha256": "df58f3d756cc8abeebcce7dd591d76ef3e0e0be3b74eb24dd184f537b88cd1c8",
+   "lines": 436,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2MuNa.lean"
+  },
+  {
+   "id": "Reg",
+   "name": "Registration.lean",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "7532a57fda904a043bc89aeafcef0cafe9965acd",
+   "path": "lean/SlincsV2Registration.lean",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Registration.lean",
+   "sha256": "a0cb2182b3fadd4369133e87d04e405b9123a278cc7fa52317eb3ffef0554cfe",
+   "lines": 347,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Registration.lean"
+  },
+  {
+   "id": "Cns",
+   "name": "Fors.lean",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "7532a57fda904a043bc89aeafcef0cafe9965acd",
+   "path": "lean/SlincsV2Fors.lean",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Fors.lean",
+   "sha256": "ff295dba0a83c4e137de851f4dfb9a58e9cd0e5cfe90c9f41d14297cb6c92507",
+   "lines": 937,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Fors.lean"
+  },
+  {
+   "id": "Views",
+   "name": "Views.lean",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "7532a57fda904a043bc89aeafcef0cafe9965acd",
+   "path": "lean/SlincsV2Views.lean",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Views.lean",
+   "sha256": "d0b13182454070e2cc419bd827c25f810da4af9eafb7c012490651ef4d899fe0",
+   "lines": 493,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Views.lean"
+  },
+  {
+   "id": "Api",
+   "name": "README.md",
+   "repo": "servil-software-factory/blincs",
+   "sha": "5bf5d1876871a5e51c399635317f88bee778d08a",
+   "path": "README.md",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/README.md?plain=1",
+   "sha256": "3a3f9d2583a87d61233a90b5f9af07981bc6df22b170f10a8750bc61202d5aa1",
+   "lines": 68,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs/5bf5d1876871a5e51c399635317f88bee778d08a/README.md"
+  },
+  {
+   "id": "Sec",
+   "name": "SECURITY.md",
+   "repo": "servil-software-factory/blincs",
+   "sha": "5bf5d1876871a5e51c399635317f88bee778d08a",
+   "path": "SECURITY.md",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/SECURITY.md?plain=1",
+   "sha256": "95d56dbfaa2b2caf0525b394781e4ba772e63e05b6a4bb87bc71811dd81c4b31",
+   "lines": 24,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs/5bf5d1876871a5e51c399635317f88bee778d08a/SECURITY.md"
+  },
+  {
+   "id": "QA",
+   "name": "QUALITY.md",
+   "repo": "servil-software-factory/blincs",
+   "sha": "5bf5d1876871a5e51c399635317f88bee778d08a",
+   "path": "QUALITY.md",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/QUALITY.md?plain=1",
+   "sha256": "63dff857d333b74ca81b68c50df3a60914133cc0c45066362e2698258ebe74f0",
+   "lines": 21,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs/5bf5d1876871a5e51c399635317f88bee778d08a/QUALITY.md"
+  },
+  {
+   "id": "Lock",
+   "name": "Cargo.lock",
+   "repo": "servil-software-factory/blincs",
+   "sha": "5bf5d1876871a5e51c399635317f88bee778d08a",
+   "path": "Cargo.lock",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/Cargo.lock",
+   "sha256": "dc4b80cb0b3ae31c441947ec7a4c8a35f4be676a58e963d8aec8a7af8d5a244a",
+   "lines": 37,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs/5bf5d1876871a5e51c399635317f88bee778d08a/Cargo.lock"
+  },
+  {
+   "id": "Goal",
+   "name": "Manifesto",
+   "repo": "servil-software-factory/blincs",
+   "sha": "5bf5d1876871a5e51c399635317f88bee778d08a",
+   "path": "docs/history/manifesto.md",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/docs/history/manifesto.md?plain=1",
+   "sha256": "21bcc64dbe950df0345a3279e2f5d1db3ac0d4e019f6ab64a6c092ed734de8ae",
+   "lines": 40,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs/5bf5d1876871a5e51c399635317f88bee778d08a/docs/history/manifesto.md"
+  },
+  {
+   "id": "Host",
+   "name": "blincs/lib.rs",
+   "repo": "servil-software-factory/blincs",
+   "sha": "5bf5d1876871a5e51c399635317f88bee778d08a",
+   "path": "src/lib.rs",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/lib.rs",
+   "sha256": "e63e6855f15a985054ede4e4ecb4cfd8fc8321404e91e40cbce0e384a3fba4e7",
+   "lines": 448,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs/5bf5d1876871a5e51c399635317f88bee778d08a/src/lib.rs"
+  },
+  {
+   "id": "Eng",
+   "name": "engine.rs",
+   "repo": "servil-software-factory/blincs",
+   "sha": "5bf5d1876871a5e51c399635317f88bee778d08a",
+   "path": "src/engine.rs",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/engine.rs",
+   "sha256": "a55e19bdfce017ce8be96203841420773144bfa8aabc14488769fc343c14e475",
+   "lines": 139,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs/5bf5d1876871a5e51c399635317f88bee778d08a/src/engine.rs"
+  },
+  {
+   "id": "V",
+   "name": "verify/lib.rs",
+   "repo": "servil-software-factory/blincs",
+   "sha": "5bf5d1876871a5e51c399635317f88bee778d08a",
+   "path": "crates/blincs-verify/src/lib.rs",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/crates/blincs-verify/src/lib.rs",
+   "sha256": "e0096464716c21a0b720e3f0dfe8403df8da7ee6cff688a32dc1b4375820b11e",
+   "lines": 959,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs/5bf5d1876871a5e51c399635317f88bee778d08a/crates/blincs-verify/src/lib.rs"
+  },
+  {
+   "id": "CNS",
+   "name": "coding.rs",
+   "repo": "servil-software-factory/blincs",
+   "sha": "5bf5d1876871a5e51c399635317f88bee778d08a",
+   "path": "src/coding.rs",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/coding.rs",
+   "sha256": "c1ff07115697f755f9fe6e7e0700df7eb846a422ff47cb4b17b980fc53fc01ff",
+   "lines": 398,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs/5bf5d1876871a5e51c399635317f88bee778d08a/src/coding.rs"
+  },
+  {
+   "id": "Pars",
+   "name": "params.rs",
+   "repo": "servil-software-factory/blincs",
+   "sha": "5bf5d1876871a5e51c399635317f88bee778d08a",
+   "path": "src/params.rs",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/params.rs",
+   "sha256": "d1ab673b30d6e9d41d355f8e2cdac7c802a84418b510c33f96d5abe3fde4e993",
+   "lines": 370,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs/5bf5d1876871a5e51c399635317f88bee778d08a/src/params.rs"
+  },
+  {
+   "id": "FORS",
+   "name": "few_time.rs",
+   "repo": "servil-software-factory/blincs",
+   "sha": "5bf5d1876871a5e51c399635317f88bee778d08a",
+   "path": "src/few_time.rs",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/few_time.rs",
+   "sha256": "8d473db85ca66f28fb557b20783ac175f1b8f69bd1283b76ca7e2192af878882",
+   "lines": 243,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs/5bf5d1876871a5e51c399635317f88bee778d08a/src/few_time.rs"
+  },
+  {
+   "id": "WOTS",
+   "name": "one_time.rs",
+   "repo": "servil-software-factory/blincs",
+   "sha": "5bf5d1876871a5e51c399635317f88bee778d08a",
+   "path": "src/one_time.rs",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/one_time.rs",
+   "sha256": "b66c295f556231eca0dad23d1201af190d657d27cd904a503838b46bf12d232f",
+   "lines": 1041,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs/5bf5d1876871a5e51c399635317f88bee778d08a/src/one_time.rs"
+  },
+  {
+   "id": "Msg",
+   "name": "content.rs",
+   "repo": "servil-software-factory/blincs",
+   "sha": "5bf5d1876871a5e51c399635317f88bee778d08a",
+   "path": "src/content.rs",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/content.rs",
+   "sha256": "d4bb63e5465e66afb283bac3627bca6d6bbc7a426e19a90697fb08de7bccdf75",
+   "lines": 202,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs/5bf5d1876871a5e51c399635317f88bee778d08a/src/content.rs"
+  },
+  {
+   "id": "Rng",
+   "name": "randomness.rs",
+   "repo": "servil-software-factory/blincs",
+   "sha": "5bf5d1876871a5e51c399635317f88bee778d08a",
+   "path": "src/randomness.rs",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/randomness.rs",
+   "sha256": "cc018364a0e553d17325e223c6d31339c03178c9912d9c30619d4845207773de",
+   "lines": 399,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs/5bf5d1876871a5e51c399635317f88bee778d08a/src/randomness.rs"
+  },
+  {
+   "id": "Tiny",
+   "name": "compact.rs",
+   "repo": "servil-software-factory/blincs",
+   "sha": "5bf5d1876871a5e51c399635317f88bee778d08a",
+   "path": "src/compact.rs",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/compact.rs",
+   "sha256": "d73284dd9390d779463c4225d381dc2bb37352fb741528662fd0f80b9e68bd9d",
+   "lines": 302,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs/5bf5d1876871a5e51c399635317f88bee778d08a/src/compact.rs"
+  },
+  {
+   "id": "Q40",
+   "name": "q40",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "3c69c9eb8c7a426eb0a425f436eda631cabd6d62",
+   "path": "BLINCS_SPEC.tex",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/3c69c9eb8c7a426eb0a425f436eda631cabd6d62/BLINCS_SPEC.tex",
+   "sha256": "de632b1334de70e6dfca13284c346b5ade6dd597cd6ce990b3a432ffaf21958f",
+   "lines": 461,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/3c69c9eb8c7a426eb0a425f436eda631cabd6d62/BLINCS_SPEC.tex"
+  },
+  {
+   "id": "HC16",
+   "name": "HC16",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "b580cdb1a4035dc65b4cfc9a62c2201d55825df4",
+   "path": "BLINCS_SPEC.tex",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/b580cdb1a4035dc65b4cfc9a62c2201d55825df4/BLINCS_SPEC.tex",
+   "sha256": "512c790858277c0f170ca62d7bf44eb6a04ff072dbef58aa0215d639a24f42d9",
+   "lines": 696,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/b580cdb1a4035dc65b4cfc9a62c2201d55825df4/BLINCS_SPEC.tex"
+  },
+  {
+   "id": "Q12",
+   "name": "Dec 5",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "46097340d91ffad64ab92797571aef5cf205350a",
+   "path": "BLINCS_SPEC.tex",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/46097340d91ffad64ab92797571aef5cf205350a/BLINCS_SPEC.tex",
+   "sha256": "008b22aaef05895905a2c8c3dab859af865e377c912a810e55dd2031d429bb48",
+   "lines": 701,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/46097340d91ffad64ab92797571aef5cf205350a/BLINCS_SPEC.tex"
+  },
+  {
+   "id": "Q10",
+   "name": "Dec 6",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "548c980092b580ef2e1fdaa225b8d1a9d0ec9a7e",
+   "path": "BLINCS_SPEC.tex",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/548c980092b580ef2e1fdaa225b8d1a9d0ec9a7e/BLINCS_SPEC.tex",
+   "sha256": "e88e7b6eec92229df8f574805626e1de07e9089764b6a88d3695c2a445967009",
+   "lines": 868,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/548c980092b580ef2e1fdaa225b8d1a9d0ec9a7e/BLINCS_SPEC.tex"
+  },
+  {
+   "id": "Q9",
+   "name": "Dec 7",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "93af715583d9a85303744dddccfe289cf985996c",
+   "path": "BLINCS_SPEC.tex",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/93af715583d9a85303744dddccfe289cf985996c/BLINCS_SPEC.tex",
+   "sha256": "d76f8ff52a5f554b9f097948d5351af428640871922929ebe3977db132108870",
+   "lines": 758,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/93af715583d9a85303744dddccfe289cf985996c/BLINCS_SPEC.tex"
+  },
+  {
+   "id": "Q15",
+   "name": "U goal",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "e266907f5c1a3cffa1b89722cc2bbcd6150ed829",
+   "path": "BLINCS_SPEC.tex",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/e266907f5c1a3cffa1b89722cc2bbcd6150ed829/BLINCS_SPEC.tex",
+   "sha256": "4dcd54b506d4107c066d0ce00ad7d2c1c1a9471f22f31439a7e311029b9ea520",
+   "lines": 759,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/e266907f5c1a3cffa1b89722cc2bbcd6150ed829/BLINCS_SPEC.tex"
+  },
+  {
+   "id": "Q62",
+   "name": "0x62",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "b4ebe6927f532c99660ed956de723b3bd913543e",
+   "path": "BLINCS_SPEC.tex",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/b4ebe6927f532c99660ed956de723b3bd913543e/BLINCS_SPEC.tex",
+   "sha256": "9df32544766eb2cdd72452c0c5a84c12df142fd8c8c5a4a1a10a80eaa97dcdc6",
+   "lines": 759,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/b4ebe6927f532c99660ed956de723b3bd913543e/BLINCS_SPEC.tex"
+  },
+  {
+   "id": "Q63",
+   "name": "0x63",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "e8c250bfb99d6454349ad37a89c88e5ff6ccc1fe",
+   "path": "BLINCS_SPEC.tex",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/e8c250bfb99d6454349ad37a89c88e5ff6ccc1fe/BLINCS_SPEC.tex",
+   "sha256": "d1d7e6a1cf04c51aa0c7f284ecbb8ee6ec7743f73187528a2927edb11face1c9",
+   "lines": 761,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/e8c250bfb99d6454349ad37a89c88e5ff6ccc1fe/BLINCS_SPEC.tex"
+  },
+  {
+   "id": "Q2",
+   "name": "adoption",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "e32ad0fd1b9b8abb414556e160a8bdde5bc342a7",
+   "path": "BLINCS_SPEC.tex",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/e32ad0fd1b9b8abb414556e160a8bdde5bc342a7/BLINCS_SPEC.tex",
+   "sha256": "9da929ac4e275c2fc5327bed56d26f195e3820358cad258fec03f1af4510a898",
+   "lines": 797,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/e32ad0fd1b9b8abb414556e160a8bdde5bc342a7/BLINCS_SPEC.tex"
+  },
+  {
+   "id": "D1",
+   "name": "first Design",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "ef0551b9205f866773275458f7320f1dadd371f3",
+   "path": "SLINCS_DESIGN_AND_MOTIVATION.tex",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/ef0551b9205f866773275458f7320f1dadd371f3/SLINCS_DESIGN_AND_MOTIVATION.tex",
+   "sha256": "1d4b55850594de04c3bec422cc1711b8aa076d24f307fe8cfdc1224196dab7a1",
+   "lines": 289,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/ef0551b9205f866773275458f7320f1dadd371f3/SLINCS_DESIGN_AND_MOTIVATION.tex"
+  },
+  {
+   "id": "D2",
+   "name": "reframe",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "0429fe1813246c69b14e1de4e3d9b7f85f6e2c09",
+   "path": "SLINCS_DESIGN_AND_MOTIVATION.tex",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/0429fe1813246c69b14e1de4e3d9b7f85f6e2c09/SLINCS_DESIGN_AND_MOTIVATION.tex",
+   "sha256": "c4aaf836d9cc657c3877b5389b239a1728bdf1ecd594c3d7a928a5db5bffd73e",
+   "lines": 345,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/0429fe1813246c69b14e1de4e3d9b7f85f6e2c09/SLINCS_DESIGN_AND_MOTIVATION.tex"
+  },
+  {
+   "id": "D3",
+   "name": "whole-system pass",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "2dc89f03ebaa3e8a7f69304ddd6f576f81a466c6",
+   "path": "SLINCS_DESIGN_AND_MOTIVATION.tex",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/2dc89f03ebaa3e8a7f69304ddd6f576f81a466c6/SLINCS_DESIGN_AND_MOTIVATION.tex",
+   "sha256": "5535f84fd5d6951ef02a6ec93302d1fce8b473f9ea3607fc3bc324e5ea149300",
+   "lines": 369,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/2dc89f03ebaa3e8a7f69304ddd6f576f81a466c6/SLINCS_DESIGN_AND_MOTIVATION.tex"
+  },
+  {
+   "id": "Old",
+   "name": "early Design",
+   "repo": "servil-software-factory/blincs",
+   "sha": "a94e606248d90e1e66ad702608f74623393ca682",
+   "path": "DESIGN.md",
+   "url": "https://github.com/servil-software-factory/blincs/blob/a94e606248d90e1e66ad702608f74623393ca682/DESIGN.md?plain=1",
+   "sha256": "e395986cd40472d951de593d640b122060c2927f7fadfc2b690af165ecc75a92",
+   "lines": 284,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs/a94e606248d90e1e66ad702608f74623393ca682/DESIGN.md"
+  },
+  {
+   "id": "Signet",
+   "name": "Signet",
+   "repo": "servil-software-factory/blincs",
+   "sha": "8a04f271bb32b7d65deadc72de1e371d3c369c7c",
+   "path": "README.md",
+   "url": "https://github.com/servil-software-factory/blincs/blob/8a04f271bb32b7d65deadc72de1e371d3c369c7c/README.md?plain=1",
+   "sha256": "f76582248e542824e9354de0cae6214c2712c091c64e1b7bf8a477e281e8e560",
+   "lines": 300,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs/8a04f271bb32b7d65deadc72de1e371d3c369c7c/README.md"
+  },
+  {
+   "id": "W",
+   "name": "White-box",
+   "repo": "devonjonte/blincs-paper",
+   "sha": "5f0495206f889483e5bf000fb05589b3d966d4fe",
+   "path": "BLINCS_WHITEBOX.tex",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.tex",
+   "sha256": "b191007baa3664b078ff3f90590b5b2beac23ce646d41daaba776c61cd7d138e",
+   "lines": 704,
+   "checked_raw_url": "https://raw.githubusercontent.com/devonjonte/blincs-paper/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.tex"
+  },
+  {
+   "id": "T",
+   "name": "Trails",
+   "repo": "devonjonte/blincs-paper",
+   "sha": "5f0495206f889483e5bf000fb05589b3d966d4fe",
+   "path": "WHEN_TRAILS_ALIGN.tex",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/WHEN_TRAILS_ALIGN.tex",
+   "sha256": "c84c18295688b84e12c1a12f65161f85241cd5e0b925e82095cd792e216c7909",
+   "lines": 616,
+   "checked_raw_url": "https://raw.githubusercontent.com/devonjonte/blincs-paper/5f0495206f889483e5bf000fb05589b3d966d4fe/WHEN_TRAILS_ALIGN.tex"
+  },
+  {
+   "id": "Y",
+   "name": "PR 128",
+   "repo": "devonjonte/blincs-paper",
+   "sha": "223129fb043e487c0021f071d6f803c03c8b6b48",
+   "path": "SLINCS_DESIGN_AND_MOTIVATION.tex",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/223129fb043e487c0021f071d6f803c03c8b6b48/SLINCS_DESIGN_AND_MOTIVATION.tex",
+   "sha256": "e3318aa712d4457a9136b5f5d2c6cbb55e7542bb44a00c1ebf5d3cba9239699a",
+   "lines": 507,
+   "checked_raw_url": "https://raw.githubusercontent.com/devonjonte/blincs-paper/223129fb043e487c0021f071d6f803c03c8b6b48/SLINCS_DESIGN_AND_MOTIVATION.tex"
+  },
+  {
+   "id": "Yold",
+   "name": "previous W2",
+   "repo": "devonjonte/blincs-paper",
+   "sha": "00334edc2c11206c04722dfad22fd5a5d67f014d",
+   "path": "SLINCS_DESIGN_AND_MOTIVATION.tex",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/00334edc2c11206c04722dfad22fd5a5d67f014d/SLINCS_DESIGN_AND_MOTIVATION.tex",
+   "sha256": "dec2371d170c3046b9b530d4602f7cfd9b9a5b83d61822694480b66264febfda",
+   "lines": 507,
+   "checked_raw_url": "https://raw.githubusercontent.com/devonjonte/blincs-paper/00334edc2c11206c04722dfad22fd5a5d67f014d/SLINCS_DESIGN_AND_MOTIVATION.tex"
+  },
+  {
+   "id": "Ys",
+   "name": "PR 128 Spec",
+   "repo": "devonjonte/blincs-paper",
+   "sha": "223129fb043e487c0021f071d6f803c03c8b6b48",
+   "path": "BLINCS_SPEC.tex",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/223129fb043e487c0021f071d6f803c03c8b6b48/BLINCS_SPEC.tex",
+   "sha256": "b1dd3801128013033588b3b72c8f85a7cd4bc5cfea611db5eba9e251723a24f8",
+   "lines": 857,
+   "checked_raw_url": "https://raw.githubusercontent.com/devonjonte/blincs-paper/223129fb043e487c0021f071d6f803c03c8b6b48/BLINCS_SPEC.tex"
+  },
+  {
+   "id": "Core",
+   "name": "Core QA",
+   "repo": "servil-software-factory/BLAKE3",
+   "sha": "e312713f1377cb7fbcfaa8edfc3a3612133d3bf8",
+   "path": "QUALITY.md",
+   "url": "https://github.com/servil-software-factory/BLAKE3/blob/e312713f1377cb7fbcfaa8edfc3a3612133d3bf8/QUALITY.md?plain=1",
+   "sha256": "5851431617ab4d9c834d495674a699bb3f008f3a591f193655d90740695813d9",
+   "lines": 57,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/BLAKE3/e312713f1377cb7fbcfaa8edfc3a3612133d3bf8/QUALITY.md"
+  },
+  {
+   "id": "Asm",
+   "name": "Kernel checks",
+   "repo": "servil-software-factory/BLAKE3",
+   "sha": "e312713f1377cb7fbcfaa8edfc3a3612133d3bf8",
+   "path": "tools/verify/README.md",
+   "url": "https://github.com/servil-software-factory/BLAKE3/blob/e312713f1377cb7fbcfaa8edfc3a3612133d3bf8/tools/verify/README.md?plain=1",
+   "sha256": "df1cd43994341dda2429f2959240db6b0b1b27578dab8a5dc3d6b223f4438b4c",
+   "lines": 297,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/BLAKE3/e312713f1377cb7fbcfaa8edfc3a3612133d3bf8/tools/verify/README.md"
+  },
+  {
+   "id": "BApi",
+   "name": "Core API",
+   "repo": "servil-software-factory/BLAKE3",
+   "sha": "e312713f1377cb7fbcfaa8edfc3a3612133d3bf8",
+   "path": "docs/core-api.md",
+   "url": "https://github.com/servil-software-factory/BLAKE3/blob/e312713f1377cb7fbcfaa8edfc3a3612133d3bf8/docs/core-api.md?plain=1",
+   "sha256": "926a369fa3acfeb442af6de191c1fd5547d605ec6d3851691163ffe175135e4b",
+   "lines": 257,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/BLAKE3/e312713f1377cb7fbcfaa8edfc3a3612133d3bf8/docs/core-api.md"
+  },
+  {
+   "id": "Survey",
+   "name": "Survey",
+   "repo": "servil-software-factory/symmetric-cryptography-survey",
+   "sha": "0b4e0cb600beedc5d8f15ed73f4f2999912acd34",
+   "path": "content/essay.md",
+   "url": "https://github.com/servil-software-factory/symmetric-cryptography-survey/blob/0b4e0cb600beedc5d8f15ed73f4f2999912acd34/content/essay.md?plain=1",
+   "sha256": "e88f05091bda614105b8a367ee99bcef23bbb367429a3f9ab4368233e923ad90",
+   "lines": 224,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/symmetric-cryptography-survey/0b4e0cb600beedc5d8f15ed73f4f2999912acd34/content/essay.md"
+  },
+  {
+   "id": "Status",
+   "name": "Survey status",
+   "repo": "servil-software-factory/symmetric-cryptography-survey",
+   "sha": "0b4e0cb600beedc5d8f15ed73f4f2999912acd34",
+   "path": "README.md",
+   "url": "https://github.com/servil-software-factory/symmetric-cryptography-survey/blob/0b4e0cb600beedc5d8f15ed73f4f2999912acd34/README.md?plain=1",
+   "sha256": "d75c31688a3b228fdfb501391a02a861ea8b500b2856aefb67b417b018666ee4",
+   "lines": 41,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/symmetric-cryptography-survey/0b4e0cb600beedc5d8f15ed73f4f2999912acd34/README.md"
+  },
+  {
+   "id": "Keal",
+   "name": "Keal",
+   "repo": "QED-it/keal",
+   "sha": "be641c2ec1482719a55d2fadd6da37b5f1e7fa93",
+   "path": "README.md",
+   "url": "https://github.com/QED-it/keal/blob/be641c2ec1482719a55d2fadd6da37b5f1e7fa93/README.md?plain=1",
+   "sha256": "1e6d04cec661acf11662c7da9885613880fdf03797f1bcc148644d36a9056aae",
+   "lines": 187,
+   "checked_raw_url": "https://raw.githubusercontent.com/QED-it/keal/be641c2ec1482719a55d2fadd6da37b5f1e7fa93/README.md"
+  },
+  {
+   "id": "Krun",
+   "name": "extract.py",
+   "repo": "QED-it/keal",
+   "sha": "be641c2ec1482719a55d2fadd6da37b5f1e7fa93",
+   "path": "src/keal/extract.py",
+   "url": "https://github.com/QED-it/keal/blob/be641c2ec1482719a55d2fadd6da37b5f1e7fa93/src/keal/extract.py",
+   "sha256": "837598340908f01f7e3acd1cdfda095ad40ea9a19e10925a3c6823899116c9e2",
+   "lines": 433,
+   "checked_raw_url": "https://raw.githubusercontent.com/QED-it/keal/be641c2ec1482719a55d2fadd6da37b5f1e7fa93/src/keal/extract.py"
+  },
+  {
+   "id": "Kcheck",
+   "name": "ci_checks.py",
+   "repo": "QED-it/keal",
+   "sha": "be641c2ec1482719a55d2fadd6da37b5f1e7fa93",
+   "path": "src/keal/ci_checks.py",
+   "url": "https://github.com/QED-it/keal/blob/be641c2ec1482719a55d2fadd6da37b5f1e7fa93/src/keal/ci_checks.py",
+   "sha256": "33f931231321922b9da9e5d10ead94c22f81a9e86ec4b0e17977f9741413d758",
+   "lines": 136,
+   "checked_raw_url": "https://raw.githubusercontent.com/QED-it/keal/be641c2ec1482719a55d2fadd6da37b5f1e7fa93/src/keal/ci_checks.py"
+  },
+  {
+   "id": "Kpins",
+   "name": "pins",
+   "repo": "QED-it/keal",
+   "sha": "be641c2ec1482719a55d2fadd6da37b5f1e7fa93",
+   "path": "src/keal/template/README.md",
+   "url": "https://github.com/QED-it/keal/blob/be641c2ec1482719a55d2fadd6da37b5f1e7fa93/src/keal/template/README.md?plain=1",
+   "sha256": "9ad7ae1512fe4ad18400b1df96c03c82e9fcb693380f0e4ebbc6db1f237fb6ec",
+   "lines": 276,
+   "checked_raw_url": "https://raw.githubusercontent.com/QED-it/keal/be641c2ec1482719a55d2fadd6da37b5f1e7fa93/src/keal/template/README.md"
+  },
+  {
+   "id": "Harness",
+   "name": "Harness",
+   "repo": "servil-software-factory/bench-sigs",
+   "sha": "260838c45eb2b8885c07d6bbb4c564ca6cc9f907",
+   "path": "src/main.rs",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/260838c45eb2b8885c07d6bbb4c564ca6cc9f907/src/main.rs",
+   "sha256": "34c8cb404e17e2d975c4d838a85becbc5804dd064d7cc5b3648a3b15ef3e0d75",
+   "lines": 2211,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/bench-sigs/260838c45eb2b8885c07d6bbb4c564ca6cc9f907/src/main.rs"
+  },
+  {
+   "id": "Sync",
+   "name": "Medians",
+   "repo": "servil-software-factory/bench-sigs",
+   "sha": "393cc41f49db5147eeab16b9c47540fdabc51cfc",
+   "path": "tools/sync_perf_views.py",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/393cc41f49db5147eeab16b9c47540fdabc51cfc/tools/sync_perf_views.py",
+   "sha256": "31cebf4d229e2deedb7e62dc4af31edaedcbb5abcaeeadb8fee8e4e88e990a42",
+   "lines": 386,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/bench-sigs/393cc41f49db5147eeab16b9c47540fdabc51cfc/tools/sync_perf_views.py"
+  },
+  {
+   "id": "Bmeta",
+   "name": "Dec 11 metadata",
+   "repo": "servil-software-factory/bench-sigs",
+   "sha": "ec421cee4e87e9ee9135906070637517b4954e94",
+   "path": "docs/metrics.json",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/ec421cee4e87e9ee9135906070637517b4954e94/docs/metrics.json",
+   "sha256": "a66ea7184a58599064c50d9f88ec57faf22fcbccb75db8d5b474e03af69ee1a8",
+   "lines": 305,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/bench-sigs/ec421cee4e87e9ee9135906070637517b4954e94/docs/metrics.json"
+  },
+  {
+   "id": "Bnow",
+   "name": "Later metadata",
+   "repo": "servil-software-factory/bench-sigs",
+   "sha": "393cc41f49db5147eeab16b9c47540fdabc51cfc",
+   "path": "docs/metrics.json",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/393cc41f49db5147eeab16b9c47540fdabc51cfc/docs/metrics.json",
+   "sha256": "cd01253644b51936c458176b687fbf70331507b32074478366b1cd83fdd8317a",
+   "lines": 3258,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/bench-sigs/393cc41f49db5147eeab16b9c47540fdabc51cfc/docs/metrics.json"
+  },
+  {
+   "id": "Oldrun",
+   "name": "M6 · 260838c",
+   "repo": "servil-software-factory/bench-sigs",
+   "sha": "260838c45eb2b8885c07d6bbb4c564ca6cc9f907",
+   "path": "results/2026-12-10-blincs-128/raw/apple-m6.tsv",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/260838c45eb2b8885c07d6bbb4c564ca6cc9f907/results/2026-12-10-blincs-128/raw/apple-m6.tsv",
+   "sha256": "a9fd5133d1954537e88faa4e62d07d846642fa10ea918e91200f7808f7cab150",
+   "lines": 7583,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/bench-sigs/260838c45eb2b8885c07d6bbb4c564ca6cc9f907/results/2026-12-10-blincs-128/raw/apple-m6.tsv"
+  },
+  {
+   "id": "Oldrunall",
+   "name": "7 hosts · 260838c",
+   "repo": "servil-software-factory/bench-sigs",
+   "sha": "260838c45eb2b8885c07d6bbb4c564ca6cc9f907",
+   "path": "results/2026-12-10-blincs-128/SHA256SUMS",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/260838c45eb2b8885c07d6bbb4c564ca6cc9f907/results/2026-12-10-blincs-128/SHA256SUMS",
+   "sha256": "9f678d165d817dfab4ac4a0aa8b89610689a77653264605f7aac7cb8f2eaa29a",
+   "lines": 7,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/bench-sigs/260838c45eb2b8885c07d6bbb4c564ca6cc9f907/results/2026-12-10-blincs-128/SHA256SUMS"
+  },
+  {
+   "id": "Otherall",
+   "name": "7 hosts · 764c00d",
+   "repo": "servil-software-factory/bench-sigs",
+   "sha": "764c00d6f513e4beb05327a8c9808acd6e5da740",
+   "path": "results/2026-12-11-blincs-128-wave2/SHA256SUMS",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/764c00d6f513e4beb05327a8c9808acd6e5da740/results/2026-12-11-blincs-128-wave2/SHA256SUMS",
+   "sha256": "a1bed99abc5e62f3cb3892b0298caf5c9a86493f1bca2aba0218b6a950948c20",
+   "lines": 7,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/bench-sigs/764c00d6f513e4beb05327a8c9808acd6e5da740/results/2026-12-11-blincs-128-wave2/SHA256SUMS"
+  },
+  {
+   "id": "Newrun",
+   "name": "M6 · ec421ce",
+   "repo": "servil-software-factory/bench-sigs",
+   "sha": "ec421cee4e87e9ee9135906070637517b4954e94",
+   "path": "results/2026-12-11-blincs-128-0180/raw/apple-m6.tsv",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/ec421cee4e87e9ee9135906070637517b4954e94/results/2026-12-11-blincs-128-0180/raw/apple-m6.tsv",
+   "sha256": "74dad090c96b8699859c267f8ce89ef41bbd2bf17a0b68884dd5a9cf10066ba2",
+   "lines": 698,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/bench-sigs/ec421cee4e87e9ee9135906070637517b4954e94/results/2026-12-11-blincs-128-0180/raw/apple-m6.tsv"
+  },
+  {
+   "id": "Newrunall",
+   "name": "7 hosts · ec421ce",
+   "repo": "servil-software-factory/bench-sigs",
+   "sha": "ec421cee4e87e9ee9135906070637517b4954e94",
+   "path": "results/2026-12-11-blincs-128-0180/SHA256SUMS",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/ec421cee4e87e9ee9135906070637517b4954e94/results/2026-12-11-blincs-128-0180/SHA256SUMS",
+   "sha256": "42685152b7177c4a09d4c44eea89360f2e55f8478f24c0c8431aa358fcbb7745",
+   "lines": 7,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/bench-sigs/ec421cee4e87e9ee9135906070637517b4954e94/results/2026-12-11-blincs-128-0180/SHA256SUMS"
+  },
+  {
+   "id": "Nowrun",
+   "name": "M6 · 393cc41",
+   "repo": "servil-software-factory/bench-sigs",
+   "sha": "393cc41f49db5147eeab16b9c47540fdabc51cfc",
+   "path": "results/2026-12-11-blincs-128-0180/raw/apple-m6.tsv",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/393cc41f49db5147eeab16b9c47540fdabc51cfc/results/2026-12-11-blincs-128-0180/raw/apple-m6.tsv",
+   "sha256": "8a0d77f7e51e67417c1922640beab3250a71fd65617a80236421652c753edc50",
+   "lines": 7591,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/bench-sigs/393cc41f49db5147eeab16b9c47540fdabc51cfc/results/2026-12-11-blincs-128-0180/raw/apple-m6.tsv"
+  },
+  {
+   "id": "WLean",
+   "name": "BlincsWhitebox.lean",
+   "repo": "devonjonte/blincs-paper",
+   "sha": "5f0495206f889483e5bf000fb05589b3d966d4fe",
+   "path": "lean/BlincsWhitebox.lean",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/lean/BlincsWhitebox.lean",
+   "sha256": "82fd5f293ef360f86761eba5dcd18a715eb5a9166fc78ef9ef76a999c0a3c9af",
+   "lines": 732,
+   "checked_raw_url": "https://raw.githubusercontent.com/devonjonte/blincs-paper/5f0495206f889483e5bf000fb05589b3d966d4fe/lean/BlincsWhitebox.lean"
+  },
+  {
+   "id": "WHol",
+   "name": "blincs_whitebox.ml",
+   "repo": "devonjonte/blincs-paper",
+   "sha": "5f0495206f889483e5bf000fb05589b3d966d4fe",
+   "path": "lean/blincs_whitebox.ml",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/lean/blincs_whitebox.ml",
+   "sha256": "e4ab5fc8fbc2cf891bfc95e83d5e8528097a91bad509c7db5122c9811f2c248e",
+   "lines": 539,
+   "checked_raw_url": "https://raw.githubusercontent.com/devonjonte/blincs-paper/5f0495206f889483e5bf000fb05589b3d966d4fe/lean/blincs_whitebox.ml"
+  },
+  {
+   "id": "Model",
+   "name": "BlincsVerifyImpl.lean",
+   "repo": "devonjonte/blincs-paper",
+   "sha": "5f0495206f889483e5bf000fb05589b3d966d4fe",
+   "path": "lean/BlincsVerifyImpl.lean",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/lean/BlincsVerifyImpl.lean",
+   "sha256": "ef3fe40770131ab1f3bb6b817e5d872c9ebc20dcce9beaaa19e85e6624fc67c4",
+   "lines": 1825,
+   "checked_raw_url": "https://raw.githubusercontent.com/devonjonte/blincs-paper/5f0495206f889483e5bf000fb05589b3d966d4fe/lean/BlincsVerifyImpl.lean"
+  },
+  {
+   "id": "SuffPin",
+   "name": "Wrapper charts",
+   "repo": "devonjonte/blincs-paper",
+   "sha": "5818d08ed8e0e1d93093c7b7ba37504d13af2c90",
+   "path": "docs/slincs-sufficiency.html",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5818d08ed8e0e1d93093c7b7ba37504d13af2c90/docs/slincs-sufficiency.html",
+   "sha256": "529e4dd5e4330707d7431f9bd65e8f76293a2dd1874d2179652d0c012d811501",
+   "lines": 285,
+   "checked_raw_url": "https://raw.githubusercontent.com/devonjonte/blincs-paper/5818d08ed8e0e1d93093c7b7ba37504d13af2c90/docs/slincs-sufficiency.html"
+  },
+  {
+   "id": "Kc",
+   "name": "C generator",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "6cbeca0de4ca5e95948909a58f0d8a9e6bcad427",
+   "path": "gen_kat_v2.c",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/gen_kat_v2.c",
+   "sha256": "d613ae9d5281f5322cd159bc114721146e5daaf36c35445e17b39fbeef064f62",
+   "lines": 732,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/gen_kat_v2.c"
+  },
+  {
+   "id": "Kpy",
+   "name": "Python reference",
+   "repo": "servil-software-factory/blincs-paper",
+   "sha": "6cbeca0de4ca5e95948909a58f0d8a9e6bcad427",
+   "path": "blincs_ref.py",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/blincs_ref.py",
+   "sha256": "fc3ac24580fbfd787946313142bb8375fa16ffbb8d80c7c210aecc8123412849",
+   "lines": 566,
+   "checked_raw_url": "https://raw.githubusercontent.com/servil-software-factory/blincs-paper/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/blincs_ref.py"
+  }
+ ],
+ "citations": [
+  {
+   "key": "D",
+   "label": "Design, lines 34 and 36",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex#L34-L36"
+  },
+  {
+   "key": "p120-7625638191",
+   "label": "integrated strategy",
+   "url": "https://github.com/servil-software-factory/blincs-paper/issues/120#issuecomment-7625638191"
+  },
+  {
+   "key": "D",
+   "label": "Three original hypotheses",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex#L38-L49"
+  },
+  {
+   "key": "p115",
+   "label": "priorities",
+   "url": "https://github.com/servil-software-factory/blincs-paper/issues/115"
+  },
+  {
+   "key": "D",
+   "label": "Design 133",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex#L133"
+  },
+  {
+   "key": "S",
+   "label": "Spec 804",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L804"
+  },
+  {
+   "key": "C",
+   "label": "Comparison §2.3",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_COMPARISON.tex#L483-L524"
+  },
+  {
+   "key": "Zk",
+   "label": "verified submission",
+   "url": "https://zk.golf/api/agent/v1/submissions/86e6227e-a1de-44d1-a9a2-ff14c30fc3ee"
+  },
+  {
+   "key": "Zdef",
+   "label": "zkGolf task",
+   "url": "https://zk.golf/api/agent/v1/challenges/gf2-blake3-compress-canonical"
+  },
+  {
+   "key": "Zlean",
+   "label": "Lean interface",
+   "url": "https://github.com/zksecurity/zk-golf-challenges/blob/482bf6d858ead205637657dff025e11748b29c2b/Challenge/Instances/Blake3CompressGF2Canonical/Spec.lean"
+  },
+  {
+   "key": "p105",
+   "label": "Paper #105",
+   "url": "https://github.com/servil-software-factory/blincs-paper/issues/105"
+  },
+  {
+   "key": "Harness",
+   "label": "pinned harness",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/260838c45eb2b8885c07d6bbb4c564ca6cc9f907/src/main.rs#L962-L1009"
+  },
+  {
+   "key": "C",
+   "label": "Comparison 529–546",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_COMPARISON.tex#L529-L546"
+  },
+  {
+   "key": "C",
+   "label": "all seven hosts",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_COMPARISON.tex#L1250-L1282"
+  },
+  {
+   "key": "Oldrun",
+   "label": "M6 · 260838c",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/260838c45eb2b8885c07d6bbb4c564ca6cc9f907/results/2026-12-10-blincs-128/raw/apple-m6.tsv"
+  },
+  {
+   "key": "Newrun",
+   "label": "M6 · ec421ce",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/ec421cee4e87e9ee9135906070637517b4954e94/results/2026-12-11-blincs-128-0180/raw/apple-m6.tsv"
+  },
+  {
+   "key": "Oldrunall",
+   "label": "7 hosts · 260838c",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/260838c45eb2b8885c07d6bbb4c564ca6cc9f907/results/2026-12-10-blincs-128/SHA256SUMS"
+  },
+  {
+   "key": "Oldrun",
+   "label": "M6 · 260838c 187–208",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/260838c45eb2b8885c07d6bbb4c564ca6cc9f907/results/2026-12-10-blincs-128/raw/apple-m6.tsv#L187-L208"
+  },
+  {
+   "key": "C",
+   "label": "Comparison 1297–1304",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_COMPARISON.tex#L1297-L1304"
+  },
+  {
+   "key": "Base",
+   "label": "20e0d74",
+   "url": "https://github.com/servil-software-factory/bench-sigs/commit/20e0d743e38614c07b7c7e5d709020b846e912af"
+  },
+  {
+   "key": "Site",
+   "label": "6264835",
+   "url": "https://github.com/servil-software-factory/bench-sigs/commit/626483517de0b81e05a92555c155f16ea91d6112"
+  },
+  {
+   "key": "Bmeta",
+   "label": "metrics",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/ec421cee4e87e9ee9135906070637517b4954e94/docs/metrics.json"
+  },
+  {
+   "key": "Newrunall",
+   "label": "7 hosts · ec421ce",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/ec421cee4e87e9ee9135906070637517b4954e94/results/2026-12-11-blincs-128-0180/SHA256SUMS"
+  },
+  {
+   "key": "Nowrun",
+   "label": "M6 metadata",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/393cc41f49db5147eeab16b9c47540fdabc51cfc/results/2026-12-11-blincs-128-0180/raw/apple-m6.tsv#L648-L660"
+  },
+  {
+   "key": "Bnow",
+   "label": "metrics",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/393cc41f49db5147eeab16b9c47540fdabc51cfc/docs/metrics.json"
+  },
+  {
+   "key": "Otherall",
+   "label": "Wave 2 deposit",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/764c00d6f513e4beb05327a8c9808acd6e5da740/results/2026-12-11-blincs-128-wave2/SHA256SUMS"
+  },
+  {
+   "key": "Impl",
+   "label": "Rust 5bf5d187",
+   "url": "https://github.com/servil-software-factory/blincs/tree/5bf5d1876871a5e51c399635317f88bee778d08a"
+  },
+  {
+   "key": "Lock",
+   "label": "Cargo.lock 5–17",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/Cargo.lock#L5-L17"
+  },
+  {
+   "key": "Yank",
+   "label": "dependency change",
+   "url": "https://github.com/servil-software-factory/blincs/commit/f9cfb5e69d7b6621a30b0281335bb6d2525f88c7"
+  },
+  {
+   "key": "Sync",
+   "label": "median definition",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/393cc41f49db5147eeab16b9c47540fdabc51cfc/tools/sync_perf_views.py#L58-L85"
+  },
+  {
+   "key": "prp",
+   "label": "Gilboa & Gueron · truncated permutations",
+   "url": "https://arxiv.org/pdf/1610.02518v5#page=4"
+  },
+  {
+   "key": "D",
+   "label": "Design",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex#L83"
+  },
+  {
+   "key": "reviewaes",
+   "label": "Mouha · NISTIR 8319",
+   "url": "https://nvlpubs.nist.gov/nistpubs/ir/2021/NIST.IR.8319.pdf#page=11"
+  },
+  {
+   "key": "aesjournal",
+   "label": "Published abstract",
+   "url": "https://link.springer.com/chapter/10.1007/978-3-642-10366-7_1"
+  },
+  {
+   "key": "abstract09",
+   "label": "ePrint, including later revision note",
+   "url": "https://eprint.iacr.org/2009/317"
+  },
+  {
+   "key": "abstract11",
+   "label": "Authors",
+   "url": "https://eprint.iacr.org/2011/449"
+  },
+  {
+   "key": "aes",
+   "label": "FIPS 197, Table 3 and §5.2",
+   "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf#page=19"
+  },
+  {
+   "key": "PKC",
+   "label": "Perlner, Kelsey & Cooper 2022",
+   "url": "https://doi.org/10.1007/978-3-031-17234-2_23"
+  },
+  {
+   "key": "p131",
+   "label": "Jonte · Issue 131, 14 Dec",
+   "url": "https://github.com/servil-software-factory/blincs-paper/issues/131"
+  },
+  {
+   "key": "Y",
+   "label": "PR 128 width comparisons",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/223129fb043e487c0021f071d6f803c03c8b6b48/SLINCS_DESIGN_AND_MOTIVATION.tex#L85-L140"
+  },
+  {
+   "key": "p120",
+   "label": "Issue 120 opener",
+   "url": "https://github.com/servil-software-factory/blincs-paper/issues/120"
+  },
+  {
+   "key": "p120-7624387036",
+   "label": "corrections",
+   "url": "https://github.com/servil-software-factory/blincs-paper/issues/120#issuecomment-7624387036"
+  },
+  {
+   "key": "D",
+   "label": "Design’s margin question",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex#L79-L85"
+  },
+  {
+   "key": "minerpdf",
+   "label": "Cambridge, April 2025, pp. 9, 59, 86–87",
+   "url": "https://www.jbs.cam.ac.uk/wp-content/uploads/2025/04/2025-04-cambridge-digital-mining-industry-report.pdf#page=59"
+  },
+  {
+   "key": "silicon",
+   "label": "Shan et al. 2019",
+   "url": "https://doi.org/10.23919/VLSIC.2019.8778189"
+  },
+  {
+   "key": "world",
+   "label": "Ember via OWID, World row · CSV",
+   "url": "https://ourworldindata.org/grapher/electricity-generation.csv?country=~OWID_WRL"
+  },
+  {
+   "key": "worldinfo",
+   "label": "metadata, June 2026",
+   "url": "https://ourworldindata.org/grapher/electricity-generation.metadata.json"
+  },
+  {
+   "key": "si",
+   "label": "NIST, SI constant",
+   "url": "https://www.nist.gov/si-redefinition/kelvin/kelvin-boltzmann-constant"
+  },
+  {
+   "key": "berut",
+   "label": "Bérut et al., one-bit experiment",
+   "url": "https://www.nature.com/articles/nature10872"
+  },
+  {
+   "key": "thermolimits",
+   "label": "Perlner & Liu",
+   "url": "https://arxiv.org/pdf/1709.10510#page=15"
+  },
+  {
+   "key": "zalka",
+   "label": "Zalka · search optimality",
+   "url": "https://arxiv.org/pdf/quant-ph/9711070#page=3"
+  },
+  {
+   "key": "j20",
+   "label": "Jaques et al. · logical resources",
+   "url": "https://arxiv.org/pdf/1910.01700#page=24"
+  },
+  {
+   "key": "W",
+   "label": "White-box",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.tex#L531"
+  },
+  {
+   "key": "nistfaq",
+   "label": "NIST · AES and Grover",
+   "url": "https://csrc.nist.gov/projects/post-quantum-cryptography/faqs"
+  },
+  {
+   "key": "costreport",
+   "label": "Riedinger, 2026 preprint §§V–VI",
+   "url": "https://arxiv.org/pdf/2603.13654#page=4"
+  },
+  {
+   "key": "W",
+   "label": "White-box 494–571",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.tex#L494-L571"
+  },
+  {
+   "key": "R",
+   "label": "Reduction 544–552",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L544-L552"
+  },
+  {
+   "key": "D",
+   "label": "Design §2",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex#L52-L70"
+  },
+  {
+   "key": "nistcall",
+   "label": "NIST §4.A.5",
+   "url": "https://csrc.nist.gov/CSRC/media/Projects/Post-Quantum-Cryptography/documents/call-for-proposals-final-dec-2016.pdf#page=16"
+  },
+  {
+   "key": "R",
+   "label": "Theorem 1",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L381-L398"
+  },
+  {
+   "key": "S",
+   "label": "Seed format",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L422"
+  },
+  {
+   "key": "S",
+   "label": "Spec security summary",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L547-L564"
+  },
+  {
+   "key": "R3",
+   "label": "1–2 · §§1–2",
+   "url": "https://jasonhadler25.github.io/blincs-drafts/slincs-review-3/SLINCS_DESIGN_AND_MOTIVATION.pdf#page=1"
+  },
+  {
+   "key": "Goal",
+   "label": "Manifesto 5–8",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/docs/history/manifesto.md?plain=1#L5-L8"
+  },
+  {
+   "key": "D",
+   "label": "later design rationale",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex#L38-L47"
+  },
+  {
+   "key": "Goal",
+   "label": "Manifesto 10–13",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/docs/history/manifesto.md?plain=1#L10-L13"
+  },
+  {
+   "key": "Nist",
+   "label": "Cooper et al., SP 800-208",
+   "url": "https://doi.org/10.6028/NIST.SP.800-208"
+  },
+  {
+   "key": "LMS",
+   "label": "RFC 8554 · LMS",
+   "url": "https://www.rfc-editor.org/rfc/rfc8554.html#section-9.2"
+  },
+  {
+   "key": "Fips",
+   "label": "FIPS 205 · SLH-DSA",
+   "url": "https://doi.org/10.6028/NIST.FIPS.205"
+  },
+  {
+   "key": "Goal",
+   "label": "Manifesto 14–25",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/docs/history/manifesto.md?plain=1#L14-L25"
+  },
+  {
+   "key": "D",
+   "label": "Design 72–90",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex#L72-L90"
+  },
+  {
+   "key": "C",
+   "label": "Comparison 1219–1247",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_COMPARISON.tex#L1219-L1247"
+  },
+  {
+   "key": "Goal",
+   "label": "Manifesto 27–36",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/docs/history/manifesto.md?plain=1#L27-L36"
+  },
+  {
+   "key": "S",
+   "label": "Spec, P1–P5",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L140-L165"
+  },
+  {
+   "key": "p125-7659487327",
+   "label": "three roles",
+   "url": "https://github.com/servil-software-factory/blincs-paper/issues/125#issuecomment-7659487327"
+  },
+  {
+   "key": "r17-7489448982",
+   "label": "Zooko on Sign vs KeyGen",
+   "url": "https://github.com/servil-software-factory/blincs/issues/17#issuecomment-7489448982"
+  },
+  {
+   "key": "Old",
+   "label": "November sizing & minimax notes",
+   "url": "https://github.com/servil-software-factory/blincs/blob/a94e606248d90e1e66ad702608f74623393ca682/DESIGN.md?plain=1#L27-L60"
+  },
+  {
+   "key": "Old",
+   "label": "bytes and protocol thresholds",
+   "url": "https://github.com/servil-software-factory/blincs/blob/a94e606248d90e1e66ad702608f74623393ca682/DESIGN.md?plain=1#L126-L165"
+  },
+  {
+   "key": "Goal",
+   "label": "Rivest credit",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/docs/history/manifesto.md?plain=1#L33-L36"
+  },
+  {
+   "key": "R",
+   "label": "Definition 1",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L295-L300"
+  },
+  {
+   "key": "S",
+   "label": "Spec 494–510",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L494-L510"
+  },
+  {
+   "key": "Anc",
+   "label": "Bernstein et al. 2019",
+   "url": "https://eprint.iacr.org/2019/1086"
+  },
+  {
+   "key": "R",
+   "label": "Reduction §2",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L128-L162"
+  },
+  {
+   "key": "R",
+   "label": "Reduction 293–310",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L293-L310"
+  },
+  {
+   "key": "p125",
+   "label": "Original proposal",
+   "url": "https://github.com/servil-software-factory/blincs-paper/issues/125"
+  },
+  {
+   "key": "p129",
+   "label": "merged harmonization",
+   "url": "https://github.com/servil-software-factory/blincs-paper/pull/129"
+  },
+  {
+   "key": "S",
+   "label": "Spec 248–277",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L248-L277"
+  },
+  {
+   "key": "R",
+   "label": "Reduction 306–309",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L306-L309"
+  },
+  {
+   "key": "R",
+   "label": "Reduction 755–778",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L755-L778"
+  },
+  {
+   "key": "Hk",
+   "label": "Hülsing & Kudinov 2022",
+   "url": "https://doi.org/10.1007/978-3-031-22972-5_1"
+  },
+  {
+   "key": "EC",
+   "label": "Barbosa et al. 2024",
+   "url": "https://doi.org/10.1007/978-981-96-0894-2_2"
+  },
+  {
+   "key": "R",
+   "label": "Reduction 325–345",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L325-L345"
+  },
+  {
+   "key": "C",
+   "label": "Comparison 895–922",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_COMPARISON.tex#L895-L922"
+  },
+  {
+   "key": "BDG",
+   "label": "Barbosa et al. 2023",
+   "url": "https://doi.org/10.1007/978-3-031-38554-4_14"
+  },
+  {
+   "key": "ECcode",
+   "label": "EasyCrypt theorem",
+   "url": "https://github.com/MM45/FV-SPHINCSPLUS-EC/blob/a28e4c53897a4bb57b575a177225862d48f824b7/proofs/SPHINCS_PLUS.ec#L4338-L4363"
+  },
+  {
+   "key": "ECgame",
+   "label": "earlier opening game",
+   "url": "https://github.com/MM45/FV-SPHINCSPLUS-EC/blob/a28e4c53897a4bb57b575a177225862d48f824b7/proofs/TweakableHashFunctions.eca#L224-L251"
+  },
+  {
+   "key": "R",
+   "label": "Reduction 301–308",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L301-L308"
+  },
+  {
+   "key": "C",
+   "label": "Comparison 872–902",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_COMPARISON.tex#L872-L902"
+  },
+  {
+   "key": "R",
+   "label": "Game table and theorem",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L347-L398"
+  },
+  {
+   "key": "R",
+   "label": "Order and final cases",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L449-L501"
+  },
+  {
+   "key": "D",
+   "label": "Design 89",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex#L89"
+  },
+  {
+   "key": "R",
+   "label": "Reduction 502–541",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L502-L541"
+  },
+  {
+   "key": "C",
+   "label": "Comparison 1030–1036",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_COMPARISON.tex#L1030-L1036"
+  },
+  {
+   "key": "Wold",
+   "label": "study cited by main",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/e51e37878b46b23eed3fb8a9917585ba03c37cda/BLINCS_WHITEBOX.tex"
+  },
+  {
+   "key": "p119",
+   "label": "PR 119",
+   "url": "https://github.com/servil-software-factory/blincs-paper/pull/119"
+  },
+  {
+   "key": "W",
+   "label": "call map",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.tex#L81-L109"
+  },
+  {
+   "key": "W",
+   "label": "decision table",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.tex#L426-L459"
+  },
+  {
+   "key": "p115-7598229333",
+   "label": "candidate",
+   "url": "https://github.com/servil-software-factory/blincs-paper/issues/115#issuecomment-7598229333"
+  },
+  {
+   "key": "p116",
+   "label": "white-box report",
+   "url": "https://github.com/servil-software-factory/blincs-paper/issues/116"
+  },
+  {
+   "key": "p115-7599811035",
+   "label": "adoption",
+   "url": "https://github.com/servil-software-factory/blincs-paper/issues/115#issuecomment-7599811035"
+  },
+  {
+   "key": "R2spec",
+   "label": "adopted spec",
+   "url": "https://github.com/servil-software-factory/blincs-paper/commit/e32ad0fd1b9b8abb414556e160a8bdde5bc342a7"
+  },
+  {
+   "key": "p120-7633105324",
+   "label": "#120 follow-up",
+   "url": "https://github.com/servil-software-factory/blincs-paper/issues/120#issuecomment-7633105324"
+  },
+  {
+   "key": "V8",
+   "label": "Study V8",
+   "url": "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/2026-12-10-blincs-r2-breakthrough-v8"
+  },
+  {
+   "key": "S",
+   "label": "Spec 143–152",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L143-L152"
+  },
+  {
+   "key": "W",
+   "label": "White-box 318–321",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.tex#L318-L321"
+  },
+  {
+   "key": "D",
+   "label": "Design 165–168",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex#L165-L168"
+  },
+  {
+   "key": "S",
+   "label": "Spec §4.4",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L512-L537"
+  },
+  {
+   "key": "D",
+   "label": "Design 158–163",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex#L158-L163"
+  },
+  {
+   "key": "S",
+   "label": "Spec 294–308",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L294-L308"
+  },
+  {
+   "key": "p115-7597117718",
+   "label": "earlier matrix",
+   "url": "https://github.com/servil-software-factory/blincs-paper/issues/115#issuecomment-7597117718"
+  },
+  {
+   "key": "W",
+   "label": "White-box 441–459",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.tex#L441-L459"
+  },
+  {
+   "key": "R",
+   "label": "Reduction 247",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L247"
+  },
+  {
+   "key": "R3",
+   "label": "R3 comparison",
+   "url": "https://jasonhadler25.github.io/blincs-drafts/slincs-review-3/SLINCS_DESIGN_AND_MOTIVATION.pdf#page=4"
+  },
+  {
+   "key": "p115-7594517085",
+   "label": "trade-offs",
+   "url": "https://github.com/servil-software-factory/blincs-paper/issues/115#issuecomment-7594517085"
+  },
+  {
+   "key": "D",
+   "label": "Design 173–183",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex#L173-L183"
+  },
+  {
+   "key": "S",
+   "label": "Spec §1",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L154-L165"
+  },
+  {
+   "key": "p125-7675661179",
+   "label": "Jonte’s three checks",
+   "url": "https://github.com/servil-software-factory/blincs-paper/issues/125#issuecomment-7675661179"
+  },
+  {
+   "key": "Y",
+   "label": "open PR 128 §6, W1–W3",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/223129fb043e487c0021f071d6f803c03c8b6b48/SLINCS_DESIGN_AND_MOTIVATION.tex#L241-L264"
+  },
+  {
+   "key": "SuffPin",
+   "label": "pinned chart source",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5818d08ed8e0e1d93093c7b7ba37504d13af2c90/docs/slincs-sufficiency.html#L205-L249"
+  },
+  {
+   "key": "Suff",
+   "label": "live companion",
+   "url": "https://devonjonte.github.io/blincs-paper/slincs-sufficiency.html#requirements"
+  },
+  {
+   "key": "Yold",
+   "label": "00334edc",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/00334edc2c11206c04722dfad22fd5a5d67f014d/SLINCS_DESIGN_AND_MOTIVATION.tex#L253"
+  },
+  {
+   "key": "W2",
+   "label": "Dec 13 update",
+   "url": "https://github.com/servil-software-factory/blincs-paper/pull/128#issuecomment-7678703762"
+  },
+  {
+   "key": "Ys",
+   "label": "223129fb",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/223129fb043e487c0021f071d6f803c03c8b6b48/BLINCS_SPEC.tex#L164-L170"
+  },
+  {
+   "key": "W",
+   "label": "White-box 95–137",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.tex#L95-L137"
+  },
+  {
+   "key": "W",
+   "label": "White-box 184–253",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.tex#L184-L253"
+  },
+  {
+   "key": "W",
+   "label": "White-box 138–183",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.tex#L138-L183"
+  },
+  {
+   "key": "R",
+   "label": "Reduction 299–309",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L299-L309"
+  },
+  {
+   "key": "W",
+   "label": "White-box 254–317",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.tex#L254-L317"
+  },
+  {
+   "key": "W",
+   "label": "White-box 350–384",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.tex#L350-L384"
+  },
+  {
+   "key": "V9",
+   "label": "Study V9",
+   "url": "https://github.com/devonjonte/bench-hashes/tree/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/2026-12-11-blincs-r2-whitebox-formal-v9"
+  },
+  {
+   "key": "T",
+   "label": "Trails 83–127",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/WHEN_TRAILS_ALIGN.tex#L83-L127"
+  },
+  {
+   "key": "T",
+   "label": "Trails 474–490",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/WHEN_TRAILS_ALIGN.tex#L474-L490"
+  },
+  {
+   "key": "Hull",
+   "label": "Hulls & layouts",
+   "url": "https://github.com/devonjonte/bench-hashes/tree/bdecb3c154d4eb04fa50541ce6d86fb236a388b0/2026-12-11-blincs-breakthroughs-hulls-2d-quantum-at"
+  },
+  {
+   "key": "Layout",
+   "label": "Layout log",
+   "url": "https://github.com/devonjonte/bench-hashes/blob/bdecb3c154d4eb04fa50541ce6d86fb236a388b0/2026-12-11-blincs-breakthroughs-hulls-2d-quantum-at/bt2_2d_quantum_at/bt2_pareto_sweep.log"
+  },
+  {
+   "key": "W",
+   "label": "White-box 572–591",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.tex#L572-L591"
+  },
+  {
+   "key": "W",
+   "label": "White-box 608–626",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.tex#L608-L626"
+  },
+  {
+   "key": "R2data",
+   "label": "Archive checks",
+   "url": "https://jasonhadler25.github.io/blincs-drafts/slincs-review-2/evidence.html#study"
+  },
+  {
+   "key": "R2open",
+   "label": "Study questions",
+   "url": "https://jasonhadler25.github.io/blincs-drafts/slincs-review-2/editors.html#confirm"
+  },
+  {
+   "key": "Goal",
+   "label": "Original rationale",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/docs/history/manifesto.md?plain=1#L15-L25"
+  },
+  {
+   "key": "B3",
+   "label": "O’Connor et al. · BLAKE3, 2021-11-02",
+   "url": "https://github.com/BLAKE3-team/BLAKE3-specs/blob/ac78a717924dd9e6f16f547baa916c6f71470b1a/blake3.pdf"
+  },
+  {
+   "key": "B2",
+   "label": "BLAKE2",
+   "url": "https://www.rfc-editor.org/rfc/rfc7693.html#section-3.2"
+  },
+  {
+   "key": "BApi",
+   "label": "Core API 231–247",
+   "url": "https://github.com/servil-software-factory/BLAKE3/blob/e312713f1377cb7fbcfaa8edfc3a3612133d3bf8/docs/core-api.md?plain=1#L231-L247"
+  },
+  {
+   "key": "S",
+   "label": "Spec 140–152",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L140-L152"
+  },
+  {
+   "key": "S",
+   "label": "Spec 170–221",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L170-L221"
+  },
+  {
+   "key": "S1",
+   "label": "S1_Formal.lean 646–744",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/S1_Formal.lean#L646-L744"
+  },
+  {
+   "key": "S",
+   "label": "Spec appendix",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L807-L829"
+  },
+  {
+   "key": "R",
+   "label": "profile table",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L245-L269"
+  },
+  {
+   "key": "R",
+   "label": "Reduction 750–751",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L750-L751"
+  },
+  {
+   "key": "p117",
+   "label": "#117 · early matched models",
+   "url": "https://github.com/servil-software-factory/blincs-paper/issues/117"
+  },
+  {
+   "key": "C",
+   "label": "Comparison, qualifications and budget sweep",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_COMPARISON.tex#L1198-L1247"
+  },
+  {
+   "key": "Survey",
+   "label": "Survey’s historical question",
+   "url": "https://github.com/servil-software-factory/symmetric-cryptography-survey/blob/0b4e0cb600beedc5d8f15ed73f4f2999912acd34/content/essay.md?plain=1#L1-L20"
+  },
+  {
+   "key": "Survey",
+   "label": "single vs multiple blocks",
+   "url": "https://github.com/servil-software-factory/symmetric-cryptography-survey/blob/0b4e0cb600beedc5d8f15ed73f4f2999912acd34/content/essay.md?plain=1#L180-L201"
+  },
+  {
+   "key": "Status",
+   "label": "draft status",
+   "url": "https://github.com/servil-software-factory/symmetric-cryptography-survey/blob/0b4e0cb600beedc5d8f15ed73f4f2999912acd34/README.md?plain=1#L3-L9"
+  },
+  {
+   "key": "S",
+   "label": "Verify",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L498-L510"
+  },
+  {
+   "key": "S",
+   "label": "R1",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L575"
+  },
+  {
+   "key": "Sec",
+   "label": "SECURITY.md 11–14",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/SECURITY.md?plain=1#L11-L14"
+  },
+  {
+   "key": "Ugoal",
+   "label": "e266907",
+   "url": "https://github.com/servil-software-factory/blincs-paper/commit/e266907f5c1a3cffa1b89722cc2bbcd6150ed829"
+  },
+  {
+   "key": "Q15",
+   "label": "U goal 499–514",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/e266907f5c1a3cffa1b89722cc2bbcd6150ed829/BLINCS_SPEC.tex#L499-L514"
+  },
+  {
+   "key": "D",
+   "label": "Design 199–200",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex#L199-L200"
+  },
+  {
+   "key": "R",
+   "label": "Reduction 381–397",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L381-L397"
+  },
+  {
+   "key": "C",
+   "label": "Comparison 1211–1213",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_COMPARISON.tex#L1211-L1213"
+  },
+  {
+   "key": "D",
+   "label": "Design 77–90",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex#L77-L90"
+  },
+  {
+   "key": "R",
+   "label": "Theorem 2",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L554-L588"
+  },
+  {
+   "key": "S",
+   "label": "Spec 555–564",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L555-L564"
+  },
+  {
+   "key": "C",
+   "label": "Comparison, each at its own cap",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_COMPARISON.tex#L1221-L1247"
+  },
+  {
+   "key": "R",
+   "label": "Reduction 630–647",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L630-L647"
+  },
+  {
+   "key": "Fors",
+   "label": "integer check",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/check_fors_bounds.py#L1-L23"
+  },
+  {
+   "key": "Pars",
+   "label": "Rust source comment",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/params.rs#L6-L11"
+  },
+  {
+   "key": "D",
+   "label": "Design 87–90",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex#L87-L90"
+  },
+  {
+   "key": "S",
+   "label": "Spec 370–385",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L370-L385"
+  },
+  {
+   "key": "S",
+   "label": "Spec 389–416",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L389-L416"
+  },
+  {
+   "key": "D",
+   "label": "Design 89–113",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex#L89-L113"
+  },
+  {
+   "key": "D",
+   "label": "Design 133–150",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex#L133-L150"
+  },
+  {
+   "key": "S",
+   "label": "Spec 803–804",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L803-L804"
+  },
+  {
+   "key": "PlusC",
+   "label": "Hülsing et al. · SPHINCS+C",
+   "url": "https://eprint.iacr.org/2022/778"
+  },
+  {
+   "key": "Q9",
+   "label": "earlier WOTS+C",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/93af715583d9a85303744dddccfe289cf985996c/BLINCS_SPEC.tex#L250-L261"
+  },
+  {
+   "key": "Cube",
+   "label": "Khovratovich et al. · At the Top of the Hypercube",
+   "url": "https://eprint.iacr.org/2025/889"
+  },
+  {
+   "key": "HC16",
+   "label": "earlier HC16",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/b580cdb1a4035dc65b4cfc9a62c2201d55825df4/BLINCS_SPEC.tex#L277-L294"
+  },
+  {
+   "key": "S",
+   "label": "Spec 309–366",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L309-L366"
+  },
+  {
+   "key": "S1",
+   "label": "S1_Formal.lean 393–442",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/S1_Formal.lean#L393-L442"
+  },
+  {
+   "key": "r33",
+   "label": "PR 33 description",
+   "url": "https://github.com/servil-software-factory/blincs/pull/33"
+  },
+  {
+   "key": "Eng",
+   "label": "engine.rs 9–25",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/engine.rs#L9-L25"
+  },
+  {
+   "key": "Eng",
+   "label": "engine.rs 85–138",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/engine.rs#L85-L138"
+  },
+  {
+   "key": "NewM6",
+   "label": "99b5a19",
+   "url": "https://github.com/servil-software-factory/blincs/commit/99b5a194039ebf5abdb48a085d5bd97db8f2b6a5"
+  },
+  {
+   "key": "FORS",
+   "label": "few_time.rs 35–98",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/few_time.rs#L35-L98"
+  },
+  {
+   "key": "FORS",
+   "label": "few_time.rs 132–173",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/few_time.rs#L132-L173"
+  },
+  {
+   "key": "WOTS",
+   "label": "one_time.rs 29–62",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/one_time.rs#L29-L62"
+  },
+  {
+   "key": "WOTS",
+   "label": "one_time.rs 104–163",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/one_time.rs#L104-L163"
+  },
+  {
+   "key": "V",
+   "label": "verify/lib.rs 602–648",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/crates/blincs-verify/src/lib.rs#L602-L648"
+  },
+  {
+   "key": "V",
+   "label": "verify/lib.rs 690–815",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/crates/blincs-verify/src/lib.rs#L690-L815"
+  },
+  {
+   "key": "WOTS",
+   "label": "one_time.rs 568–725",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/one_time.rs#L568-L725"
+  },
+  {
+   "key": "V",
+   "label": "verify/lib.rs 181–215",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/crates/blincs-verify/src/lib.rs#L181-L215"
+  },
+  {
+   "key": "V",
+   "label": "verify/lib.rs 495–581",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/crates/blincs-verify/src/lib.rs#L495-L581"
+  },
+  {
+   "key": "V",
+   "label": "verify/lib.rs 840–886",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/crates/blincs-verify/src/lib.rs#L840-L886"
+  },
+  {
+   "key": "CNS",
+   "label": "coding.rs 181–208",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/coding.rs#L181-L208"
+  },
+  {
+   "key": "CNS",
+   "label": "coding.rs 246–314",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/coding.rs#L246-L314"
+  },
+  {
+   "key": "WOTS",
+   "label": "one_time.rs 568–573",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/one_time.rs#L568-L573"
+  },
+  {
+   "key": "V",
+   "label": "verify/lib.rs 324–446",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/crates/blincs-verify/src/lib.rs#L324-L446"
+  },
+  {
+   "key": "Arm",
+   "label": "balanced-wave commit",
+   "url": "https://github.com/servil-software-factory/blincs/commit/c68fbfd14fbb8bfe5f0cf0c5db6e5ce5c46357c0"
+  },
+  {
+   "key": "Fold",
+   "label": "four-tree change",
+   "url": "https://github.com/servil-software-factory/blincs/commit/874d74e0fe97c961956308be5c426bb88c7613b8"
+  },
+  {
+   "key": "Pars",
+   "label": "Dual PRF as executed",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/params.rs#L295-L320"
+  },
+  {
+   "key": "S1",
+   "label": "checked identities",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/S1_Formal.lean#L788-L800"
+  },
+  {
+   "key": "S",
+   "label": "Spec 418–453",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L418-L453"
+  },
+  {
+   "key": "Pars",
+   "label": "actual Rust",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/params.rs#L35-L51"
+  },
+  {
+   "key": "Tiny",
+   "label": "compact.rs 18–31",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/compact.rs#L18-L31"
+  },
+  {
+   "key": "Tiny",
+   "label": "compact.rs 220–249",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/compact.rs#L220-L249"
+  },
+  {
+   "key": "S",
+   "label": "Spec 449–451",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L449-L451"
+  },
+  {
+   "key": "C",
+   "label": "Comparison §2.2",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_COMPARISON.tex#L436-L481"
+  },
+  {
+   "key": "S",
+   "label": "≈1 KiB algorithmic verifier state",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L389-L393"
+  },
+  {
+   "key": "Tiny",
+   "label": "224 B stack of Merkle nodes during compact setup",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/compact.rs#L22-L29"
+  },
+  {
+   "key": "Mcuold",
+   "label": "54f5d4d6, earlier 0x63 profile",
+   "url": "https://github.com/servil-software-factory/blincs/commit/54f5d4d6967d558b13bb0b049ad754b5d225e58e"
+  },
+  {
+   "key": "C",
+   "label": "Comparison 440–441",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_COMPARISON.tex#L440-L441"
+  },
+  {
+   "key": "C",
+   "label": "Comparison 1297–1299",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_COMPARISON.tex#L1297-L1299"
+  },
+  {
+   "key": "S",
+   "label": "Spec §5.2, R1–R5",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L571-L588"
+  },
+  {
+   "key": "S",
+   "label": "Spec 447–451",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L447-L451"
+  },
+  {
+   "key": "S",
+   "label": "§7.1–7.3",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L756-L801"
+  },
+  {
+   "key": "Sec",
+   "label": "Rust operator obligations",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/SECURITY.md?plain=1#L7-L24"
+  },
+  {
+   "key": "S",
+   "label": "Spec 421–423",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L421-L423"
+  },
+  {
+   "key": "Sec",
+   "label": "SECURITY.md 11",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/SECURITY.md?plain=1#L11"
+  },
+  {
+   "key": "Api",
+   "label": "README.md 34–51",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/README.md?plain=1#L34-L51"
+  },
+  {
+   "key": "Signet",
+   "label": "earlier Signet note, old key width",
+   "url": "https://github.com/servil-software-factory/blincs/blob/8a04f271bb32b7d65deadc72de1e371d3c369c7c/README.md?plain=1#L208"
+  },
+  {
+   "key": "S",
+   "label": "Spec 167–168",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L167-L168"
+  },
+  {
+   "key": "Sec",
+   "label": "SECURITY.md 12",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/SECURITY.md?plain=1#L12"
+  },
+  {
+   "key": "p62",
+   "label": "Paper #62",
+   "url": "https://github.com/servil-software-factory/blincs-paper/pull/62"
+  },
+  {
+   "key": "S",
+   "label": "Spec 577",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L577"
+  },
+  {
+   "key": "Sec",
+   "label": "SECURITY.md 17",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/SECURITY.md?plain=1#L17"
+  },
+  {
+   "key": "S",
+   "label": "Spec 248–260",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L248-L260"
+  },
+  {
+   "key": "S",
+   "label": "Spec 761–774",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L761-L774"
+  },
+  {
+   "key": "Rng",
+   "label": "randomness.rs 369–388",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/randomness.rs#L369-L388"
+  },
+  {
+   "key": "R",
+   "label": "Reduction 250",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L250"
+  },
+  {
+   "key": "R",
+   "label": "Reduction 299–308",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L299-L308"
+  },
+  {
+   "key": "R",
+   "label": "Reduction 638–644",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L638-L644"
+  },
+  {
+   "key": "S",
+   "label": "Spec 776–789",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L776-L789"
+  },
+  {
+   "key": "p64",
+   "label": "Paper #64",
+   "url": "https://github.com/servil-software-factory/blincs-paper/pull/64"
+  },
+  {
+   "key": "r1",
+   "label": "early host/API split",
+   "url": "https://github.com/servil-software-factory/blincs/issues/1"
+  },
+  {
+   "key": "r24",
+   "label": "state durability",
+   "url": "https://github.com/servil-software-factory/blincs/pull/24"
+  },
+  {
+   "key": "NDSS",
+   "label": "Ristenpart & Yilek · VM resets, NDSS 2010",
+   "url": "https://www.ndss-symposium.org/ndss2010/accepted-papers/"
+  },
+  {
+   "key": "Rng",
+   "label": "randomness.rs 13–63",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/randomness.rs#L13-L63"
+  },
+  {
+   "key": "Rng",
+   "label": "randomness.rs 86–104",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/randomness.rs#L86-L104"
+  },
+  {
+   "key": "Rng",
+   "label": "randomness.rs 252–387",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/randomness.rs#L252-L387"
+  },
+  {
+   "key": "Sec",
+   "label": "SECURITY.md 13–20",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/SECURITY.md?plain=1#L13-L20"
+  },
+  {
+   "key": "Rng",
+   "label": "randomness.rs 301–332",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/randomness.rs#L301-L332"
+  },
+  {
+   "key": "r35",
+   "label": "separate PR 35",
+   "url": "https://github.com/servil-software-factory/blincs/pull/35"
+  },
+  {
+   "key": "Tiny",
+   "label": "compact.rs 130–160",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/compact.rs#L130-L160"
+  },
+  {
+   "key": "Rng",
+   "label": "randomness.rs 339–367",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/randomness.rs#L339-L367"
+  },
+  {
+   "key": "S",
+   "label": "Spec 579–583",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L579-L583"
+  },
+  {
+   "key": "Msg",
+   "label": "content.rs 149–201",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/content.rs#L149-L201"
+  },
+  {
+   "key": "WOTS",
+   "label": "one_time.rs 86–100",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/one_time.rs#L86-L100"
+  },
+  {
+   "key": "Tiny",
+   "label": "compact.rs 182–185",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/compact.rs#L182-L185"
+  },
+  {
+   "key": "S",
+   "label": "Spec 489",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L489"
+  },
+  {
+   "key": "S",
+   "label": "Spec 489–490",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L489-L490"
+  },
+  {
+   "key": "S",
+   "label": "Spec 797–799",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L797-L799"
+  },
+  {
+   "key": "QA",
+   "label": "Explicit implementation boundary",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/QUALITY.md?plain=1#L13"
+  },
+  {
+   "key": "S",
+   "label": "Spec 800–801",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L800-L801"
+  },
+  {
+   "key": "p109",
+   "label": "earlier review",
+   "url": "https://github.com/servil-software-factory/blincs-paper/issues/109"
+  },
+  {
+   "key": "Sec",
+   "label": "SECURITY.md 18–20",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/SECURITY.md?plain=1#L18-L20"
+  },
+  {
+   "key": "Host",
+   "label": "blincs/lib.rs 392–432",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/lib.rs#L392-L432"
+  },
+  {
+   "key": "Host",
+   "label": "blincs/lib.rs 404–430",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/lib.rs#L404-L430"
+  },
+  {
+   "key": "Tiny",
+   "label": "compact.rs 145–179",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/compact.rs#L145-L179"
+  },
+  {
+   "key": "S",
+   "label": "Spec 161",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L161"
+  },
+  {
+   "key": "S",
+   "label": "Spec 587",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L587"
+  },
+  {
+   "key": "CNS",
+   "label": "coding.rs 181–204",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/src/coding.rs#L181-L204"
+  },
+  {
+   "key": "Asm",
+   "label": "Kernel checks 85–128",
+   "url": "https://github.com/servil-software-factory/BLAKE3/blob/e312713f1377cb7fbcfaa8edfc3a3612133d3bf8/tools/verify/README.md?plain=1#L85-L128"
+  },
+  {
+   "key": "C",
+   "label": "Comparison 261–294",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_COMPARISON.tex#L261-L294"
+  },
+  {
+   "key": "W",
+   "label": "White-box 572–582",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.tex#L572-L582"
+  },
+  {
+   "key": "QA",
+   "label": "QUALITY.md 11–14",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/QUALITY.md?plain=1#L11-L14"
+  },
+  {
+   "key": "Sec",
+   "label": "SECURITY.md 19–24",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/SECURITY.md?plain=1#L19-L24"
+  },
+  {
+   "key": "R",
+   "label": "M1–M18",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L695-L712"
+  },
+  {
+   "key": "R",
+   "label": "M21–M32",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L715-L727"
+  },
+  {
+   "key": "R",
+   "label": "Reduction 560–588",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L560-L588"
+  },
+  {
+   "key": "WLean",
+   "label": "BlincsWhitebox.lean 272–288",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/lean/BlincsWhitebox.lean#L272-L288"
+  },
+  {
+   "key": "WLean",
+   "label": "BlincsWhitebox.lean 649–685",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/lean/BlincsWhitebox.lean#L649-L685"
+  },
+  {
+   "key": "WHol",
+   "label": "blincs_whitebox.ml 497–539",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/lean/blincs_whitebox.ml#L497-L539"
+  },
+  {
+   "key": "Model",
+   "label": "BlincsVerifyImpl.lean 1–34",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/lean/BlincsVerifyImpl.lean#L1-L34"
+  },
+  {
+   "key": "Model",
+   "label": "BlincsVerifyImpl.lean 1805–1825",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/lean/BlincsVerifyImpl.lean#L1805-L1825"
+  },
+  {
+   "key": "Asm",
+   "label": "Kernel checks 85–144",
+   "url": "https://github.com/servil-software-factory/BLAKE3/blob/e312713f1377cb7fbcfaa8edfc3a3612133d3bf8/tools/verify/README.md?plain=1#L85-L144"
+  },
+  {
+   "key": "Core",
+   "label": "Core QA 16–31",
+   "url": "https://github.com/servil-software-factory/BLAKE3/blob/e312713f1377cb7fbcfaa8edfc3a3612133d3bf8/QUALITY.md?plain=1#L16-L31"
+  },
+  {
+   "key": "Wire",
+   "label": "Wire.lean 78–105",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Wire.lean#L78-L105"
+  },
+  {
+   "key": "S1",
+   "label": "S1_Formal.lean 427–501",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/S1_Formal.lean#L427-L501"
+  },
+  {
+   "key": "R",
+   "label": "M16–17",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L710-L711"
+  },
+  {
+   "key": "Reg",
+   "label": "Registration.lean 286–335",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Registration.lean#L286-L335"
+  },
+  {
+   "key": "Wire",
+   "label": "Wire.lean 159–211",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Wire.lean#L159-L211"
+  },
+  {
+   "key": "R",
+   "label": "M31–32 comparison",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L742-L748"
+  },
+  {
+   "key": "Sam",
+   "label": "Sampling.lean 207–221",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Sampling.lean#L207-L221"
+  },
+  {
+   "key": "Sam",
+   "label": "Sampling.lean 367–385",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Sampling.lean#L367-L385"
+  },
+  {
+   "key": "Views",
+   "label": "Views.lean 329–352",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Views.lean#L329-L352"
+  },
+  {
+   "key": "R",
+   "label": "M25–31",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L720-L726"
+  },
+  {
+   "key": "R",
+   "label": "§5.1",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L733-L751"
+  },
+  {
+   "key": "Cap",
+   "label": "Lean packed bound",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Capped.lean#L508-L520"
+  },
+  {
+   "key": "Hol",
+   "label": "HOL packed bound",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/slincs_v2_packed.ml#L251-L270"
+  },
+  {
+   "key": "Early",
+   "label": "HOL early stopping",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/slincs_v2_early.ml#L149-L163"
+  },
+  {
+   "key": "R",
+   "label": "Remark 2",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L401-L404"
+  },
+  {
+   "key": "Cap",
+   "label": "Capped.lean 456–507",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Capped.lean#L456-L507"
+  },
+  {
+   "key": "R",
+   "label": "Reduction 750–753",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex#L750-L753"
+  },
+  {
+   "key": "Cns",
+   "label": "Fors.lean 830–891",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Fors.lean#L830-L891"
+  },
+  {
+   "key": "Mu",
+   "label": "MuNa.lean 402–417",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2MuNa.lean#L402-L417"
+  },
+  {
+   "key": "Fors",
+   "label": "check_fors_bounds.py",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/check_fors_bounds.py"
+  },
+  {
+   "key": "W",
+   "label": "White-box 461–493",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.tex#L461-L493"
+  },
+  {
+   "key": "v9read",
+   "label": "V9 inventory",
+   "url": "https://github.com/devonjonte/bench-hashes/blob/1ed24df5e6907334f9bbdaa2338242aff0ac5fe0/2026-12-11-blincs-r2-whitebox-formal-v9/README.md?plain=1#L27-L39"
+  },
+  {
+   "key": "Model",
+   "label": "BlincsVerifyImpl.lean 1817–1825",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/lean/BlincsVerifyImpl.lean#L1817-L1825"
+  },
+  {
+   "key": "V",
+   "label": "verify/lib.rs 395–445",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/crates/blincs-verify/src/lib.rs#L395-L445"
+  },
+  {
+   "key": "V",
+   "label": "verify/lib.rs 690–835",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/crates/blincs-verify/src/lib.rs#L690-L835"
+  },
+  {
+   "key": "S",
+   "label": "Spec §4.2",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L424-L447"
+  },
+  {
+   "key": "S1",
+   "label": "mathematical heap lemma",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/S1_Formal.lean#L748-L783"
+  },
+  {
+   "key": "Keal",
+   "label": "QED-it/Keal v0.1.0",
+   "url": "https://github.com/QED-it/keal/blob/be641c2ec1482719a55d2fadd6da37b5f1e7fa93/README.md?plain=1"
+  },
+  {
+   "key": "Ch",
+   "label": "Charon",
+   "url": "https://github.com/AeneasVerif/charon/tree/a58d159210b3a36fedeaba4437bda896a8b12f0d"
+  },
+  {
+   "key": "Ae",
+   "label": "Aeneas",
+   "url": "https://github.com/AeneasVerif/aeneas/tree/c2d234386474622b6aeda5add0e95ff995f49210"
+  },
+  {
+   "key": "Krun",
+   "label": "extract.py 301–331",
+   "url": "https://github.com/QED-it/keal/blob/be641c2ec1482719a55d2fadd6da37b5f1e7fa93/src/keal/extract.py#L301-L331"
+  },
+  {
+   "key": "Krun",
+   "label": "extract.py 411–429",
+   "url": "https://github.com/QED-it/keal/blob/be641c2ec1482719a55d2fadd6da37b5f1e7fa93/src/keal/extract.py#L411-L429"
+  },
+  {
+   "key": "Kcheck",
+   "label": "ci_checks.py 87–134",
+   "url": "https://github.com/QED-it/keal/blob/be641c2ec1482719a55d2fadd6da37b5f1e7fa93/src/keal/ci_checks.py#L87-L134"
+  },
+  {
+   "key": "Kpins",
+   "label": "pins 186–215",
+   "url": "https://github.com/QED-it/keal/blob/be641c2ec1482719a55d2fadd6da37b5f1e7fa93/src/keal/template/README.md?plain=1#L186-L215"
+  },
+  {
+   "key": "Gov",
+   "label": "Lean/HOL pin 7532a57f",
+   "url": "https://github.com/servil-software-factory/blincs-paper/tree/7532a57fda904a043bc89aeafcef0cafe9965acd/lean"
+  },
+  {
+   "key": "Index",
+   "label": "Proof index",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/lean/README.md?plain=1"
+  },
+  {
+   "key": "Kernel",
+   "label": "check_suite.sh",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/check_suite.sh#L1-L78"
+  },
+  {
+   "key": "Cns",
+   "label": "Fors.lean 840–849",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/SlincsV2Fors.lean#L840-L849"
+  },
+  {
+   "key": "HolFors",
+   "label": "slincs_v2_fors.ml 855–864",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/7532a57fda904a043bc89aeafcef0cafe9965acd/lean/slincs_v2_fors.ml#L855-L864"
+  },
+  {
+   "key": "S",
+   "label": "Spec’s safe floor",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L562"
+  },
+  {
+   "key": "Kc",
+   "label": "C11 generator",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/gen_kat_v2.c#L535-L557"
+  },
+  {
+   "key": "Kat",
+   "label": "canonical vectors",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/blincs_v2_kat.json"
+  },
+  {
+   "key": "Kpy",
+   "label": "Python reference",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/blincs_ref.py#L433-L473"
+  },
+  {
+   "key": "S",
+   "label": "Spec 590–597",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex#L590-L597"
+  },
+  {
+   "key": "QA",
+   "label": "QUALITY.md 9–13",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/QUALITY.md?plain=1#L9-L13"
+  },
+  {
+   "key": "Goal",
+   "label": "Owner’s strategy",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/docs/history/manifesto.md?plain=1#L5-L36"
+  },
+  {
+   "key": "Old",
+   "label": "Project 11 credit",
+   "url": "https://github.com/servil-software-factory/blincs/blob/a94e606248d90e1e66ad702608f74623393ca682/DESIGN.md?plain=1#L1-L10"
+  },
+  {
+   "key": "Old",
+   "label": "sizing method",
+   "url": "https://github.com/servil-software-factory/blincs/blob/a94e606248d90e1e66ad702608f74623393ca682/DESIGN.md?plain=1#L27-L53"
+  },
+  {
+   "key": "Signet",
+   "label": "Signet operating model",
+   "url": "https://github.com/servil-software-factory/blincs/blob/8a04f271bb32b7d65deadc72de1e371d3c369c7c/README.md?plain=1#L198-L208"
+  },
+  {
+   "key": "Q40",
+   "label": "early Spec",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/3c69c9eb8c7a426eb0a425f436eda631cabd6d62/BLINCS_SPEC.tex#L88-L102"
+  },
+  {
+   "key": "Earlyproof",
+   "label": "early proof decision",
+   "url": "https://github.com/servil-software-factory/blincs-paper/commit/3c69c9eb8c7a426eb0a425f436eda631cabd6d62"
+  },
+  {
+   "key": "HC16",
+   "label": "HC16 110–121",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/b580cdb1a4035dc65b4cfc9a62c2201d55825df4/BLINCS_SPEC.tex#L110-L121"
+  },
+  {
+   "key": "Q12",
+   "label": "Dec 5 110–121",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/46097340d91ffad64ab92797571aef5cf205350a/BLINCS_SPEC.tex#L110-L121"
+  },
+  {
+   "key": "p4",
+   "label": "Paper #4",
+   "url": "https://github.com/servil-software-factory/blincs-paper/pull/4"
+  },
+  {
+   "key": "p26",
+   "label": "Paper #26",
+   "url": "https://github.com/servil-software-factory/blincs-paper/issues/26"
+  },
+  {
+   "key": "p65",
+   "label": "Paper #65",
+   "url": "https://github.com/servil-software-factory/blincs-paper/pull/65"
+  },
+  {
+   "key": "Q12",
+   "label": "early hedging rationale",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/46097340d91ffad64ab92797571aef5cf205350a/BLINCS_SPEC.tex#L645-L669"
+  },
+  {
+   "key": "Q10",
+   "label": "0x5F",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/548c980092b580ef2e1fdaa225b8d1a9d0ec9a7e/BLINCS_SPEC.tex#L98-L116"
+  },
+  {
+   "key": "Q9",
+   "label": "0x60",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/93af715583d9a85303744dddccfe289cf985996c/BLINCS_SPEC.tex#L96-L109"
+  },
+  {
+   "key": "r17",
+   "label": "Rust #17",
+   "url": "https://github.com/servil-software-factory/blincs/issues/17"
+  },
+  {
+   "key": "r22",
+   "label": "Rust #22",
+   "url": "https://github.com/servil-software-factory/blincs/issues/22"
+  },
+  {
+   "key": "Q62",
+   "label": "0x62 98–108",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/b4ebe6927f532c99660ed956de723b3bd913543e/BLINCS_SPEC.tex#L98-L108"
+  },
+  {
+   "key": "r22-7528112505",
+   "label": "overrun discussion",
+   "url": "https://github.com/servil-software-factory/blincs/issues/22#issuecomment-7528112505"
+  },
+  {
+   "key": "Q63",
+   "label": "0x63 98–108",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/e8c250bfb99d6454349ad37a89c88e5ff6ccc1fe/BLINCS_SPEC.tex#L98-L108"
+  },
+  {
+   "key": "Q2",
+   "label": "r2 parameters",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/e32ad0fd1b9b8abb414556e160a8bdde5bc342a7/BLINCS_SPEC.tex#L100-L110"
+  },
+  {
+   "key": "L10",
+   "label": "a1beee9",
+   "url": "https://github.com/servil-software-factory/blincs-paper/commit/a1beee9a24224a7db9bbea89af251c865bc94f90"
+  },
+  {
+   "key": "A108",
+   "label": "e07178d",
+   "url": "https://github.com/servil-software-factory/blincs-paper/commit/e07178d25e85a56587454992a19b17ef7f1b9f7c"
+  },
+  {
+   "key": "DUAL",
+   "label": "7532a57",
+   "url": "https://github.com/servil-software-factory/blincs-paper/commit/7532a57fda904a043bc89aeafcef0cafe9965acd"
+  },
+  {
+   "key": "D1",
+   "label": "first Design",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/ef0551b9205f866773275458f7320f1dadd371f3/SLINCS_DESIGN_AND_MOTIVATION.tex#L22-L32"
+  },
+  {
+   "key": "D2",
+   "label": "reframe",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/0429fe1813246c69b14e1de4e3d9b7f85f6e2c09/SLINCS_DESIGN_AND_MOTIVATION.tex#L22-L41"
+  },
+  {
+   "key": "D3",
+   "label": "whole-system pass",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/2dc89f03ebaa3e8a7f69304ddd6f576f81a466c6/SLINCS_DESIGN_AND_MOTIVATION.tex#L31-L54"
+  },
+  {
+   "key": "p128",
+   "label": "PR 128",
+   "url": "https://github.com/servil-software-factory/blincs-paper/pull/128"
+  },
+  {
+   "key": "R3",
+   "label": "2–5 · §§3–5",
+   "url": "https://jasonhadler25.github.io/blincs-drafts/slincs-review-3/SLINCS_DESIGN_AND_MOTIVATION.pdf#page=2"
+  },
+  {
+   "key": "R3",
+   "label": "5–8 · §§6–10",
+   "url": "https://jasonhadler25.github.io/blincs-drafts/slincs-review-3/SLINCS_DESIGN_AND_MOTIVATION.pdf#page=5"
+  },
+  {
+   "key": "D",
+   "label": "non-goal 13",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex#L273"
+  },
+  {
+   "key": "R3",
+   "label": "9–14 · §§11–14",
+   "url": "https://jasonhadler25.github.io/blincs-drafts/slincs-review-3/SLINCS_DESIGN_AND_MOTIVATION.pdf#page=9"
+  },
+  {
+   "key": "R3",
+   "label": "14–20 · §15",
+   "url": "https://jasonhadler25.github.io/blincs-drafts/slincs-review-3/SLINCS_DESIGN_AND_MOTIVATION.pdf#page=14"
+  },
+  {
+   "key": "R3",
+   "label": "20–24 · §§16–18 and App. A",
+   "url": "https://jasonhadler25.github.io/blincs-drafts/slincs-review-3/SLINCS_DESIGN_AND_MOTIVATION.pdf#page=20"
+  },
+  {
+   "key": "D",
+   "label": "acknowledgments",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex#L292"
+  },
+  {
+   "key": "Paper",
+   "label": "Suite",
+   "url": "https://github.com/servil-software-factory/blincs-paper/tree/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427"
+  },
+  {
+   "key": "D",
+   "label": "Design & Motivation",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/SLINCS_DESIGN_AND_MOTIVATION.tex"
+  },
+  {
+   "key": "S",
+   "label": "Specification",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SPEC.tex"
+  },
+  {
+   "key": "R",
+   "label": "Security Reduction",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_SECURITY_REDUCTION.tex"
+  },
+  {
+   "key": "C",
+   "label": "Comparison",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_COMPARISON.tex"
+  },
+  {
+   "key": "R3",
+   "label": "Third reading",
+   "url": "https://jasonhadler25.github.io/blincs-drafts/slincs-review-3/SLINCS_DESIGN_AND_MOTIVATION.pdf"
+  },
+  {
+   "key": "XMSS",
+   "label": "RFC 8391 · XMSS",
+   "url": "https://www.rfc-editor.org/rfc/rfc8391.html#section-9"
+  },
+  {
+   "key": "Laws",
+   "label": "Li et al. · countermeasures",
+   "url": "https://tches.iacr.org/index.php/TCHES/article/view/13073"
+  },
+  {
+   "key": "C",
+   "label": "Comparison bibliography",
+   "url": "https://github.com/servil-software-factory/blincs-paper/blob/6cbeca0de4ca5e95948909a58f0d8a9e6bcad427/BLINCS_COMPARISON.tex#L1355-L1362"
+  },
+  {
+   "key": "W",
+   "label": "Jonte, White-box at 5f049520",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/BLINCS_WHITEBOX.tex"
+  },
+  {
+   "key": "T",
+   "label": "When Trails Align at the same revision",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/5f0495206f889483e5bf000fb05589b3d966d4fe/WHEN_TRAILS_ALIGN.tex"
+  },
+  {
+   "key": "Y",
+   "label": "wrapper study at 223129fb",
+   "url": "https://github.com/devonjonte/blincs-paper/blob/223129fb043e487c0021f071d6f803c03c8b6b48/SLINCS_DESIGN_AND_MOTIVATION.tex"
+  },
+  {
+   "key": "Lock",
+   "label": "lockfile",
+   "url": "https://github.com/servil-software-factory/blincs/blob/5bf5d1876871a5e51c399635317f88bee778d08a/Cargo.lock"
+  },
+  {
+   "key": "Asm",
+   "label": "BLAKE3 kernel methodology at e312713f",
+   "url": "https://github.com/servil-software-factory/BLAKE3/blob/e312713f1377cb7fbcfaa8edfc3a3612133d3bf8/tools/verify/README.md?plain=1"
+  },
+  {
+   "key": "Harness",
+   "label": "bench-sigs harness at 260838c4",
+   "url": "https://github.com/servil-software-factory/bench-sigs/blob/260838c45eb2b8885c07d6bbb4c564ca6cc9f907/src/main.rs"
+  }
+ ]
+}

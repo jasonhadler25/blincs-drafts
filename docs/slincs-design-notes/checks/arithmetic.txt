@@ -1,0 +1,22 @@
+One-key certificate bits at denominator exponent 143 = 143.45363642611457
+One-key certificate bits at denominator exponent 69 = 69.64927646555898
+log2 public seed pair bound, triple bound 128 -29.342157153379134 -109.09819823078985
+log2 public seed pair bound, triple bound 256 -157.34215715337913 -365.0981982307899
+budget 1000000000000000000000000 aggregate at 10/s x 3 years (one leap day) 946944000 days at 1k/s 11.574074074074074 mean occupancy 0.9313225746154785
+CNS 64 23 57 146721427591999680 57.025857194548145
+CNS 41 14 35 35240152720 35.03650112534277
+CNS 27 12 24 17383860 24.051245125221705
+CNS 15 9 12 5005 12.289154353723356
+type share 0.756410975054943
+tree variants low h8 or h10, top h14 or h16 79359 317439 5079039 20316159
+cutoff, serialized B, Sign pre-C3, extra C3 0 524272 240832 14
+cutoff, serialized B, Sign pre-C3, extra C3 1 262128 241252 13
+cutoff, serialized B, Sign pre-C3, extra C3 5 16368 250552 9
+cutoff, serialized B, Sign pre-C3, extra C3 7 4080 280312 7
+cutoff, serialized B, Sign pre-C3, extra C3 14 16 5319672 0
+VerifyCore percent of cached short Sign 0.23128155726813712
+wire 6656 7856 short verify 560
+constraints 5766880 10926178 difference 5159298
+WOTS scratch KiB 624
+setup log2 calls, unit coefficient log2 contribution 96.1561268902181 -29.25891060906075
+Note: caps and pre-C3 counts describe the Spec cost model, not every code path.
