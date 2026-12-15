@@ -1,0 +1,581 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Positive-Narrative Audit · SLINCS Reduction</title><style>
+:root{--ink:#1c2e34;--muted:#50636a;--teal:#006961;--line:#d3ded9;--accent:#a13e1c;--paper:#fdfcf8;--shade:#eff5f2;--serif:Charter,'Iowan Old Style',Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.58 var(--serif)}code{overflow-wrap:anywhere;font:.85em/1.35 'SFMono-Regular',Menlo,Consolas,monospace;background:#edf0eb;padding:.06em .18em;border-radius:3px}
+header{border-top:6px solid var(--teal);background:#f3f5ed;border-bottom:1px solid var(--line);padding:26px 24px 24px}
+.wrap{max-width:1020px;margin:auto;padding:0 24px}header .wrap{padding:0}
+.kicker{font:700 12px/1.3 var(--sans);letter-spacing:.11em;text-transform:uppercase;color:var(--accent)}.kicker a{color:var(--teal);text-decoration:none}
+h1{margin:.22em 0 .18em;font-size:clamp(26px,4vw,40px);line-height:1.15}
+.sub{color:var(--muted);font:15px/1.5 var(--sans);margin:0}
+main{padding:28px 0 54px}h2{font:680 21px/1.25 var(--sans);color:#1f4845;margin:2rem 0 .7rem;padding-top:1.1rem;border-top:1px solid var(--line)}
+main section:first-child h2{margin-top:0;padding-top:0;border:0}h3{font:650 17px/1.3 var(--sans);color:#204d49;margin:1.3rem 0 .45rem}
+a{color:var(--teal)}.card{background:white;border:1px solid var(--line);border-radius:6px;padding:16px 20px;margin:12px 0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}@media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}}
+.preview{text-align:center;background:#ebf1ef;border:1px solid var(--line);border-radius:6px;padding:14px}
+.preview img{max-width:100%;height:auto;max-height:560px;box-shadow:0 2px 14px #24465724;border-radius:3px}
+pre.diff{background:#182428;color:#e6efec;padding:16px;border-radius:6px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.46 'SFMono-Regular',Menlo,Consolas,monospace;margin:12px 0}
+pre.diff span{display:block}pre.diff .add{background:#163c2c;color:#b8f3d4}pre.diff .del{background:#451f1c;color:#ffcbc4}pre.diff .hdr{color:#9ad1cc;font-weight:700}
+.tscroll{overflow-x:auto;margin:10px 0}table{width:100%;border-collapse:collapse;font:14px/1.45 var(--sans);background:white;border:1px solid var(--line)}
+th,td{padding:9px 11px;text-align:left;vertical-align:top;border-bottom:1px solid #e2eae6;overflow-wrap:anywhere}th{background:#e1ede7;color:#1b4142}
+.btn{display:inline-block;font:600 14px/1 var(--sans);padding:9px 14px;border-radius:5px;border:1px solid var(--teal);color:var(--teal);text-decoration:none;margin-right:8px;margin-top:8px}
+.btn.pri{background:var(--teal);color:white}.note{font:14.5px/1.5 var(--sans);background:var(--shade);padding:12px 16px;border-radius:5px;color:var(--muted)}
+blockquote{margin:.8em 0;padding:.4em 1em;border-left:3px solid var(--teal);background:#f6f9f7}
+</style></head><body>
+<header><div class="wrap"><div class="kicker"><a href="../index.html">← Review Hub</a> &nbsp;/&nbsp; <a href="index.html">← Reduction Prose Pack</a></div><h1>Fresh-Context Positive-Narrative Audit</h1><p class="sub">Independent full-document audit of all 954 lines before the v1/v2 positive-narrative rewrite.</p></div></header>
+<main class="wrap"><div class="card"><h1 id="positive-narrative-audit-slincs-stateless-digital-signatures-from-symmetric-primitives">Positive-Narrative Audit: <em>SLINCS: Stateless Digital Signatures from Symmetric Primitives</em></h1>
+<p>I read all four files completely. The source files leave out some content themselves, so I could not audit it: the TikZ drawings (L230–266, L435–465, L789–835) and the rows of the mechanization index table (L722–755). Their captions and notes are audited below.</p>
+<hr />
+<h2 id="overall-verdict">1. Overall verdict</h2>
+<p>The technical core is confident and well argued. The direct opening question (L74), the "One block at each address" argument (L80–89), the statement of §3 (L320), the theorem and proof (L407–527), and the replayable audit paragraph (L682) all read as a paper that knows what it has done. The tone sags at the framing points a reader remembers: - <strong>Trade-offs presented as losses:</strong> "What we trade" (L98–101). - <strong>The FORS assumption presented as a gap:</strong> "Where we stop the proof" (L133–136). - <strong>Defensive section openings:</strong> §5 opens on "can still share a modeling error" (L679), and §6 opens on the SLH-DSA deference (L785). - <strong>A Conclusion that ends in caveats:</strong> three paragraphs, each ending on a weakness or a disclaimer (L895–899).</p>
+<p>A second, quieter problem runs through the draft. About fifteen "this is <em>not</em> X" disclaimers are spread across captions, remarks and notes, saying "not an attack cost" or "not forgery probabilities" again and again. Two real advances are also never stated outright: - why single-block inputs matter historically across symmetric cryptanalysis; - why a dual-kernel, multi-user, byte-level check goes beyond the single-key, abstract EasyCrypt proof.</p>
+<hr />
+<h2 id="line-by-line-inventory">2. Line-by-line inventory</h2>
+<h3 id="abstract-l6169">Abstract (L61–69)</h3>
+<div class="tscroll"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Line</th>
+<th>Quote</th>
+<th>Label</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>62</td>
+<td>"Its design is intended to minimize the risk of failure due to novel cryptanalysis."</td>
+<td>(B)</td>
+<td>Say it confidently and concretely: "SLINCS confines every internal hash call to a single block, minimizing exposure to novel cryptanalysis."</td>
+</tr>
+<tr>
+<td>62</td>
+<td>(absent)</td>
+<td>(B)</td>
+<td>Add one clause saying that prior tight proofs (HK22, BDHMS24) cover a single key, so readers see the multi-user result as new.</td>
+</tr>
+<tr>
+<td>64</td>
+<td>"we assume preimage resistance under adaptive openings directly, in place of decisional second-preimage resistance"</td>
+<td>(B)</td>
+<td>Give the benefit as well as the swap: "…a search game whose wins the challenger can check directly, unlike the decisional baseline of SM-DSPR."</td>
+</tr>
+<tr>
+<td>66</td>
+<td>"SPHINCS<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>+</mo></msup><annotation encoding="application/x-tex">^+</annotation></semantics></math> hashes all the chain endpoints… SLINCS builds a tree over them"</td>
+<td>(B)</td>
+<td>Add the <em>why</em>: one block per address removes the intermediate chaining values used in multi-block attacks (PKC22).</td>
+</tr>
+<tr>
+<td>68</td>
+<td>"Section~ separates these results from implementation and runtime claims."</td>
+<td>(A)</td>
+<td>Cut from the abstract. It ends the abstract on a disclaimer, and §5.1 already does this job. Close on the headline results instead (6,656-byte signatures, 560 verification calls, 10¹⁵ users).</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="introduction-l71148">Introduction (L71–148)</h3>
+<div class="tscroll"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Line</th>
+<th>Quote</th>
+<th>Label</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>76</td>
+<td>"In the attacks on MD5 and SHA-1, the cryptanalysts chose both."</td>
+<td>(B)</td>
+<td>Add the historical point that the paper's argument needs: these landmark collisions (and PKC22) worked across multiple blocks, through intermediate chaining values.</td>
+</tr>
+<tr>
+<td>85</td>
+<td>"The forger need only match the 16 bytes the tree keeps."</td>
+<td>(B)</td>
+<td>Reframe from the forger's side to the proof's side: "Every such forgery yields a single-block, 16-byte target collision at a known honest address, which is exactly what SM-TCR captures."</td>
+</tr>
+<tr>
+<td>87</td>
+<td>"The attack was prohibitively expensive."</td>
+<td>(B)</td>
+<td>Cut. Downplaying the motivating attack weakens your own motivation.</td>
+</tr>
+<tr>
+<td>87</td>
+<td>"FIPS~205 uses SHA-512 for that operation in its Category~5 SHA-2 sets"</td>
+<td>(A)</td>
+<td>Reframe as a contrast. FIPS 205 patched the issue by changing the hash function; SLINCS removes the multi-block structure for any choice of primitive.</td>
+</tr>
+<tr>
+<td>87</td>
+<td>"A match within one block remains possible. Bounding its probability is the job of the target-collision assumption."</td>
+<td>(B)</td>
+<td>Merge into one positive sentence: "What remains is a single-block target collision, precisely the event SM-TCR bounds."</td>
+</tr>
+<tr>
+<td>92–96</td>
+<td>"Both signature theorems concern one verifying key…"</td>
+<td>(B)</td>
+<td>State <em>why</em> multi-user matters: deployment at 10¹⁵ keys, multi-target attacks (HRS16), and seed repetition at 128 bits (2⁻²⁹). Then claim the advance explicitly.</td>
+</tr>
+<tr>
+<td>98</td>
+<td>Heading "What we trade."</td>
+<td>(A)</td>
+<td>Rename, e.g. "Budget-driven design choices."</td>
+</tr>
+<tr>
+<td>99</td>
+<td>"We spend 16 more bytes per verifying key on the public seed."</td>
+<td>(A)</td>
+<td>Lead with the gain: "256-bit seeds cut the bound on a repeated seed from 2⁻²⁹ to below 2⁻¹⁵⁷ at 10¹⁵ keys, for 16 bytes per key."</td>
+</tr>
+<tr>
+<td>101</td>
+<td>"We also give up much of the signing capacity of SLH-DSA-SHA2-128s"</td>
+<td>(A)</td>
+<td>Present it as a deliberate choice: "SLINCS targets 10⁹ signatures per key, which allows three layers, four-step chains and 1,200 bytes saved per signature."</td>
+</tr>
+<tr>
+<td>101</td>
+<td>"Operators enforce the limit across all copies of a key."</td>
+<td>(B)</td>
+<td>Move this operational requirement to §2 / the spec.</td>
+</tr>
+<tr>
+<td>127</td>
+<td>"The games differ. These counts compare proof steps, not forgery probabilities."</td>
+<td>(A)</td>
+<td>Cut here. Say it once, in the note to Table <code>tab:fv_compare</code> (L863).</td>
+</tr>
+<tr>
+<td>133</td>
+<td>Heading "Where we stop the proof."</td>
+<td>(A)</td>
+<td>Rename to something like "A directly checkable FORS game." Right now it reads as stopping short.</td>
+</tr>
+<tr>
+<td>136</td>
+<td>"The price is an assumption about preimages in the presence of those openings. We have not shown that assumption to be weaker."</td>
+<td>(A)</td>
+<td>Replace with the positive case you already have: the game is falsifiable (Nao03), Remark <code>rem:opre</code> bounds it for a random function, and it avoids the non-testable baseline (Remark <code>rem:dspr_remark</code>). State incomparability once, in §5.1 or Remark <code>rem:opre</code>.</td>
+</tr>
+<tr>
+<td>138</td>
+<td>"though our reduction <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi mathvariant="script">ℬ</mi><mn>6</mn></msub><annotation encoding="application/x-tex">\mathcal B_6</annotation></semantics></math> uses a fixed list"</td>
+<td>(A)</td>
+<td>Reframe: "Our game is stronger (addresses can be chosen after the seed is disclosed), and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi mathvariant="script">ℬ</mi><mn>6</mn></msub><annotation encoding="application/x-tex">\mathcal B_6</annotation></semantics></math> needs only a fixed list."</td>
+</tr>
+<tr>
+<td>141</td>
+<td>"EasyCrypt reasons about imperative adversaries…"</td>
+<td>(B)</td>
+<td>Lead with the advance: two independent kernels with different probability models, multi-user rather than single-key, and byte-level keys and signatures rather than abstract types.</td>
+</tr>
+<tr>
+<td>143</td>
+<td>"Primitive security, implementation correctness, running times and quantum costs are separate questions"</td>
+<td>(A)</td>
+<td>Cut. This is the first of about five copies of the same disclaimer; leave only a pointer to §5.1.</td>
+</tr>
+<tr>
+<td>145–146</td>
+<td>Scope paragraph</td>
+<td>(B)</td>
+<td>Shorten to one sentence pointing to §5.1 and §4.</td>
+</tr>
+<tr>
+<td>148</td>
+<td>"BLINCS instantiates… with keyed BLAKE3"</td>
+<td>(B)</td>
+<td>Cite <code>blake3spec</code>. It is listed in the bibliography (L948) but never cited.</td>
+</tr>
+<tr>
+<td>506 (missing from intro)</td>
+<td>"the ordering issue of~ does not arise"</td>
+<td>(B)</td>
+<td>Add one sentence to the intro claiming this: SLINCS's hop ordering avoids the known WOTS⁺ ordering issue.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="specification-and-rationale-l150315">§2 Specification and rationale (L150–315)</h3>
+<div class="tscroll"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Line</th>
+<th>Quote</th>
+<th>Label</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>298</td>
+<td>"What Each Architectural Choice Buys and Costs"</td>
+<td>(B)</td>
+<td>Rename to "What Each Architectural Choice Buys"; the trade-offs can stay in the body.</td>
+</tr>
+<tr>
+<td>302</td>
+<td>"Folding them costs calls but adds no authentication bytes."</td>
+<td>(B)</td>
+<td>Lead with the benefit ("adds no authentication bytes and keeps every input to one block"), and point to the PKC22 / multi-block rationale.</td>
+</tr>
+<tr>
+<td>305</td>
+<td>"These figures concern repeated seeds, not forgeries."</td>
+<td>(B)</td>
+<td>Cut. The paragraph is already clearly about seeds.</td>
+</tr>
+<tr>
+<td>308</td>
+<td>"This is our estimate of proof overhead, not an attack cost or a bound claimed in~."</td>
+<td>(B)</td>
+<td>Keep one short clause ("our accounting, applied to both") and move the general "simulator ≠ attack" convention to §5.1.</td>
+</tr>
+<tr>
+<td>310</td>
+<td>KeyGen 5,079,039 calls (no rationale given)</td>
+<td>(B)</td>
+<td>Explain that a larger key generation is the deliberate price of an 8× cheaper cached signature, so the larger SLINCS KeyGen figure in Table <code>tab:metrics_compare</code> doesn't read as an unexplained regression.</td>
+</tr>
+<tr>
+<td>315</td>
+<td>"The abstract  in<sub>\cite[Listing</sub>6]{BDHMS24} also takes a message key and a message."</td>
+<td>(B)</td>
+<td>Cut. Justifying by a competitor's precedent sounds defensive; the ITSR benefit stated just before is enough.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="main-reduction-l317578">§3 Main reduction (L317–578)</h3>
+<div class="tscroll"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Line</th>
+<th>Quote</th>
+<th>Label</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>425</td>
+<td>"The resource analysis and full sibling reductions are on paper (Section~)."</td>
+<td>(B)</td>
+<td>Keep only the cross-reference; the content belongs in §5.1.</td>
+</tr>
+<tr>
+<td>430</td>
+<td>"For convenience, the nine reductions… bound the larger event <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><msup><mi>u</mi><mo>*</mo></msup><mo>,</mo><msup><mi>M</mi><mo>*</mo></msup><mo>,</mo><msup><mi>σ</mi><mo>*</mo></msup><mo stretchy="false" form="postfix">)</mo><mo>∉</mo><mi mathvariant="script">ℒ</mi></mrow><annotation encoding="application/x-tex">(u^*,M^*,\sigma^*)\notin\mathcal L</annotation></semantics></math>"</td>
+<td>(A)</td>
+<td>This undersells a stronger result: the kernels prove a strong-freshness bound (<code>…MU_SUF_CMA</code>). State it positively: "The reductions and both kernels in fact bound the stronger fresh-triple event, which implies MU-EUF-CMA." The design-doc non-goal can stay as context.</td>
+</tr>
+<tr>
+<td>536</td>
+<td>"The two slope hypotheses are estimates to test against a primitive, not consequences of Theorem"</td>
+<td>keep</td>
+<td>Legitimate precision (see §3 below).</td>
+</tr>
+<tr>
+<td>536</td>
+<td>"…under a separate idealization of the composite <span class="math inline">$\tgu{H_msg}$</span>, not a consequence of idealizing its components"</td>
+<td>(B)</td>
+<td>This duplicates L583 and L671. Say it once, in §4 (L583).</td>
+</tr>
+<tr>
+<td>539</td>
+<td>"These are simulator contributions, not attack costs, a <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mi>/</mi><mi>ε</mi></mrow><annotation encoding="application/x-tex">t/\varepsilon</annotation></semantics></math> security level, or a bound obtained by ignoring message length."</td>
+<td>(A)</td>
+<td>Cut this triple negation and rely on the single §5.1 convention.</td>
+</tr>
+<tr>
+<td>563</td>
+<td>"this is not a bound stated in~"</td>
+<td>(B)</td>
+<td>Cut (it repeats L308) and let the favorable comparison (2⁻⁷⁹ vs 2⁻⁴⁴) stand.</td>
+</tr>
+<tr>
+<td>568</td>
+<td>"Storing those trees explicitly could take on the order of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>2</mn><mn>100</mn></msup><annotation encoding="application/x-tex">2^{100}</annotation></semantics></math> bytes… This is not the memory requirement of the signer."</td>
+<td>(B)</td>
+<td>This raises an alarm the paper doesn't need. Lead with the memoized bound and the 512 KiB signer cache, and drop the 2¹⁰⁰ figure or move it to a footnote.</td>
+</tr>
+<tr>
+<td>573–577</td>
+<td>"Two distinctions matter: … classical … do not give concrete quantum bounds"</td>
+<td>(B)</td>
+<td>Lead with the strength (straight-line, no rewinding, so it lifts to quantum subroutines with classical interfaces). Move the two caveats to §5.1, where L778 already has them.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="fors-itsr-l580674">§4 FORS / ITSR (L580–674)</h3>
+<div class="tscroll"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Line</th>
+<th>Quote</th>
+<th>Label</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>612</td>
+<td>"These are occupancy margins, not the security levels of the full schemes."</td>
+<td>(B)</td>
+<td>Cut. §4 already opens with the idealization (L583), and §5.1 states the convention.</td>
+</tr>
+<tr>
+<td>615</td>
+<td>"The adaptive ideal-hash coupling is on paper."</td>
+<td>(B)</td>
+<td>Leave this only in §5.1 (L778).</td>
+</tr>
+<tr>
+<td>635</td>
+<td>"its name rounds to nearest"</td>
+<td>(B)</td>
+<td>Rename the certificate (or the label in the paper) so it doesn't need an apologetic footnote.</td>
+</tr>
+<tr>
+<td>671</td>
+<td>"This analysis treats the composite hash as ideal; it does not model collisions inside <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">g</mi></mrow></msub><annotation encoding="application/x-tex">K_{\mathrm{msg}}</annotation></semantics></math> or <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">g</mi></mrow></msub><annotation encoding="application/x-tex">D_{\mathrm{msg}}</annotation></semantics></math>."</td>
+<td>(B)</td>
+<td>Cut. It is a third copy of L583 and L536.</td>
+</tr>
+<tr>
+<td>674</td>
+<td>"not claimed as exact optima"</td>
+<td>(B)</td>
+<td>Shorten to "rounded to nearest".</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="formal-verification-l676780">§5 Formal verification (L676–780)</h3>
+<div class="tscroll"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Line</th>
+<th>Quote</th>
+<th>Label</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>679</td>
+<td>"They can still share a modeling error. For that reason we give both the theorem locations and the limits of the statements."</td>
+<td>(A)</td>
+<td>Open §5 with the advance instead. For the first time, a hash-based signature proof is checked in two independent kernels, multi-user and from byte-level keys and signatures. That goes beyond BDHMS24's single-key proof over abstract types in one prover. Move the shared-modeling-error sentence to §5.1 once.</td>
+</tr>
+<tr>
+<td>682</td>
+<td>"Table… counts audit entries, not separate security claims"</td>
+<td>(B)</td>
+<td>Fine as precision, but shorten it to a caption clause.</td>
+</tr>
+<tr>
+<td>777</td>
+<td>Heading "Limits of the statements."</td>
+<td>(B)</td>
+<td>Rename to "Trust boundary" to match the subsection title. Keep the content (see §3).</td>
+</tr>
+<tr>
+<td>780</td>
+<td>"they do not prove that either program implements the formal functions"</td>
+<td>keep (trim)</td>
+<td>Legitimate. Keep it as one clause.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="comparison-l782889">§6 Comparison (L782–889)</h3>
+<div class="tscroll"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Line</th>
+<th>Quote</th>
+<th>Label</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>785</td>
+<td>"SLH-DSA is a NIST standard whose SPHINCS lineage has had years of public scrutiny. SLINCS is newer and proposes a much smaller budget."</td>
+<td>(A)</td>
+<td>Cut both sentences. Replace them with what Figure <code>fig:compare</code> shows (15.3% smaller signatures, 3.79× fewer verification calls than SLH-128s, single-block inputs).</td>
+</tr>
+<tr>
+<td>836</td>
+<td>"Full trees in the proof simulator at <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>15</mn></msup><annotation encoding="application/x-tex">10^{15}</annotation></semantics></math> keys, not an attack cost."</td>
+<td>(B)</td>
+<td>Shorten to "proof-simulator full-tree cost" and rely on the §5.1 convention.</td>
+</tr>
+<tr>
+<td>843</td>
+<td>"Its entropy row is a random-map estimate, not a loss in Theorem~."</td>
+<td>(B)</td>
+<td>Shorten to "random-map estimate".</td>
+</tr>
+<tr>
+<td>847</td>
+<td>"Many targets under a single key are distinct from many signing keys."</td>
+<td>(B)</td>
+<td>This is a key differentiator buried in a caption. Promote it to the prose of §6.1 and to the intro.</td>
+</tr>
+<tr>
+<td>863</td>
+<td>"These counts do not give a ratio of forgery probabilities."</td>
+<td>(A)</td>
+<td>Keep this single statement here and delete L127.</td>
+</tr>
+<tr>
+<td>888</td>
+<td>"(only <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.02</mn><annotation encoding="application/x-tex">0.02</annotation></semantics></math>,b below single-user <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>133.75</mn><annotation encoding="application/x-tex">133.75</annotation></semantics></math>,b)"</td>
+<td>(A)</td>
+<td>This praises a competitor for no reason. Keep the number, drop "only", and add the SLINCS point: 133.2 b worst-user over 10¹⁵ keys with 15% smaller signatures.</td>
+</tr>
+<tr>
+<td>888</td>
+<td>"so SLH-192s has larger single-user FORS margins"</td>
+<td>keep (reframe)</td>
+<td>This is legitimate. Phrase it as a design target ("SLINCS-160 targets 160-bit nodes at 1.59× smaller signatures and 4.30× fewer verification calls").</td>
+</tr>
+<tr>
+<td>889 (absent)</td>
+<td>No synthesizing prose after the tables</td>
+<td>(B)</td>
+<td>Add 2–3 sentences summarizing the wins: signature size, fixed 560-call verification, 7.9× fewer cached signing calls, single-block inputs, multi-user proof, and 3 UD hops vs 14.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="conclusion-l892899">Conclusion (L892–899)</h3>
+<div class="tscroll"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Line</th>
+<th>Quote</th>
+<th>Label</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>895</td>
+<td>"At <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>128</mn></mrow><annotation encoding="application/x-tex">N=128</annotation></semantics></math> the match need cover only 16 bytes."</td>
+<td>(A)</td>
+<td>The paragraph ends on the forger's ease. Reframe: "Any such forgery reduces to a single-block target collision at a known honest address."</td>
+</tr>
+<tr>
+<td>897</td>
+<td>"We have not shown this assumption weaker than the decisional one it replaces."</td>
+<td>(A)</td>
+<td>Cut (it repeats L136). End instead on falsifiability plus the random-function bound in Remark <code>rem:opre</code>.</td>
+</tr>
+<tr>
+<td>899</td>
+<td>"Neither number rates the security of a deployed implementation."</td>
+<td>(A)</td>
+<td>Cut, since §5.1 owns this.</td>
+</tr>
+<tr>
+<td>895–899 (absent)</td>
+<td>No recap of multi-user, dual-kernel, or efficiency results</td>
+<td>(B)</td>
+<td>Add a short paragraph tying back to the intro: single-block rationale (PKC22 / multi-block history), 10¹⁵-user proof, byte-level dual-kernel check, and the efficiency numbers. Keep the final "specific targets for future cryptanalysts" sentence as the closing line; it is a strong ending.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="appendix-and-bibliography-l901952">Appendix and bibliography (L901–952)</h3>
+<div class="tscroll"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Line</th>
+<th>Quote</th>
+<th>Label</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>905</td>
+<td>"We isolate the counting step here to explain the coefficient three. This appendix does not enter Theorem~."</td>
+<td>(B)</td>
+<td>Frame it positively: "This appendix shows what SLINCS's direct SM-oPRE route avoids: a non-testable baseline and a sharp factor-3 bridge."</td>
+</tr>
+<tr>
+<td>926</td>
+<td>"In general the predicate and its function-dependent baseline do not come with efficient black-box tests. Theorem~ instead retains…"</td>
+<td>(B)</td>
+<td>This is the paper's strongest argument for SM-oPRE, and it is buried. Bring it forward into L136 and the Conclusion.</td>
+</tr>
+<tr>
+<td>948</td>
+<td><code>blake3spec</code> bib entry</td>
+<td>(B)</td>
+<td>It is never cited; cite it at L148.</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="precision-to-keep-state-each-point-once-plainly">3. Precision to keep: state each point once, plainly</h2>
+<p>These statements are honest science, not apology. Keep them short and factual, and don't repeat them elsewhere: - <strong>Definition 1 (L324–337):</strong> the budgets, seed conditioning on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>G</mi><annotation encoding="application/x-tex">G</annotation></semantics></math>, the cost model, and "falsifiable". All of it stays. - <strong>Theorem 1 statement (L410–423):</strong> the hypotheses, the time bound, and "the exact structural counts do not set the constants". These belong in a theorem. - <strong>L94 "The experiment gives the forger no signing keys"</strong> (no corruptions) and <strong>L153 "informative profiles, not additional wire suites"</strong>. These are precise definitions; keep each once. - <strong>L487:</strong> not equating abort-on-bad with conditioning. This is rigor; keep it. - <strong>Corollary 1 hypotheses (L531–536):</strong> the slope hypotheses "are estimates to test against a primitive". Keep this one sentence. - <strong>§4 opening (L583):</strong> idealizing the composite <span class="math inline">$\tgu{H_msg}$</span>. This should be the <em>only</em> place it is stated; cut L536 and L671. - <strong>Remark <code>rem:opre</code> (L340–350):</strong> a falsifiable game plus a random-function bound. This is the natural home for the single factual sentence that SM-oPRE has not been compared formally with SM-DSPR. - <strong>Table note L888:</strong> SLINCS-160 is not NIST Category 3. Keep it, phrased as a design target. - <strong>§5.1 (L760–780):</strong> the canonical trust boundary. Classical experiments; paper-only parts (simulator efficiency, sibling reductions, the adaptive ITSR coupling, decimal enclosures); implementation and primitive security handled separately; the packed specialization; tests are not proofs. Add the two general conventions here once: "simulator/setup figures measure proof overhead, not attack cost" and "the two kernels could share a modeling error". Then delete the scattered copies at L127, 143, 305, 308, 539, 563, 573–577, 612, 615, 671, 679, 836, 863 (keep this one instead of L127) and 899.</p>
+<p>Applied together, these changes keep every factual hypothesis in place but state each one once. The intro and Conclusion would then lead with the three contributions the paper actually proves: single-block confinement, a multi-user bound for 10¹⁵ keys, and an adaptive byte-level check in two independent kernels.</p>
+</div></main></body></html>
