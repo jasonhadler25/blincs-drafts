@@ -1,6 +1,6 @@
 --- a/BLINCS_SECURITY_REDUCTION.tex
 +++ b/BLINCS_SECURITY_REDUCTION.tex
-@@ -56,83 +56,105 @@
+@@ -56,16 +56,16 @@
  
  \blincstitle{SLINCS: Stateless Digital Signatures from Symmetric Primitives}%
    {Straight-Line Security Reductions to Falsifiable Assumptions in the Standard~Model}%
@@ -9,26 +9,25 @@
  
  \begin{blincsabstract}[Abstract]
 -\textbf{SLINCS} ($\SLINCSfull$, for $N \in \{128,144,160\}$) is a stateless hash-based signature framework. Its design is intended to minimize the risk of failure due to novel cryptanalysis.
-+\textbf{SLINCS} ($\SLINCSfull$, for $N \in \{128,144,160\}$) is a stateless hash-based signature framework. SLINCS is intended to protect the user as well as we know how to, even against the threat of novel cryptanalysis. Every internal tree and chain call fits in a single block; the security proof uses straight-line reductions to falsifiable games in the standard model; and two proof assistants independently check the core proofs.
++\textbf{SLINCS} ($\SLINCSfull$, for $N \in \{128,144,160\}$) is a stateless hash-based signature framework. SLINCS is intended to protect the user as well as we know how to, even against the threat of novel cryptanalysis.
  \par\smallskip
 -Nine straight-line reductions establish a standard-model bound on multi-user existential unforgeability (\tg{MU-EUF-CMA}) for up to $10^{15}$ users signing up to $10^9$ messages each (Theorem~\ref{thm:main}). The reduction uses pseudorandomness, target-collision and preimage resistance, three undetectability hops, and one-stage target-subset resilience. It assumes adaptive-opening preimage resistance directly, as a testable game, in place of the decisional second-preimage resistance (\tg{SM-DSPR}) used by earlier SPHINCS$^+$ proofs.
-+Practical collisions on MD5 and SHA-1 exploited freedom across multiple compression blocks, as did the forgery that broke the Category~5 security claim of round-three SPHINCS$^+$-SHA-256. Instead of hashing an entire Winternitz endpoint list at one address, SLINCS folds endpoint and root lists into single-block trees so that each internal tree or chain call reads at most 64 data bytes (with key and address passed separately); only the two calls that hash the message itself may span blocks.
++Practical collisions on MD5 and SHA-1 exploited freedom across multiple compression blocks, as did the forgery that broke the Category~5 security claim of round-three SPHINCS$^+$-SHA-256. Instead of hashing an entire Winternitz endpoint list at one address, SLINCS folds endpoint and root lists into single-block trees so that each internal tree or chain call reads at most 64 data bytes (with key and address passed separately); only the two calls that hash the message itself may span blocks. At $w=5$, each Winternitz chain has only four steps. Sizing each key for $10^9$ signatures collapses the hypertree to three layers, yielding 6,656-byte signatures at $N=128$ verified in a fixed 560 primitive calls (for messages of at most 64 bytes) so more deployments can adopt conservative hash-based signatures instead of reaching for potentially less secure alternatives.
  \par\smallskip
 -The design also limits what an attacker can work with: every internal call reads one block of at most 64 bytes and returns the primitive's default 32-byte output, every public seed is 256 bits, and Winternitz signing and verification do fixed work, with no checksum and no counter grinding.
-+Theorem~\ref{thm:main} proves multi-user existential unforgeability (\tg{MU-EUF-CMA}) for up to $10^{15}$ keys and $10^9$ signatures per key using one repeated-seed term and nine straight-line reductions to falsifiable games---pseudorandomness, target-collision resistance, undetectability, preimage resistance, and target-subset resilience---without assuming ordinary collision resistance. For FORS we assume adaptive-opening preimage resistance, a search game whose wins a challenger can verify in one hash call without the function-dependent baseline of decisional second-preimage resistance (\tg{SM-DSPR}), which lacks an efficient black-box test.
++SLINCS defines secret derivation ($\Piprf$), single-block tree and chain hashing ($\Pithf$), and variable-length message hashing ($\Pimsg$) as separate roles, letting each specify its exact black-box security assumptions and white-box structure. Theorem~\ref{thm:main} proves multi-user existential unforgeability (\tg{MU-EUF-CMA}, up to $10^{15}$ keys and $10^9$ signatures per key) from one repeated-seed term and nine straight-line reductions to falsifiable games in the standard model---without assuming ordinary collision resistance or decisional second-preimage resistance (\tg{SM-DSPR}). For FORS we assume adaptive-opening preimage resistance (\tg{SM-oPRE}), whose wins a challenger checks in one hash call without \tg{SM-DSPR}'s function-dependent baseline, which lacks an efficient black-box test.
  \par\smallskip
 -Lean~4 and HOL~Light independently check 32 results. For $\SLINCS[128]$ the proofs start from bytes, sample the coins of adaptive experiments, and end with a probability inequality for all nine reductions. Both also prove multinomial negative association and single-user FORS occupancy floors ($>143.45$\,bits at the signing budget and $>69.64$\,bits at $100\times$ overuse under idealized hashing). Section~\ref{sec:scope} separates these results from implementation and runtime claims. A companion white-box study~\cite{blincs_whitebox} examines full-round \tg{BLAKE3f} and reversible-circuit cost.
-+Lean~4 and HOL~Light independently verify 32 results, each in its own probability model. For $\SLINCS[128]$, both check the adaptive byte-level reduction from canonical wire encodings to the final probability inequality, along with multinomial negative association and single-user FORS occupancy floors ($>143.45$\,bits at $10^9$ signatures and $>69.64$\,bits at $100\times$ overuse in a separate idealized-hash parameter analysis). At $N=128$, SLINCS produces 6,656-byte signatures verified in a fixed 560 primitive calls.
++For $\SLINCS[128]$, 32 results covering the adaptive byte-level reduction from canonical wire encodings, multinomial negative association, and single-user FORS occupancy floors ($>143.45$\,bits at $10^9$ signatures and $>69.64$\,bits at $100\times$ overuse in a separate idealized-hash parameter analysis) are machine-checked in Lean~4 and HOL~Light.
  \end{blincsabstract}
  
  \section{Introduction}
- \label{sec:intro}
+@@ -73,66 +73,79 @@
  
--A signature scheme deployed today may have to survive cryptanalysis that does not yet exist---unforeseen ``unknown unknown'' attacks breaking assumptions that looked safe at deployment. We cannot predict those attacks, but we can choose what they would have to break. The \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf}{design of SLINCS and BLINCS} rests on that choice: assume as little about the hash function as possible, expose as little of it to the attacker as possible, and check the argument by machine.
-+What would a forger have to break? Theorem~\ref{thm:main} answers directly for a multi-user deployment in which the forger may request signatures across $10^{15}$ independent keys before choosing which key to attack.
+ A signature scheme deployed today may have to survive cryptanalysis that does not yet exist---unforeseen ``unknown unknown'' attacks breaking assumptions that looked safe at deployment. We cannot predict those attacks, but we can choose what they would have to break. The \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf}{design of SLINCS and BLINCS} rests on that choice: assume as little about the hash function as possible, expose as little of it to the attacker as possible, and check the argument by machine.
  
 -History suggests one distinction worth making. Practical collisions for MD5~\cite{Wang05} and SHA-1~\cite{SBKAM17} let the attacker construct both inputs. A forger here must instead contend with targets set by honest keys and signatures. We reduce multi-user existential unforgeability (\tg{MU-EUF-CMA}) to games for preimages, honest-target collisions, pseudorandomness, undetectability and target-subset resilience. Each game has a checkable outcome (Definition~\ref{def:assumptions}). The reduction does not assume ordinary collision resistance.
-+Suppose cryptanalysts discover a new weakness in a symmetric primitive. Two questions help determine whether such a weakness threatens a signature scheme: who controls the inputs, and how many blocks the attacker can vary in one call. Landmark practical collisions on MD5~\cite{Wang05} and SHA-1~\cite{SBKAM17} let the attacker choose both inputs and chain differences across multiple compression blocks.
++Suppose cryptanalysts discover a new weakness in a symmetric primitive. Two questions help determine whether such a weakness threatens a signature scheme: who controls the inputs, and how many blocks the attacker can vary in one call. Landmark practical collisions on MD5~\cite{Wang05} and SHA-1~\cite{SBKAM17} let the attacker choose both inputs and chain differences across multiple compression blocks. The SPHINCS$^+$ reduction~\cite{BHKNRS19} already addresses input control: inside the trees, a forger must match an honest node's value with a different input at the same address. SLINCS preserves that honest-target discipline and goes a step further by confining every internal tree and chain call to a single block.
  
 -The natural starting point is SPHINCS$^+$ and its standardized form, FIPS~205 SLH-DSA~\cite{BHKNRS19,fips205}, which carry a strong proof tradition: H\"ulsing and Kudinov recovered a tight standard-model proof~\cite[Thm.~1]{HK22}, and Barbosa, Dupressoir, H\"ulsing, Meijers, and Strub machine-checked it in EasyCrypt~\cite{BDHMS24}. Five considerations led us to a different design:
 -\begin{enumerate}[leftmargin=1.6em,itemsep=1.5pt,topsep=2pt]
@@ -38,7 +37,8 @@
 -  \item \textbf{Multi-block internal hashes.} $T_{\mathrm{len}}$ hashes FORS roots and WOTS$^+$ endpoints as multi-block inputs (excluding the precomputable seed block: up to $582$\,B / 10 SHA-256 blocks at Category~1, $1{,}246$\,B / 10 SHA-512 blocks at Category~3, and $2{,}166$\,B / 18 blocks at Category~5). Perlner, Kelsey, and Cooper exploited this multi-block surface to break round-3 Category~5 SPHINCS$^+$-SHA-256~\cite{PKC22}; FIPS~205 responded by moving to SHA-512.
 -  \item \textbf{Where to stop the reduction.} H\"ulsing and Kudinov~\cite[Sec.~5]{HK22} avoid \tg{SM-DSPR} on WOTS-TW chains. For FORS, the EasyCrypt proof first reaches an opening-preimage game~\cite[Thm.~1]{BDHMS24}, then bounds that game by a decisional term plus three times a target-collision term~\cite[Thm.~2]{BDHMS24}. We stop at a capped multi-key opening game. A challenger can check an unopened preimage directly, without evaluating a function-dependent second-preimage baseline.
 -\end{enumerate}
-+The SPHINCS$^+$ reduction~\cite{BHKNRS19} already addresses input control: inside the trees, a forger must match an honest node's value with a different input at the same address. SLINCS preserves that honest-target discipline and goes a step further by confining every internal tree and chain call to a single block.
++\paragraph{One block at each address.}
++SPHINCS$^+$ hashes all the chain endpoints of a Winternitz key in one multi-block call. In SLH-DSA-SHA2-128s, the 35 endpoints occupy $35\times16=560$ bytes; after the precomputable public-seed block, the 22-byte address, endpoints, and padding span ten SHA-256 blocks~\cite[\S\S5, 11]{fips205}.
  
 -\paragraph{Contributions: three pillars.}
 -We distinguish the security reduction, the design choices it motivates, and the evidence checked by machine.
@@ -47,26 +47,18 @@
 -  \item \textbf{Structural security arguments (Section~\ref{sec:rationale}).} A reduction says what an attacker must break; structure decides what the attacker has to work with. Every internal $\Piprf$ and $\Pithf$ call reads one block of at most 64 bytes, so any collision inside the trees must lie within a single block; the practical MD5~\cite{Wang05} and SHA-1~\cite{SBKAM17} collisions and the attack of~\cite{PKC22} all chain multiple blocks. BLINCS takes every internal result from the first 32 folded output bytes, and backward key recovery~\cite{blincs_whitebox} needs extended XOF output beyond it. Every public seed directly supplies the full 256-bit key to $\Pithf$. And \tg{WOTS-MT} reaches its fixed verifier sum by combinatorial unranking, so signing and verification perform fixed work for a given message length and cache configuration (signing reads the message twice and verification reads it once, taking 560 calls at $N{=}128$ for a message of at most 64\,B) and eliminate the counter-skip fault surface of counter grinding. Table~\ref{tab:tensions} lists each departure from SPHINCS$^+$ with its cost.
 -  \item \textbf{Verification in two independent kernels (Section~\ref{sec:mech}).} Lean~4 and HOL~Light check the 32 results in Table~\ref{tab:mech_index}. The new proofs go beyond comparing success bits on a shared tape. They derive adaptive transcript laws, separate the reduction's coins from private challenge inputs, and normalize the resulting advantages under the public-seed cap. They connect the concrete 4-slice CNS encoder, counters and wire codecs to the final $\SLINCS[128]$ inequality. Both provers also check the six rational Binomial certificates and the negative-association argument for worst-user coverage.
 -\end{enumerate}
-+\paragraph{One block at each address.}
-+SPHINCS$^+$ hashes all the chain endpoints of a Winternitz key in one multi-block call. In SLH-DSA-SHA2-128s, the 35 endpoints occupy $35\times16=560$ bytes; after the precomputable public-seed block, the 22-byte address, endpoints, and padding span ten SHA-256 blocks~\cite[\S\S5, 11]{fips205}.
- 
 +$\SLINCS[128]$ folds its 64 endpoints four at a time in a small balanced tree: $64\to16\to4\to1$. Four 16-byte children fill one 64-byte block, while the 256-bit public seed and 58-bit address enter as separate arguments. Each of the 21 folding groups has its own distinct address, so a child supplies 16 bytes of data and neither the key nor the address.
-+
+ 
 +Whenever a forger alters the endpoint list without changing its root, following a changed endpoint up both trees locates an exact address where two distinct 64-byte blocks mapped to the same 16-byte output under the signer's seed, with one block fixed by the honest signer (Lemma~\ref{lem:extract}). Every such forgery yields a single-block honest-target collision---precisely the event that \tg{SM-TCR} bounds across all users' trees.
 +
 +Why confine every internal call to one block? Historical practical collisions on MD5~\cite{Wang05} and SHA-1~\cite{SBKAM17} exploited differences propagated across successive compression blocks. Multi-block hashing also enabled Perlner, Kelsey, and Cooper~\cite{PKC22} to break the Category~5 security claim of the round-three SPHINCS$^+$-SHA-256 submission by targeting intermediate chaining values inside the multi-block Winternitz public-key hash. FIPS~205 addressed that instance by switching Category~5 SHA-2 parameter sets to SHA-512~\cite[App.~A]{fips205}. SLINCS removes the multi-block surface at the interface: no tree or chain call accepts a second data block, so a single-compression primitive has no intermediate chaining value inside the trees. What remains is a single-block honest-target collision, directly bounded by \tg{SM-TCR}.
 +
 +Only the two calls to $\Pimsg$ that hash the message itself may span multiple blocks. There, signing derives a fresh per-signature randomized key before reading the message, so the reduction relies on salt pseudorandomness and target-subset resilience rather than ordinary collision resistance.
 +
-+\paragraph{Direct multi-user security across $10^{15}$ keys.}
-+Real signature deployments expose many independent public keys at once, where multi-target attacks~\cite{HRS16} and public-seed collisions become concrete concerns. Both the tight standard-model proof of H\"ulsing and Kudinov~\cite[Thm.~3]{HK22} and its EasyCrypt formalization by Barbosa et al.~\cite[Thm.~4, Listing~6]{BDHMS24} prove \tg{EUF-CMA} for a single verifying key (the multiple FORS instances in~\cite{BDHMS24} belong to that one key).
-+
-+Theorem~\ref{thm:main} proves \tg{MU-EUF-CMA} directly across up to $U = 10^{15}$ independently generated verifying keys. The forger may interleave adaptive signing requests across all $U$ keys and choose its target user only at the end, winning on any message unsigned under that chosen key (even if another user signed the same message). The experiment gives the forger no signing keys. Rather than multiplying a single-key bound by $U$, Theorem~\ref{thm:main} embeds challenges in all $U$ users at once and accounts explicitly for public-seed multiplicities and multi-user simulator setup.
-+
 +\paragraph{Cutting unnecessary budget and widening public seeds.}
-+256-bit public seeds cut the pairwise seed-collision bound across $10^{15}$ keys from about $2^{-29}$ (at 128 bits) to below $2^{-157}$ (Section~\ref{sec:rationale}), adding 16 bytes to the verifying key.
++SLH-DSA provisions $2^{64} \approx 1.8\times 10^{19}$ signatures per key---headroom that deployed keys almost never use. SLINCS trims that unused budget to $10^9$ signatures per key (enforced operationally across copies of a key~\cite{blincs_spec}): enough to sign ten messages per second nonstop for more than three years, while retaining over 64 bits of classical idealized FORS coverage even at $100\times$ overuse ($10^{11}$ signatures)---ample for almost all real-world deployments. Trimming the unused tree height from 63 to 30 collapses the hypertree from seven layers to three. At $N=128$, that frees budget for shorter 4-step Winternitz chains (cutting the chain hybrid ladder from 14 steps to 3), cuts short-message verification calls by $3.79\times$, keeps full-tree multi-user simulation well below $2^{128}$, and trims 1,200 bytes from every signature (Table~\ref{tab:tensions}). Those gains let more systems fit conservative hash-based signatures into their deployments instead of reaching for potentially less secure alternatives.
 +
-+SLH-DSA provisions $2^{64} \approx 1.8\times 10^{19}$ signatures per key---far more than deployed keys need. SLINCS trims that unnecessary headroom to $10^9$ signatures per key (enforced operationally across copies of a key~\cite{blincs_spec}): still enough to sign ten messages per second nonstop for more than three years, while retaining over 64 bits of classical idealized FORS coverage even at $100\times$ overuse ($10^{11}$ signatures). Trimming the unused tree height from 63 to 30 collapses the hypertree from seven layers to three. That frees enough budget at $N=128$ to use shorter 4-step Winternitz chains (cutting the chain hybrid ladder from 14 steps to 3), cut short-message verification calls by $3.79\times$, keep full-tree multi-user simulation well below $2^{128}$, and still make every signature 1,200 bytes smaller (Table~\ref{tab:tensions}).
++Widening the public seed to 256 bits adds 16 bytes to the verifying key while cutting the pairwise seed-collision bound across $10^{15}$ keys from about $2^{-29}$ (at 128 bits) to below $2^{-157}$ (Section~\ref{sec:rationale}).
 +
  \begin{table}[htbp]
  \centering
@@ -104,29 +96,27 @@
  
 -\paragraph{Comparison with the EasyCrypt proof.}
 -In~\cite[Thm.~4, Listing~6]{BDHMS24}, Barbosa et al.\ prove \tg{EUF-CMA} for SPHINCS$^+$ with one key. Their multi-instance FORS analysis concerns many trees under that key. Here the adversary sees many independently generated verifying keys (\tg{MU-EUF-CMA}); the reduction handles all $U$ users directly without multiplying a single-key bound by $U$. At $w=5$ the Winternitz coefficient falls from $w-2=14$ at $w=16$ to three unit-weight terms. For FORS we retain a multi-key version of \tg{OpenPRE} and stop at that game; the EasyCrypt bound adds \tg{DSPR} and $3\cdot\tg{TCR}$ terms. In their \href{https://github.com/MM45/FV-SPHINCSPLUS-EC/blob/a28e4c53897a4bb57b575a177225862d48f824b7/proofs/TweakableHashFunctions.eca\#L224}{opening game}, the adversary commits to tweaks before seeing the public parameter and images. Our definition permits choosing targets after seed disclosure, but $\mathcal B_6$ needs only the fixed list of all FORS leaf addresses. In both arguments the openings are adaptive.
-+\paragraph{What a forgery yields.}
-+The reduction first replaces secret derivations and signing salts with uniform values via two \tg{PRF} hops, then charges honest-target collisions ($\BadCol$) \emph{before} replacing hidden chain values with uniform random strings. Keeping the collision test inside each chain-shortening hybrid avoids the WOTS$^+$ proof-ordering pitfall identified by Kudinov, Kiktenko, and Fedorov~\cite{KKF21}, and $w=5$ reduces the chain hybrid ladder to three \tg{SM-UD} steps instead of fourteen at $w=16$~\cite{BDG23,BDHMS24}.
++\paragraph{Separate primitive roles.}
++Rather than asking one undifferentiated hash function to serve every task, $\SLINCSfull$ defines the primitive's three roles separately: secret derivation ($\Piprf$), single-block tree and chain hashing ($\Pithf$), and variable-length message hashing ($\Pimsg$). Separating those roles serves both black-box and white-box security. In the abstract reduction, each role carries only the exact falsifiable assumptions it uses: $\tgu{PRF_S}$ binds solely to $\Piprf$, the four tree and chain games (\tg{SM-TCR}, \tg{SM-UD}, \tg{SM-PRE}, \tg{SM-oPRE}) bind solely to $\Pithf$, and variable-length hashing enters only through $\Pimsg$ in $\tgu{PRF_msg}$ and \tg{ITSR}. In white-box engineering~\cite{blincs_design,blincs_whitebox}, each role can specify the exact internal structure, key-and-tweak interface, and round margin its job requires---for example, non-iterated single-block compression with a full 256-bit key and separate 58-bit address for $\Pithf$ versus arbitrary-length streaming for $\Pimsg$. The roles may use distinct primitives (verification never calls $\Piprf$), or a single keyed family separated by explicit 4-bit domain tags as in BLINCS~\cite{blincs_spec}.
  
 -The two developments also answer different verification questions. EasyCrypt's probabilistic relational Hoare logic (pRHL) and modules reason about imperative adversaries and access to program state. Our two kernels reason about finite distributions of interactive strategies and prove the view equalities directly. They reach the packed byte experiment and the FORS occupancy calculations, including negative association. Neither the number of kernels nor the shorter chains by themselves establish a security ordering between different schemes.
-+In the final game, any surviving forgery yields no honest-target collision. If it changes the value authenticated by a Winternitz key, the constant-sum antichain forces an unrevealed chain step, giving an explicit preimage (\tg{SM-PRE}). Otherwise it reaches FORS, where the message digest selects a slot and one leaf in each of $k$ trees. If prior signatures under that user's key have already opened every selected leaf at that slot, the reduction wins target-subset resilience (\tg{ITSR}); if even one leaf remains unopened, the forgery supplies a preimage for it (Figure~\ref{fig:reduction}).
++\paragraph{What a forgery yields.}
++Theorem~\ref{thm:main} proves existential unforgeability (\tg{MU-EUF-CMA}) directly across up to $U = 10^{15}$ independently generated verifying keys, without multiplying a single-key bound by $U$ (whereas~\cite[Thm.~3]{HK22} and~\cite[Thm.~4, Listing~6]{BDHMS24} prove single-key \tg{EUF-CMA}). The forger may interleave adaptive signing queries across all $U$ keys (without receiving any signing keys) and choose its target key at the end, winning on any message unsigned under that key.
  
 -\paragraph{Scope.}
 -This paper analyzes $\SLINCS$ over an abstract triple $(\Piprf, \Pithf, \Pimsg)$, so Theorem~\ref{thm:main} is primitive-agnostic and holds in the standard model; the idealizations used for concrete numbers are Corollary~\ref{cor:concrete}'s ideal-primitive advantage scaling, an auxiliary classical random-function bound for \tg{SM-oPRE} (Remark~\ref{rem:opre}), and the random-function model of $\tgu{H_msg}$ used to evaluate FORS margins (Section~\ref{sec:fors}). The normative specification of the BLAKE3 instantiation, $\mathrm{BLINCS} = \mathrm{SLINCS}\text{-}128[\mathrm{BLAKE3f},\allowbreak\mathrm{BLAKE3f},\allowbreak\mathrm{BLAKE3}]$, is~\cite{blincs_spec}; its white-box cryptanalysis and reversible-circuit CRQC cost model are in~\cite{blincs_whitebox}.
++The reduction first replaces secret derivations and signing salts with uniform values via two \tg{PRF} hops, then charges honest-target collisions ($\BadCol$) \emph{before} replacing hidden chain values with uniform random strings. Keeping the collision test inside each chain-shortening hybrid avoids the WOTS$^+$ proof-ordering pitfall identified by Kudinov, Kiktenko, and Fedorov~\cite{KKF21}, and $w=5$ reduces the chain hybrid ladder to three \tg{SM-UD} steps instead of fourteen at $w=16$~\cite{BDG23,BDHMS24}. In the final game, any surviving forgery yields no honest-target collision. If it changes the value authenticated by a Winternitz key, the constant-sum antichain forces an unrevealed chain step, giving an explicit preimage (\tg{SM-PRE}). Otherwise it reaches FORS, where the message digest selects a slot and one leaf in each of $k$ trees: if prior signatures under that user's key already opened every selected leaf at that slot, the reduction wins target-subset resilience (\tg{ITSR}); if even one leaf remains unopened, the forgery supplies a preimage for it (Figure~\ref{fig:reduction}).
+ 
 +\paragraph{A directly checkable FORS game.}
 +For that unopened-leaf case, the EasyCrypt proof first reaches an opening game, \tg{OpenPRE}~\cite[Thm.~1]{BDHMS24}, and then bounds it by a decisional second-preimage term (\tg{SM-DSPR}) plus three times a target-collision term~\cite[Thm.~2]{BDHMS24}. In \tg{SM-DSPR}, the adversary outputs a single bit guessing whether a second preimage exists; neither the predicate nor its function-dependent baseline $\Pr[\mathrm{SP}{=}1]$ admits an efficient black-box test (Appendix~\ref{app:dspr}).
- 
++
 +SLINCS instead retains the multi-key adaptive-opening game \tg{SM-oPRE} directly under the public-seed multiplicity cap. The adversary sees leaf hashes, adaptively opens secrets of its choice, and must produce a preimage for a leaf it left unopened. A challenger verifies a claimed win by checking the opening log and hashing once---making every primitive assumption in Theorem~\ref{thm:main} a falsifiable game in Naor's sense~\cite{Nao03}; cryptanalysts can evaluate \tg{SM-oPRE} directly rather than through the factor-3 bridge. Remark~\ref{rem:opre} additionally gives an explicit classical random-function bound for \tg{SM-oPRE}. Definition~\ref{def:assumptions} allows choosing challenge addresses even after seed disclosure (more permissive than the pre-committed addresses in~\href{https://github.com/MM45/FV-SPHINCSPLUS-EC/blob/a28e4c53897a4bb57b575a177225862d48f824b7/proofs/TweakableHashFunctions.eca\#L224}{the EasyCrypt game}), and our reduction $\mathcal B_6$ needs only the fixed list of FORS leaf addresses.
 +
-+\paragraph{Why dual-kernel, byte-level formal verification.}
-+Our mechanization goes beyond the single-key abstract EasyCrypt formalization~\cite{BDHMS24} in three concrete directions:
-+\begin{enumerate}[leftmargin=1.6em,itemsep=1.5pt,topsep=2pt]
-+  \item \textbf{Two independent proof kernels and models:} Lean~4 (modeling the forger as an interactive choice tree, no Mathlib) and HOL~Light (modeling it as a state machine over real probabilities) independently check all 32 results from separate probability formalizations, so a kernel defect or proof-script error confined to one prover cannot pass both; the two developments thus check the same claim through different representations of the experiment.
-+  \item \textbf{Direct multi-user coverage:} Both kernels verify \tg{MU-EUF-CMA} across up to $U = 10^{15}$ independent keys with explicit public-seed caps, rather than a single verifying key.
-+  \item \textbf{End-to-end byte encodings and occupancy certificates:} For $\SLINCS[128]$, both developments start from canonical 48-byte verifying keys and 6,656-byte signatures, connect the concrete four-slice CNS encoder and 58-bit packed counters through adaptive transcript sampling to the nine-reduction probability bound---including bottom-up blind registration before seed disclosure~\mref{M31}---and machine-check the rational FORS Binomial floors and multinomial negative-association bound~\mref{M8}--\mref{M9}, \mref{M28}.
-+\end{enumerate}
++\paragraph{Byte-level formal verification.}
++Prior mechanized proofs for SPHINCS$^+$~\cite{BDHMS24} check a single-key protocol at an abstract specification level. For $\SLINCS[128]$, our formalization connects the concrete wire format---canonical 48-byte verifying keys, 6,656-byte signatures, the four-slice CNS encoder, and 58-bit packed counters---through adaptive transcript sampling and bottom-up blind target registration~\mref{M31} all the way to the nine-reduction \tg{MU-EUF-CMA} probability bound across $U \le 10^{15}$ keys, and machine-checks the rational FORS Binomial floors and multinomial negative-association bound~\mref{M8}--\mref{M9}, \mref{M28}. All 32 results are checked in Lean~4 and HOL~Light (Section~\ref{sec:mech}).
 +
 +\paragraph{Organization and companions.}
-+Section~\ref{sec:spec} defines $\SLINCSfull$ mathematically; Section~\ref{sec:main} proves Theorem~\ref{thm:main} in the standard model; Section~\ref{sec:fors} evaluates FORS occupancy under an idealized composite $\tgu{H_msg}$; Section~\ref{sec:mech} indexes the dual formalization and trust boundary (Section~\ref{sec:scope}); and Section~\ref{sec:compare} compares proof architectures and metrics. Design trade-offs appear in~\cite{blincs_design}; BLINCS~\cite{blincs_spec} instantiates $\SLINCS[128]$ with keyed BLAKE3~\cite{blake3spec}, analyzed in the companion white-box study~\cite{blincs_whitebox}.
++Section~\ref{sec:spec} defines $\SLINCSfull$ mathematically; Section~\ref{sec:main} proves Theorem~\ref{thm:main} in the standard model; Section~\ref{sec:fors} evaluates FORS occupancy under an idealized composite $\tgu{H_msg}$; Section~\ref{sec:mech} indexes the formalization and trust boundary (Section~\ref{sec:scope}); and Section~\ref{sec:compare} compares proof architectures and metrics. Design trade-offs appear in~\cite{blincs_design}; BLINCS~\cite{blincs_spec} instantiates $\SLINCS[128]$ with keyed BLAKE3~\cite{blake3spec}, analyzed in the companion white-box study~\cite{blincs_whitebox}.
 +
  \section{Mathematical Definition of SLINCS-N}
  \label{sec:spec}
@@ -150,7 +140,7 @@
  Table~\ref{tab:notation} summarizes the main notation.
  
  \begin{table}[htbp]
-@@ -166,11 +188,11 @@
+@@ -166,11 +179,11 @@
    C_3(P, x_0..x_2, \addr) &:= \Pi_{\mathrm{THF},n}(P, x_0 \parallel x_1 \parallel x_2, \addr), \\
    C_4(P, x_0..x_3, \addr) &:= \Pi_{\mathrm{THF},n}(P, x_0 \parallel x_1 \parallel x_2 \parallel x_3, \addr),
  \end{align*}
@@ -164,7 +154,7 @@
  \label{tab:domains}
  \scriptsize
  \setlength{\tabcolsep}{2.9pt}
-@@ -237,7 +259,7 @@
+@@ -237,7 +250,7 @@
     \textcolor{safecolor}{\rule{2.2mm}{1.7mm}}\,Tree/chain ($\Pithf$)\quad
     \textcolor{warncolor}{\rule{2.2mm}{1.7mm}}\,$\Piprf$ (secret, $\le 32$\,B)};
  \end{tikzpicture}
@@ -173,7 +163,7 @@
  \label{fig:dataflow}
  \end{figure}
  
-@@ -252,7 +274,7 @@
+@@ -252,7 +265,7 @@
  
  \begin{table}[htbp]
  \centering
@@ -182,7 +172,7 @@
  \label{tab:params}
  \scriptsize
  \setlength{\tabcolsep}{2.2pt}
-@@ -268,25 +290,23 @@
+@@ -268,25 +281,23 @@
  \tblnote{For $N=144$ use buckets $(25,18,13,9,7)$ and slices $(63,42,26,13)$; for $N=160$ use $(30,20,15,9,7)$ and $(73,46,28,13)$~\cite{blincs_spec}. In each case the slice ranges fit the successive binomial capacities, so ranking recovers every slice.}
  \end{table}
  
@@ -222,7 +212,7 @@
  \section{Standard-Model Multi-User EUF-CMA Security}
  \label{sec:main}
  
-@@ -312,7 +332,7 @@
+@@ -312,7 +323,7 @@
  
  \begin{remark}[Adaptive openings at a shared public seed]
  \label{rem:opre}
@@ -231,7 +221,16 @@
  \[
   \min\left\{1,\;\frac{2F d(P)}{D} + \frac{2\omega(q+1)}{D-q-\omega+1}\right\}
   \qquad(q+\omega\le D).
-@@ -395,12 +415,12 @@
+@@ -323,7 +334,7 @@
+ \end{remark}
+ 
+ \paragraph{Structural extraction lemmas.}
+-Two deterministic combinatorial lemmas govern how any accepting forgery extracts an honest-target hash violation; both are dual-verified in Lean~4 and HOL~Light.
++Two deterministic combinatorial lemmas govern how any accepting forgery extracts an honest-target hash violation; both are verified in Lean~4 and HOL~Light.
+ 
+ \begin{lemma}[Honest-target position-exact folding and Merkle TCR extraction]
+ \label{lem:extract}
+@@ -395,12 +406,12 @@
  \end{align}
  where $w - 2 = 3$, $\varepsilon_{\mathrm{seed}}(U, 1) = \binom{U}{2}2^{-256}$, $\varepsilon_{\mathrm{seed}}(U, 2) = \binom{U}{3}2^{-512}$, $p_{\mathrm{tcr}} = U \cdot C_{\mathrm{pub}}$, $p_{\mathrm{ud}} = p_{\mathrm{wots}} = U \cdot N_{\mathrm{W}} \cdot L$, $p_{\mathrm{fors}} = U \cdot 2^{30} \cdot k \cdot 2^a$, and $q_{\mathrm{open}} = k Q_s$. Neither \tg{SM-DSPR} nor collision resistance on $\Pimsg$ appears in~\eqref{eq:main_bound}. In a random-access implementation, store each distinct tree value once and address it by its coordinates. With $L_M$ the total message length processed by the simulator (including the forgery), the work is $t_{\mathcal A}+O(U C_{\mathrm{all}}+Q_s+L_M+1)$ for fixed profiles. This includes digest passes, log maintenance, verification and extraction. The exact structural counts do not set the constants in that time bound.
  \end{theorem}
@@ -246,7 +245,7 @@
  \end{remark}
  
  \begin{figure}[!hb]
-@@ -444,7 +464,7 @@
+@@ -444,7 +455,7 @@
  Write $W_i$ for the event that $\mathcal{A}$ outputs an accepting fresh forgery in game $G_i$. We sample its private coins independently of the challenger. Write $W_{2^-}$ for success immediately before the seed check. From $G_2$ onwards probabilities are conditional on $G$, denoted by $\Pr_G$. Only the two \tg{PRF} gaps and the seed term use the original seed law.
  
  \paragraph{Domain separation.}
@@ -255,7 +254,7 @@
  
  \paragraph{Step 1 ($G_0 \to G_1 \to G_2$).}
  In the real game $G_0$, constructing the entire tree gives the same results as computing just the required subtrees~\mref{M13}. Reduction $\mathcal B_1$ uses its oracle for each distinct secret derivation in domains \tg{0x4}, \tg{0x8} and \tg{0xC}. In the random world $G_1$, each new input for a user returns an independent uniform 32-byte string. At $N=128$, splitting a reply in the first two domains gives two independent 16-byte secrets. Next $\mathcal B_2$ substitutes its oracle for the signing randomizer. Its ideal world uses a random function on $(u,\tgu{opt_rand},M)$, so repeated inputs return the cached value. Sampling the whole table or drawing each new entry on demand gives the same adaptive transcript law~\mref{M25}. Hence~\mref{M21}
-@@ -506,10 +526,10 @@
+@@ -506,10 +517,10 @@
   \varepsilon_{\mathrm{seed}} + 6c\,\omega T/2^N + 2d\,UT/2^{256}
         + \Adv^{\mathrm{ITSR}}_{U,\omega,q_s}(\mathcal B_5).
  \]
@@ -268,7 +267,7 @@
  \end{enumerate}
  \end{corollary}
  
-@@ -533,21 +553,17 @@
+@@ -533,21 +544,17 @@
  PRF top $U{\cdot}C_{\mathrm{top}}$ / online & $2^{72.11}$ / $2^{97.60}$ & $2^{72.46}$ / $2^{97.99}$ & $2^{72.63}$ / $2^{98.51}$ & $\mathcal{B}_1,\mathcal{B}_2$ only; online at $Q_s{=}10^{24}$ (Rem~\ref{rem:online}) \\
  \bottomrule
  \end{tabularx}
@@ -294,7 +293,7 @@
  \end{remark}
  
  \section{Exact Binomial and Multi-User FORS / \tg{ITSR} Analysis}
-@@ -582,10 +598,10 @@
+@@ -582,15 +589,15 @@
      =: p_{\mathrm{NA}}.
      \label{eq:mu_na}
    \end{align}
@@ -307,7 +306,13 @@
  \end{thmframe}
  
  \begin{table}[htbp]
-@@ -605,7 +621,7 @@
+ \centering
+-\caption{Exact single-user Binomial FORS security ($-\log_2 p_{\mathrm{FORS}}$, in bits), dual-certified rational floors~\mref{M9}, and worst-user multi-user NA bounds ($-\log_2 p_{\mathrm{NA}}$ at $U = 10^{15}$, in bits) at $1\times$ ($10^9$), $10\times$ ($10^{10}$), and $100\times$ ($10^{11}$) budgets ($H{=}30$).}
++\caption{Exact single-user Binomial FORS security ($-\log_2 p_{\mathrm{FORS}}$, in bits), machine-checked rational floors~\mref{M9}, and worst-user multi-user NA bounds ($-\log_2 p_{\mathrm{NA}}$ at $U = 10^{15}$, in bits) at $1\times$ ($10^9$), $10\times$ ($10^{10}$), and $100\times$ ($10^{11}$) budgets ($H{=}30$).}
+ \label{tab:fors}
+ \fontsize{6.5}{7.8}\selectfont
+ \setlength{\tabcolsep}{2.4pt}
+@@ -605,7 +612,7 @@
  $\mathrm{SLINCS}\text{-}160$ & $18{\times}2^{12}$ & \textbf{177.48}\,b & 145.21\,b & 96.47\,b ($>96.06$) & \textbf{164.14}\,b & 141.27\,b & 96.13\,b \\
  \bottomrule
  \end{tabularx}
@@ -316,7 +321,7 @@
  \end{table}
  
  \begin{proof}[Proof of Theorem~\ref{thm:fors}]
-@@ -641,18 +657,18 @@
+@@ -641,18 +648,18 @@
  
  A win requires stopping or a covered trial before stopping. Fix the arrays without conditioning on future survival. Each fresh direct answer before stopping is independent and uniform. Its chance of coverage for at least one eligible user is at most $m(P)\max_u p_u$ by a union bound. Allow one more trial for an unqueried output. A point first assigned by signing cannot win for its originating user. It can win for another user sharing the seed, even without a direct query. For each ordered equal-seed pair, the first user's $q_s$ pre-drawn entries are independent of the other's array. Before any adaptive selection, their chance of containing a covered entry is at most $q_s p_{\mathrm{FORS}}$. Summing over $2d(P)$ ordered pairs and averaging proves~\eqref{eq:itsr}.
  
@@ -327,29 +332,30 @@
 -Let $B=2^H$, $s=2^a$, $z=(R+1)/R$ for an integer $R>0$, and set $\lambda=s^k\ln z$. Then the clipped exponential moment is $M=\mathbb E[z^{\min(O,r_0,s)^k}]$. HOL~Light proves~\eqref{eq:mu_na} for all positive $\lambda$. Lean uses the discrete supporting line $y\le T-R+Rz^{y-T}$ for integer $y\ge0$ and $T\ge R$. Taking $T$ with $z^T\ge U M^B$ bounds the clipped contribution by $T/(B s^k)$ in both formulations. The separate \href{https://github.com/servil-software-factory/blincs-paper/blob/\pinnedsha/check_fors_bounds.py}{\tgu{check_fors_bounds.py}} records $R$ and $r_0$ for each column. It encloses the finite Binomial recurrence with outward-rounded integer arithmetic on a $2^{-640}$ grid, bounds the omitted mass after 512 terms, and checks the logarithm intervals by powering. The decimal entries are rounded to nearest, not claimed as exact optima.
 +Let $B=2^H$, $s=2^a$, $z=(R+1)/R$ for an integer $R>0$, and set $\lambda=s^k\ln z$. Then the clipped exponential moment is $M=\mathbb E[z^{\min(O,r_0,s)^k}]$. HOL~Light proves~\eqref{eq:mu_na} for all positive $\lambda$. Lean uses the discrete supporting line $y\le T-R+Rz^{y-T}$ for integer $y\ge0$ and $T\ge R$. Taking $T$ with $z^T\ge U M^B$ bounds the clipped contribution by $T/(B s^k)$ in both formulations. The separate \href{https://github.com/servil-software-factory/blincs-paper/blob/\pinnedsha/check_fors_bounds.py}{\tgu{check_fors_bounds.py}} records $R$ and $r_0$ for each column. It encloses the finite Binomial recurrence with outward-rounded integer arithmetic on a $2^{-640}$ grid, bounds the omitted mass after 512 terms, and checks the logarithm intervals by powering. Table~\ref{tab:fors} reports decimal entries rounded to nearest.
  
- \section{Dual Formal Verification in Lean~4 and HOL~Light}
+-\section{Dual Formal Verification in Lean~4 and HOL~Light}
++\section{Formal Verification in Lean~4 and HOL~Light}
  \label{sec:mech}
  
 -The two developments work from the same design but use different probability models, different encodings of interaction and different constructions of the blind target register. They provide independent checks of the mathematical argument. They can still share a modeling error. For that reason we give both the theorem locations and the limits of the statements.
-+We formalize the $\SLINCS[128]$ multi-user ($U \le 10^{15}$) adaptive byte-level reduction independently in Lean~4 and HOL~Light, using distinct probability models, interaction encodings (choice trees vs.\ state machines), and blind target-registration constructions.
++We formalize the $\SLINCS[128]$ multi-user ($U \le 10^{15}$) adaptive byte-level reduction in Lean~4 (interactive choice trees) and HOL~Light (state machines over real probabilities), covering all 32 results in Table~\ref{tab:mech_index}.
  
  \paragraph{Replaying the audits.}
 -At commit \tg{\pinnedshort}, run \href{\codebase/check_suite.sh}{\tg{sh lean/check\_suite.sh all}}. Lean~4 (\tg{v4.36.0}, no Mathlib) compiles with warnings promoted to errors. The 221 \tg{\#print axioms} reports use only subsets of \tg{propext}, \tg{Classical.choice} and \tg{Quot.sound}. HOL~Light (\tg{3.2.0}, OCaml~5.2.1) checks 251 statements for empty hypothesis lists and checks that the active axioms are exactly \tg{ETA\_AX}, \tg{SELECT\_AX}, \tg{INFINITY\_AX}. There are no added axioms or external evaluation shortcuts. Table~\ref{tab:audit_counts} counts audit entries, not separate security claims. Table~\ref{tab:mech_index} groups them into 32 results; \mref{M19}--\mref{M20} concern the comparison in Appendix~\ref{app:dspr}, not the SLINCS reduction.
-+At commit \tg{\pinnedshort}, run \href{\codebase/check_suite.sh}{\tg{sh lean/check\_suite.sh all}}. Lean~4 (\tg{v4.36.0}, no Mathlib) compiles with warnings promoted to errors; all 221 \tg{\#print axioms} reports depend only on subsets of \tg{propext}, \tg{Classical.choice}, and \tg{Quot.sound}. HOL~Light (\tg{3.2.0}, OCaml~5.2.1) verifies 251 theorems with empty hypothesis lists using only the three standard axioms \tg{ETA\_AX}, \tg{SELECT\_AX}, and \tg{INFINITY\_AX}, with zero added axioms or external evaluation shortcuts. Table~\ref{tab:audit_counts} summarizes the audited modules, and Table~\ref{tab:mech_index} indexes all 32 dual-checked results (\mref{M19}--\mref{M20} formalize the comparative bridge in Appendix~\ref{app:dspr}).
++At commit \tg{\pinnedshort}, run \href{\codebase/check_suite.sh}{\tg{sh lean/check\_suite.sh all}}. Lean~4 (\tg{v4.36.0}, no Mathlib) compiles with warnings promoted to errors; all 221 \tg{\#print axioms} reports depend only on subsets of \tg{propext}, \tg{Classical.choice}, and \tg{Quot.sound}. HOL~Light (\tg{3.2.0}, OCaml~5.2.1) verifies 251 theorems with empty hypothesis lists using only the three standard axioms \tg{ETA\_AX}, \tg{SELECT\_AX}, and \tg{INFINITY\_AX}, with zero added axioms or external evaluation shortcuts. Table~\ref{tab:audit_counts} summarizes the audited modules, and Table~\ref{tab:mech_index} indexes all 32 machine-checked results (\mref{M19}--\mref{M20} formalize the comparative bridge in Appendix~\ref{app:dspr}).
  
  \begin{table}[htbp]
  \centering
-@@ -747,15 +763,13 @@
+@@ -747,15 +754,13 @@
    \item \textbf{Indexed targets and costs}~\mref{M31}--\mref{M32}. The register contains distinct packed addresses per user. Lean constructs it in 21 rounds from completed answers. HOL proves that the next request depends only on the issued prefix and local data. Extraction returns a row index and a second input. The preimage proofs justify masking unused replies and recording the opened leaves. Recursive counts give $C_{\mathrm{all}}$ and $C_{\mathrm{top}}$; the register length measures public targets.
  \end{itemize}
  
 -\paragraph{Limits of the statements.}
 -The kernels check finite, classical experiments over arbitrary primitives. Each table denotes a probability law or a function. Paper arguments, outside the kernels, construct an efficient simulator from these functions, bound its time and storage, and supply the quantum observation in Remark~\ref{rem:quantum}. Correctness of an imperative implementation and cryptanalytic security of a concrete primitive require separate verification (cf.~\cite{blincs_spec,blincs_whitebox}). Complete byte reductions are mechanized for $N=128$; for $N=144,160$, kernel coverage consists of folding, structural counts, and the single-user certificates. The occupancy results~\mref{M28} start at multinomial counts, while the adaptive coupling~\eqref{eq:itsr} and decimal enclosures are paper arguments. Both kernels prove an abstract capped byte-game bound over arbitrary separated primitive functions (decoupling $\Piprf$, $\Pithf$, and $\Pimsg$), while the packed specialization at commit~\tg{\pinnedshort} instantiates both short-input slots with a single function as in BLINCS.
--
--As a conformance check, the C generator reproduces \tgu{blincs_v2_kat.json} byte for byte. The Python reference checks three end-to-end vectors and 87 negative tests~\cite{blincs_spec}. These tests complement the proofs; they do not prove that either program implements the formal functions.
 +\paragraph{Trust boundary.}
-+The two proof kernels check finite, classical experiments over arbitrary primitive functions; independent formalizations reduce the risk of a prover or proof-script defect, though both start from the same mathematical specification. Paper arguments outside the kernels construct the efficient simulator, bound its runtime and storage, establish the adaptive \tg{ITSR} coupling~\eqref{eq:itsr} and decimal enclosures, and state the straight-line quantum lift (Remark~\ref{rem:quantum}). Simulator setup figures ($U{\cdot}C_{\mathrm{all}}$ and Corollary~\ref{cor:concrete}) measure proof-simulation overhead rather than attack cost (the SLH-DSA setup figure applies our accounting and is not a bound stated in~\cite{HK22,BDHMS24}), and the idealized FORS occupancy margins of Section~\ref{sec:fors} are classical fresh-digest bounds rather than concrete quantum or whole-implementation security ratings. Full byte-level reductions are mechanized for $N=128$, while for $N\in\{144,160\}$ both kernels check folding extraction, structural counts, and the single-user FORS certificates. The abstract capped byte-game theorem separates all three primitive roles; the packed specialization at commit~\tg{\pinnedshort} instantiates both short-input roles with one unspecified tag-separated function and a second unspecified message hash. Imperative implementation correctness~\cite{blincs_spec} and concrete primitive cryptanalysis~\cite{blincs_whitebox} are addressed separately; as empirical conformance checks alongside the proofs, the C generator reproduces the \href{https://github.com/servil-software-factory/blincs-paper/blob/\pinnedsha/blincs_v2_kat.json}{test-vector file} byte for byte and the Python reference checks three end-to-end vectors and 87 negative tests~\cite{blincs_spec}.
++The Lean~4 and HOL~Light developments check finite, classical experiments over arbitrary primitive functions from the same mathematical specification. Paper arguments outside the kernels construct the efficient simulator, bound its runtime and storage, establish the adaptive \tg{ITSR} coupling~\eqref{eq:itsr} and decimal enclosures, and state the straight-line quantum lift (Remark~\ref{rem:quantum}). Simulator setup figures ($U{\cdot}C_{\mathrm{all}}$ and Corollary~\ref{cor:concrete}) measure proof-simulation overhead rather than attack cost (the SLH-DSA setup figure applies our accounting and is not a bound stated in~\cite{HK22,BDHMS24}), and the idealized FORS occupancy margins of Section~\ref{sec:fors} are classical fresh-digest bounds rather than concrete quantum or whole-implementation security ratings. Full byte-level reductions are mechanized for $N=128$, while for $N\in\{144,160\}$ both kernels check folding extraction, structural counts, and the single-user FORS certificates. The abstract capped byte-game theorem separates all three primitive roles; the packed specialization at commit~\tg{\pinnedshort} instantiates both short-input roles with one unspecified tag-separated function and a second unspecified message hash. Imperative implementation correctness~\cite{blincs_spec} and concrete primitive cryptanalysis~\cite{blincs_whitebox} are addressed separately; as empirical conformance checks alongside the proofs, the C generator reproduces the \href{https://github.com/servil-software-factory/blincs-paper/blob/\pinnedsha/blincs_v2_kat.json}{test-vector file} byte for byte and the Python reference checks three end-to-end vectors and 87 negative tests~\cite{blincs_spec}.
  
+-As a conformance check, the C generator reproduces \tgu{blincs_v2_kat.json} byte for byte. The Python reference checks three end-to-end vectors and 87 negative tests~\cite{blincs_spec}. These tests complement the proofs; they do not prove that either program implements the formal functions.
+-
  \section[Comparison]{Comparison with SPHINCS$^+$, SLH-DSA, and \tg{BDHMS24}}
  \label{sec:compare}
  
@@ -358,7 +364,7 @@
  
  \begin{figure}[!hb]
  \centering
-@@ -806,18 +820,18 @@
+@@ -806,18 +811,18 @@
    \node[anchor=west, font=\sffamily\fontsize{5.9}{6.9}\selectfont, text=accent] at (0.41, 0.59) {\textbf{SLINCS-128} (6,656\,B): \textbf{560 exact}};
  \end{scope}
  \end{tikzpicture}
@@ -371,7 +377,7 @@
  \label{sec:headtohead}
  
 -Table~\ref{tab:fv_compare} compares proof goals and methods. Table~\ref{tab:metrics_compare} compares costs at the schemes' respective signing budgets. Its entropy row is a random-map estimate, not a loss in Theorem~\ref{thm:main}. Model distinct tweaks as independent random maps. For a uniform start, the loss is the mean log-size of the endpoint's fiber. In the large-domain limit the fiber size $Z_j$ of a uniformly chosen output after $j$ steps has generating function $f_0(z)=z$, $f_{j+1}(z)=\exp(f_j(z)-1)$: each backward step has a Poisson number of predecessors of mean one. Weighting outputs by their fiber size gives $\mathbb{E}[Z_j\log_2 Z_j]$ bits, taking the zero term as zero.
-+Table~\ref{tab:fv_compare} compares proof scope, assumptions, and mechanization across the SPHINCS$^+$ lineage and SLINCS. A central distinction is that many FORS targets under one verifying key are not the same as many independently generated signing keys: SLINCS proves \tg{MU-EUF-CMA} directly across $U \le 10^{15}$ independent keys in two independent proof assistants. Table~\ref{tab:metrics_compare} compares concrete metrics at each scheme's design budget (its chain-loss row is a random-map estimate). Model distinct tweaks as independent random maps. For a uniform start, the loss is the mean log-size of the endpoint's fiber. In the large-domain limit the fiber size $Z_j$ of a uniformly chosen output after $j$ steps has generating function $f_0(z)=z$, $f_{j+1}(z)=\exp(f_j(z)-1)$: each backward step has a Poisson number of predecessors of mean one. Weighting outputs by their fiber size gives $\mathbb{E}[Z_j\log_2 Z_j]$ bits, taking the zero term as zero.
++Table~\ref{tab:fv_compare} compares proof scope, assumptions, and mechanization across the SPHINCS$^+$ lineage and SLINCS, including single-key versus multi-key scope and the choice of \tg{SM-oPRE} over \tg{SM-DSPR}. Table~\ref{tab:metrics_compare} compares concrete metrics at each scheme's design budget (its chain-loss row is a random-map estimate). Model distinct tweaks as independent random maps. For a uniform start, the loss is the mean log-size of the endpoint's fiber. In the large-domain limit the fiber size $Z_j$ of a uniformly chosen output after $j$ steps has generating function $f_0(z)=z$, $f_{j+1}(z)=\exp(f_j(z)-1)$: each backward step has a Poisson number of predecessors of mean one. Weighting outputs by their fiber size gives $\mathbb{E}[Z_j\log_2 Z_j]$ bits, taking the zero term as zero.
  
  \begin{table}[htb]
  \centering
@@ -380,7 +386,7 @@
  \label{tab:fv_compare}
  \fontsize{6.2}{7.5}\selectfont
  \setlength{\tabcolsep}{1.8pt}
-@@ -827,13 +841,13 @@
+@@ -827,13 +832,13 @@
  \midrule
  BH19~\cite{BH19} & Hash properties & --- & Paper & Second-preimage and decisional assumptions imply preimage resistance. \\[2pt]
  BHKNRS19~\cite{BHKNRS19} & SPHINCS$^+$ & --- & Paper & Earlier proof uses \tg{SM-DSPR} for chains and FORS. \\[2pt]
@@ -396,7 +402,7 @@
  \end{table}
  
  \begin{table}[htb]
-@@ -850,7 +864,7 @@
+@@ -850,7 +855,7 @@
  Verify ($\Pi$ calls, $|M|{\le}64$\,B) & \textbf{560} (fixed) & \textbf{663} (fixed) & \textbf{711} (fixed) & 2,123.9 (mean) & 6,197.7 (mean) & 3,060.2 (mean) \\
  Sign ($\Pi$ calls, cached$^\dagger$) & \textbf{240,832} & \textbf{314,112} & \textbf{449,831} & 1,898,773 & 100,995 & 3,348,887 \\
  KeyGen ($\Pi$ calls) & 5,079,039 & 6,504,447 & 7,307,263 & 287,743 & 4,495 & 418,815 \\
@@ -405,7 +411,7 @@
  \tg{SM-UD} hops / chain loss & \textbf{3} / 2.03\,b & \textbf{3} / 2.03\,b & \textbf{3} / 2.03\,b & 14 / 3.64\,b & 14 / 3.64\,b & 14 / 3.64\,b \\
  MU seed coll.\ ($U{=}10^{15}$, $\omega{=}1$) & \textbf{$2^{-157.3}$} & \textbf{$2^{-157.3}$} & \textbf{$2^{-365.1}$} ($\omega{=}2$) & $2^{-29.3}$ ($2^{-109.1}$ at $\omega{=}2$) & $2^{-29.3}$ & $2^{-93.3}$ \\
  $U{=}1$ full-tree setup ($12\omega C_{\mathrm{all}}/2^N$) & $2^{-78.1}$ & $2^{-93.7}$ & $2^{-107.7}$ & ${\approx}2^{-44.0}$ & --- & --- \\
-@@ -858,22 +872,24 @@
+@@ -858,22 +863,24 @@
  FORS $U{=}10^{15}$ NA (cap) & 133.2\,b & 146.1\,b & 164.1\,b & \textbf{133.7\,b} & --- & --- \\
  \bottomrule
  \end{tabularx}
@@ -418,12 +424,12 @@
  \label{sec:conclusion}
  
 -A forger can choose the user and can even reuse a signed message. Theorem~\ref{thm:main} bounds the chance of a new accepting pair in terms of one explicit seed-collision charge and nine reductions. The argument uses honest targets rather than ordinary collision resistance. For FORS we stop at an opening game: the challenger checks a submitted preimage against a target it never opened. This avoids the decisional baseline in Appendix~\ref{app:dspr} but asks cryptanalysts to evaluate the opening game directly.
-+SLINCS combines three reinforcing defenses against novel symmetric cryptanalysis. First, every internal tree and chain call reads a single block of at most 64 data bytes, removing the multi-block interface exploited in historical hash collisions and in the Category~5 SPHINCS$^+$-SHA-256 forgery~\cite{PKC22}; any altered Winternitz or FORS list preserving a root yields a single-block honest-target collision at a known address.
++SLINCS combines reinforcing defenses against novel symmetric cryptanalysis. Every internal tree and chain call reads a single block of at most 64 data bytes, removing the multi-block interface exploited in historical hash collisions and in the Category~5 SPHINCS$^+$-SHA-256 forgery~\cite{PKC22}; any altered Winternitz or FORS list preserving a root yields a single-block honest-target collision at a known address. Trimming the per-key budget to $10^9$ signatures collapses the hypertree to three layers, yielding $6{,}656$-byte signatures at $N=128$ verified in a fixed 560 primitive calls for messages of at most 64 bytes.
  
 -For $\SLINCS[128]$, Lean~4 and HOL~Light independently check the adaptive byte-game inequality. The 32 results also include structural counts and occupancy bounds. Those results help separate the cost of the proof from the cost of an attack. At $10^9$ signatures per key, the worst-user FORS margin is about $133.21$ bits under the idealization in Section~\ref{sec:fors}; the simulator contribution in Corollary~\ref{cor:concrete} depends on separate assumptions about primitive advantages. Neither number rates the security of a deployed implementation. The point of reducing to checkable games is to give future cryptanalysts specific targets, including for attacks we do not yet know how to anticipate.
-+Second, Theorem~\ref{thm:main} bounds multi-user existential unforgeability across $10^{15}$ independent keys and $10^9$ signatures per key by one 256-bit public-seed term and nine straight-line reductions to falsifiable games, without assuming ordinary collision resistance. Retaining adaptive-opening preimage resistance (\tg{SM-oPRE}) directly lets a challenger check a claimed win in one hash call, avoids the function-dependent \tg{SM-DSPR} baseline (which lacks an efficient black-box test), and comes with an explicit random-function bound (Remark~\ref{rem:opre}).
++Defining secret derivation ($\Piprf$), single-block tree and chain hashing ($\Pithf$), and variable-length message hashing ($\Pimsg$) as separate roles lets each specify its exact black-box assumptions and white-box structure. Theorem~\ref{thm:main} bounds existential unforgeability across $10^{15}$ keys and $10^9$ signatures per key by one 256-bit public-seed term and nine straight-line reductions to falsifiable games, without assuming ordinary collision resistance. Assuming adaptive-opening preimage resistance (\tg{SM-oPRE}) directly lets a challenger check a claimed win in one hash call, avoids the function-dependent \tg{SM-DSPR} baseline (which lacks an efficient black-box test), and comes with an explicit random-function bound (Remark~\ref{rem:opre}).
  
-+Third, for $\SLINCS[128]$, Lean~4 and HOL~Light independently check the adaptive byte-level reduction, the single-user FORS occupancy certificates, and the negative-association argument underlying the worst-user bound. Signatures occupy $6{,}656$ bytes; verification takes a fixed 560 primitive calls for messages of at most 64 bytes. The point of reducing to checkable games is to give future cryptanalysts specific targets, including for attacks we do not yet know how to anticipate.
++For $\SLINCS[128]$, the adaptive byte-level reduction from canonical wire encodings, the single-user FORS occupancy certificates, and the negative-association argument underlying the worst-user bound are machine-checked in Lean~4 and HOL~Light. We cannot foresee the next attack. We can say precisely what it must break.
 +
  \appendix
  \section[Four-Game SM-DSPR Bridge]{Comparative Analysis of the Four-Game \tg{SM-DSPR} Bridge}
@@ -434,3 +440,12 @@
  
  \begin{thmframe}
  \begin{proposition}[Exact Four-Game \tg{SM-DSPR} Identity and Sharp Factor-3 Bridge]
+@@ -889,7 +896,7 @@
+   \item \textbf{Sharpness for the signed gap (factor 2 fails):} On $\Omega = \Gamma = \{0,1,2,3\}$ with $f(0) = f(1) = 0$, $f(2) = f(3) = 1$ (two 2-to-1 fibers, $\Prob{\mathrm{SP}{=}1} = 1$) and constant $A \equiv 0$, we have $\Prob{W_1} = 2/4$, $\Prob{W_2} = 1/4$, and $\Prob{D_A = \mathrm{SP}} = 3/4$, so the signed gap is $\Prob{D_A = \mathrm{SP}} - \Prob{\mathrm{SP}=1} = -1/4$: factor~3 holds with equality ($2/4 = 3(1/4) + (-1/4)$) while factor~2 fails ($2/4 > 2(1/4) + (-1/4) = 1/4$).
+ \end{enumerate}
+ \end{proposition}
+-\mech{Algebraic parts (1), (2) (taking the fiber-count inequality $|W_2^{=}| \le |W_2|$ as an explicit hypothesis, discharged unconditionally in Remark~\ref{rem:dspr_remark}), and (3) dual-verified in Lean~4 (\llink{SlincsV2Reduction.lean}{49}{four\_game\_dspr\_exact\_identity}, \llink{SlincsV2Reduction.lean}{74}{four\_game\_bh19\_factor3\_bound}, \llink{SlincsV2Reduction.lean}{109}{four\_game\_interactive\_random\_oracle\_lift}, \llink{SlincsV2Reduction.lean}{128}{dspr\_factor3\_sharp\_counterexample}) and HOL~Light (\hlink{slincs_v2_reduction.ml}{26}{FOUR\_GAME\_DSPR\_EXACT\_IDENTITY}, \hlink{slincs_v2_reduction.ml}{64}{FOUR\_GAME\_BH19\_FACTOR3\_BOUND}, \hlink{slincs_v2_reduction.ml}{88}{FOUR\_GAME\_INTERACTIVE\_RANDOM\_ORACLE\_LIFT}, \hlink{slincs_v2_reduction.ml}{103}{DSPR\_FACTOR3\_SHARP\_COUNTEREXAMPLE}) \mref{M19}--\mref{M20}.}
++\mech{Algebraic parts (1), (2) (taking the fiber-count inequality $|W_2^{=}| \le |W_2|$ as an explicit hypothesis, discharged unconditionally in Remark~\ref{rem:dspr_remark}), and (3) verified in Lean~4 (\llink{SlincsV2Reduction.lean}{49}{four\_game\_dspr\_exact\_identity}, \llink{SlincsV2Reduction.lean}{74}{four\_game\_bh19\_factor3\_bound}, \llink{SlincsV2Reduction.lean}{109}{four\_game\_interactive\_random\_oracle\_lift}, \llink{SlincsV2Reduction.lean}{128}{dspr\_factor3\_sharp\_counterexample}) and HOL~Light (\hlink{slincs_v2_reduction.ml}{26}{FOUR\_GAME\_DSPR\_EXACT\_IDENTITY}, \hlink{slincs_v2_reduction.ml}{64}{FOUR\_GAME\_BH19\_FACTOR3\_BOUND}, \hlink{slincs_v2_reduction.ml}{88}{FOUR\_GAME\_INTERACTIVE\_RANDOM\_ORACLE\_LIFT}, \hlink{slincs_v2_reduction.ml}{103}{DSPR\_FACTOR3\_SHARP\_COUNTEREXAMPLE}) \mref{M19}--\mref{M20}.}
+ \end{thmframe}
+ 
+ \begin{remark}[Fiber-size step, signed-gap note, and falsifiability]
