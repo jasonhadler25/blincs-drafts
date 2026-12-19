@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SLINCS Reduction Review Hub (#142, #145, #146)</title>
+<style>
+:root { --bg:#fafaf8; --card:#fff; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; --add-bg:#e8f7ee; --add-fg:#115830; --del-bg:#fdecec; --del-fg:#8a1c1c; --hunk-bg:#eef4fa; --hunk-fg:#164a74; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:1040px; margin:0 auto; padding:24px 18px 64px; }
+nav { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:20px; padding-bottom:14px; border-bottom:1px solid var(--line); font-size:14px; }
+nav a { color:var(--accent); text-decoration:none; font-weight:600; padding:4px 9px; border-radius:6px; }
+nav a:hover, nav a.cur { background:#e9f2f8; }
+h1 { font-size:25px; line-height:1.25; margin:0 0 8px; }
+h2 { font-size:19px; margin:28px 0 10px; padding-top:8px; border-top:1px solid var(--line); }
+h3 { font-size:15.5px; margin:18px 0 8px; }
+p, li { color:var(--ink); }
+.sub { color:var(--muted); margin:0 0 18px; font-size:14px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(310px,1fr)); gap:16px; margin:18px 0; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; }
+.badge { display:inline-block; font-size:12px; font-weight:600; padding:2px 8px; border-radius:999px; background:#e6f4ea; color:#136334; margin-right:6px; }
+.badge.info { background:#e8f1fa; color:#164a74; }
+.btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.btn { display:inline-block; padding:7px 12px; border-radius:7px; text-decoration:none; font-weight:600; font-size:13.5px; border:1px solid var(--accent); color:var(--accent); background:#fff; }
+.btn.primary { background:var(--accent); color:#fff; }
+.btn:hover { opacity:0.9; }
+table { width:100%; border-collapse:collapse; font-size:13.5px; margin:12px 0; background:#fff; border:1px solid var(--line); }
+th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { background:#f3f5f7; font-weight:600; }
+code, pre { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+code { background:#f1f3f5; padding:1px 4px; border-radius:4px; font-size:12.5px; }
+.diff-box { background:#fff; border:1px solid var(--line); border-radius:8px; overflow-x:auto; margin:12px 0 20px; }
+.diff-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:8px 12px; background:#f3f5f7; border-bottom:1px solid var(--line); font-size:13px; }
+pre.diff { margin:0; padding:8px 0; font-size:12px; line-height:1.45; white-space:pre-wrap; word-break:break-word; }
+.dl { display:block; padding:0 12px; }
+.dl.add { background:var(--add-bg); color:var(--add-fg); }
+.dl.del { background:var(--del-bg); color:var(--del-fg); }
+.dl.hunk { background:var(--hunk-bg); color:var(--hunk-fg); font-weight:600; padding-top:3px; padding-bottom:3px; }
+.dl.hdr { color:var(--muted); font-weight:600; }
+details { background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px 14px; margin:10px 0; }
+summary { cursor:pointer; font-weight:600; color:var(--ink); font-size:14px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-size:12.5px; line-height:1.5; margin:10px 0 2px; background:#fafbfc; padding:12px; border-radius:6px; border:1px solid var(--line); }
+.foot { margin-top:36px; padding-top:14px; border-top:1px solid var(--line); color:var(--muted); font-size:12.5px; }
+</style>
+</head><body>
+<div class="wrap">
+  <nav>
+    <a href="index.html" class="cur">Review Hub</a>
+    <a href="pr145.html">PR #142 &rarr; #145 Fixes</a>
+    <a href="pr146.html">Restructured PR #146</a>
+  </nav>
+  
+<h1>SLINCS Security Reduction — Diff &amp; PDF Review Hub</h1>
+<p class="sub">Signed-out review packages for the <code>#142 &rarr; #145</code> stack (with review fixes) and the restructured <code>#146</code> draft. Compiled cleanly with Tectonic 0.17.0 (zero errors, zero overfull boxes, zero undefined references).</p>
+
+<div class="grid">
+  <div class="card">
+    <div><span class="badge">Ready for Review</span><span class="badge info">30 pages &middot; 0 overfull</span></div>
+    <h3>Package 1: PR #142 &rarr; #145 (Review Fixes)</h3>
+    <p>Exact diffs for open PR <code>#142</code> (SLINCS-s), open PR <code>#145</code> (master-seed generator <code>PRG_S</code>), and our surgical review-fix patch resolving all panel findings (3 stale <code>PRF_S</code> lines, Def. 1(2) ordering &amp; joint sampling, Cor. 2 nine-term count, and exact Lean 4 / HOL Light declaration links in &sect;5.1 and M21). Signed off <strong>Ready</strong> in Round 3.</p>
+    <p style="font-size:12.5px;color:#5c616a;">PDF SHA-256 prefix: <code>65276c2b6b72b00b</code></p>
+    <div class="btns">
+      <a class="btn primary" href="pr145.html">Review Diffs &amp; Reports</a>
+      <a class="btn" href="pdfs/BLINCS_SECURITY_REDUCTION-pr145-fixed.pdf">Open 30-page PDF</a>
+    </div>
+  </div>
+  <div class="card">
+    <div><span class="badge">Refereed Draft</span><span class="badge info">34 pages &middot; 0 overfull</span></div>
+    <h3>Package 2: Restructured PR #146 (Profile Parameterization)</h3>
+    <p>Replaces the bolted-on &sect;2.3 / Corollary 3 / &sect;4.1 structure of v1 <code>#146</code> with one unified profile-parameterized construction over <code>(N, design budget q&#770;, generator width &beta;)</code>, with <strong>BLINCS-128</strong> (<code>10^9</code>, <code>[8,8,14]</code>, <code>&beta;=1</code>) as the concrete worked reference instance, byte-for-byte unchanged. Stacked cleanly on fixed <code>#145</code>.</p>
+    <p style="font-size:12.5px;color:#5c616a;">PDF SHA-256 prefix: <code>f3f61244bec165e3</code></p>
+    <div class="btns">
+      <a class="btn primary" href="pr146.html">Review Diffs &amp; Reports</a>
+      <a class="btn" href="pdfs/BLINCS_SECURITY_REDUCTION-pr146-restructured.pdf">Open 34-page PDF</a>
+    </div>
+  </div>
+</div>
+
+<h2>Patch Manifest</h2>
+<table>
+  <tr><th>File</th><th>Scope</th><th>Lines</th><th>Download</th></tr>
+  <tr><td><code>01-pr142-main-to-142.patch</code></td><td>Open PR #142 (<code>main a87aa364 &rarr; 08a305b8</code>)</td><td>57</td><td><a href="patches/01-pr142-main-to-142.patch">.patch</a></td></tr>
+  <tr><td><code>02-pr145-open-142-to-145.patch</code></td><td>Open PR #145 as currently posted (<code>08a305b8 &rarr; 37269358</code>)</td><td>146</td><td><a href="patches/02-pr145-open-142-to-145.patch">.patch</a></td></tr>
+  <tr><td><code>03-pr145-review-fixes.patch</code></td><td><strong>Proposed PR #145 review fixes</strong> (<code>37269358 &rarr; #145-fixed</code>)</td><td>139</td><td><a href="patches/03-pr145-review-fixes.patch">.patch</a></td></tr>
+  <tr><td><code>04-pr145-fixed-full-142-to-145fixed.patch</code></td><td>Full PR #145 after fixes (<code>#142 &rarr; #145-fixed</code>)</td><td>188</td><td><a href="patches/04-pr145-fixed-full-142-to-145fixed.patch">.patch</a></td></tr>
+  <tr><td><code>05-combined-main-to-145fixed.patch</code></td><td>Complete stack landing on <code>main</code> (<code>main &rarr; #145-fixed</code>)</td><td>230</td><td><a href="patches/05-combined-main-to-145fixed.patch">.patch</a></td></tr>
+  <tr><td><code>06-pr146-restructured-from-145fixed.patch</code></td><td><strong>Proposed restructured PR #146</strong> (<code>#145-fixed &rarr; #146-restructured</code>)</td><td>618</td><td><a href="patches/06-pr146-restructured-from-145fixed.patch">.patch</a></td></tr>
+  <tr><td><code>07-combined-main-to-146restructured.patch</code></td><td>Cumulative diff from <code>main</code> through restructured #146</td><td>730</td><td><a href="patches/07-combined-main-to-146restructured.patch">.patch</a></td></tr>
+</table>
+
+  <div class="foot">Private review drafts for SLINCS Security Reduction (<code>BLINCS_SECURITY_REDUCTION.tex</code>). Zero upstream commits or merges have been performed pending review.</div>
+</div>
+</body></html>

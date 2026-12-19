@@ -1,0 +1,57 @@
+--- a/BLINCS_SECURITY_REDUCTION.tex
++++ b/BLINCS_SECURITY_REDUCTION.tex
+@@ -37,6 +37,7 @@
+ \newcommand{\Pimsg}{\Pi_{\mathrm{msg}}}
+ \newcommand{\SLINCSfull}[1][N]{\mathrm{SLINCS}\text{-}#1[\Piprf,\allowbreak\Pithf,\allowbreak\Pimsg]}
+ \newcommand{\SLINCS}[1][N]{\mathrm{SLINCS}\text{-}#1}
++\newcommand{\Ms}{\mathcal{M}_{\mathrm{s}}}
+ \newcommand{\addr}{t}
+ \newcommand{\Adv}{\mathrm{Adv}}
+ \newcommand{\BadCol}{\mathrm{BadCol}}
+@@ -297,7 +298,21 @@
+ 
+ \paragraph{Root-independent message hashing.}
+ Signing makes one message pass to derive the salt and one to select FORS leaves; verification makes only the second pass. Omitting $\tg{root}$ from $\tgu{H_msg}$ lets the \tg{ITSR} challenger issue public seeds before any hypertree is built, cleanly decoupling message-hash security from tree construction. Two single-block $\Pithf$ calls (\tg{0x1}, \tg{0x2}) isolate $\Pimsg(K_{\mathrm{msg}}, M)$ from both raw salt input and the parsed leaf selector.
++
++\subsection{SLINCS-s: The Single-Block Variant}
++\label{sec:slincss}
++
++In $\SLINCS$, only the two calls that read the message can take more than one data block (Figure~\ref{fig:dataflow}). When the message fits in one block, SLINCS-s uses the two short-input primitives for these calls too.
++
++The message space of $\mathrm{SLINCS}\text{-}\mathrm{s}\text{-}N[\Piprf,\Pithf]$ is $\Ms := \bigcup_{j=0}^{64}\{0,1\}^{8j}$, the byte strings of length 0 through 64. Both $\tgu{Sign}$ and $\tgu{Verify}$ reject messages outside $\Ms$. For $M\in\Ms$, the two calls to $\Pimsg$ become
++\[
++  R = \Piprf(K_{\mathrm{salt}}, M, 0), \qquad
++  D_{\mathrm{msg}} = \Pi_{\mathrm{THF},32}(K_{\mathrm{msg}}, M, 0).
++\]
++This extends both primitives to tweak zero, outside the twelve structured domains of Table~\ref{tab:domains}. At this tweak each accepts all 65 message lengths, including lengths above 32 bytes for $\Piprf$. The input is the byte string with its actual length, not just a zero-padded block. If one function serves both roles, only the keys of the two calls can differ. All other steps of $\SLINCS$ are unchanged, including the derivations of $K_{\mathrm{salt}}$, $K_{\mathrm{msg}}$ and $X$. Verification now calls only $\Pithf$.
+ 
++If $\Piprf(K,M,0)=\Pi_{\mathrm{THF},32}(K,M,0)=\Pimsg(K,M)$ for every key $K$ and $M\in\Ms$, SLINCS-s is exactly $\SLINCS$ restricted to $\Ms$: the same coins give the same signatures, and verification gives the same answers. BLINCS already has this property. At counter zero, with the actual byte length and flags \tg{0x1B}, the first 32 output bytes of its compression function are keyed BLAKE3 on $M$, even for the empty string~\cite[\S\S1--2]{blincs_spec}. Neither the definition nor the wire format of BLINCS changes.
++
+ \section{Standard-Model Multi-User EUF-CMA Security}
+ \label{sec:main}
+ 
+@@ -564,7 +579,24 @@
+ \label{rem:quantum}
+ Because every reduction in Theorem~\ref{thm:main} is straight-line---running the adversary once over classical requests and replies without rewinding or copying its private state---the same reductions apply to a quantum adversary that interacts with the games classically, provided the primitive games are hard against such adversaries. The formal strategies in this paper are classical (quantum multi-target search depends on the query model~\cite{HRS16}); the companion white-box study~\cite{blincs_whitebox} prices reversible circuits for the concrete primitive (Section~\ref{sec:scope}).
+ \end{remark}
++
++\needspace{12\baselineskip}
++\begin{corollary}[Unforgeability of SLINCS-s]
++\label{cor:short}
++In the games of Definition~\ref{def:assumptions} for SLINCS-s (Section~\ref{sec:slincss}), all messages range over $\Ms$, both in signing queries and in the proposed forgery. The bound~\eqref{eq:main_bound} of Theorem~\ref{thm:main} holds with two substitutions:
++\begin{itemize}[leftmargin=1.5em,itemsep=1.5pt,topsep=2pt]
++  \item $\tgu{PRF_msg}^{\mathrm{s}}$ replaces $\tgu{PRF_msg}$ in game~(2). The salt pipeline now maps $(\tgu{opt_rand}, M)$ to $\Piprf(K_{\mathrm{salt}}, M, 0)$.
++  \item $\tg{ITSR}^{\mathrm{s}}$ replaces \tg{ITSR} in game~(7). In $\tgu{H_msg}$, both the oracle and the final test use $D_{\mathrm{msg}}=\Pi_{\mathrm{THF},32}(K_{\mathrm{msg}},M,0)$.
++\end{itemize}
++The seed term and all query budgets are unchanged. Of the nine advantages, the two \tg{PRF} gaps depend on $\Piprf$ alone and the other seven on $\Pithf$ alone. None requires an assumption on $\Pimsg$.
++\end{corollary}
+ 
++\begin{proof}
++In Step~1 of the proof of Theorem~\ref{thm:main}, $\mathcal B_2$ replaces the whole salt pipeline by a random function. The digest call occurs only inside the public $\tgu{H_msg}$. Its only required security property is \tg{ITSR}, used by $\mathcal B_5$ in Case~2a(i); Case~2b uses only determinism. No step requires the two message calls to use the same function. The substitutions above therefore suffice, and tree setup is unchanged. Each message has at most 64 bytes, so $L_M=O(Q_s+1)$ and each reduction takes time $t_{\mathcal A}+O(U C_{\mathrm{all}}+Q_s+1)$ for fixed profiles.
++\end{proof}
++
++For BLINCS with signing queries restricted to $\Ms$, Corollary~\ref{cor:short} bounds the probability of winning game~(1) \emph{with $M^*\in\Ms$} even under ordinary BLINCS verification. The signing replies coincide, and the two verifiers agree on every message in $\Ms$.
++
+ \section{Exact Binomial and Multi-User FORS / \tg{ITSR} Analysis}
+ \label{sec:fors}
+ 
