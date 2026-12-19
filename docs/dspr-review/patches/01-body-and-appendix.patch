@@ -1,0 +1,212 @@
+--- a/BLINCS_SECURITY_REDUCTION.tex
++++ b/BLINCS_SECURITY_REDUCTION.tex
+@@ -329,14 +329,14 @@
+ 
+ \begin{remark}[Adaptive openings at a shared public seed]
+ \label{rem:opre}
+-The \tg{SM-oPRE} challenger verifies one unopened target number and one preimage. This is a falsifiable search game~\cite{Nao03} that avoids the function-dependent baseline in Appendix~\ref{app:dspr}, which lacks an efficient black-box test (we assume \tg{SM-oPRE} directly rather than comparing its hardness formally to \tg{SM-DSPR} plus $3\cdot\tg{TCR}$). Here is a separate classical check with $C_1$ modeled as a random function. Put $D=2^N$. Each user has $F=2^H k 2^a$ valid FORS leaf addresses. Let $d(P)$ count unordered pairs of users with equal seeds. For fixed capped seeds, $q$ direct function queries and any permitted openings, success is at most
++The \tg{SM-oPRE} challenger verifies one unopened target number and one preimage. This is a falsifiable search game~\cite{Nao03} that avoids the function-dependent baseline in Appendix~\ref{app:dspr}, which lacks an efficient black-box test; readers who prefer the SPHINCS$^+$ assumptions can instead apply the optional multi-user \tg{SM-DSPR} corollary in Appendix~\ref{app:dspr} (under early classification, any alternative preimage on an unopened leaf is already caught by the existing full-tree player $\mathcal{B}_3$, reducing the direct requirement to exact recovery of the actual unopened secret and keeping the optional bridge's coupled collision cost at $T + 2C \le 3T$ instead of naive $T + 3C$ without early classification). Here is a separate classical check for \tg{SM-oPRE} with $C_1$ modeled as a random function. Put $D=2^N$. Each user has $F=2^H k 2^a$ valid FORS leaf addresses. Let $d(P)$ count unordered pairs of users with equal seeds. For fixed capped seeds, $q$ direct function queries and any permitted openings, success is at most
+ \[
+  \min\left\{1,\;\frac{2F d(P)}{D} + \frac{2\omega(q+1)}{D-q-\omega+1}\right\}
+  \qquad(q+\omega\le D).
+ \]
+ Pre-sample challenges for every valid user/address pair, even those never requested. At each shared $(P,\addr)$, charge a repeated preimage or image among the copies before allowing any choice of opening. For a pair the probability is at most $2/D$. Counting only actual openings here would miss adaptive selection of a pair after seeing its two images.
+ 
+-Off this event we may even give out all images at the start. In each cell, preimages are uniform without replacement, their distinct images are uniform without replacement independently of those preimages, and the function elsewhere remains random. A miss leaves the hidden points uniform over the remaining candidates: the likelihood of a non-target reply is the same for every such placement. Until the first hit on an unopened target, a fresh input can guess one of at most $\omega$ hidden points among at least $D-q-\omega+1$ candidates, or its random value can hit one of at most $\omega$ images. An already opened point cannot hit another copy. A union bound covers the direct queries and one final guess. The first term vanishes at $\omega=1$; at $\omega=2$, $\mathbb E[d(P)\mid G]\le\binom U2 2^{-256}/\Pr[G]$.
++Off this event we may even give out all images at the start. In each cell, preimages are uniform without replacement, their distinct images are uniform without replacement independently of those preimages, and the function elsewhere remains random. A miss leaves the hidden points uniform over the remaining candidates: the likelihood of a non-target reply is the same for every such placement. Until the first hit on an unopened target, a fresh input can guess one of at most $\omega$ hidden points among at least $D-q-\omega+1$ candidates, or its random value can hit one of at most $\omega$ images. An already opened point cannot hit another copy. A union bound covers the direct queries and one final guess. The first term vanishes at $\omega=1$; at $\omega=2$, $\mathbb E[d(P)\mid G]\le\binom U2 2^{-256}/\Pr[G]$. When restricted to \emph{exact recovery} of the actual unopened secret (so colliding alternative preimages are routed to $\mathcal{B}_3$), unconditional shadow integration tightens the classical random-function bound to $(F d(P) + \omega q + 1)/D$ without the factor~$2$ or denominator erosion.
+ \end{remark}
+ 
+ \paragraph{Structural extraction lemmas.}
+@@ -375,7 +375,7 @@
+ 
+ \begin{table}[!ht]
+ \centering
+-\caption{Game-hopping sequence for Theorem~\ref{thm:main} (no \tg{SM-DSPR}, $w{-}2 = 3$ \tg{SM-UD} hops, 1-stage \tg{ITSR}). Both kernels check the nine wrappers, the sampling laws and the capped byte-game inequality~\mref{M21}--\mref{M27} (Section~\ref{sec:scope}).}
++\caption{Game-hopping sequence for Theorem~\ref{thm:main} (checkable main games, optional \tg{SM-DSPR} corollary in Appendix~\ref{app:dspr}; $w{-}2 = 3$ \tg{SM-UD} hops, 1-stage \tg{ITSR}). Both kernels check the nine wrappers, the sampling laws and the capped byte-game inequality~\mref{M21}--\mref{M27} (Section~\ref{sec:scope}).}
+ \label{tab:games}
+ \scriptsize
+ \setlength{\tabcolsep}{2.6pt}
+@@ -410,7 +410,7 @@
+      + \Adv^{\mathrm{SM\text{-}PRE}}_{U, \omega, p_{\mathrm{wots}}}(\mathcal{B}_7),
+   \label{eq:main_bound}
+ \end{align}
+-where $w - 2 = 3$, $\varepsilon_{\mathrm{seed}}(U, 1) = \binom{U}{2}2^{-256}$, $\varepsilon_{\mathrm{seed}}(U, 2) = \binom{U}{3}2^{-512}$, $p_{\mathrm{tcr}} = U \cdot C_{\mathrm{pub}}$, $p_{\mathrm{ud}} = p_{\mathrm{wots}} = U \cdot N_{\mathrm{W}} \cdot L$, $p_{\mathrm{fors}} = U \cdot 2^{30} \cdot k \cdot 2^a$, and $q_{\mathrm{open}} = k Q_s$. Neither \tg{SM-DSPR} nor collision resistance on $\Pimsg$ appears in~\eqref{eq:main_bound}. In a random-access implementation, store each distinct tree value once and address it by its coordinates. With $L_M$ the total message length processed by the simulator (including the forgery), the work is $t_{\mathcal A}+O(U C_{\mathrm{all}}+Q_s+L_M+1)$ for fixed profiles. This includes digest passes, log maintenance, verification and extraction. The exact structural counts do not set the constants in that time bound.
++where $w - 2 = 3$, $\varepsilon_{\mathrm{seed}}(U, 1) = \binom{U}{2}2^{-256}$, $\varepsilon_{\mathrm{seed}}(U, 2) = \binom{U}{3}2^{-512}$, $p_{\mathrm{tcr}} = U \cdot C_{\mathrm{pub}}$, $p_{\mathrm{ud}} = p_{\mathrm{wots}} = U \cdot N_{\mathrm{W}} \cdot L$, $p_{\mathrm{fors}} = U \cdot 2^{30} \cdot k \cdot 2^a$, and $q_{\mathrm{open}} = k Q_s$. Neither \tg{SM-DSPR} nor collision resistance on $\Pimsg$ appears in~\eqref{eq:main_bound}; Appendix~\ref{app:dspr} additionally provides an optional multi-user \tg{SM-DSPR} corollary without user guessing. In a random-access implementation, store each distinct tree value once and address it by its coordinates. With $L_M$ the total message length processed by the simulator (including the forgery), the work is $t_{\mathcal A}+O(U C_{\mathrm{all}}+Q_s+L_M+1)$ for fixed profiles. This includes digest passes, log maintenance, verification and extraction. The exact structural counts do not set the constants in that time bound.
+ \end{theorem}
+ \mech{At $N=128$, the packed byte-game bounds are \llink{SlincsV2Capped.lean}{508}{slincs128\_packed\_capped\_mu\_suf\_cma} (Lean~4) and \hlink{slincs_v2_packed.ml}{251}{SLINCS128\_PACKED\_CAPPED\_MU\_SUF\_CMA}, \hlink{slincs_v2_early.ml}{149}{SLINCS128\_EARLY\_CAPPED\_MU\_SUF\_CMA} (HOL~Light). See \mref{M25}--\mref{M32} for the sampling, extraction and cost lemmas. For $N \in \{144, 160\}$ the full sibling reductions and resource bounds are on paper (Section~\ref{sec:scope}).}
+ \end{thmframe}
+@@ -831,7 +831,7 @@
+ \subsection{Head-to-Head Comparison of Proof Architectures and Metrics}
+ \label{sec:headtohead}
+ 
+-Table~\ref{tab:fv_compare} compares proof scope, assumptions, and mechanization across the SPHINCS$^+$ lineage and SLINCS, including single-key versus multi-key scope and the choice of \tg{SM-oPRE} over \tg{SM-DSPR}. Table~\ref{tab:metrics_compare} compares concrete metrics at each scheme's design budget; its chain-loss row is a random-map estimate.\footnote{Model distinct tweaks as independent random maps. For a uniform start, the loss is the mean log-size of the endpoint's fiber. In the large-domain limit the fiber size $Z_j$ of a uniformly chosen output after $j$ steps has generating function $f_0(z)=z$, $f_{j+1}(z)=\exp(f_j(z)-1)$ (each backward step has a Poisson number of predecessors of mean one), giving $\mathbb{E}[Z_j\log_2 Z_j]$ bits with $0\log_2 0 := 0$.}
++Table~\ref{tab:fv_compare} compares proof scope, assumptions, and mechanization across the SPHINCS$^+$ lineage and SLINCS, including single-key versus multi-key scope and whether the proof stops at an opening game or additionally applies an optional \tg{SM-DSPR} bridge. Table~\ref{tab:metrics_compare} compares concrete metrics at each scheme's design budget; its chain-loss row is a random-map estimate.\footnote{Model distinct tweaks as independent random maps. For a uniform start, the loss is the mean log-size of the endpoint's fiber. In the large-domain limit the fiber size $Z_j$ of a uniformly chosen output after $j$ steps has generating function $f_0(z)=z$, $f_{j+1}(z)=\exp(f_j(z)-1)$ (each backward step has a Poisson number of predecessors of mean one), giving $\mathbb{E}[Z_j\log_2 Z_j]$ bits with $0\log_2 0 := 0$.}
+ 
+ \begin{table}[htb]
+ \centering
+@@ -847,8 +847,8 @@
+ BHKNRS19~\cite{BHKNRS19} & SPHINCS$^+$ & --- & Paper & Earlier proof uses \tg{SM-DSPR} for chains and FORS. \\[2pt]
+ HK22~\cite{HK22} & SPHINCS$^+$, one key & 14 & Paper & Thms.~1 and~3: \tg{UD}, \tg{TCR} and \tg{PRE} on chains; \tg{DSPR} on FORS. \\[2pt]
+ BDG23~\cite{BDG23} & XMSS and WOTS-TW & 14 & EasyCrypt & Security Thm.~1: $(w-2)\cdot\tg{UD}+\tg{TCR}+\tg{PRE}$ for WOTS-TW. No FORS component. \\[2pt]
+-BDHMS24~\cite{BDHMS24} & SPHINCS$^+$, single-key \tg{EUF-CMA} & 14 & EasyCrypt & Thms.~1--4: M-FORS, hypertree and signature composition in pRHL. \tg{OpenPRE} is further reduced to \tg{DSPR} and $3\cdot\tg{TCR}$. \\[2pt]
+-\hlrow This work & $\SLINCS[128]$, \tg{MU-EUF-CMA}, $U\le10^{15}$ & \textbf{3} & Lean~4 and HOL~Light & Direct capped \tg{SM-oPRE} for FORS and \tg{SM-PRE} for chains. Finite adaptive byte games, sampling, extraction, and separate occupancy theorems. \\
++BDHMS24~\cite{BDHMS24} & SPHINCS$^+$, single-key \tg{EUF-CMA} & 14 & EasyCrypt & Thms.~1--4: M-FORS, hypertree and signature composition in pRHL. Thm.~1 stops at \tg{OpenPRE}; Thm.~2 optionally reduces it to \tg{DSPR} and $3\cdot\tg{TCR}$. \\[2pt]
++\hlrow This work & $\SLINCS[128]$, \tg{MU-EUF-CMA}, $U\le10^{15}$ & \textbf{3} & Lean~4 and HOL~Light & Direct capped \tg{SM-oPRE} (or exact secret recovery under early classification) for FORS and \tg{SM-PRE} for chains, plus optional multi-user \tg{DSPR}$+3\cdot\tg{TCR}$ corollary (App.~\ref{app:dspr}). Finite adaptive byte games, sampling, extraction, and separate occupancy theorems. \\
+ \bottomrule
+ \end{tabularx}
+ \tblnote{Game names abbreviate the respective authors' definitions. In particular, the EasyCrypt collection games and the capped multi-key games of Definition~\ref{def:assumptions} have different interfaces. In HK22 (\S5, Claim~2), the largest digit $b_{\max}$ gives $b_{\max}-1\le w-2$ transitions, but the stated bound uses $w\cdot\tg{UD}$. EasyCrypt uses $(w-2)\cdot\tg{UD}$. SLINCS sums three separate advantages. These counts do not give a ratio of forgery probabilities.}
+@@ -893,7 +893,7 @@
+ \section[Four-Game SM-DSPR Bridge]{Comparative Analysis of the Four-Game \tg{SM-DSPR} Bridge}
+ \label{app:dspr}
+ 
+-The SPHINCS$^+$ proof in~\cite{BHKNRS19} uses decisional second-preimage resistance~\cite{BH19} on chains as well as FORS. The later proofs~\cite{HK22,BDHMS24} retain it on FORS leaves. This appendix isolates what SLINCS's direct \tg{SM-oPRE} game avoids: a function-dependent baseline lacking an efficient black-box test and a factor-3 bridge (sharp for the signed gap; Remark~\ref{rem:dspr_remark}). Theorem~\ref{thm:main} does not rely on this bridge.
++The SPHINCS$^+$ proof in~\cite{BHKNRS19} uses decisional second-preimage resistance~\cite{BH19} on chains as well as FORS; later proofs~\cite{HK22,BDHMS24} first reach an opening game (\tg{OpenPRE} in~\cite[Thm.~1]{BDHMS24}) and optionally reduce it to \tg{DSPR} plus $3\cdot\tg{TCR}$~\cite[Thm.~2]{BDHMS24}. Offering both endpoints is strictly more informative than offering only one. While Theorem~\ref{thm:main} stops at directly checkable games, this appendix isolates the algebraic four-game bridge, gives an optional multi-user \tg{SM-DSPR} corollary for SLINCS without user guessing, and records a positive-part sharpness example for the named generic converters.
+ 
+ \begin{thmframe}
+ \begin{proposition}[Exact Four-Game \tg{SM-DSPR} Identity and Sharp Factor-3 Bridge]
+@@ -914,7 +914,7 @@
+ 
+ \begin{remark}[Fiber-size step, signed-gap note, and falsifiability]
+ \label{rem:dspr_remark}
+-Consider a fiber $f^{-1}(y)$ of size $m\ge 2$. If $A(y)$ lies in the fiber, exactly one input satisfies $W_2^{=}$ and the other $m-1$ satisfy $W_2$. Otherwise neither event occurs. Summing gives $|W_2^{=}|\le|W_2|$, the premise of~\mref{M19}. For uniform $x$, substitute part~(1) into $\Pr[W_1]=\Pr[W_2]+\Pr[W_2^{=}]+\Pr[W_3]$ to obtain part~(2). The gap in part~(3) is signed. Its value $-1/4$ becomes zero under positive-part truncation, so the example does not prove optimality of the factor in the EasyCrypt bound~\cite{BDHMS24}. In general the predicate and its function-dependent baseline do not come with efficient black-box tests. Theorem~\ref{thm:main} instead retains \tg{SM-PRE} and adaptive-opening \tg{SM-oPRE}, so it needs neither that baseline nor the factor-3 bridge.
++Consider a fiber $f^{-1}(y)$ of size $m\ge 2$. If $A(y)$ lies in the fiber, exactly one input satisfies $W_2^{=}$ and the other $m-1$ satisfy $W_2$. Otherwise neither event occurs. Summing gives $|W_2^{=}|\le|W_2|$, the premise of~\mref{M19}. For uniform $x$, substitute part~(1) into $\Pr[W_1]=\Pr[W_2]+\Pr[W_2^{=}]+\Pr[W_3]$ to obtain part~(2). The gap in part~(3) is signed; however, on $\Omega = \Gamma = \{0,1,2,3\}$ with $f(1)=0$ and $f(x)=x$ otherwise (one doubleton and two singleton fibers) and $A(y)=y$, we have $\Pr[W_1]=1$, exact recovery $\Pr[E]=3/4$, $\Pr[W_2]=1/4$, and a \emph{strictly positive} decisional gap $\delta = +1/4$, attaining equality in both $\Pr[W_1] = \delta + 3\Pr[W_2]$ and $\Pr[E] = \delta + 2\Pr[W_2]$ even after positive-part truncation (for those named generic converters). To obtain an optional multi-user \tg{SM-DSPR} corollary for SLINCS without user guessing, take the entire capped seed vector $P = (P_1,\ldots,P_U)$ as one public parameter and $(u,\addr)$ as the tweak across all $p_{\mathrm{fors}}$ FORS leaf slots. Given the unopened-leaf preimage extractor (returning $(j,x')$ or $\bot$), define the multi-user \tg{DSPR} converter on any valid unopened selection $(j,x')$ to predict $1$ if $x' \neq x_j$ and $0$ if $x' = x_j$, while contributing $0$ to \emph{both} the decision score and the baseline on missing or invalid outputs; its advantage is the post-averaging positive part $\max\{0,\Pr[\text{valid}\wedge\text{correct}]-\Pr[\text{valid}\wedge\mathrm{SP}(x_j){=}1]\}$. Because the execution is invariant under resampling any unopened leaf secret within its image fiber (given all leaf hashes and openings), averaging Proposition~\ref{prop:dspr} over independent uniform unopened secrets yields $O \le \mathrm{DSPR} + 3C$ (hence naive substitution without early classification gives $T + 3C + \mathrm{DSPR}$). Under early classification (charging collisions while chains remain honest), the existing full-tree player $\mathcal{B}_3$ already catches any colliding unopened leaf ($C \subseteq T$, zero extra targets), leaving only exact recovery $E$ of the actual unopened secret; the same bridge then gives $E \le \mathrm{DSPR} + 2C$, so for the coupled named players (or compatible resource-bounded suprema) the total collision cost is $T + 2C \le 3T$ (plus $\mathrm{DSPR}$). Theorem~\ref{thm:main} retains directly checkable games by default because neither $\mathrm{SP}$ nor its function-dependent baseline admits an efficient black-box test.
+ \end{remark}
+ 
+ \vspace{-4pt}
+--- a/SLINCS_DESIGN_AND_MOTIVATION.tex
++++ b/SLINCS_DESIGN_AND_MOTIVATION.tex
+@@ -56,7 +56,7 @@
+ 
+ \begin{enumerate}[leftmargin=1.8em,itemsep=2.5pt,topsep=2.5pt]
+   \item \textbf{Multi-user existential unforgeability (\tg{MU-EUF-CMA}) with overrun headroom:} Target 128-bit classical security up to $q_s=10^9$ signatures per key across $U=10^{15}$ users. With idealized \tgu{H_msg}, classical FORS occupancy margins are $143.45$ bits for one user and $133.21$ bits in the worst-user bound. Both exceed $64$ bits even at $100\times$ overrun: $70.25$ bits single-user (certified floor $>69.64$) and $69.65$ bits worst-user~\cite{blincs_sec}.
+-  \item \textbf{Checkable assumptions and white-box feedback:} Give a standard-model reduction without \tg{SM-DSPR} or a collision-resistance assumption on $\Pi_{\mathrm{msg}}$. Use just one compression per internal call and stay within the default 32-byte output, so cryptanalysts can study exactly the primitive the scheme uses.
++  \item \textbf{Checkable assumptions and white-box feedback:} Give a standard-model reduction whose main theorem uses only efficiently checkable games (without ordinary collision resistance on $\Pi_{\mathrm{msg}}$) while also providing an optional \tg{SM-DSPR} corollary. Use just one compression per internal call and stay within the default 32-byte output, so cryptanalysts can study exactly the primitive the scheme uses.
+   \item \textbf{Reduction simplicity and dual-kernel verification:} Keep the argument short enough to check independently in Lean~4 and HOL~Light~3.2.0. Both proofs connect the $[8,8,14]$ tree and byte encodings to the sampling laws, three \tg{SM-UD} hops, indexed extraction and final probability bound~\cite{blincs_sec}.
+   \item \textbf{Real-world operational hardening:} Keep signing stateless across backups and replicas; mandate hedged-only production signing (\reqkw{MUST NOT} sign deterministically in production) with fail-closed RBG error abort; eliminate counter-grinding retries and counter-skip fault surfaces; enforce constant-time execution and zero lookup tables; verify flagship BLAKE3 assembly kernels formally with Z3; and support $+0.23\%$ pre-release self-verification.
+   \item \textbf{Embedded targets:} On a 100\,MHz ARM Cortex-M33, aim for KeyGen in under $60$\,s and signing in under $10$\,s with a 16 or 4\,KiB Flash cache. Verify in a single forward pass with about 1\,KiB of algorithmic working state, no heap and no lookup tables~\cite{blincs_spec,blincs_comp}.
+@@ -200,7 +200,7 @@
+ At internet scale ($U = 10^{15} \approx 2^{49.83}$ users), a 128-bit public seed collides pairwise with probability $\approx 2^{-29.34}$ (costing $\sim 1$\,bit under $\omega$-multiplicity accounting, with triple collisions at $2^{-109.10}$) and leaves a heuristic cross-key precomputation scale $S{\cdot}T \sim 2^{128 - 49.83} = 2^{78.17} \approx 2^{78.2}$~\cite{blincs_comp}. Carrying a fresh 256-bit uniform random key $P$ directly in the 48-byte verifying key pays $+16$\,B over a 32-byte key to eliminate an extra key-expansion call on every verification and R1CS proof, hold pairwise seed collisions below $2^{-157.34}$, and push the heuristic cross-key precomputation scale to $2^{206.2}$.
+ 
+ \paragraph{Where the reduction stops.}
+-The proof for FORS in SPHINCS$^+$~\cite{BHKNRS19,HK22} uses a decisional assumption~\cite{BH19}. Success is measured against a baseline that depends on the function. The EasyCrypt proof first reaches an opening game, \tg{OpenPRE}. A separate theorem bounds that game by \tg{DSPR} plus three times a target-collision term~\cite[Thms.~1--2]{BDHMS24}. SLINCS stops at a multi-key opening game, \tg{SM-oPRE}. A challenger can check the submitted preimage of an unopened leaf directly. This avoids evaluating the baseline but requires an assumption about adaptive openings.
++The proof for FORS in SPHINCS$^+$~\cite{BHKNRS19,HK22} uses a decisional assumption~\cite{BH19}. Success is measured against a baseline that depends on the function. The EasyCrypt proof first reaches an opening game, \tg{OpenPRE}. A separate theorem bounds that game by \tg{DSPR} plus three times a target-collision term~\cite[Thms.~1--2]{BDHMS24}. By default, SLINCS stops at a directly checkable multi-key opening game (\tg{SM-oPRE}, or exact recovery of the actual unopened secret when the full-tree collision player absorbs colliding unopened preimages). For readers who prefer the SPHINCS$^+$ assumptions, Appendix~A of~\cite{blincs_sec} also provides an optional multi-user \tg{SM-DSPR} corollary costing $\mathrm{DSPR} + 3\cdot\tg{TCR}$ without user guessing.
+ 
+ The standard-model reduction uses only classical requests and replies. It can run a quantum adversary once without copying its state if the primitive games allow such adversaries~\cite{blincs_sec}. The formal probability bounds and idealized FORS analysis are classical. For a concrete quantum cost estimate, the companion white-box study~\cite{blincs_whitebox} models reversible BLAKE3 circuits, estimating $2^{113.0}$--$2^{114.2}$ logical $T$-gates for one 16-byte preimage at $\mathrm{MAXDEPTH}=2^{40}$.
+ 
+--- a/BLINCS_COMPARISON.tex
++++ b/BLINCS_COMPARISON.tex
+@@ -869,11 +869,11 @@
+ BLINCS verifies short messages faster than every other hash-based scheme on all seven hosts (3--10$\times$ ahead of Bonsai) and faster than both lattice standards on five, losing to ML-DSA-44 (\tg{VG}) by 16--18\% on Apple~M6 and M4. ML-DSA-44 signs short messages 30--80$\times$ faster than BLINCS, whose 2.5--7$\times$ lead over SLH-DSA-128f holds only while its 512\,KiB cache stays resident. On 1\,MiB Verify and 16\,MiB Sign, BLINCS is fastest on every host (ML-DSA-44 still signs 1\,MiB faster on Apple~M6 and AmpereOne); the large-payload advantage belongs to BLAKE3 rather than BLINCS's trees, since any scheme pre-hashing with BLAKE3 would close most of that gap at the cost of a collision-resistance assumption.
+ 
+ % ====================================================================
+-\section{Proof Methodology and \tg{sm-dspr}-Free Alternative Reductions}
++\section{Proof Methodology and Direct Opening-Game Reductions}
+ \label{sec:proofs}
+ % ====================================================================
+ 
+-One difference between proofs is where the reduction stops. Earlier SPHINCS+ work~\cite{bernstein2019sphincsplus} uses decisional second-preimage resistance (\tg{sm-dspr}). H\"ulsing and Kudinov~\cite[Thm.~1, \S5]{hulsing2022sphincsplus} avoid it on Winternitz chains with $w-2=14$ \tg{sm-ud} hops. For FORS, the EasyCrypt proof by Barbosa et al.~\cite[Thms.~1--2]{BDHMS24} reaches an opening-preimage game, then bounds it by a decisional term plus three times a target-collision term. BLINCS retains the opening game directly, in a multi-key form (\tg{SM-oPRE}). It uses three \tg{SM-UD} hops at $w=5$ and \tg{SM-PRE} for chains. The adversary may forge a signature on a message previously unsigned under the chosen key, among $10^{15}$ verifying keys~\cite{blincs_sec}.
++One difference between proofs is where the reduction stops. Earlier SPHINCS+ work~\cite{bernstein2019sphincsplus} uses decisional second-preimage resistance (\tg{sm-dspr}). H\"ulsing and Kudinov~\cite[Thm.~1, \S5]{hulsing2022sphincsplus} avoid it on Winternitz chains with $w-2=14$ \tg{sm-ud} hops. For FORS, the EasyCrypt proof by Barbosa et al.~\cite[Thms.~1--2]{BDHMS24} reaches an opening-preimage game, then bounds it by a decisional term plus three times a target-collision term. BLINCS retains the opening game directly in multi-key form (\tg{SM-oPRE}, or exact secret recovery under early classification) and also provides an optional multi-user \tg{SM-DSPR} corollary~\cite[App.~A]{blincs_sec}. It uses three \tg{SM-UD} hops at $w=5$ and \tg{SM-PRE} for chains. The adversary may forge a signature on a message previously unsigned under the chosen key, among $10^{15}$ verifying keys~\cite{blincs_sec}.
+ 
+ The same choice is available for other schemes. Appendix~\ref{app:proofs} gives single-key arguments for the abstract interfaces of SLH-DSA, SP~800-230, Bonsai Custody and injective constant-sum WOTS variants. Adaptive opening is a substantive assumption. For example, a reduction to plain one-wayness can mark each target independently with probability $1/(kq_s+1)$, embed challenges only at marked positions, and abort on a marked opening. The chance of marking the winning index but none of the opened indices is at least $1/(e(kq_s+1))$. This particular guessing argument costs a factor of about $2^{35.34}$ for BLINCS or $2^{69.25}$ for SLH-DSA-128s.
+ 
+@@ -888,7 +888,7 @@
+ \footnotesize
+ \setlength{\tabcolsep}{2.5pt}
+ \renewcommand{\arraystretch}{1.09}
+-\caption{Uniform \tg{sm-dspr}-free abstract-interface proof comparison across stateless hash-based schemes (Appendix~\ref{app:proofs}).}
++\caption{Uniform direct opening-game abstract-interface proof comparison across stateless hash-based schemes (Appendix~\ref{app:proofs}).}
+ \label{tab:proof_compare}
+ \begin{tabularx}{\textwidth}{L{27mm} L{31mm} L{31mm} L{31mm} Y}
+ \toprule
+@@ -898,7 +898,7 @@
+   3 \tg{SM-UD} + \tg{SM-PRE} (WOTS) + adaptive \tg{SM-oPRE} (FORS) &
+   \textbf{Same family}: $w{-}2$ \tg{sm-ud} (14 for FIPS~205; 2 for SP~800-230 Cat.~1/5; 6 for Cat.~3) + \tg{sm-ow} + \tg{sm-ow-open} &
+   6 \tg{sm-ud} + \tg{sm-ow} (WOTS) + interactive \tg{sm-ow-open} (FORS; Cust.) &
+-  \textbf{Proof choice.} Retain an interactive opening game instead of reducing it to \tg{sm-dspr} and \tg{sm-tcr}. \\
++  \textbf{Proof choice.} Both SPHINCS$^+$ and SLINCS can stop at an interactive opening game or apply an optional \tg{sm-dspr}$+3\cdot\tg{sm-tcr}$ bridge. \\
+ \textbf{WOTS antichain encoding} &
+   Deterministic \tg{WOTS-MT} ($w{=}5, L{=}64, S{=}89$); CNS unranking, fixed work, 0 extra hash assumption &
+   Deterministic checksum: FIPS~205 ($w{=}16, L{=}35$ for 128-b); SP~800-230 IPD ($w{=}4, L{=}68$ Cat.~1; $w{=}8$ Cat.~3); no grinding &
+@@ -931,13 +931,13 @@
+ \FloatBarrier
+ % ====================================================================
+ \appendix
+-\section{\tg{sm-dspr}-Free Reductions for Alternative SPHINCS-Like Schemes}
++\section{Direct Opening-Game Reductions for Alternative SPHINCS-Like Schemes}
+ \label{app:proofs}
+ % ====================================================================
+ 
+ \begin{blincscallout}
+ \noindent\textbf{\sffamily\color{ink}Scope Notice.}
+-Comparing schemes under one uniform proof route separates genuine structural differences from proof artifacts. The theorems and propositions in this appendix place abstract checksum-WOTS hypertrees (SLH-DSA and SP~800-230 interfaces), Bonsai Custody mode, and injective constant-sum WOTS variants inside one uniform \tg{sm-dspr}-free standard-model framework scoped to each scheme's internal pure-mode message interface (external pre-hash APIs add a separate pre-hash collision term and also require unambiguous mode, algorithm, context, and digest framing). Applying these abstract reductions to any concrete implementation additionally requires verifying serialized tweak injectivity, canonical parsing, and (for Bonsai) verifier enforcement of the digit-hash validity check. Throughout this appendix, $n$ denotes the node length in \textbf{bytes}, so node strings live in $\{0,1\}^{8n}$ and public seeds live in $\mathcal{P} = \{0,1\}^{8n}$.
++Comparing schemes under one uniform proof route separates genuine structural differences from proof artifacts. The theorems and propositions in this appendix place abstract checksum-WOTS hypertrees (SLH-DSA and SP~800-230 interfaces), Bonsai Custody mode, and injective constant-sum WOTS variants inside one uniform direct opening-game standard-model framework scoped to each scheme's internal pure-mode message interface (external pre-hash APIs add a separate pre-hash collision term and also require unambiguous mode, algorithm, context, and digest framing). Applying these abstract reductions to any concrete implementation additionally requires verifying serialized tweak injectivity, canonical parsing, and (for Bonsai) verifier enforcement of the digit-hash validity check. Throughout this appendix, $n$ denotes the node length in \textbf{bytes}, so node strings live in $\{0,1\}^{8n}$ and public seeds live in $\mathcal{P} = \{0,1\}^{8n}$.
+ \end{blincscallout}
+ 
+ \subsection{Common Primitive Security Definitions}
+@@ -979,7 +979,7 @@
+     Standard real-or-random pseudorandomness of secret-key derivation $\mathrm{PRF}(\mathrm{SK.seed}, \cdot)$ (at most $q_1$ queries) and message randomizer $\mathrm{PRF}_{\mathrm{msg}}(\mathrm{SK.prf}, \mathrm{OptRand}, M)$ (at most $q_s$ queries).
+ \end{itemize}
+ 
+-\subsection{Abstract Checksum-WOTS+ Hypertrees: SLH-DSA and SP~800-230 (\tg{sm-dspr}-Free Reduction)}
++\subsection{Abstract Checksum-WOTS+ Hypertrees: SLH-DSA and SP~800-230 (Direct Opening-Game Reduction)}
+ \label{app:slh_proof}
+ 
+ Consider any FIPS~205 or SP~800-230 parameter set with $n$-byte nodes, total hypertree height $h$, $d$ layers of heights $h_0, \dots, h_{d-1}$ ($\sum h_\ell = h$), FORS parameters $(k, a)$ ($t = 2^a$), and Winternitz parameters $w$, $\mathrm{len}_1 = \lceil 8n / \log_2 w \rceil$, $\mathrm{len}_2 = \lfloor \log_w(\mathrm{len}_1(w{-}1)) \rfloor + 1$, $\mathrm{len} = \mathrm{len}_1 + \mathrm{len}_2$, assuming canonical fixed-length wire parsing and $\mathrm{DIST} = 1$ over all virtual tweaks.
+@@ -1014,7 +1014,7 @@
+ \end{proof}
+ 
+ \begin{thmframe}
+-\begin{theorem}[\tg{sm-dspr}-Free Abstract-Interface EUF-CMA Bound for Checksum-WOTS+ Hypertrees]
++\begin{theorem}[Direct Opening-Game Abstract-Interface EUF-CMA Bound for Checksum-WOTS+ Hypertrees]
+ \label{thm:slh_dspr_free}
+ Under the internal pure-mode interface and pairwise-unique serialized tweaks ($\mathrm{DIST} = 1$), for any time-$\xi$ adversary $\mathcal{A}$ making at most $q_s$ adaptive signing queries against an abstract SLH-DSA or SP~800-230 hypertree:
+ \[\begin{aligned}
+@@ -1069,7 +1069,7 @@
+ \begin{thmframe}
+ \begin{proposition}[SUF-CMA Upgrade and Unused-Key Extraction for Abstract Checksum-WOTS+ Hypertrees]
+ \label{prop:slh_suf}
+-Replacing $\mathrm{InSec}^{\mathrm{itsr}}(H_{\mathrm{msg}}; \xi_3, q_s)$ in Theorem~\ref{thm:slh_dspr_free} by $\mathrm{InSec}^{\mathrm{s\text{-}m\text{-}etcr}}(H_{\mathrm{msg}};\allowbreak \xi_3, q_s) + \mathrm{InSec}^{\mathrm{s\text{-}itsr}}(H_{\mathrm{msg}};\allowbreak \xi_3, q_s)$ yields an \tg{sm-dspr}-free \textbf{SUF-CMA} bound for abstract SLH-DSA and SP~800-230 hypertrees.
++Replacing $\mathrm{InSec}^{\mathrm{itsr}}(H_{\mathrm{msg}}; \xi_3, q_s)$ in Theorem~\ref{thm:slh_dspr_free} by $\mathrm{InSec}^{\mathrm{s\text{-}m\text{-}etcr}}(H_{\mathrm{msg}};\allowbreak \xi_3, q_s) + \mathrm{InSec}^{\mathrm{s\text{-}itsr}}(H_{\mathrm{msg}};\allowbreak \xi_3, q_s)$ yields a direct opening-game \textbf{SUF-CMA} bound for abstract SLH-DSA and SP~800-230 hypertrees.
+ Independently, as a deterministic trace-extraction property, whenever top-down verification reaches an unused WOTS+ key in a visited subtree without a collision, every valid $n$-byte target $x_S$ has at least one chain $c \in [0, \mathrm{len}{-}1]$ with $d_c(x_S) < w{-}1$; walking backwards from honest endpoint $z_{w-1}$ to the first step $p \in [d_c(x_S), w{-}2]$ where the verified state $x'_p$ differs from the honest chain value $z_p$ (or reaching $p = d_c(x_S)$ with $x'_{d_c(x_S)} = z_{d_c(x_S)}$) produces either a differing-input collision $F(P, \mathrm{ADRS}_p, x'_p) = z_{p+1}$ with $x'_p \neq z_p$ or a valid preimage $x'_{w-2} = z_{w-2}$ (and in particular a preimage of the first unrevealed chain value $z_{p+1}$) without referencing unvisited subtrees.
+ This is a statement about an accepting trace. It does not remove the full-tree setup of Theorem~\ref{thm:slh_dspr_free}; that would require an online simulation of the joint endpoint distribution.
+ \end{proposition}
+@@ -1099,7 +1099,7 @@
+ In the standard model, Theorem~\ref{thm:bonsai_custody} chooses to upper-bound $G$-collisions directly via keyed collision resistance $\mathrm{InSec}^{\mathrm{cr}}(G; \cdot)$ (a reduction choice, not a proved necessity of Bonsai's design) while the finite cap $c_{\max}^{\mathrm{grind}} = 2^{32}$ fixes a deterministic worst-case simulator time (under ideal $G$, expected trials are $\approx 4{,}141$/key and failure probability is $\approx N_{\mathrm{wots}}(1 - 1/4141)^{2^{32}} \ll 2^{-10^6}$):
+ 
+ \begin{thmframe}
+-\begin{theorem}[\tg{sm-dspr}-Free Standard-Model EUF-CMA / SUF-CMA Bound for Bonsai Custody Mode]
++\begin{theorem}[Direct Opening-Game Standard-Model EUF-CMA / SUF-CMA Bound for Bonsai Custody Mode]
+ \label{thm:bonsai_custody}
+ In the real game and lazy early hybrids (\tg{G0}--\tg{G3}), signing aborts with $\bot$ if any \emph{actually visited} WOTS+C key has no qualifying counter $c < c_{\max}^{\mathrm{grind}} = 2^{32}$.
+ Define the global virtual-tree event $\mathrm{Fail}_{\mathrm{grind}}$ over random $S \leftarrow_R \{0,1\}^{160}$ and independent uniform FORS/WOTS+C starts (the post-\tg{G1} tree distribution) to occur if \emph{any} of the $N_{\mathrm{wots}}$ virtual Custody keys lacks a qualifying counter $c < 2^{32}$, and set $\epsilon_{\mathrm{fail}} := \Pr[\mathrm{Fail}_{\mathrm{grind}}]$ (an unreduced statistical property of BLAKE2s-256 on this tree distribution, bounded heuristically under ideal $G$ but not by keyed \tg{cr}).
+@@ -1171,7 +1171,7 @@
+ \footnotesize
+ \setlength{\tabcolsep}{2.8pt}
+ \renewcommand{\arraystretch}{1.08}
+-\caption{Abstract virtual-tree target counts ($\log_2$, single user) in the unified \tg{sm-dspr}-free framework (checked in \tg{check\_comparison\_\allowbreak counts.py}).}
++\caption{Abstract virtual-tree target counts ($\log_2$, single user) in the unified direct opening-game framework (checked in \tg{check\_comparison\_\allowbreak counts.py}).}
+ \label{tab:proof_targets}
+ \begin{tabularx}{\textwidth}{Y C{11mm} R{16.5mm} R{16.5mm} R{16.5mm} R{16.5mm} L{33mm}}
+ \toprule
+--- a/BLINCS_SPEC.tex
++++ b/BLINCS_SPEC.tex
+@@ -561,7 +561,7 @@
+ FORS $10\times$ overrun ($q_s = 10^{10}$) & $114.01$\,bits ($U{=}1$) / $112.38$\,bits ($U{=}10^{15}$) & Budget overrun, not a recommended operating point \\
+ FORS $100\times$ overrun ($q_s = 10^{11}$) & $70.25$\,bits ($U{=}1$) / $69.65$\,bits ($U{=}10^{15}$) & Kernel-certified $U{=}1$ floor $>69.64$\,bits; $69.65$\,bits across $U = 10^{15}$ keys \\
+ Key separation ($U = 10^{15}$) & $< 2^{-157.3}$ coll.; ${\sim}U{\cdot}q_{\mathrm{pre}}/2^{256}$ (heur.) & Full 256-bit uniform random key $P = \mathrm{PK}[0:32)$ \\
+-Black-box reduction & Straight-line std.-model \tg{MU-EUF-CMA} & Direct \tg{SM-oPRE} assumption. Illustrative full-tree setup term: $2^{-29.26}$ at $U{=}10^{15}$, $2^{-79.09}$ at $U{=}1$ under unit-coefficient estimates~\cite{blincs_sec} \\
++Black-box reduction & Straight-line std.-model \tg{MU-EUF-CMA} & Direct checkable \tg{SM-oPRE} assumption (or exact secret recovery in its early-classified variant), plus optional \tg{SM-DSPR} corollary. Illustrative full-tree setup term: $2^{-29.26}$ at $U{=}10^{15}$, $2^{-79.09}$ at $U{=}1$ under unit-coefficient estimates~\cite{blincs_sec} \\
+ White-box \tg{BLAKE3f} analysis & Full-round ARX \& CRQC cost & \tg{drat-trim} single-trail bounds ($W_{14}\ge 77$ for $b{>}0$; $W_{14}\ge 69$ and $D_{14,\mathrm{coll}}\ge 128$\,bits on \tg{0x4}/\tg{0x8}) and CRQC cost ($\approx 2^{113.0}$--$2^{114.2}$ $T$-gates, $\mathrm{MAXDEPTH}{=}2^{40}$)~\cite{blincs_whitebox} \\
+ Formal verification & Lean~4 + HOL~Light~3.2.0 & 32 results (221 Lean~4 / 251 HOL~Light checks at \tg{7532a57}): packed counters, CNS, concrete codecs, adaptive game distributions, indexed extraction, seed caps, FORS bounds and structural counts~\cite{blincs_sec} \\
+ \bottomrule
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -725,7 +725,7 @@
+             Theorem&nbsp;1 in <a href="BLINCS_SECURITY_REDUCTION.pdf"><code>BLINCS_SECURITY_REDUCTION.pdf</code></a> gives nine straight-line reductions bounding the probability of a multi-user existential forgery (<code>MU-EUF-CMA</code>) under the following primitive assumptions, for up to 10<sup>9</sup> signatures per key across 10<sup>15</sup> keys over three keyed primitives (<code>&Pi;<sub>PRF</sub></code>, <code>&Pi;<sub>THF</sub></code>, <code>&Pi;<sub>msg</sub></code>):
+             <ul>
+               <li>multi-user pseudorandomness (<code>PRF<sub>S</sub></code>, <code>PRF<sub>msg</sub></code>) for secret derivation and hedged salt keying;</li>
+-              <li>multi-key preimage resistance, adaptive-opening preimage resistance, and three undetectability hops (<code>SM-PRE</code>, <code>SM-oPRE</code>, <code>SM-UD</code>), directly as testable games;</li>
++              <li>multi-key preimage resistance, adaptive-opening preimage resistance (or exact unopened-secret recovery in its early-classified variant), and three undetectability hops (<code>SM-PRE</code>, <code>SM-oPRE</code>, <code>SM-UD</code>) directly as testable games, plus an optional multi-user <code>SM-DSPR</code> corollary;</li>
+               <li>two-phase single-block target-collision resistance (<code>SM-TCR</code>) and one-stage target-subset resilience (<code>ITSR</code>).</li>
+             </ul>
+             Lean&nbsp;4 and HOL&nbsp;Light independently check 32 results covering the classical byte-level probability bound, exact binomial FORS certificates, and worst-user negative association. A companion white-box study analyzes full-round BLAKE3 and reversible-circuit quantum costs.
