@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Round 4b — Claude Opus 5.5 (Patched 66-Case Certifier — Math Sound)</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:22px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to PR #146 v2.2 Review Hub</a></div>
+<h1>Round 4b — Claude Opus 5.5 (Patched 66-Case Certifier — Math Sound)</h1>
+<p class="sub">Verbatim fresh-context referee output (sanitized of any workstation paths).</p>
+<pre class="md">## Verdict: **Minor Revision** (editorial only; the math is sound)
+
+### Script soundness: no rounding-direction gaps found
+
+- **`require()`** raises `SystemExit`, so it still runs under `-O`. ✓
+- **`parse_fixed4`** uses an exact regex and integer scaling. No floats. ✓
+- **`check_pow_gt_2b`**: `to_lo` floors and checks its invariant. `mul_lo` floors and keeps `m ≥ 2^M`. The value is at least `m·2^e ≥ 2^(M+e)`, so the result is strictly greater than `2^b4` when `M+e &gt; b4`, or when `M+e = b4` and `m &gt; 2^M`. ✓
+- **`check_pow_lt_2b`**: `to_hi` and `mul_hi` round up. `ceil(ceil(y)/2) = ceil(y/2)`. The `while` loop forces `m &lt; 2^(M+1)` even after the edge case `ceil((2^(M+2)−1)/2) = 2^(M+1)`. So the value is at most `m·2^e &lt; 2^(M+1+e) ≤ 2^b4`. ✓
+- **`certify_case_lower_bits`**:
+  - Binomial recurrence and enclosures are directed correctly.
+  - `rem_hi = 1 − Σ lo` is a valid upper bound on the mass for r ≥ 600. Weighting it by the maximum `zpow`, and by 1 in the tail, is valid.
+  - `x − x²/2 + x³/3 ≥ ln(1+x)` for x ≥ 0, and the polynomial is increasing (derivative `1−x+x² &gt; 0`). The `x²` term is floored when subtracted; the `x³` term is ceiled. ✓
+  - The 4-term alternating series `(12R³−6R²+4R−3)/(12R⁴)` is a valid lower bound for λ. ✓
+  - The `p_num/p_den` algebra checks out. ✓
+- **`certify_case_upper_bits`**:
+  - Truncating the positive series gives valid lower bounds for `M_lo` and `tail_lo`. ✓
+  - `ln(1+x) ≥ x − x²/2` holds for all x ≥ 0, so the `x_lo ≤ 1` check is harmless but unnecessary.
+  - `λ &lt; 1/R` gives `1/λ &gt; R`. ✓
+- **Uniqueness chain**: `−log2 p(H_min) &lt; hi/10⁴ ≤ lo_runner/10⁴ &lt; −log2 p(H&#x27;)` holds for every H′. A wrong `expected_argmin` would make the check fail, so it is self-checking. ✓
+- **ln U**: the Taylor tail bound `t₅₉·y/60 / (1−y/61)` is correct. Floor and ceil are applied in the right directions. ✓
+- **Floats**: they appear only as search seeds (`math.log2`) and in display output. Soundness never depends on them.
+
+### Text and artifact mismatches (fix these)
+
+1. **Stale docstring.** It claims upper bounds of 133.2117 and 112.3757, but the script actually certifies 133.2116 and 112.3756. Sync it with the output.
+2. **Malformed notation in Appendix B.** The phrase &quot;$H{=}30 &lt; 133.2116 &lt; 133.4321$&quot; reads as &quot;H &lt; number&quot;. Rewrite as, for example: &quot;at $1\times$, $H{=}30$ gives $-\log_2 p_{\mathrm{NA}} &lt; 133.2116 &lt; 133.4321$ (runner-up $H{=}29$)&quot;. Also name the runner-up for $10\times$ ($H{=}31$).
+3. **Remainder wording.** The text says the tail is bounded by $1-\sum\Pr[O{=}r]$. The script uses $1-\sum(\text{certified lower bounds})$, which is a slightly larger upper bound. Say &quot;bounded above by $1 - \sum_{r&lt;600}\underline{\Pr}[O{=}r]$&quot;.
+4. **Optional.** Mention the upper-side relaxations $\ln(1+x)\ge x-x^2/2$ and $\ln(1+1/R)&lt;1/R$ used for the minimizer certificates. Also consider having the script check that the bold table entries match `expected_argmin`.
+
+All 66 lower bounds, the three thresholds, and the three unique minimizers are rigorously certified. The remaining items are copy-edits.
+</pre>
+</div></body></html>

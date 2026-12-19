@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Round 3 — GPT-6.3-Astra (Mathematical &amp; Numerical Rigor)</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:22px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to PR #146 v2.2 Review Hub</a></div>
+<h1>Round 3 — GPT-6.3-Astra (Mathematical &amp; Numerical Rigor)</h1>
+<p class="sub">Verbatim fresh-context referee output (sanitized of any workstation paths).</p>
+<pre class="md"># Independent referee report — SLINCS v21
+
+**Manuscript:** `input/SLINCS_v21_numbered.tex`, lines 1–1160.
+
+**Scope:** I reviewed the supplied manuscript independently, including its mathematical arguments, definition dependencies, parameter formulas, numerical consistency, and stated mechanization boundaries. I had no executable environment or access to the linked proof artifacts in this session. Accordingly, I distinguish mathematical checks and independently recomputed arithmetic from numerical certificates and kernel reports that I could not independently replay.
+
+## 1. CRITICAL / BLOCKING
+
+**None established in the main conditional probability reduction.** In particular, I find no missing user-guessing factor, invalid conditioning step, or failure of the adaptive-opening fiber argument in the supplied proof.
+
+## 2. MAJOR
+
+### M1. The two-parameter accounting claim exceeds the demonstrated result
+
+**Lines 617, 417–422, 652–655.**
+
+Remark `rem:opre` establishes a classical random-function estimate specifically for SM-oPRE. Line 617 subsequently states that separating registration from adversarial queries makes **all six** \(n\)-byte terms scale directly as \(O(\omega T_{\mathrm{adv}}/2^N)\).
+
+That conclusion does not follow from the cited remark. The six terms comprise different games, including three distinguishing advantages.
+
+**Required correction:** Present this as an additional, explicitly hypothetical six-game accounting assumption, rather than a consequence of the random-function calculation. The final acknowledgment that standard-model tightening remains open is appropriate but insufficient to qualify the preceding inference.
+
+### M2. Quantum applicability and quantitative quantum claims need sharper separation
+
+**Lines 63, 67–69, 650–657, 902.**
+
+The straight-line lifting argument is credible for classical interactive interfaces with quantum internal computation. However:
+
+- The algebraic lifting and the quantitative quantum security estimates are distinct claims.
+- The classical idealized-digest coupling in Proposition 1 does not itself establish a quantum-query coverage theorem.
+- The displayed generic quantum query and depth expressions must be labeled as search-model estimates, not established bounds for every primitive game.
+- The 2D area–time discussion is contextual, not a consequence of Theorem 1.
+- NIST Category 1 correspondence requires support beyond the black-box probability reduction.
+
+**Required correction:** Separate the qualitative quantum lifting claim, assumed primitive-specific quantum estimates, and externally sourced physical-cost analysis. Preserve the explicit acknowledgment that the formalizations are classical.
+
+### M3. Proposition 2&#x27;s claimed conservative decimal floors require reproducible numerical certification
+
+**Lines 775–790, 1085–1119.**
+
+The monotonicity proof is correct, and the supplied witnesses make the calculation reproducible in principle. However, ordinary 100-digit decimal evaluation does not automatically provide a directed enclosure. In particular, subtracting a cumulative probability from one requires controlled rounding when estimating a tiny residual tail.
+
+This matters because the proposition asserts **strict conservative four-decimal floors** and distinguishes nearby minimizing heights.
+
+**Required correction:** Supply independently reproducible outward-rounded enclosures for all 66 cases, or distinguish the certified inequalities from high-precision numerical estimates. The manuscript already acknowledges the missing non-reference outward-rounded certification at line 1085.
+
+## 3. MINOR
+
+| Lines | Finding and correction |
+|---|---|
+| **67, 1017** | Not all nine advantages use capped games. The generator and salt PRF games are explicitly unconditioned. Say “nine reductions, seven using capped games.” |
+| **127, 498, 795, 880, 980** | The mechanized user-count scope alternates between \(U\le10^{15}\) and generic \(U\) subject to the seed condition. Distinguish the formal quantifier from the numerical benchmark consistently. |
+| **154** | The illustrative statement about reusing layer-0 and layer-1 keys should distinguish the affected layers for \(d=2\) and \(d=3\). Also, six reserved bits cannot encode unrestricted \(\beta\) together with every profile. Restrict the encoding suggestion to a finite registry. |
+| **290** | “Power-of-two allocated capacities” is inaccurate for the sibling cache capacities, e.g. 18, 288, and 576 KiB. |
+| **290, 324–328** | Rebuilding a height-4 subtree costs 4,959 calls, but the *increment* over cached signing depends on whether the already-counted top WOTS computation is reused. Specify the accounting convention. |
+| **395, 412** | The asymptotic falsifiability statement should explicitly identify the polynomially bounded parameter family and efficient conditional seed sampler. Positive conditioning probability alone is not a general efficiency guarantee. |
+| **397** | Explicitly repeat the verification requirement in the MU-SUF-CMA winning predicate. As written, acceptance is grammatically implicit. |
+| **398** | The parenthetical about deterministic/adversarial `opt_rand` is broader than condition S3 and the stated theorem. Mark it as a possible extension, not part of the proved deployment theorem. |
+| **483, 496** | The space bound should say **additional simulator space**, or include the adversary&#x27;s own workspace. |
+| **612** | The doubled floor corresponds to evaluating the upper-bound expression at \(T=2S_0\), not every \(T\le2S_0\). |
+| **617** | Incorrect classification: the nine reductions comprise **four search advantages and five distinguishing gaps**, not seven search and two distinguishing. |
+| **961** | The stated Taylor-series mass residual is not by itself an error bound on the log-weighted moment. Supply a weighted-tail justification or label the diagnostic approximate. |
+| **1061, 1071** | Allow an additional constant number of leaf evaluations for output validity checking, plus opening bookkeeping. The exact “plus \(N_{\mathrm{fors}}\) leaf evaluations” wording is unnecessarily strict. |
+| **1085** | “63 non-\(H=30\) heights” should read “63 non-\(H=30\) cases” (21 heights times three multipliers). |
+
+## 4. Mathematical checks independently completed
+
+### Theorem 1 and corollaries — substantially sound
+
+- **Lines 391–413, 483–496, 557–562:** The strict seed-bound quantifier guarantees positive conditioning probability. Pair/triple union bounds and the single seed charge are correct.
+- **Lines 397, 485, 503:** Strong unforgeability implies existential unforgeability under the intended accepting-fresh-triple definition.
+- **Lines 448–457:** The hypertree merge count telescopes to \(2^H-1\); the logical generator count and \(\beta\)-grouped underlying-call distinction are consistent.
+- **Lines 565–582:** Charging the computable collision event before the UD hybrids is logically consistent. The coordinate-resampling identity is justified by the lower-layer dependency and unused-coordinate invariance.
+- **Lines 585–599:** The terminal partition exhausts accepting fresh triples, including the single-layer case and the replay exclusion.
+- **Lines 604–614:** Corollary 1 follows by direct substitution of its stated assumptions. The setup floor is a limitation of that accounting expression, not an achieved forgery probability.
+- **Lines 662–671:** Corollary 2 correctly restricts both signing and proposed forgeries to the short-message space.
+
+### Theorem 2 and Proposition 1 — sound on paper
+
+**Lines 683–748:** I checked the conditional Binomial calculation, independence of the \(k\) coordinates, occupancy majorant, clipping decomposition, negative-association argument, product bound, Jensen/log-sum-exp step, and geometric-tail ratio.
+
+**Lines 754–770:** The pre-drawn-array coupling correctly handles repeated signing inputs, same-user repeated digest points, cross-user shared seeds, direct-query overlap, and the previously unevaluated final candidate. The ordered-pair factor \(2d_{\mathrm{eq}}\) and unordered-pair salt charge are consistent.
+
+**Lines 775–786:** Prefix monotonicity justifies reducing each multiplier/height family to its ceiling.
+
+### Appendix A — algebra and adaptive resampling pass
+
+**Lines 1030–1046, 1051–1079.**
+
+I independently checked the four-game partition, signed-gap identity, both finite sharpness examples, and positive-part truncation.
+
+For the multi-user argument, writing \(S=A_{\mathrm{same}}\), \(O=A_{\mathrm{other}}\), and \(M=A_{\mathrm{many}}\), the balance identity gives
+
+\[
+A_{\mathrm{corr}}-A_{\mathrm{base}}=S-2M.
+\]
+
+Consequently,
+
+\[
+\Pr[\mathrm{val}]
+=(A_{\mathrm{corr}}-A_{\mathrm{base}})+2M+O.
+\]
+
+The adaptive fiber argument establishes \(M\le O\): fixing a successful unopened output and varying its private preimage within its fiber leaves every observed oracle answer and the selected output unchanged. Uniform conditional fiber weights then give the required inequality. This remains valid with shared public seeds because the private preimages are independently sampled.
+
+The factor-three conclusion follows. **No algebraic correction is required.**
+
+## 5. Numerical and structural audit
+
+| Table / lines | Independent result |
+|---|---|
+| `tab:tensions`, 92–110 | Signature decomposition and principal comparison ratios consistent. |
+| `tab:deltas`, 114–130 | Broadly consistent, subject to mechanization-scope clarification. |
+| `tab:domains`, 206–231 | Reference and sibling field widths fit; checked the 51-bit sibling FORS-node payload and nonoverlapping WOTS fields. |
+| `tab:params`, 290–303 | Recomputed all three signature sizes, verification counts, cached signing counts and KeyGen counts successfully. |
+| `tab:profiles`, 309–349 | Height choices, signature lengths, verification counts and displayed \(\beta=1,4\) signing calculations consistent. |
+| `tab:concrete`, 621–640 | Seed exponents, structural target counts, setup exponents and principal unit-slope floors consistent to displayed precision. |
+| `tab:fors`, 710–729 | Formulas and rounding conventions consistent; exact high-precision outputs not independently replayed. |
+| `tab:metrics_compare`, 988–1008 | Structural SLINCS costs and principal comparison arithmetic consistent. External baseline distributions and numerical coverage certificates not independently reproduced. |
+| `tab:prop41_full`, 1085–1119 | All 22 budget ceilings consistent with the stated rule; 66 entries present and reported minima internally consistent. Decimal enclosures remain unverified. |
+
+## 6. Mechanization and trust boundary
+
+**Lines 795–904.** The audit-count columns independently sum to **221 Lean and 251 HOL statements**; M1–M32 are present. The distinction between abstract three-role experiments and the packed two-function specialization is appropriately disclosed. The differing adversary representations, paper-only runtime arguments, sibling scope, and implementation boundary are substantially clear.
+
+I cannot independently attest to kernel acceptance, theorem dependencies, hyperlink accuracy, or artifact reproducibility without the pinned sources and executable audit environment.
+
+## Verdict: **Major Revision**
+
+The main conditional reduction and Appendix A appear mathematically coherent. The remaining material issues concern the evidentiary scope of two-parameter and quantum claims, and rigorous certification of the advertised 66-case conservative numerical floors. These appear addressable without redesigning the central reduction.
+</pre>
+</div></body></html>

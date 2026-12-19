@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Round 3 — Claude Opus 5.5 (Cryptographic Reductions)</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:22px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to PR #146 v2.2 Review Hub</a></div>
+<h1>Round 3 — Claude Opus 5.5 (Cryptographic Reductions)</h1>
+<p class="sub">Verbatim fresh-context referee output (sanitized of any workstation paths).</p>
+<pre class="md"># Referee Report: SLINCS v21 (`SLINCS_v21_numbered.tex`)
+
+## Summary
+
+The manuscript defines a three-role stateless hash-based signature framework (SLINCS-N). It proves a straight-line, standard-model MU-EUF/SUF-CMA bound (Thm. 1) with nine reductions to ω-capped multi-key games, an idealized-hash FORS/ITSR analysis (Thm. 2, Props. 1–2), and an optional multi-user SM-DSPR + 3·SM-TCR corollary (Cor. 3). Lean 4 and HOL Light check the reference profile.
+
+I recomputed essentially every concrete number. They hold. The proofs I audited line by line are sound. What remains are scope and fairness issues, two normative specification gaps, and several caption and wording errors.
+
+## CRITICAL / BLOCKING
+
+None found.
+
+## MAJOR (non-blocking, fixable in text or spec)
+
+**MAJ-1. The deployment benchmark rests on the weakest part of the theorem.** Lines 135, 612, 617, 654.
+
+- Every reduction except B₁/B₂ pays U·C_all ≈ 2^96.16 in setup. Under Cor. 1&#x27;s single-parameter accounting, the proven bound at U = 10^15 is about 29 bits.
+- The paper discloses this honestly. However, the line-617 claim that &quot;honest registration adds only the duplicate-seed term&quot; is supported only for SM-oPRE (Rem. 1, line 417). No analogous random-function statement is given for SM-TCR, SM-UD or SM-PRE.
+- Suggested fix:
+  - Add random-function bounds for SM-TCR, SM-UD and SM-PRE.
+  - Better, reformulate SM-TCR and SM-UD as *challenger-built honest-tree* games. The challenger samples the secrets and builds the trees by the fixed public algorithm, then gives the reduction random access to them. This is possible because B₃&#x27;s Phase-1 inputs are a deterministic function of uniform local coins and returned outputs (line 570).
+  - Setup then becomes challenger work rather than adversary time. Reduction time drops to t_𝒜 + O(Q_s + L_M), while the games remain falsifiable.
+- Without one of these, the abstract&#x27;s &quot;U = 10^15&quot; framing (lines 67, 135) should state the 29-bit figure as *the* proven result, not as a caveat.
+
+**MAJ-2. Key binding does not cover β or cross-d reuse.** Lines 151, 154, 167.
+
+- **β is not in the binding rule.** Rule (i) binds a key to one *profile*. But β belongs to the *primitive binding* (line 151), not the profile.
+- **Prefix-consistent XOFs leak secrets across β.** With SHAKE or BLAKE3-XOF, block r = 0 of Π_prf^(β)(K, ε, τ_grp(g)) equals the β = 1 output at the same tweak. Concretely, logical pair g at β = 1 has the same value as pair βg at β = 4, at a different chain position (different 0x9 tweaks).
+  - Example: if chain 2 has d_c = 0 under β = 1, its raw x₀ is revealed.
+  - That value is the start of chain 8 of the same WOTS-MT key under β = 4, so that entire chain is exposed.
+  - Line 151&#x27;s statement that β is &quot;invisible on the wire once logical outputs agree&quot; is misleading: logical outputs do *not* agree across β.
+- **Cross-d reuse is also unsafe.** Line 154 suggests the hazard is confined to within one d, since changing d changes the VK.
+  - Example: [8,14] (H = 22) and [9,8,14] (H = 31) share layer-0 addresses (ℓ = 0, tree₀, leaf₀ &lt; 2^8).
+  - Under the same seeds, the same layer-0 WOTS-MT key then signs different FORS roots (J = 256·t + l versus 512·t + l).
+  - This is a two-time key leak across the two VKs.
+- **Required fix:** state rule (i) as &quot;one (profile, β, primitive binding) per seed pair.&quot;
+- **The mitigation itself has problems.** The suggestion to put (H, (h_ℓ), β) into bits [63:58] has two issues:
+  - 6 bits cannot encode arbitrary β alongside 22 H values.
+  - Using those bits leaves the defined tweak range [2^54, 2^58) (lines 161–162).
+  - Recommend domain-separated derivation of sk_seed (and P) from a profile/binding identifier.
+
+**MAJ-3. Reduced-budget comparisons omit SLINCS at matched budgets.** Line 963.
+
+- The text cites SP 800-230 (2^24 signatures, 3,856 B) and leanSPHINCS (≤ 32.6M signatures, 5,646 B). It does not give SLINCS figures at those budgets.
+- Using the paper&#x27;s own rule:
+  - 2^24 → H = 26, [4,8,14] → 6,592 B, 556 verify calls.
+  - 32.6M → H = 27, [5,8,14] → 6,608 B, 557 verify calls.
+- So SLINCS is about 2.7 KB and 1.0 KB larger, respectively. Its advantages there are fixed verification cost, no grinding, and single-block trees. This should be stated explicitly, for example as rows in Table 6 or 10.
+- The contrast &quot;with standard-model multi-user proofs&quot; (line 963) overstates the case:
+  - ITSR&#x27;s concrete value is idealized (Section 4).
+  - The mechanized theorem is the packed single-short-function specialization.
+  - The multi-user bound is about 29 bits at the benchmark.
+- The SP 800-230 IPD parameters (&quot;w = 4&quot;) should cite a parameter-set table.
+
+## MINOR
+
+1. **Table 4 caption, line 290 (requested check): the 16 KiB embedded cache is insufficient as defined.**
+   - &quot;Top 10 levels, 2^10 − 1 nodes&quot; means heights 5–14.
+   - Rebuilding the 16-leaf height-4 subtree supplies siblings at heights 0–3. The height-4 sibling is missing and cannot be derived from its cached parent.
+   - The correct cost is rebuilding the height-5 subtree (32·310 − 1 = 9,919 calls/sig), or caching heights 4–13 (32,736 B).
+   - Likewise, the &quot;internal&quot; cache (heights 1–14) lacks the height-0 sibling leaf (+309 calls/sig).
+   - Headline numbers use the full cache, so nothing else changes.
+2. **Lines 290, 299–300:** &quot;power-of-two allocated capacities&quot; is false for the 18/288/576 KiB and 20/320/640 KiB rows.
+3. **Line 167:** W (state width) is undefined. Calling BLAKE3&#x27;s folded output &quot;256 hidden state bits&quot; is informal, since the full 512-bit compression output is publicly computable from the inputs. Label it clearly as a heuristic.
+4. **Line 1077 (Cor. 3):** &quot;Fix … (x_j)_{j≠j*}&quot; conditions on j* before it is defined. Rewrite per index j: condition on all coins except x_j&#x27;s position within f_j^{-1}(y_j), restricted to runs that never open j. Those runs are invariant across the fiber. The bound A_many ≤ A_other then follows unchanged.
+5. **Def. 4 (lines 1049–1055):** adaptive index selection with abstention is a new assumption. Add a random-function or QROM bound analogous to BH19 so the optional route has evidential support.
+6. **Line 655:** the depth-limited Grover bound O(P·D²/2^N) and total work Ω(2^N/D) is due to Zalka (1999) and the NIST CfP MAXDEPTH framing. Bernstein (SHARCS 2009) concerns collision-search AT cost. Fix the attribution; the content is fine.
+7. **Line 629 / Table 7:** choosing ω = 2 at N = 160 doubles the setup floor (2^-58.83 versus 2^-59.83 at ω = 1) to shrink ε_seed, which the floor already dominates by about 100 bits. The rationale &quot;triples needed&quot; is inconsistent; justify the choice or use ω = 1.
+8. **Line 1085:**
+   - &quot;63 non-H = 30 heights&quot; should read &quot;cases.&quot;
+   - The R_mgf values are attributed to &quot;Section 4 witness values,&quot; but Section 4 never lists them.
+   - Proposition 2 (line 781) states &quot;strict conservative floors,&quot; yet 63 of the 66 cases rest on uncertified 100-digit decimal evaluation. Either certify them with outward rounding or soften the claim. Line 316&#x27;s profile rule depends on these numbers.
+9. **Line 433:** h denotes both the tree height and the 1-based address height in the same sentence.
+10. **Line 412:** Naor-falsifiability for the distinguishing games (2) and (4) is asserted. Note that it is asymptotic only; the concrete lists (about 2^86–2^96 entries) are not efficiently challengeable.
+
+## Verified as correct
+
+**Domain conditions:**
+- ε_seed(U, 1) &lt; 1 holds for U ≤ 2^128, and ε_seed(U, 2) &lt; 1 for U ≤ 2^170 (the true limit is about 2^171.5).
+- At U = 10^15: 2^-157.34 and 2^-365.10. For 128-bit seeds: 2^-29.34 and 2^-109.09.
+
+**Theorem 1:**
+- Step 1&#x27;s seed accounting, Pr[W_{2⁻}] ≤ ε + Pr_𝒢[W₂], is correct.
+- The BadCol-before-UD ordering is correct; each B_{4,i} knows all inputs at s ≥ d_c.
+- The SM-PRE embedding at step d_c − 1 is correct.
+- Case 2b SUF exhaustion holds: equal-target suffix collisions, opened 0x5 leaves, and the merge restrictions cover all components.
+- The final telescoping is correct.
+
+**Fixed-list SM-UD/SM-oPRE:** consistent with B₄ and B₆. Remark 1&#x27;s 2/D per-pair charge is correct.
+
+**Appendix A, every step:**
+- Four-game identity: correct.
+- Factor-3 bridge via |W₂⁼| ≤ |W₂|: correct.
+- Sharpness example: W₁ = 1/2, W₂ = 1/4, gap −1/4; equality at factor 3 and failure at factor 2 both hold.
+- Positive-gap example: W₁ = 1, recovery 3/4, Δ = +1/4, with both equalities.
+- Cor. 3 algebra:
+  - A_corr − A_base = A_same − 2A_many.
+  - Pr[val] = (A_corr − A_base) + 2A_many + A_other ≤ DSPR + 3·TCR.
+  - B_tcrF wins with probability exactly A_other.
+
+**Corollary 1:**
+- Slopes: 3.58 and 4.58 bits.
+- Floors: 2^-29.26, 2^-44.83, 2^-58.83, and 2^-79.09 at U = 1.
+- Non-vacuity gaps: 31.8, 47.4, 62.4 bits.
+
+**Corollary 2:**
+- The exclusivity hypothesis is correctly scoped: forgeries are restricted to M* ∈ M_s.
+- The role-separation count (2 + 7) is correct.
+- The eTCR requirement correctly migrates to Π_THF^s at tweak 0.
+
+**Remark 2:** the separated-budget caveat and the absence of naive Grover halving are correctly stated, apart from the attribution in Minor 6.
+
+**Specification:**
+- Every Table 4 packing fits within 54 bits.
+  - N = 128: FORS_NODE H + 19 ≤ 54; WOTS_CH 45 bits; HT_NODE 42 bits.
+  - N = 144 and 160: the 0x6, 0x8, 0x9 and 0xA shifts accommodate k = 18 (5 bits), a = 12, c &lt; 81 (7 bits) and grp &lt; 27.
+- [13,8,14] at H = 35 is forced by tree₀ &lt; 2^22.
+- TriFold call counts 9, 36 and 40 are correct.
+- CNS slices are correct: log₂ C(64,23) ≈ 57.05, C(41,14) ≈ 2^35, C(27,12) ≈ 2^24.05, C(15,9) ≈ 2^12.29. The bucket sums give S = 89, 99 and 105.
+
+**Costs:**
+- Sizes: 6,656 / 8,348 / 10,172 B, and all Table 6 sizes.
+- Verification: 200 + 110d + H.
+- Signing: 240,832, 314,112 and 449,831 cached; 5,319,672 uncached.
+- KeyGen: 5,079,039 and 4,685,823.
+- C_all exponents 46.33, 46.76 and 47.76; target exponents 95.8, 94.8 and 85.8.
+- Online figures 2^97.60, 2^97.99 and 2^98.51; break-even about 3.67·10^8 signatures/user.
+
+**Baselines:**
+- SPHINCS⁺-1e9 KeyGen 9,207,807, cached signing 386,326, uncached 9,593,840.
+- SLH-128s KeyGen 287,743, signing 1,898,772 / 2,186,222.
+- The balanced [10,10,10] variant (575,487 / 1,249,558 / 1,824,752).
+- Ratios 3.79×, 1.84×, 1.60×, 1.81×, 17.7×, 2.43×.
+- Byte deltas (−528 / −848 / +176 B; +1,392 + 16 B).
+- T_len block counts (10 / 10 / 18).
+
+**Section 4:**
+- The certificate tail ratios satisfy ρ &lt; 1 (0.019 and 0.41).
+- The chunked Binomial inequality is correct.
+- The NA / Jensen chain is correct.
+- In the ITSR proposition, m̄ ≤ 1 + δ holds, and the δ-term is below 2^-303.
+- Certified floors: 6376/10^4 · 2^-69 corresponds to 69.649 bits.
+
+**Comparison fairness with FIPS 205:** the budget-matched ablation correctly attributes the size savings to H/d and the call-count savings to w = 5 plus QuadFold. Cache asymmetry is disclosed.
+
+**Audit counts:** Table 8 sums to 221 Lean / 251 HOL statements.
+
+## Verdict
+
+**Minor Revision.** No soundness flaw was found in Theorem 1, Corollaries 1–3, or Appendix A. However:
+
+- **MAJ-2 is required before acceptance.** It is a normative specification fix (bind β and the primitive binding; acknowledge cross-d lower-layer reuse).
+- **MAJ-1 and MAJ-3 need textual repairs** for honest framing.
+- Fix the cache caption (Minor 1) and the certification claim (Minor 8).
+</pre>
+</div></body></html>

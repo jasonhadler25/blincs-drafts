@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>SLINCS Revised Manuscript (v2.2) — Private Review Hub</title>
+<style>
+:root { --bg:#fafaf8; --card:#fff; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; --ok:#136334; --ok-bg:#e6f4ea; --warn:#8a4b08; --warn-bg:#fef4e6; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:1040px; margin:0 auto; padding:24px 18px 64px; }
+h1 { font-size:25px; line-height:1.25; margin:8px 0 8px; }
+h2 { font-size:19px; margin:28px 0 10px; padding-top:10px; border-top:1px solid var(--line); }
+.sub { color:var(--muted); margin:0 0 18px; font-size:14px; }
+.badge { display:inline-block; font-size:12px; font-weight:600; padding:2px 9px; border-radius:999px; margin-right:6px; margin-bottom:4px; }
+.badge.ok { background:var(--ok-bg); color:var(--ok); }
+.badge.warn { background:var(--warn-bg); color:var(--warn); }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; margin:16px 0 22px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px 16px; display:flex; flex-direction:column; justify-content:space-between; }
+.card h3 { margin:0 0 6px; font-size:15.5px; }
+.card p { margin:0 0 12px; font-size:13.5px; color:var(--muted); }
+.btn { display:inline-block; padding:6px 11px; border-radius:6px; text-decoration:none; font-weight:600; font-size:13px; border:1px solid var(--accent); color:var(--accent); background:#fff; margin-right:6px; margin-bottom:4px; }
+.btn.primary { background:var(--accent); color:#fff; }
+table { width:100%; border-collapse:collapse; font-size:13.5px; margin:12px 0; background:#fff; border:1px solid var(--line); }
+th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { background:#f3f5f7; font-weight:600; }
+code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:#f1f3f5; padding:1px 4px; border-radius:4px; font-size:12.5px; }
+.callout { background:#fff; border-left:4px solid var(--accent); border:1px solid var(--line); border-left-width:4px; border-radius:6px; padding:12px 16px; margin:14px 0; font-size:14px; }
+.foot { margin-top:36px; padding-top:14px; border-top:1px solid var(--line); color:var(--muted); font-size:12.5px; }
+</style></head><body><div class="wrap">
+<div>
+  <span class="badge ok">0 Critical &amp; 0 Major (4/4 Models)</span>
+  <span class="badge ok">66/66 Prop. 2 Cases Certified (Pure Integer)</span>
+  <span class="badge ok">39 Pages &middot; 0 Errors / 0 Overfulls</span>
+  <span class="badge warn">Private Draft &mdash; Awaiting Review Before Upstream Push</span>
+</div>
+<h1>SLINCS Security Reduction — Revised Manuscript (v2.2)</h1>
+<p class="sub">Complete revision resolving all seven convergent findings from the <a href="../slincs-scrutiny/index.html">Round-1 four-model scrutiny panel</a> plus post-quantum cost framing directives (zero naive Grover halving; Zalka 1999 + NIST <code>MAXDEPTH</code> + constructive 2D <em>AT</em> cost analysis). No upstream repository commits or PR pushes have been made.</p>
+
+<div class="cards">
+  <div class="card">
+    <div>
+      <h3>Revised 39-Page PDF</h3>
+      <p>Compiled cleanly with Tectonic 0.17.0 (0 errors, 0 overfull hboxes, 0 undefined refs). SHA-256 <code>63cb8d687eef</code>.</p>
+    </div>
+    <div><a class="btn primary" href="BLINCS_SECURITY_REDUCTION_v2.pdf">Open 39-Page PDF</a></div>
+  </div>
+  <div class="card">
+    <div>
+      <h3>Revised LaTeX Source</h3>
+      <p>Complete 1,166-line source (<code>BLINCS_SECURITY_REDUCTION_v2.tex</code>). SHA-256 <code>36ea34e13287</code>.</p>
+    </div>
+    <div><a class="btn" href="BLINCS_SECURITY_REDUCTION_v2.tex">View .tex Source</a></div>
+  </div>
+  <div class="card">
+    <div>
+      <h3>66-Case Integer Certifier</h3>
+      <p>Standalone <code>python3 -O</code> script certifying all 66 Table 14 strict lower bounds and all 3 unique minimizers (<code>H=30, 30, 31</code>) on a <code>2^-640</code> grid. SHA-256 <code>cc06c698e658</code>.</p>
+    </div>
+    <div><a class="btn" href="certify_prop2_66cases.py">Inspect Certifier</a></div>
+  </div>
+  <div class="card">
+    <div>
+      <h3>Exact Unified Diffs</h3>
+      <p>Line-by-line patches against v1 restructured PR #146 (<code>ca5b9ca41f66</code>) and against PR #145-fixed (<code>e4a07c106a9a</code>).</p>
+    </div>
+    <div>
+      <a class="btn" href="delta-v1-to-v22.patch">Diff vs. v1 #146</a>
+      <a class="btn" href="delta-pr145-to-v22.patch">Diff vs. #145</a>
+    </div>
+  </div>
+</div>
+
+<h2>Key Revisions Resolved in v2.2</h2>
+<table>
+  <tr><th>Area</th><th>What Changed in v2.2</th></tr>
+  <tr>
+    <td><strong>1. Normative Single-Profile &amp; Single-Binding Key Rule</strong></td>
+    <td>Mandates an independent <code>SK.seed</code> per <code>(profile, &beta;, primitive binding)</code> tuple, documenting all three reuse hazards (equal-<code>d</code> identical VK with layer-(<code>d&minus;1</code>) WOTS key reuse, cross-<code>d</code> FORS/lower-layer overlap, and prefix-consistent XOF <code>&beta;</code> leakage) plus domain-separated KDF derivation and verifier-side length checks.</td>
+  </tr>
+  <tr>
+    <td><strong>2. Setup-Floor Honesty &amp; Security Accounting</strong></td>
+    <td>States the concrete proven Corollary 1 floor plainly (<code>2^-29.26</code> at <code>U=10^15</code> vs. <code>2^-79.09</code> at <code>U=1</code> under single-parameter unit-slope accounting), restricts Theorem 1 to <code>U &ge; 1</code> with <code>&varepsilon;_seed(U,&omega;) &lt; 1</code>, proves <code>MU-EUF-CMA &le; MU-SUF-CMA</code> explicitly, fixes the game count (4 search / 5 distinguishing), and labels hypothetical two-parameter six-game accounting transparently.</td>
+  </tr>
+  <tr>
+    <td><strong>3. Post-Quantum Cost Framing (No Naive Grover Halving)</strong></td>
+    <td>Removes all naive Grover-halving claims across Abstract, Tables 9&ndash;10, Proposition 2, and Remark 3. Frames quantum cost via Zalka (1999) + NIST <code>MAXDEPTH</code> (<code>O(P_q D_max^2 / 2^N)</code>, work <code>&Omega;(2^N / D_max)</code> at <code>D_max &le; 2^{N/2}</code>), constructive 2D area&ndash;time (<em>AT</em>) analysis (Wiener 2004; Bernstein SHARCS 2009; Bernstein&ndash;Lange 2012), and <code>blincs_whitebox</code> reversible-circuit <em>T</em>-gate counts, while keeping Proposition 1 explicitly classical-only.</td>
+  </tr>
+  <tr>
+    <td><strong>4. Budget-Matched Ablation &amp; Prior Art</strong></td>
+    <td>Replaces Fig. 3(a) with a fair budget-matched ablation at <code>q_max = 10^9</code> (<code>SPHINCS+-1e9</code>, <code>[8,8,14]</code>, <code>w=16</code>: <code>5,248 B</code>, <code>1,028.4</code> mean Ver, <code>386,326</code> cached Sign), corrects SLH-DSA cached-Sign <code>+1</code> counts (<code>1,898,772</code> / <code>100,994</code> / <code>3,348,886</code>), reports uncached Sign &amp; KeyGen honestly, clarifies 16 KiB embedded cache arithmetic (<code>+9,720</code> net / <code>+309</code> internal), and adds matched-budget comparisons to SPHINCS-&alpha;, SPHINCS+C, Fluhrer&ndash;Dang, NIST SP 800-230 IPD (<code>H=26</code>), and <code>leanSPHINCS</code> (<code>H=27</code>).</td>
+  </tr>
+  <tr>
+    <td><strong>5. Appendix A Formal <code>SM-DSPR</code> Bridge</strong></td>
+    <td>Adds formal Definition 2 (<code>SM-DSPR</code> with preimage-aware distinguisher <code>D(P, x)</code> matching the Lean proof kernel) and Corollary 3 proving <code>Adv^{SM-oPRE}(B_6) &le; Adv^{SM-DSPR}(D) + 3&middot;Adv^{SM-TCR}(B_{tcrF})</code> via fixed-index <code>j* = j_0</code> conditioning and fiber resampling, with exact sharpness witnesses.</td>
+  </tr>
+  <tr>
+    <td><strong>6. Appendix B Outward-Rounded 66-Case Certification</strong></td>
+    <td>Publishes all 66 witness rows (<code>14 &le; H &le; 35</code>, <code>m &isin; {1,10,100}</code>) backed by <code>certify_prop2_66cases.py</code> (pure directed integer arithmetic on a <code>2^-640</code> grid, immune to <code>python3 -O</code>), certifying all 66 strict lower bounds to 4 decimals and all three unique global minimizers via upward-rounded upper bounds: <code>1&times;</code> at <code>H=30</code> (<code>133.2115..133.2116 &le; 133.4321</code>), <code>10&times;</code> at <code>H=30</code> (<code>112.3755..112.3756 &le; 112.7049</code>), and <code>100&times;</code> at <code>H=31</code> (<code>69.6481..69.6482 &le; 69.6483</code>).</td>
+  </tr>
+  <tr>
+    <td><strong>7. Domain, Width &amp; Mechanization Precision</strong></td>
+    <td>Fixes <code>[13,8,14]</code> (forced by 22-bit <code>tree_0</code> limit at <code>H=35</code>), explicit <code>N=144/160</code> bit shifts in Table 4, uniform <code>L_out &le; W &minus; 2N</code> heuristic hidden-state margin, generic-<code>U</code> mechanization wording, and exact paper-proved vs. kernel-proved trust boundary.</td>
+  </tr>
+</table>
+
+<h2>Four-Round Fresh-Context Scrutiny Trail</h2>
+<div class="callout">
+  <strong>Progression:</strong> Round 1 (v1: 4/4 Major Revision) &rarr; Round 2 (v2.0: 0 math errors, fixed <code>&varepsilon;_seed &lt; 1</code>, <code>[13,8,14]</code>, App. A Cor. 3) &rarr; Round 3 (v2.1: <strong>0 Critical across 4/4</strong>; Gemini-4-Neon <strong>Accept</strong>) &rarr; Round 4 &amp; 4b (v2.2 + patched 66-case certifier: <strong>0 Critical &amp; 0 Major across all 4 models</strong> on both the 39-page manuscript and the directed-integer certifier).
+</div>
+<table>
+  <tr><th>Round &amp; Referee</th><th>Focus</th><th>Outcome</th><th>Verbatim Report</th></tr>
+  <tr><td><strong>R3 &middot; Gemini-4-Neon</strong></td><td>Post-quantum positioning, prior art &amp; trade-offs</td><td><span class="badge ok">Accept (0 Crit, 0 Maj)</span></td><td><a href="reports/r3-neon.html">Read R3 Neon</a></td></tr>
+  <tr><td><strong>R3 &middot; Claude Fable 5.2</strong></td><td>Exposition, 3-audience clarity &amp; claims discipline</td><td><span class="badge ok">0 Critical (all fixes landed in v2.2)</span></td><td><a href="reports/r3-fable.html">Read R3 Fable</a></td></tr>
+  <tr><td><strong>R3 &middot; Claude Opus 5.5</strong></td><td>Cryptographic reductions, game hops &amp; assumptions</td><td><span class="badge ok">0 Critical (all fixes landed in v2.2)</span></td><td><a href="reports/r3-opus.html">Read R3 Opus</a></td></tr>
+  <tr><td><strong>R3 &middot; GPT-6.3-Astra</strong></td><td>Mathematical rigor, arithmetic &amp; mechanization scope</td><td><span class="badge ok">0 Critical (all fixes landed in v2.2)</span></td><td><a href="reports/r3-astra.html">Read R3 Astra</a></td></tr>
+  <tr><td><strong>R4 &middot; Claude Opus 5.5</strong></td><td>Full v2.2 39-page manuscript verification</td><td><span class="badge ok">0 Crit, 0 Maj on Manuscript</span></td><td><a href="reports/r4-opus.html">Read R4 Opus</a></td></tr>
+  <tr><td><strong>R4 &middot; GPT-6.3-Astra</strong></td><td>Full v2.2 39-page manuscript verification</td><td><span class="badge ok">0 Crit, 0 Maj on Manuscript</span></td><td><a href="reports/r4-astra.html">Read R4 Astra</a></td></tr>
+  <tr><td><strong>R4b &middot; Claude Opus 5.5</strong></td><td>Patched <code>certify_prop2_66cases.py</code> + App. B</td><td><span class="badge ok">0 Crit, 0 Maj &mdash; Math Sound</span></td><td><a href="reports/r4b-opus.html">Read R4b Opus</a></td></tr>
+  <tr><td><strong>R4b &middot; GPT-6.3-Astra</strong></td><td>Patched <code>certify_prop2_66cases.py</code> + App. B</td><td><span class="badge ok">0 Crit, 0 Maj &mdash; All Checks PASS</span></td><td><a href="reports/r4b-astra.html">Read R4b Astra</a></td></tr>
+</table>
+
+<div class="foot">
+  Related review hubs: <a href="../index.html">Root Document Hub</a> &middot;
+  <a href="../slincs-scrutiny/index.html">Round-1 Scrutiny Panel</a> &middot;
+  <a href="../pr145-146-review/index.html">PR #142/#145 &amp; v1 #146 Review</a> &middot;
+  <a href="../dspr-review/index.html">DSPR-Framing Patches</a>.
+</div>
+</div></body></html>

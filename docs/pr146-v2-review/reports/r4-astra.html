@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Round 4 — GPT-6.3-Astra (v2.2 Manuscript — 0 Critical, 0 Major)</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:22px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to PR #146 v2.2 Review Hub</a></div>
+<h1>Round 4 — GPT-6.3-Astra (v2.2 Manuscript — 0 Critical, 0 Major)</h1>
+<p class="sub">Verbatim fresh-context referee output (sanitized of any workstation paths).</p>
+<pre class="md"># Verdict: **Major Revision**
+
+The principal reduction and the revised scope statements appear substantially improved. However, **the accompanying certification script still contains a genuine directed-rounding soundness gap**, and the claimed certification of all three minimizing heights is incomplete.
+
+This is a static mathematical and source-code review of the supplied files; I have not executed the script or replayed either proof kernel.
+
+## Major issues
+
+### M1. Invalid direction of the final separation certificate
+
+**`certify_prop2_66cases.py`: lines 82–120, 253–254**  
+**`SLINCS_v22_numbered.tex`: lines 786, 1090**
+
+The final assertion is:
+
+```python
+assert not check_pow_ge_2b(p31_lo_num, p31_lo_den, 696483)
+```
+
+But `check_pow_ge_2b` computes a **downward-rounded** approximation. Its mathematical guarantee is one-sided:
+
+\[
+\texttt{check\_pow\_ge\_2b}(a,b,k)=\mathrm{True}
+\implies (b/a)^{10000}\ge 2^k.
+\]
+
+A `False` result does **not** establish the reverse inequality. The approximation could undershoot the threshold while the exact value exceeds it.
+
+Consequently, the script does not rigorously establish the advertised strict upper bound of \(69.6483\) bits.
+
+The simplest repair is an exact integer comparison:
+
+```python
+assert pow(p31_lo_den, 10000) &lt; (
+    pow(p31_lo_num, 10000) &lt;&lt; 696483
+)
+```
+
+Alternatively, implement a separately justified upward-rounded comparison.
+
+This does not invalidate the downward-certified table entries. It invalidates the claimed certification of the strict separation.
+
+### M2. The minimizing heights are not fully certified
+
+**`certify_prop2_66cases.py`: lines 184–211, 213–255**  
+**`SLINCS_v22_numbered.tex`: lines 786, 1090, 1094**
+
+The script selects the minimum of the **certified lower bounds**, not necessarily the minimum of the underlying mathematical quantities.
+
+In general,
+
+\[
+L_i\le b_i
+\quad\not\Rightarrow\quad
+\arg\min_i L_i=\arg\min_i b_i.
+\]
+
+The special \(100\times\) comparison attempts to resolve this distinction, subject to M1. No corresponding upper certificates are supplied for the \(1\times\) and \(10\times\) minimizers.
+
+Either certify each proposed minimizer from above, below every competing lower bound, or qualify the claim as identifying the smallest **reported certified lower bound**.
+
+## Certification audit
+
+| Component | Assessment |
+|---|---|
+| Directed binary powering, lines 33–48 | Sound |
+| Upper rational powering, lines 51–62 | Sound |
+| Alternating-series logarithm lower bound, lines 65–67 | Sound |
+| Rational Taylor upper certificate for \(\ln U\), lines 70–79 | Sound |
+| Downward mantissa powering, lines 82–120 | Sound for positive lower-bound certificates only |
+| Binomial recurrence and 600-term enclosure, lines 123–148 | Sound |
+| Remaining probability mass and clipped moment | Sound |
+| Cubic logarithm upper bound, lines 150–154 | Sound |
+| Assembly of the probability upper bound, lines 156–160 | Sound |
+| Floating-point initial estimate, lines 162–168 | Harmless for certified lower bounds |
+| Rational Taylor lower certificate for \(\ln U\), lines 242–249 | Sound |
+| Final strict separation | **Unsound as implemented** |
+
+Two minor robustness corrections: replace the floating-point parsing of printed decimals at line 199 with exact decimal parsing, and replace certification-critical `assert` statements with explicit checks so `python -O` cannot silently disable certification.
+
+## Manuscript audit
+
+| Requested issue | Assessment |
+|---|---|
+| Six-game hypothetical accounting, lines 608–621 | Resolved; explicitly hypothetical |
+| Four search / five distinguishing games, line 621 | Correct |
+| Quantum lifting and cost-model separation, lines 654–662 | Adequately qualified |
+| Theorem 1 runtime and space, lines 487, 649–651 | Consistent under the stated fixed-profile, memoized cost model |
+| Corollary 3 conditioning, lines 1076–1084 | Resolved; fixed-index fiber argument is sound |
+| Corollary 3 runtime, line 1066 | Consistent |
+| Trust boundary, lines 884–909 | Substantially complete, subject to correcting numerical certification claims |
+| Table 5 cache arithmetic, lines 294–307 | Correct: \(32(310)-1=9,919\); \(9,919-199=9,720\); sibling leaf costs 309 |
+
+Minor wording correction at line 1090: “600 exact Binomial terms” should read “600 outward-rounded enclosures of Binomial terms.”
+
+## Bottom line
+
+**No Critical issue identified in the supplied mathematical reduction. Two Major numerical-certification issues remain.** Both are localized and repairable. The distinction is important: the script&#x27;s existing lower-bound certificates appear mathematically sound, but its stronger claims about strict separation and actual minimizing heights exceed what it proves.
+
+I would not accept the current revision&#x27;s unconditional certification claims until M1 and M2 are resolved.
+</pre>
+</div></body></html>

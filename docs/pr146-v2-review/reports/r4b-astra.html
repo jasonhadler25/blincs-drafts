@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Round 4b — GPT-6.3-Astra (Patched 66-Case Certifier — 0 Critical, 0 Major)</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:22px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to PR #146 v2.2 Review Hub</a></div>
+<h1>Round 4b — GPT-6.3-Astra (Patched 66-Case Certifier — 0 Critical, 0 Major)</h1>
+<p class="sub">Verbatim fresh-context referee output (sanitized of any workstation paths).</p>
+<pre class="md">## Verdict: **Minor Revision**
+
+**Zero Critical, zero Major issues.** The previously identified rounding-direction defects are fixed. The numerical certification logic is mathematically sound for the supplied 66 cases.
+
+### 1. Mathematical verification
+
+| Component | Verdict | Reason |
+|---|---|---|
+| `check_pow_gt_2b` | PASS | Downward mantissa rounding preserves lower bounds throughout; final strict comparison handles equality correctly. |
+| `check_pow_lt_2b` | PASS | Upward mantissa rounding preserves upper bounds throughout; normalization guarantees the strict exponent comparison. |
+| `certify_case_lower_bits` | PASS | Binomial recurrence, remainder, MGF, logarithmic Taylor bound, denominator and tail rounding all have correct directions. |
+| `certify_case_upper_bits` | PASS | Downward probability enclosure correctly produces an upper bound on negative-log bits. |
+| `tail_lo` | PASS | Omitting nonnegative remainder contributions preserves the lower bound. |
+| `x_lo` | PASS | Clamping at zero is justified by \(M\ge1\); the explicit unit-interval check ensures monotonicity. |
+| Logarithmic inequalities | PASS | Both stated inequalities are valid and applied in the correct directions. |
+| `parse_fixed4` | PASS | Exact integer decimal conversion. |
+| `require()` | PASS | Unaffected by Python optimization flags. |
+
+The floating-point `math.log2` calls merely initialize the search; subsequent directed integer comparisons determine the certified results. No rounding-direction gap arises.
+
+### 2. Remaining minor issues
+
+**M1 — Height coverage validation.** Checking `len(entries) == 22` does not exclude duplicated heights and missing heights. Add:
+
+```python
+require(
+    {int(row[0]) for row in entries} == set(range(14, 36)),
+    &quot;Expected exactly heights 14 through 35&quot;,
+)
+```
+
+**M2 — Script documentation.** The opening docstring gives upper endpoints `133.2117` and `112.3757`. These are valid but weaker than the reported `133.2116` and `112.3756`. Synchronize them.
+
+**M3 — Runner-up terminology.** The script identifies the smallest competing certified lower bound, not independently certified second-place ordering. The unique-minimum proof remains valid.
+
+### 3. Appendix B
+
+**PASS.** The updated enclosure terminology, precision, witness parameters, strict thresholds, and unique-minimum comparisons agree with the supplied script and reported output.
+
+**Bottom line:** No substantive mathematical corrections required. The remaining changes concern verifier robustness and documentation precision.
+
+*Static review of the supplied files; execution was not independently reproduced.*
+</pre>
+</div></body></html>

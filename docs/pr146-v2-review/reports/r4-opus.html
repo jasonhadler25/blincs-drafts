@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Round 4 — Claude Opus 5.5 (v2.2 Manuscript — 0 Critical, 0 Major)</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:22px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to PR #146 v2.2 Review Hub</a></div>
+<h1>Round 4 — Claude Opus 5.5 (v2.2 Manuscript — 0 Critical, 0 Major)</h1>
+<p class="sub">Verbatim fresh-context referee output (sanitized of any workstation paths).</p>
+<pre class="md">## Verdict: **Minor Revision**
+
+I found no remaining Critical/Blocking or Major issue in the five areas. I recomputed the numerical claims by hand from the stated formulas and they all check out. The only substantive defect is in the certification script: one rounding-direction error in its &quot;directed upper bound&quot; step, plus an unproved &quot;attained at&quot; claim. Neither changes a stated number, but both should be fixed before you call the certification fully rigorous.
+
+### 1. Key rule (L153–158): sound
+- **(a) Equal-d reuse.** Top-tree addresses depend only on (ℓ = d−1, tree = 0, leaf), so the verifying key really is identical across equal-d profiles.
+- **(b) Cross-d sharing.** The claim about cross-d FORS/lower-layer sharing holds.
+- **(c) XOF β leakage.** The example is correct: at β=4, group g block 0 sits at pair-field g, which equals β=1 pair g. So &quot;pair g at β=1 = pair βg at β=4&quot; holds.
+- **KDF recommendation and verifier length-binding.** Both are appropriate.
+- **Nit (L155):** &quot;including layer-2 top keys&quot; is d=3-specific. Say &quot;layer-(d−1)&quot;.
+
+### 2. Theorem 1, Corollary 1, L620–621: consistent
+- **Game count.** Four search games (TCR, PRE, oPRE, ITSR) plus five distinguishing games (PRG_S, PRF_msg, 3× UD) gives nine. This matches (1).
+- **Corollary 1 arithmetic.**
+  - log₂12 = 3.58 and log₂24 = 4.58.
+  - 6·2^96.16/2^128 = 2^−29.26; 6·2^96.59/2^144 = 2^−44.83; 12·2^97.59/2^160 = 2^−58.83.
+  - At U=1 the floor is 2^−79.09, and the gap to U=10^15 is log₂10^15 = 49.83.
+- **Seed bounds.** I confirmed 2^−157.34, 2^−365.10, 2^−29.34 and 2^−109.10. The U ≤ 2^128 (ω=1) and U ≤ 2^170 (ω=2) non-vacuity ranges hold.
+- **C_all.** C_all ≈ 8.83·10^13 = 2^46.33.
+- **Online cost.** 3.67·10^8 signatures/user and 2^97.60 both check.
+- **Two-parameter wording.** It is correctly labelled &quot;explicitly hypothetical&quot;. Its pointer to Remark `rem:opre` (duplicate-seed term only) is accurate.
+
+### 3. Remark `rem:quantum`: acceptable
+- **Depth-bounded Grover.** Success O(P_q·D²/2^N) implies total work Ω(2^N/D_max). This is stated correctly, and no naive halving is claimed.
+- **Quantum lift.** The ~29-bit cap is kept even under separated budgets.
+- **ITSR scope.** Restricting ITSR to the classical model, with QROM ITSR deferred, is honest.
+- **Citations.** The MAXDEPTH set {2^40, 2^64, 2^96} matches NIST&#x27;s call. The HRS16, Zalka, SHARCS, Wiener and Bernstein–Lange citations are used appropriately.
+
+### 4. Appendix A: correct
+- **Identities.** I verified algebraically:
+  - A_same + A_base = A_corr + 2A_many;
+  - Pr[val] = (A_corr − A_base) + 2A_many + A_other.
+- **Fiber resampling.** The fixed-j₀ conditioning is valid. The run is identical up to any first opening of j₀, so the event &quot;never opens j₀&quot; is fiber-invariant. Hence A_many ≤ A_other.
+- **Reductions.** B_tcrF&#x27;s simulation matches the SM-oPRE law. The runtime N_fors + O(q_open + 1) is right.
+- **Sharpness examples.** Both check exactly:
+  - Prop. 3(3): W₁ = 1/2, W₂ = 1/4, gap −1/4, equality at factor 3.
+  - Remark A: Δ = +1/4, equality in both identities.
+
+### 5. Comparisons, Table 5, Appendix B
+- **Matched-budget profiles.**
+  - q_max(25) = 13.3M &lt; 2^24 ≤ q_max(26) = 31.6M, so H=26: 32 + 16·410 = 6,592 B and 556 calls.
+  - 32.6M &gt; q_max(26), so H=27: 6,608 B and 557 calls.
+  - The size gaps are 2,736 B ≈ 2.7 KiB and 962 B ≈ 0.94 KiB.
+- **Embedded cache.** Rebuilding 32 leaves costs 32·310 − 1 = 9,919 calls, and 9,919 − 199 = 9,720 net. The internal-cache sibling leaf costs 309. The cache occupies 1023·16 = 16,368 B.
+- **Signing/verification counts.** 240,832 / 5,319,672 / 560 all recompute.
+- **Ratios.** 17.7×, 2.43×, 3.79×, 1.84×, 1.60×, 1.81× and 7.88× are correct.
+- **Script soundness, main path.** The core per-case enclosure is correctly directed:
+  - the Binomial recurrence;
+  - the tail remainder;
+  - the lower bound on λ via the alternating series;
+  - the upper bound ln(1+x) ≤ x − x²/2 + x³/3, which is monotone;
+  - the downward-rounded check of (p_den/p_num)^10000 ≥ 2^b₄.
+
+### Remaining Minor issues
+1. **`certify_prop2_66cases.py`, H=31 separation step.** The script asserts `not check_pow_ge_2b(p31_lo_num, p31_lo_den, 696483)`. But `check_pow_ge_2b` rounds *downward*. So a negative result only shows the rounded-down value is below 2^696483. It does not certify the true value is below it, which is what &quot;−log₂ p &lt; 69.6483&quot; requires.
+   - The rounding error (~2^−240 relative) is far smaller than the margin, so the claim is numerically true. It is not rigorously directed.
+   - **Fix:** add an upward-rounded `check_pow_lt_2b` and use it here. This affects L786 and L1090 (&quot;outward-rounded upper bound&quot;).
+2. **&quot;Attained at H=30&quot; for 1× and 10× (L786, L1090).** Only lower bounds are certified at those multipliers. Proving that H=30 is the true minimizer needs upper bounds at H=30 below the other heights&#x27; floors (e.g. 133.4321 at H=29). Either add those upper bounds, as you did at 100×, or say &quot;the minimum certified floor occurs at H=30&quot;.
+3. **&quot;Strict&quot; lower bounds (L734, L1090).** The script checks printed ≤ certified (non-strict ≥). Either say &quot;conservative ≥&quot; or add a strict margin check.
+4. **External figures (L968).** The SP 800-230 IPD (3,856 B, w=4 at 2^24) and leanSPHINCS (5,646 B) figures can&#x27;t be checked against the paper itself. Pin each with a section or table reference.
+
+No Critical or Major issues remain; these four items are polish.
+</pre>
+</div></body></html>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Round 3 — Claude Fable 5.2 (Exposition &amp; Claims Discipline)</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:22px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to PR #146 v2.2 Review Hub</a></div>
+<h1>Round 3 — Claude Fable 5.2 (Exposition &amp; Claims Discipline)</h1>
+<p class="sub">Verbatim fresh-context referee output (sanitized of any workstation paths).</p>
+<pre class="md"># Referee report: `SLINCS_v21_numbered.tex`
+
+**Scope of this review.** I read the 1,160-line source only; I did not open the linked Lean/HOL sources or cited papers, so theorem names, line anchors and the 221/251 counts are taken on trust. I recomputed the arithmetic that can be checked from the text. All of it is consistent:
+- signature sizes, verify, sign and KeyGen formulas (Tables 1, 3, 5, 10);
+- every ratio quoted (3.79×, 1.84×, 1.60×, 1.81×, 17.7×, 2.43×, 7.88×);
+- `C_all`, `N_tcr`, `N_fors`, `N_wots`, the setup floors and seed bounds;
+- Table 4 bit layouts;
+- the Appendix A counterexamples and the Corollary 3 algebra;
+- the Table 7 column sums.
+
+## CRITICAL / BLOCKING
+
+None found. The proof skeleton of Theorem 1 is coherent as written: `BadCol` is charged before the UD hops, the SUF case split is exhaustive, and Corollary 3 (L1071–1079) is correct. Corollary 2 states the exclusivity condition in the statement itself (L662, L667).
+
+## MAJOR
+
+1. **Wrong game classification (L617).** The text says &quot;seven search games and two distinguishing games&quot;. By Definition 1 and L412 there are four search terms (SM-TCR, SM-PRE, SM-oPRE, ITSR) and five distinguishing terms (PRG_S, PRF_msg, three SM-UD). The 7/2 split is the conditioned/unconditioned seed-law split (L880), not search/distinguishing.
+
+2. **Mechanization scope in U is stated two ways.** L127, L795 and L980 say &quot;multi-user (U ≤ 10^15)&quot;. L498 says the theorem is &quot;generic in U with ε_seed &lt; 1&quot; with only numeric certificates at U = 10^15. Pick one; if generic, the &quot;U ≤ 10^15&quot; labels understate the result and misdescribe it.
+
+3. **Proposition 2 is stated more strongly than its evidence (L781 vs. L1085).** The statement asserts strict floors and an argmin at H = 31 for m = 100, separated from H = 30 by 0.0006 bits (69.6481 vs. 69.6487). L1085 concedes the 63 non-H=30 cases rest on uncertified 100-digit decimal evaluation that only &quot;supports&quot; the claim. Either certify with outward rounding or weaken the proposition to the `&lt; 2^-133 / 2^-112 / 2^-69` inequalities and move &quot;attained at&quot; to a remark.
+   - L1085 also says &quot;63 non-H=30 heights&quot;; it should be &quot;cases&quot; (21 heights × 3).
+   - L775 and L790 promise tabulated `R_mgf` witnesses, but Table 11 lists only `r_0`.
+   - L1085 cites &quot;Section 4 witness values&quot; for H = 30 that Section 4 never states.
+
+4. **The paper-only list in the Trust Boundary is incomplete (L902; echoed at L69, L143).** It omits Corollary 3 / Definition 2 (flagged as paper-only only at L1079), the fiber-size premise of M19 (L1041), Remark 1&#x27;s random-function bound, and Proposition 1 by name. Relatedly, M19 is labelled &quot;4-game SM-DSPR 3×&quot; (L856), but it is the single-function BH19 algebra (L1041), not the multi-user SM-DSPR game.
+
+## MINOR
+
+**Claims and technical wording**
+
+- **L154:** key reuse across equal-d heights is described as hitting &quot;layer-0 and layer-1&quot; keys. For d = 3 the top-layer (layer-2) keys also sign different layer-1 roots under the identical VK, which is the most direct break. Say &quot;all layers&quot;.
+- **L469:** `G_0` is labelled &quot;Original MU-EUF-CMA game&quot;, but the proof&#x27;s `W_i` is the fresh-triple (SUF) event (L544).
+- **L86, L368:** &quot;eliminating the variable WOTS+ checksum and grinding retries&quot;. WOTS+ and SLH-DSA have no grinding; that is WOTS+C (correctly attributed at L963). An SLH-DSA expert will object.
+- **L655 (and L63, L69):** Bernstein&#x27;s SHARCS&#x27;09 paper is about collision-search cost. The `O(P·D²/2^N)` parallel-Grover bound and MAXDEPTH need Zalka and the NIST call for proposals. The `O(Q_q² p_cov)` quantum-FORS claim is uncited and unproved.
+- **L1025:** HK22 is grouped with BDHMS24 as &quot;first reach OpenPRE&quot;; OpenPRE is BDHMS24&#x27;s game (L979 has it right).
+- **L976:** &quot;SM-DSPR&quot; is attributed to BHKNRS19, although the same table&#x27;s note (L983) reserves &quot;SM-&quot; for this paper&#x27;s ω-capped games.
+- **L647:** M13 (lazy/full `G_0`) is cited for the cut-point dependency in `G_2.i`/`G_3`; M12 looks like the intended badge.
+- **L483 vs. L645:** Theorem 1 says &quot;O(Q_s+1) online calls&quot;; Remark 3&#x27;s lazy `B_1`/`B_2` cost `Q_s·C_sign` (2^97.6, above `U·C_all`). Say the constant is `C_sign`, or state both regimes in the theorem.
+- **L963:** &quot;standard-model multi-user proofs in both Lean 4 and HOL Light&quot; should carry the reference-profile and packed-specialization qualifiers used elsewhere.
+
+**Notation collisions and undefined symbols**
+
+- **L433:** `h` is both tree height and 1-based address height in one sentence (&quot;h&#x27; ∈ [0,h) … h = h&#x27;+1&quot;).
+- **L655:** `P` (parallel circuits) and `D` (MAXDEPTH) collide with public seed `P` and `D = 2^N` (L417).
+- **L604:** slope constant `c` collides with chain index `c` (and capacity `c = 512` at L167).
+- **L736:** `ρ` (tail ratio) and `K` (certificate parameter) collide with Lemma 2&#x27;s `ρ` (L442) and keys `K`.
+- **L754 vs. L775:** `m(P)` (multiplicity) vs. `m` (multiplier), plus `m_fib`, `m_ch`.
+- **L184:** `X` is the H_MSG_FIN output, but also generic data (L159) and fold inputs (L432).
+- **L409 vs. L217–220:** FORS tree index is `r` in ITSR and `i` in Table 4; `r` is also the block offset (L167) and occupancy (L687).
+- **L167:** `W` in `L_out ≤ W − 2N` is never defined (state width, presumably).
+- **L483:** `L_M` is used before its definition at L496; the runtime and memory claim is stated twice.
+- **L655:** `p_cov` is used before its definition at L754.
+- **First-use definitions:** &quot;SM-&quot; is properly defined (L67, L83, L395). &quot;UD&quot; is used at L86 before L137; &quot;CNS&quot; at L123 before L143; &quot;NA&quot;, &quot;KAT&quot;, &quot;pRHL&quot; are never expanded.
+
+**Naming and rounding**
+
+- The same column is &quot;BLINCS-128&quot; in Table 1 and &quot;SLINCS-128&quot; in Tables 5 and 10, while the Table 10 footnote (L1008) says &quot;BLINCS-128&quot;.
+- &quot;SLH-DSA-SHA2-128s&quot;, &quot;SLH-DSA-128s&quot; and &quot;SLH-128s&quot; are mixed, as are &quot;SPHINCS+-1e9&quot; and &quot;SP+-1e9&quot;. Fix one short form per scheme at L88.
+- The seed bound appears as &quot;below 2^-157.34&quot; (L88, L365), &quot;2^-157.34&quot; (L630), &quot;≈&quot; (L770) and &quot;&lt;2^-157&quot; (M10). Choose one convention.
+- **L365:** the 128-bit seed bound 2^-29.34 and the setup floor 2^-29.26 sit side by side. Say explicitly that these are unrelated quantities, or readers will conflate them with the abstract&#x27;s &quot;~29 bits&quot;.
+- **L722:** the column headers give one `r_0` per column for all three profiles. Confirm 23/56/215 apply to N = 144 and 160, or mark them N = 128 only.
+
+**Housekeeping**
+
+- **L146:** the organization paragraph omits Appendix A and Section 7.
+- **L1138–1139 vs. L19:** three different commits are cited (`7532a57`, `1490aa1`, `e51e378`). State that this is intentional.
+- **L18:** the comment says the SHA is &quot;updated on publication&quot;. Confirm it is final.
+
+## Three-audience assessment
+
+- **(A) Newcomer.** The L78 overview and Figure 1 work. The abstract (L63–69) does not: it is about 450 words with nested parentheticals, and it reaches SM-oPRE, eTCR, the 2^-29.26 floor and MAXDEPTH before the reader knows what FORS is. Move the caveats into one sentence and cut the numbers by half. L83 and L167 have the same problem with multi-clause parentheticals.
+- **(B) SPHINCS+ expert.** Table 2, the budget-matched ablation, and the candour about the setup floor (L135, L612, L617) and the truncated-state trade-off (L83) are strong. The grinding wording, the 7/2 miscount, and the DSPR/OpenPRE attributions are the things this reader will catch.
+- **(C) BLINCS reader.** L353 and L386 give clear compatibility statements, and the single-profile binding rule (L154) is prominent. Fix the &quot;all layers&quot; wording there, since it is normative.
+
+**Claims-versus-evidence, overall.** Each framing item you listed is handled honestly and consistently across Abstract, Introduction, body and Conclusion:
+- **EUF vs. SUF:** Remark 2.
+- **Setup floor:** Corollary 1, with 2^-29.26 and 2^-79.09 agreeing everywhere.
+- **Quantum:** Remark 4, with the &quot;classical-only&quot; label on the Section 4 numbers.
+- **SLINCS-s exclusivity:** stated inside Corollary 2.
+- **Packed single-short-function specialization:** L69, L143, L498, L900, L1019.
+
+The residual misalignments are the four MAJOR items, all fixable by editing text rather than changing results.
+
+## Verdict
+
+**Minor Revision.** There are no blocking defects. The four MAJOR items are local corrections (one miscount, one scope label, one over-stated proposition, one incomplete trust list). Fix them and consolidate the notation before publication.
+</pre>
+</div></body></html>

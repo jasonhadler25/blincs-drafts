@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Round 3 — Gemini-4-Neon (Post-Quantum Positioning — Accept)</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:22px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to PR #146 v2.2 Review Hub</a></div>
+<h1>Round 3 — Gemini-4-Neon (Post-Quantum Positioning — Accept)</h1>
+<p class="sub">Verbatim fresh-context referee output (sanitized of any workstation paths).</p>
+<pre class="md">### Referee Report: `SLINCS_v21_numbered.tex`
+
+**Role:** Post-Quantum Cryptography PC Chair / Standards Referee (NIST PQC / SLH-DSA / SP 800-230)
+
+---
+
+### Executive Summary
+
+This manuscript is mathematically sound, unusually candid about its reduction-overhead limitations, and well-calibrated for a post-quantum cryptography venue or standards-adjacent technical paper. The authors avoid the common pitfalls of stateless hash-based signature papers: they disentangle budget reduction from architectural choices via a budget-matched baseline, disclose unequal cache sizes and KeyGen/uncached-signing regressions upfront, state the exact full-tree setup floor ($2^{-29.26}$ at $U=10^{15}$) without burying it, and separate machine-checked scope from paper proofs cleanly.
+
+I find **no CRITICAL / BLOCKING** and **no MAJOR** issues. Five **MINOR** clarifications are listed below.
+
+---
+
+### Audit by Focus Area
+
+#### 1. Post-Quantum Framing
+- **Strengths:** Remark~\ref{rem:quantum} (lines 650–657) and the Abstract (lines 63, 67, 69) handle post-quantum claims with commendable rigor. The paper correctly notes that the straight-line probability inequality~\eqref{eq:main_bound} lifts to quantum adversaries making offline superposition queries and classical signing queries, *provided* classical setup work $T_c$ and quantum search resources are separated—and explicitly concedes that charging $U C_{\mathrm{all}} \approx 2^{96.16}$ as sequential quantum queries is vacuous, while retaining Corollary~\ref{cor:concrete}&#x27;s unit-slope classical setup term still caps the concrete proven bound at ${\sim}29$ bits at $U=10^{15}$ (lines 67, 654).
+- The rejection of naive Grover halving in favor of NIST&#x27;s $\mathrm{MAXDEPTH}$ parallel-search scaling $O(P D^2 / 2^N)$ (work $\Omega(2^N/D)$) and 2D area–time ($AT$) considerations—citing Bernstein (SHARCS 2009), Wiener (2004), and Bernstein–Lange (2012), plus concrete reversible-circuit $T$-gate pricing in~\cite{blincs_whitebox}—is well-grounded (line 655).
+- Two small refinements (Minor #2 and #3 below) would tighten NIST-standards precision.
+
+#### 2. Fairness of Comparisons
+- **Strengths:** The budget-matched ablation against `SPHINCS+-1e9` ($w=16$, identical $[8,8,14]$ hypertree and $16{\times}2^{11}$ FORS; Table~\ref{tab:tensions}, Figure~\ref{fig:compare}, Table~\ref{tab:metrics_compare}, lines 88, 954, 963) is exemplary. The paper explicitly attributes the entire signature-size reduction over SLH-DSA-128s to the reduced budget ($H=30, d=3$), notes that $w=5$ plus the 32\,B salt *increases* signature size by $+1{,}408$\,B over `SPHINCS+-1e9`, and highlights the $17.7\times$ KeyGen and $2.43\times$ uncached-signing regressions relative to SLH-DSA-128s in the Abstract (line 65).
+- **Arithmetic &amp; disclosures verified:** All signature sizes, exact/mean verification call counts, KeyGen counts, cached/uncached signing counts, and the balanced uncached-oriented `[10,10,10]` $w=16$ variant (line 963) check out. Unequal top-layer cache sizes (512\,KiB vs.\ 16\,KiB vs.\ 256\,B vs.\ 24\,KiB) are transparently disclosed (lines 88, 92, 963, 1008). Logical primitive call counts are consistently distinguished from cycle timings (lines 92, 332, 1008); notably, counting each multi-block $T_{\mathrm{len}}/T_k$ invocation as one logical call is conservative in favor of the `SPHINCS+`/SLH-DSA baselines. Table~\ref{tab:metrics_compare} (line 1005) even bolds `SLH-128s`&#x27;s $133.7$\,b multi-user NA bound where it edges out `SLINCS-128`&#x27;s $133.2$\,b.
+- Positioning against NIST SP~800-230 IPD and `leanSPHINCS` (lines 86, 963) is accurate and fair.
+
+#### 3. Specification Hygiene &amp; Assumptions
+- **Single-profile key binding:** Lines 153–154 cleanly diagnose the equal-$d$ two-time-key reuse hazard when bits `[63:58]=0` omit $(H, (h_\ell))$ and normatively mandate single-profile key binding and strict length checking (folded into condition (S1), line 398), while suggesting bits `[63:58]` for key-agile deployments. (See Minor #1 on the cross-$d$ parenthetical.)
+- **Hidden-state heuristic:** The uniform $L_{\mathrm{out}} \le W - 2N$ guideline for $\beta$-wide generator bindings (line 167) is properly scoped as a conservative heuristic outside the black-box $\tgu{PRG_S}$ reduction, with accurate Keccak-$f[1600]$ and BLAKE3 examples.
+- **Fixed-list `SM-oPRE` and Appendix~\ref{app:dspr}:** Stopping Theorem~\ref{thm:main} at directly checkable fixed-list `SM-oPRE` (Definition~\ref{def:assumptions}(6), Remark~\ref{rem:opre}) while providing a formal multi-user `SM-DSPR` definition (Definition~\ref{def:mu_dspr}, lines 1049–1056) and a clean, user-guessing-free reduction to $\tg{SM\text{-}DSPR} + 3{\cdot}\tg{SM\text{-}TCR}$ (Corollary~\ref{cor:mu_dspr}, lines 1059–1080) is strictly more informative than committing to only one endpoint. Both the sharpness example in Remark~\ref{rem:dspr_remark} (line 1046) and the algebraic identities in Corollary~\ref{cor:mu_dspr} verify cleanly. (See Minor #5 for one formal conditioning polish.)
+- **Classical-only `ITSR`/FORS and `eTCR` qualification:** Every table, theorem, and caption in Section~\ref{sec:fors} and Appendix~\ref{app:coverage} consistently qualifies the idealized-$\tgu{H_msg}$ FORS/NA figures as classical fresh-digest bounds, and the randomized-hashing `eTCR` requirement inside `ITSR` is stated clearly (lines 67, 83, 410, 496, 667, 1017).
+
+---
+
+### Itemized Findings
+
+#### CRITICAL / BLOCKING
+*None.*
+
+#### MAJOR
+*None.*
+
+#### MINOR
+
+1. **Cross-$d$ seed reuse parenthetical (line 154).**
+   Line 154 states: `&quot;(transitions changing d alter \ell on the top tree and yield distinct verifying keys)&quot;`. While true for the verifying key, a reader could misread this as implying cross-$d$ seed reuse is safe. Because `0x4` (`FORS_PRF`) and `0x8`/`0x9` (`WOTS_PRF`/`WOTS_CH`) do not encode $H$ or $d$ (Table~\ref{tab:domains}, lines 217–222), reusing $(\tgu{sk_seed}, P)$ across different $d$ still shares FORS leaves and can reuse lower-layer WOTS-MT one-time keys on distinct subtree roots (e.g., layer $\ell=1$ between $H=21$ `[7,14]` and $H=30$ `[8,8,14]`). Although normative rule~(i) already forbids all cross-profile reuse, adding a brief clause noting that cross-$d$ seed reuse still causes lower-layer key/FORS sharing would remove any ambiguity.
+
+2. **NIST `MAXDEPTH` regimes and $D \le 2^{N/2}$ domain in Remark~\ref{rem:quantum}(2) (line 655).**
+   The parallel Grover bound $O(P D^2 / 2^N)$ and total gate work $\Omega(2^N / D)$ apply for $D \le 2^{N/2}$ (at $D \ge 2^{N/2}$, a single circuit of depth $2^{N/2}$ suffices). Additionally, line 655 cites reversible BLAKE3 $T$-gate counts only at $\mathrm{MAXDEPTH} = 2^{40}$, whereas NIST evaluates Category~1 across $\mathrm{MAXDEPTH} \in \{2^{40}, 2^{64}, 2^{96}\}$. Clarifying $D \le 2^{N/2}$ and noting that at higher `MAXDEPTH` ($2^{64}, 2^{96}$) both $N=128$ and AES-128 scale comparably (while $N \in \{144,160\}$ retain larger margins) would strengthen standards alignment.
+
+3. **Classical-only Proposition~\ref{prop:itsr} vs.\ QROM `ITSR` (lines 652–655).**
+   Remark~\ref{rem:quantum} properly lifts Theorem~\ref{thm:main} (with standard-model `ITSR`) to quantum adversaries, and parenthetically cites $O(Q_q^2 p_{\mathrm{cov}})$ for idealized FORS (line 655). Adding one clause stating explicitly that Proposition~\ref{prop:itsr}&#x27;s adaptive coupling is classical-only—and that an analogous adaptive multi-user QROM `ITSR` bound requires QROM compressed-oracle techniques—would make the boundary between Theorem~\ref{thm:main} and Section~\ref{sec:fors} completely unmistakable.
+
+4. **Defense-in-depth trade-off of omitting `root` from $\tgu{H_msg}$ (lines 125, 370–371).**
+   Omitting `root` cleanly enables 1-stage `ITSR`, and 256-bit $P$ renders accidental honest-key seed collisions negligible ($&lt; 2^{-157}$). From a standards perspective, noting in one sentence that FIPS~205 includes `PK.root` in $H_{\mathrm{msg}}$ for full-public-key binding / defense-in-depth against seed misconfiguration or key-substitution edge cases would round out the rationale.
+
+5. **Conditioning index in Corollary~\ref{cor:mu_dspr} proof (line 1077).**
+   Line 1077 fixes `&quot;P, \mathcal{B}_6&#x27;s coins, all images (y_j), and all preimages (x_j)_{j \neq j^*}&quot;`. Since $j^*$ is a random variable, explicitly partitioning the event $\mathrm{val}$ by the fixed realized index $j^* = j_0 \in \{1,\ldots,N_{\mathrm{fors}}\}$ before conditioning on $(P, \text{coins}, (y_j), (x_j)_{j \neq j_0})$ makes the fiber-invariance step ($A_{\mathrm{many}} \le A_{\mathrm{other}}$) formally airtight.
+
+---
+
+### Verdict
+
+**Accept** (with optional minor editorial polish addressing the five minor items above).
+</pre>
+</div></body></html>
