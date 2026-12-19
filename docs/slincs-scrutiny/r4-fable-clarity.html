@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Fable 5.2 — SLINCS Fresh-Context Scientific Scrutiny</title>
+<style>
+:root { --bg:#fafaf8; --card:#fff; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; --crit:#9b1c1c; --crit-bg:#fdecec; --maj:#8a4b08; --maj-bg:#fef4e6; --ok:#136334; --ok-bg:#e6f4ea; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:1040px; margin:0 auto; padding:24px 18px 64px; }
+h1 { font-size:25px; line-height:1.25; margin:0 0 8px; }
+h2 { font-size:19px; margin:28px 0 10px; padding-top:8px; border-top:1px solid var(--line); }
+.sub { color:var(--muted); margin:0 0 18px; font-size:14px; }
+.badge { display:inline-block; font-size:12px; font-weight:600; padding:2px 8px; border-radius:999px; margin-right:6px; }
+.badge.ok { background:var(--ok-bg); color:var(--ok); }
+.badge.crit { background:var(--crit-bg); color:var(--crit); }
+.badge.maj { background:var(--maj-bg); color:var(--maj); }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; margin:16px 0 22px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
+.card h3 { margin:0 0 6px; font-size:15.5px; }
+.card p { margin:0 0 10px; font-size:13.5px; color:var(--muted); }
+.btn { display:inline-block; padding:6px 11px; border-radius:6px; text-decoration:none; font-weight:600; font-size:13px; border:1px solid var(--accent); color:var(--accent); background:#fff; }
+.btn.primary { background:var(--accent); color:#fff; }
+table { width:100%; border-collapse:collapse; font-size:13.5px; margin:12px 0; background:#fff; border:1px solid var(--line); }
+th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { background:#f3f5f7; font-weight:600; }
+code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:#f1f3f5; padding:1px 4px; border-radius:4px; font-size:12.5px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; line-height:1.52; background:#fff; padding:18px; border-radius:8px; border:1px solid var(--line); }
+.foot { margin-top:36px; padding-top:14px; border-top:1px solid var(--line); color:var(--muted); font-size:12.5px; }
+</style></head><body><div class="wrap">
+<p><a href="index.html">&larr; Back to 4-Referee Synthesis Hub</a> &middot; <a href="r4-fable-clarity.md">Raw Markdown</a></p>
+<div><span class="badge maj">Verdict: Major Revision</span><span class="badge ok">Fresh-Context &middot; Read-Only</span></div>
+<h1>Claude Fable 5.2 &mdash; Exposition, 3-Audience Learnability &amp; Claims Discipline</h1>
+<p class="sub">Unedited fresh-context report on the full 1,072-line new 34-page SLINCS manuscript (SHA-256 <code>56a9c8be1b9a</code>).</p>
+<pre class="md"># Referee report: SLINCS (`SLINCS_NEW_numbered.tex`, lines 1–1072)
+
+**Verdict in brief: Major Revision.** The technical core looks coherent and the numbers hold up. The framing does not: the headline claims outrun what the body supports, and the paper still reads as BLINCS plus several layers of generalisation.
+
+I recomputed, and found consistent with the text:
+- signature sizes, verify counts and signing counts for all seven rows of the profile table at both β;
+- key-generation counts, `C_all`, the three target counts, and the address-field widths;
+- the seed bounds, every exponent in the accounting corollary, and the online-cost figures;
+- the N=128 slice capacities and the appendix counterexample.
+
+I did not check the Lean/HOL sources, the cited line anchors, or the FORS decimals.
+
+---
+
+## CRITICAL / BLOCKING
+
+**C1. The paper never states a bottom-line security level, and its own corollary undercuts the multi-user headline.**
+- l.613 gives a setup floor of `2^-29.26` at U=10^15 and `2^-79.09` at U=1 for N=128. The gap is exactly log2(10^15) = 49.83 bits.
+- So under the paper&#x27;s own accounting, the bound cannot fall below U times the single-user floor unless `t_A ≥ U·C_all ≈ 2^96`. That contradicts l.125 in substance: &quot;without multiplying a single-key bound by U&quot;.
+- The abstract, introduction and conclusion are silent on this floor. Instead l.92, l.354 and l.633 present &quot;31.8 bits below 2^128&quot; as a &quot;margin&quot;. It is only a non-vacuity condition on the reduction&#x27;s running time.
+- The simulator also needs about `2^100` bytes of storage (l.642); this is absent from the theorem statement.
+- The cap `U ≤ 10^15` (l.482) is never motivated; nothing in the bound requires it.
+- &quot;SLINCS-128&quot; is never mapped to a claimed classical or quantum level. &quot;Quantum&quot; does not appear in the abstract or introduction; every number is classical.
+- **Fix:** add a short &quot;What Theorem 1 certifies&quot; passage. Either adopt an explicit (targets, offline work) hardness convention as a stated conjecture, or own the floor. Put the result in the abstract.
+
+**C2. The headline efficiency comparisons are artefacts of unequal budgets, and same-budget prior art is missing.**
+- The 1,200 B, 3.79× and 7.88× figures (l.94, l.356, l.952) compare 10^9 signatures against 2^64.
+- Per layer, WOTS-MT costs 1,024 B against 560 B for w=16. At d=3 the w=5 choice costs 1,392 B. l.961 words this cost as a saving: &quot;let w=5&#x27;s 64 four-step chains fit in 848 B fewer&quot;.
+- No constant-sum Winternitz work is cited (for example SPHINCS-α, SPHINCS+C). No reduced-budget SPHINCS+ parameter sets are cited (for example Fluhrer–Dang). The acknowledgment (l.1049) credits the encoding as &quot;originated&quot; in-house. I cite these from memory; please verify the details.
+- Only cached signing is reported (l.277, l.996). From the paper&#x27;s own figures, uncached signing is about 5.32M calls against about 2.19M for SLH-128s. Key generation is 17.7× more expensive (l.997) and is never stated in prose.
+- **Fix:** add a same-budget baseline, a w=16 ablation, uncached costs, and a related-work paragraph.
+
+---
+
+## MAJOR
+
+### Claims versus evidence
+
+**M1. EUF or SUF?** The theorem and abstract say EUF. The proof carries machinery needed only for SUF: Case 2b (l.597) and Lemma `lem:wots`(3) (l.441). Every formal theorem is named `mu_suf_cma` (l.497). Yet l.502 calls SUF &quot;Non-Goal 13&quot; while saying the proofs &quot;in fact bound the stronger&quot; event. Either claim SUF or say exactly what blocks it.
+
+**M2. &quot;Every supported profile&quot; is too strong.**
+- N=144/160 are &quot;informative paper profiles&quot; for &quot;any injective fixed-sum encoder&quot; (l.143). Their address layout sits in a 6 pt table note (l.218). Injectivity is merely &quot;required of the siblings&quot; (l.546).
+- They still appear in the abstract, the theorem, and most tables.
+- Outside the reference profile, the evidence is a proof sketch. Say so in the abstract, or fully specify the siblings, or demote them.
+
+**M3. The mechanisation claims need tightening.**
+- &quot;32 results&quot; (l.70, l.135) counts index rows, not theorems. Several rows are not about the reference profile: M11, the sibling certificates in M9, and M19–M20, which support an appendix the theorem &quot;does not rely on&quot; (l.1023).
+- M19 takes its key inequality as a hypothesis, discharged on paper (l.1039).
+- The two developments model different objects: trees versus state machines with halt-padding (l.881), &quot;integer tangent&quot; versus &quot;real log-MGF&quot; (l.702). So &quot;checked in both kernels&quot; and &quot;the same mathematical specification&quot; (l.892) rest on correspondence by eye.
+- The packed theorem instantiates both short-input roles with one function (l.892), while role separation is the paper&#x27;s thesis.
+- Reduction efficiency is not mechanised (l.894).
+- The top-level formal statement is never displayed. l.877 (&quot;Lean clears denominators. Divide by T G B_seed&quot;) is unreadable without it.
+- Several byte-level `mu_suf_cma` end theorems appear in the index (M17, M23, M27, M29) with no dependency map.
+
+**M4. Paper-only bounds are presented at theorem strength.**
+- Inequality `eq:itsr` is proved in running prose (l.746–758), not in a theorem environment.
+- The random-function bound in `rem:opre` (l.413–420) is a telegraphic sketch, yet the conclusion cites it as evidence (l.1015).
+- `prop:coverage` depends on witnesses defined after its proof (l.780–786). It is unclear whether the pinned script covers all 22 heights.
+
+**M5. &quot;Stateless&quot; needs qualifying.** Budgets go as low as 10^3 (l.326), and operators &quot;must enforce&quot; the ceiling externally (l.92). Overuse is quantified only to 100×, and only for classical idealised FORS. The abstract should warn of this.
+
+**M6. Profile agility falls outside the theorem.**
+- The verifying key omits the profile (l.143), tweaks do not encode H, and signature length &quot;identifies the tree height&quot; (l.272).
+- Profiles with equal d share upper-layer addresses. One seed pair under [8,8,14] and [9,8,14] gives the same key and signs two different roots with the same layer-1 one-time keys.
+- The theorem fixes one profile &quot;for all U users&quot; (l.378). Mixed-profile populations and length-inferring verifiers are not covered. State this.
+
+**M7. The single-block rhetoric is stronger than the argument.**
+- Single-block MD5 collisions exist, so &quot;denies&quot; (l.66) should be &quot;reduces freedom&quot;.
+- &quot;Block&quot; is an interface notion. The key + 64 B + 58-bit tweak shape fits BLAKE3&#x27;s compression function; one SHA-256 compression cannot realise it. Say which bindings qualify.
+- &quot;Leaving only&quot; (l.87) overreaches.
+
+**M8. &quot;Assume as little … as possible&quot; (l.76) conflicts with the games as stated.**
+- The opening game is &quot;more permissive&quot; than the EasyCrypt one, although `B_6` &quot;needs only the fixed list&quot; (l.132).
+- The salt PRF game lets the adversary choose `opt_rand` (l.398), although (S3) fixes it uniform.
+- The UD and PRE games give adaptive oracles to reductions that ask for a fixed grid (l.574).
+- Avoiding collision resistance is not a delta from SPHINCS+. Assuming the opening game directly amounts to stopping at BDHMS24 Thm. 1, which l.130 concedes; the abstract and conclusion present it as an advance.
+
+### Learnability
+
+**M9. Newcomer (A): high friction.**
+- FORS, Winternitz chains, Merkle paths and the hypertree are never explained. There is no structural figure.
+- The dataflow figure (l.221–262) shows only the message pipeline and mixes sign-only boxes with verification.
+- The abstract and introduction use SM-TCR, ITSR, CNS, &quot;antichain&quot;, `BadCol` and `[8,8,14]` before defining them.
+- Definition 1&#x27;s preamble (l.382) and the WOTS-MT bullet (l.268) are single dense blocks.
+- &quot;Newcomers can start with Section 2&quot; (l.138) is not currently true.
+
+**M10. Notation collisions.**
+- `\addr` is literally `t` (l.42). `t` is also time (l.382) and the hybrid index (l.471, l.574). Two of these meet in one table (l.167, l.175).
+- `G` is both the good-seed event and the game family: &quot;From G_2 onwards … conditional on G&quot; (l.543).
+- `R` is the salt and the integer witness (l.765). `W_i` means different things at l.543 and l.1029. &quot;(S1)&quot; is a condition and &quot;S1&quot; is a module (l.806, l.840).
+- `K`, `B`, `T`, `S`, `p`, `m`, `r` each carry three or four meanings.
+
+**M11. Expert (B): deltas are scattered and terms are repurposed.**
+- Differences from FIPS 205 are spread over l.80–96, §2.2, and three tables. One &quot;Differences from SLH-DSA/HK22/BDHMS24&quot; table would fix this.
+- &quot;Dual PRF&quot; (l.148) has an established, different meaning.
+- &quot;SM-&quot; is reused for ω-capped multi-key games; only the table note at l.981 admits this.
+- `H_msg` is both the three-call composite (l.269) and the middle call alone (l.150, l.215, l.236).
+- &quot;1-stage&quot; ITSR (l.403) is unexplained.
+- WOTS-MT is &quot;multinomial&quot; at l.268 and &quot;multi-tree&quot; at l.1049.
+- `PRG_S` is a PRF on a fixed list; the &quot;S&quot; is unexplained.
+- Unanswered: why fixed-type rather than plain constant-sum; whether deterministic signing is supported.
+
+**M12. BLINCS reader (C): the naming grid is ambiguous.**
+- &quot;SLINCS-128&quot; is a budget family (l.318) and also one profile (l.285, l.719, l.994). &quot;BLINCS&quot; and &quot;BLINCS-128&quot; alternate (l.106, l.338).
+- The BLINCS spec is cited for N=144/160 buckets (l.290). Do BLINCS-144/160 exist?
+- β is a binding parameter at l.143 and a profile parameter at l.290, l.339, l.382, l.482. As far as I can tell β is invisible to verifiers; the paper never says this.
+- &quot;Byte for byte&quot; (l.94, l.143, l.339) is asserted, not evidenced here.
+- Three different commits are pinned (proofs, spec, white-box study); the last has no URL (l.1059).
+
+### Structure
+
+**M13. Seams and simplification targets.**
+- **Leftover artefacts:** the &quot;historical identifier `B_prfS`&quot; note appears three times (l.475, l.869, l.877); &quot;new statements&quot; (l.821); &quot;Unified&quot; (l.159); `V2` names throughout.
+- **Repetition:** the reference-profile parenthetical about 25 times; 6,656/560 at least eight times; &quot;lacks an efficient black-box test&quot; six times (l.68, l.130, l.413, l.1015, l.1023, l.1044); seed-collision numbers four times.
+- **(S1)–(S4)** (l.385–390) restate the game inside its own definition, then recur at l.482 and l.878. Move to one remark.
+- **SLINCS-s** is absent from the abstract and conclusion, is forward-referenced at l.296, and ends in an orphan paragraph (l.667).
+- **ω=2** exists only for the informative N=160 profile (l.627) but taxes every game and the ITSR bound. Move to an appendix.
+- **β** permeates definitions, tables and the theorem for a hypothetical binding. One remark and one column suffice.
+- **Appendix A** re-derives BH19&#x27;s factor-3 result for a route not taken. Its &quot;Sharp&quot; headline is walked back at l.1044. Cut to a paragraph.
+- **Sectioning:** §2 &quot;Mathematical Definition&quot; mixes definition, costs, rationale and comparison. §5 and §6 each have a single subsection.
+- **Step 3** (l.576–580): the resampling identity is opaque. As I read it, cuts are known bottom-up before each chain is built, so an adaptive-query argument suffices on paper. Give that and keep the grid coupling for the mechanisation notes.
+
+---
+
+## MINOR
+
+- l.61: &quot;pinned formal sources appear in the references&quot; — no such bibliography entry.
+- Badges are first used at l.135 but explained at l.189.
+- Security bits are rounded to nearest or &quot;half-up&quot; (l.786, l.986); round down. &quot;70.25&quot; becoming &quot;70.2&quot; is not half-up.
+- l.862 says &quot;geometric&quot; where l.702 says &quot;integer tangent&quot;.
+- Index rows M7, M12, M16–M18 are never cited in the body. The M1 test vector is Lean-only.
+- Macros `\mbadge` and `\lbadge` are unused.
+- Type sizes of 5.2–6.5 pt are widespread (l.521, l.621, l.828, l.1052), with manual `\vspace` and `\needspace` patches.
+- Comparison figure, panel (a): bars on a truncated log axis exaggerate the gap; SLINCS-144 is missing; the 2^128 line is irrelevant to the SLINCS-160 bar.
+- Reduction figure: the box &quot;G_{2.1} → G_{2.2}&quot; merges two hops.
+- Parameter table for the corollary (l.617–638): the column &quot;Term in (5)&quot; holds non-terms; l.632 puts a formula where a value belongs; &quot;Thm~&quot;, &quot;Thm.~&quot; and &quot;Rem~&quot; are mixed.
+- Domain table: the payload column is reused for prose on the `0x0` rows.
+- &quot;embedded / internal / full&quot; cache and &quot;cache path check&quot; are unexplained (l.277, l.310, l.356).
+- The &quot;chain loss&quot; row (l.999) and footnote (l.959) tie to no term in the theorem.
+- SLH-DSA entries for seed collision and setup (l.1000–1001) are hypothetical; mark them so in the table.
+- l.87: I believe the FIPS 205 SHA-512 switch covers Categories 3 and 5 and leaves `F` on SHA-256; please check. &quot;The forgery that broke&quot; (l.66) describes a certificational attack, not a practical one.
+- &quot;Exact&quot; appears roughly forty times; for example &quot;exact black-box security assumptions&quot; (l.68).
+- Abstract: &quot;as well as we know how to&quot; (l.64) and &quot;potentially less secure alternatives&quot; (l.66) are unsupported. &quot;At w=5 … only four steps&quot; is a non sequitur.
+- l.408: &quot;efficiently decidable winning predicate&quot; is wrong for the three distinguishing games.
+- l.390, last sentence, is unclear.
+- Propositions are numbered by section; everything else is global (l.53).
+- The seed term has three names (l.68, l.1015, l.660). Budget vocabulary drifts: budget, ceiling, cap, limit, history.
+- l.83 &quot;so a child supplies…&quot; and l.85 &quot;both trees&quot; are obscure.
+- The symbol table omits `q_open`, `N_W`, `d_c`, `δ`, `m̄`, `c_β`, but includes `Ω`, `θ`, `K`, each used once.
+- The design note is linked by a mutable URL (l.76) yet relied on for a non-goal.
+- &quot;SLINCS&quot; is never expanded.
+
+---
+
+## Verdict: Major Revision
+
+Recommended edits, in priority order:
+
+1. State what Theorem 1 certifies concretely (C1), in the abstract and conclusion, including classical versus quantum.
+2. Add a same-budget comparison, a w=16 ablation, uncached costs, and the missing prior art (C2).
+3. Resolve EUF versus SUF (M1). Display the top-level formal statement with a short paper-to-formal dictionary (M3).
+4. Scope the abstract: mechanised for one profile, sketch elsewhere, siblings informative. Replace &quot;32 results&quot; with what is proved.
+5. Add a one-page primer with a structure figure, and a single deltas-from-FIPS-205 table.
+6. Fix notation: rename the tweak, the good-seed event and the witness `R`. Fix one naming grid: SLINCS-N family, profile, binding, BLINCS-128.
+7. Simplify: move ω=2 to an appendix, β to a remark, Appendix A to a paragraph. Give SLINCS-s one self-contained subsection, or cut it.
+8. Promote `eq:itsr` and the opening-game bound to stated propositions with full proofs. State the profile-binding hazard (M6).
+9. Remove the seams listed in M13 and raise the minimum type size.
+</pre>
+<div class="foot">Private scientific scrutiny archive on personal draft Pages only. Zero upstream repository changes made.</div>
+</div></body></html>
