@@ -10,11 +10,11 @@ PASS DoubleIndiff              reports= 6  sha256=530441b1b557
 PASS GeneralTree               reports= 9  sha256=e8a63df375cf
 PASS GeneralExtract            reports= 4  sha256=9d8fda98c6da
 PASS GeneralUD                 reports=13  sha256=03b9bb5f1aa3
-PASS BinaryDualParity          reports=14  sha256=d60b144871ad
+PASS BinaryDualParity          reports=18  sha256=1e0474d57b8f
 PASS ProfileAndRootBinding     reports= 9  sha256=610e80b77ddd
 PASS SetupBarrierAndTwoParam   reports= 8  sha256=1e8bba8002aa
-PASS VNextMaster               reports= 9  sha256=a7899a14d9ac
-CLEAN_REPLAY_OK modules=16 reports=141 manifest_sha256=fa8b297cab4c163b447e887449bb49b9bf3db6d6c71d9172177ffb040767eacf
+PASS VNextMaster               reports= 9  sha256=99ddb62548a7
+CLEAN_REPLAY_OK modules=16 reports=145 manifest_sha256=71c3f1feae0247af910c9ac67d80ba69de2ae7b9bfc57af4c72f1a5898a2bf3f
 REJECTED overflow-H36               (UnifiedTweak  ) -> UnifiedTweak.lean:167:67: error: Application type mismatch: The argument
 REJECTED heap-missing-msb           (UnifiedTweak  ) -> UnifiedTweak.lean:52:2: error: omega could not prove the goal:
 REJECTED wotsIdx-bad-shift          (UnifiedTweak  ) -> UnifiedTweak.lean:239:65: error: omega could not prove the goal:
@@ -74,6 +74,7 @@ REFUTED  refute-doubleAB-zero-tv-error (kernel proof ¬Mutant, reports=1)
 REFUTED  refute-kfold-wrong-calls-m2 (kernel proof ¬Mutant, reports=1)
 REFUTED  refute-kfold-bad-lower-bound (kernel proof ¬Mutant, reports=1)
 REFUTED  refute-kfold-slot-missing-msb (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-pack1-rotl64-prefix-zero-kernel (kernel proof ¬Mutant, reports=1)
 REFUTED  refute-opt1b-plain-p0-injective (kernel proof ¬Mutant, reports=1)
 REFUTED  refute-unbound-eo-holds    (kernel proof ¬Mutant, reports=1)
 REFUTED  refute-bound-eo-zero-hits  (kernel proof ¬Mutant, reports=1)
@@ -82,4 +83,4 @@ REFUTED  refute-even-list-strict-majority (kernel proof ¬Mutant, reports=1)
 REFUTED  refute-bound-eo-needs-hbal (kernel proof ¬Mutant, reports=1)
 REFUTED  refute-two-param-omega2-cap-1q (kernel proof ¬Mutant, reports=1)
 REFUTED  refute-two-param-zero-hits-q1 (kernel proof ¬Mutant, reports=1)
-REFUTATIONS_OK proved=22/22
+REFUTATIONS_OK proved=23/23

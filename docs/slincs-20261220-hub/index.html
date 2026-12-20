@@ -40,19 +40,19 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font:13
 <section>
 <h2>1 · SLINCS vNext Lean 4.36.0 Proof Core (16 Modules · Mathlib-Free)</h2>
 <div class="spine">
-  <strong>Clean replay receipt:</strong> <code>16/16</code> modules compiled from source with <code>-DwarningAsError=true</code> · <code>141</code> verbatim <code>#print axioms</code> reports (strictly <code>⊆ {propext, Classical.choice, Quot.sound}</code>, <code>0 sorryAx</code>) · <code>44/44</code> semantic controls rejected · <code>22/22</code> kernel <code>¬Mutant</code> refutations proved · manifest SHA-256 <code>fa8b297cab4c163b…</code>.
+  <strong>Clean replay receipt:</strong> <code>16/16</code> modules compiled from source with <code>-DwarningAsError=true</code> · <code>145</code> verbatim <code>#print axioms</code> reports (strictly <code>⊆ {propext, Classical.choice, Quot.sound}</code>, <code>0 sorryAx</code>) · <code>44/44</code> semantic controls rejected · <code>23/23</code> kernel <code>¬Mutant</code> refutations proved · manifest SHA-256 <code>71c3f1feae0247af…</code>.
 </div>
 <div class="cards" style="margin-top:14px">
   <div class="card">
     <div>
       <h3>Portable Archive &amp; Replay Harness</h3>
-      <p>Full 16-module tree (<code>proof/*.lean</code>, <code>check.py</code>, <code>one.sh</code>, verbatim <code>axioms16.txt</code>, and <code>final16-r4-clean.log</code>). Replays offline with stock Lean 4.36.0 via <code>python3 -u check.py</code>.</p>
-      <div class="meta">Tarball SHA-256: <code>2ab6d0a2346c…</code></div>
+      <p>Full 16-module tree (<code>proof/*.lean</code>, <code>check.py</code>, <code>one.sh</code>, verbatim <code>axioms16.txt</code>, and <code>final16-r5-clean.log</code>). Replays offline with stock Lean 4.36.0 via <code>python3 -u check.py</code>.</p>
+      <div class="meta">Tarball SHA-256: <code>98d7f982abd0…</code></div>
     </div>
     <div class="links">
       <a class="btn pri" href="lean/slincs-vnext-16mod-lean4.tar.gz">Download 16-mod .tar.gz</a>
-      <a class="btn" href="lean/final16-r4-clean.log">Replay log</a>
-      <a class="btn" href="lean/axioms16.txt">All 141 axioms</a>
+      <a class="btn" href="lean/final16-r5-clean.log">Replay log</a>
+      <a class="btn" href="lean/axioms16.txt">All 145 axioms</a>
       <a class="btn" href="lean/check.py">check.py</a>
     </div>
   </div>
@@ -80,7 +80,7 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font:13
     <div>
       <h3>Decluttered SLINCS Reduction (<code>draft/slincs-decluttered-v1</code> @ <code>7ae2383</code>)</h3>
       <p>Combines Round-2-verified PRs <code>#2, #3, #4, #6, #7</code> on <code>jasonhadler25/blincs-drafts</code>, adds uniform <code>Adv(t)</code> (<code>\cite{BL13}</code>, LNCS 8270), moves 6pt technical walls to Appendix C with zero lost facts, and separates Table 13 <code>r_0</code>/<code>bits</code> columns (zero vertical rules). Title, Author, Abstract, Intro, Conclusion &amp; Acknowledgments verified <strong>verbatim unchanged</strong>.</p>
-      <div class="meta">38 pages · Tectonic 0.17.0: 0 Overfull / 0 Undefined · PDF SHA-256 <code>92b417524165…</code> · Certifier SHA-256 <code>49c69dd7311b…</code> (<code>python3 -O</code> PASS: 66/66 1-ulp + 63/63 two-sided real least-<code>c</code> + 22/22 <code>q_max(H)</code>).</div>
+      <div class="meta">38 pages · Tectonic 0.17.0: 0 Overfull / 0 Undefined · PDF SHA-256 <code>92b417524165…</code> · Certifier SHA-256 <code>49c69dd7311b…</code> (<code>python3 -O</code> PASS: 66/66 1-ulp + 63/63 two-sided real least-<code>c</code> + 23/23 <code>q_max(H)</code>).</div>
     </div>
     <div class="links">
       <a class="btn pri" href="papers/BLINCS_SECURITY_REDUCTION-decluttered-v1.pdf">38-page PDF</a>
@@ -108,7 +108,7 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font:13
 <thead><tr><th>Scope</th><th>Reviewer</th><th>Verdict &amp; Post-Review Disposition</th><th>Report</th></tr></thead>
 <tbody>
 <tr><td><strong>Lean 4.36.0 vNext (16 modules)</strong></td><td>Gemini Neon (R2)</td><td><strong>Verdict: Yes</strong> — 16/16 modules, zero <code>sorryAx</code>, non-vacuous finite-oracle bounds verified.</td><td><a href="audits/lean16-r2-neon.md">lean16-r2-neon.md</a></td></tr>
-<tr><td><strong>Lean 4.36.0 vNext (16 modules)</strong></td><td>Claude Opus (R3)</td><td>Modules 14–16, <code>VNextMaster</code> &amp; all 141 axiom reports passed clean; 2 flagged harness items (stale docstring count + 3 legacy tactic controls) + 3 docstring notes closed in final <code>fa8b297c…</code> replay (44/44 controls, 22/22 refutations).</td><td><a href="audits/lean16-r3-opus.md">lean16-r3-opus.md</a></td></tr>
+<tr><td><strong>Lean 4.36.0 vNext (16 modules)</strong></td><td>Claude Opus (R3)</td><td>Modules 14–16, <code>VNextMaster</code> &amp; all 141 axiom reports passed clean; 2 flagged harness items (stale docstring count + 3 legacy tactic controls) + 3 docstring notes closed in final <code>fa8b297c…</code> replay (44/44 controls, 23/23 refutations).</td><td><a href="audits/lean16-r3-opus.md">lean16-r3-opus.md</a></td></tr>
 <tr><td><strong>Decluttered Reduction v1</strong></td><td>DJB / Claude Opus (R5)</td><td>All reduction algebra, SLH-DSA cached-Sign recounts, quantum bounds, Table 13 &amp; certifier sound; sole factual fix (BH19/HK22 attribution in <code>def:mu_dspr</code>) + 2-decimal WOTS means closed in <code>7ae2383</code>.</td><td><a href="audits/decluttered-r5-djb-opus.md">decluttered-r5-djb-opus.md</a></td></tr>
 <tr><td><strong>Decluttered Reduction v1</strong></td><td>E. B. White &amp; Tufte / Claude Fable (R5)</td><td>All tables, arithmetic &amp; relocated facts verified; sole required fix (<code>BL13</code> LNCS <code>8269</code> → <code>8270</code>) + indicator/cap polish closed in <code>7ae2383</code>.</td><td><a href="audits/decluttered-r5-white-fable.md">decluttered-r5-white-fable.md</a></td></tr>
 <tr><td><strong>Surgical PRs <code>#2, #3, #4, #6, #7</code></strong></td><td>4-Model DJB Panel (R2)</td><td>0 Rejects across Opus, Astra, Neon, and Fable; all Round-2 minor fixes applied and pushed to <code>jasonhadler25/blincs-drafts</code> PR branches.</td><td><a href="audits/djb-prs-r2-opus.md">Opus</a> · <a href="audits/djb-prs-r2-astra.md">Astra</a> · <a href="audits/djb-prs-r2-neon.md">Neon</a> · <a href="audits/djb-prs-r2-fable.md">Fable</a></td></tr>

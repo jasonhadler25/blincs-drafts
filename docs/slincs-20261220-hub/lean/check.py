@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean isolated replay + 44 strict semantic controls + 22 kernel refutations for vnext-general (16 modules)."""
+"""Clean isolated replay + 44 strict semantic controls + 23 kernel refutations for vnext-general (16 modules)."""
 import hashlib, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -437,6 +437,18 @@ theorem refute_kfold_slot_missing_msb :
   have hc := h 3 0 0 1 1 (by decide) (by decide) (by decide) (by decide) (by decide)
   omega
 #print axioms refute_kfold_slot_missing_msb
+"""),
+    ("refute-pack1-rotl64-prefix-zero-kernel", "BinaryDualParity", """
+import BinaryDualParity
+open SlincsVNext.BinaryDualParity
+theorem refute_pack1_rotl64_prefix_zero_kernel :
+    ¬ (∀ x : BitVec 128, foldPrefix (n := 16) (P := 32) x (rotl 128 x 64) = 0 → x = 0) := by
+  intro h
+  have h1 : foldPrefix (n := 16) (P := 32) (allOnes 128) (rotl 128 (allOnes 128) 64) = 0 :=
+    (pack1_via_pack2_prefix_kernel_iff_128 (allOnes 128)).mpr (Or.inr rfl)
+  have h0 : allOnes 128 = 0 := h (allOnes 128) h1
+  exact (by decide : allOnes 128 ≠ 0) h0
+#print axioms refute_pack1_rotl64_prefix_zero_kernel
 """),
     ("refute-opt1b-plain-p0-injective", "BinaryDualParity", """
 import BinaryDualParity

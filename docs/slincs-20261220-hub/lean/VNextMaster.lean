@@ -267,6 +267,11 @@ theorem vnext_option1B_universal_pack :
      (∀ L R L' R' : BitVec 160,
         (L' ≠ L → foldPrefix (n := 20) (P := 24) L' R ≠ foldPrefix (n := 20) (P := 24) L R) ∧
         (R' ≠ R → foldPrefix (n := 20) (P := 24) L R' ≠ foldPrefix (n := 20) (P := 24) L R))) ∧
+    ((∀ {n P : Nat} (x y : BitVec (8 * n)),
+        pack1_via_pack2 (n := n) (P := P) x = pack1_via_pack2 (n := n) (P := P) y → x = y) ∧
+     (∀ x : BitVec 128, foldPrefix (n := 16) (P := 32) x (rotl 128 x 64) = 0 ↔ x = 0 ∨ x = allOnes 128) ∧
+     (∀ x : BitVec 144, foldPrefix (n := 18) (P := 28) x (rotl 144 x 64) = 0 ↔ x = 0 ∨ x = allOnes 144) ∧
+     (∀ x : BitVec 160, foldPrefix (n := 20) (P := 24) x (rotl 160 x 64) = 0 ↔ x = 0 ∨ x = allOnes 160)) ∧
     (∀ {n P : Nat}
       (comp : Nat → BitVec (8 * P) × BitVec (8 * n) × BitVec (8 * n) → BitVec (8 * n))
       (dflt : BitVec (8 * n)) (s : Nat) (xs ys : List (BitVec (8 * n))),
@@ -283,6 +288,10 @@ theorem vnext_option1B_universal_pack :
    ⟨pack2_128_single_child_activates_prefix,
     pack2_144_single_child_activates_prefix,
     pack2_160_single_child_activates_prefix⟩,
+   ⟨fun _ _ h => pack1_via_pack2_injective h,
+    pack1_via_pack2_prefix_kernel_iff_128,
+    pack1_via_pack2_prefix_kernel_iff_144,
+    pack1_via_pack2_prefix_kernel_iff_160⟩,
    fun comp dflt s xs ys hlen h2 hne heq =>
      binFold_pack2_univ_collision_extract comp dflt s xs ys hlen h2 hne heq⟩
 
