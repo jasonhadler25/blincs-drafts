@@ -469,7 +469,7 @@ $G_{2.1..2.3}$ & $G_{2.t-1} \to G_{2.t}$ & For $t \in \{1,2,3\}$, replace $x_{c,
 $G_3{=}G_{2.3}$ & Terminal & Under $\neg\BadCol$, top-down descent partitions every forgery into Case~1 ($\mathcal{B}_7$, \tg{B\_pre}), Case~2a ($\mathcal{B}_5$ \tg{B\_itsr} or $\mathcal{B}_6$ \tg{B\_opre} with $\le kQ_s$ openings), or impossible replay Case~2b & $\Adv^{\mathrm{ITSR}} + \Adv^{\mathrm{SM\text{-}PRE}}$\newline $+\,\Adv^{\mathrm{SM\text{-}oPRE}}$ \\
 \bottomrule
 \end{tabularx}
-\tblnote{In the pinned \tg{\pinnedshort} Lean~4 and HOL~Light sources (\mref{M21}), $\mathcal B_1$ retains the historical identifier \tg{B\_prfS}/\tg{B\_PRFS}; its formal oracle interface already passes the fixed-coordinate generator table of Definition~\ref{def:assumptions}(2a) (Section~\ref{sec:scope}).}
+\tblnote{In the pinned \tg{\pinnedshort} Lean~4 and HOL~Light sources (\mref{M21}), $\mathcal B_1$ is named \tg{B\_prfS}/\tg{B\_PRFS}; its oracle interface is the fixed-coordinate generator table of Definition~\ref{def:assumptions}(2a) (Section~\ref{sec:scope}).}
 \end{table}
 
 \needspace{25\baselineskip}
@@ -555,7 +555,7 @@ The union bound on pairs or triples gives $\Pr[\neg G]\le\varepsilon_{\mathrm{se
   \Pr[W_{2^-}] \le \varepsilon_{\mathrm{seed}}(U,\omega)+\Pr[G]\Pr_G[W_2]
   \le \varepsilon_{\mathrm{seed}}(U,\omega)+\Pr_G[W_2].
 \]
-This pays for bad seeds once. The good-seed factor is common to both worlds of each subsequent distinguishing game. In particular we do not equate an abort-on-bad experiment with a conditional probability.
+The good-seed factor $\Pr[G]$ is common to both worlds of each subsequent distinguishing game, which are evaluated under $\Pr_G$.
 
 \paragraph{Step 2 (Charging computable honest-target $\BadCol$ in $G_2$ before \tg{SM-UD}).}
 For the output $(u^*, M^*, \mathrm{sig}^*)$ under $\tg{VK}_{u^*}$, let $\BadCol$ denote the event that verifying $\mathrm{sig}^*$ evaluates a $\Pithf$ call whose input differs from $u^*$'s \emph{own} honest full-tree input at tweak $\addr$ while producing the same $n$-byte output, restricted to:
@@ -819,7 +819,7 @@ At commit \tg{\pinnedshort}, run \href{\codebase/check_suite.sh}{\tg{sh lean/che
 \hlrow \textbf{28 proof files} & \textbf{221} & \textbf{251} & \textbf{32 results checked in both kernels} \\
 \bottomrule
 \end{tabularx}
-\tblnote{$^*$HOL counterparts: \tg{capped}, \tg{packed}, \tg{unique} and \tg{early}. The additional \tg{slincs\_v2\_audit.ml} driver checks the new statements after all dependencies load.}
+\tblnote{$^*$HOL counterparts: \tg{capped}, \tg{packed}, \tg{unique} and \tg{early}. The additional \tg{slincs\_v2\_audit.ml} driver checks all 32 indexed results after all dependencies load.}
 \end{table}
 
 \begin{table}[tp]
@@ -867,7 +867,7 @@ At commit \tg{\pinnedshort}, run \href{\codebase/check_suite.sh}{\tg{sh lean/che
 \phantomsection\label{mech:M32}M32 & Structural calls and setup & \llink{SlincsV2Prob.lean}{3428}{structural\_cAll\_and\_keygen\_exact}, \llink{SlincsV2Wire.lean}{194}{full\_setup} & \hlink{slincs_v2_prob.ml}{932}{STRUCTURAL\_CALL\_AND\_KEYGEN\_EXACT}, \hlink{slincs_v2_unique.ml}{263}{SL\_PACKED\_REGISTER}, \hlink{slincs_v2_unique.ml}{277}{SL\_FULL\_SETUP} \\
 \bottomrule
 \end{tabularx}
-\tblnote{$^*$In \mref{M21}, \tg{B\_prfS}/\tg{B\_PRFS} is the historical name of $\mathcal B_1$; its oracle interface (\llink{SlincsV2EndToEnd.lean}{2365}{PrfSOracle}, \hlink{slincs_v2_capped.ml}{272}{SL\_SECRET}) passes the fixed-coordinate $\tgu{PRG_S}$ table (Section~\ref{sec:scope}).}
+\tblnote{$^*$In \mref{M21}, \tg{B\_prfS}/\tg{B\_PRFS} implements $\mathcal B_1$ with oracle interface \llink{SlincsV2EndToEnd.lean}{2365}{PrfSOracle} / \hlink{slincs_v2_capped.ml}{272}{SL\_SECRET} (Section~\ref{sec:scope}).}
 \end{table}
 
 \needspace{8\baselineskip}
@@ -875,7 +875,7 @@ At commit \tg{\pinnedshort}, run \href{\codebase/check_suite.sh}{\tg{sh lean/che
 \label{sec:scope}
 
 \paragraph{What the two main inequalities say.}
-In~\mref{M27} the adversary receives keys and signatures as bytes. Its forgery must pass the byte verifier and give a new message/signature pair for the selected user. Only the generator and salt PRF gaps use the original seed law; the other seven reductions share a conditional law. (In the pinned \tg{\pinnedshort} Lean~4 and HOL~Light sources, the first wrapper retains its historical name \tg{B\_prfS}/\tg{B\_PRFS}, while its formal interface---\llink{SlincsV2EndToEnd.lean}{2365}{PrfSOracle} in Lean~4 and \hlink{slincs_v2_capped.ml}{272}{SL\_SECRET} in HOL~Light---already passes fixed-coordinate tables $(\tgu{sk_prf}, \mathrm{forsSk}, \mathrm{wotsSk})$ rather than an arbitrary-input PRF oracle. In the packed specialization---\llink{SlincsV2Capped.lean}{485}{packed} and \hlink{slincs_v2_packed.ml}{127}{SL\_PS}---the \tg{0xC} coordinate is keyed as $\Piprf(\tgu{sk_seed}_u, P_u, \addr(\mathtt{0xC}))$, matching $\mathsf{Gen}_{P_u}(\tgu{sk_seed}_u)$, and \mref{M25}'s Dual-PRF splitting theorem identifies uniform 32-byte generator blocks with the independent 16-byte ideal tables.) Lean clears denominators. Divide by $T G B_{\mathrm{seed}}$, where $T$ is total weight, $G$ the positive weight of good seeds and $B_{\mathrm{seed}}$ the seed-bound denominator. HOL~Light uses real probabilities. Both average over strategy coins before taking absolute differences.
+In~\mref{M27} the adversary receives keys and signatures as bytes. Its forgery must pass the byte verifier and give a new message/signature pair for the selected user. Only the generator and salt PRF gaps use the original seed law; the other seven reductions share a conditional law. (In the pinned \tg{\pinnedshort} Lean~4 and HOL~Light sources, the first wrapper \tg{B\_prfS}/\tg{B\_PRFS}---\llink{SlincsV2EndToEnd.lean}{2365}{PrfSOracle} in Lean~4 and \hlink{slincs_v2_capped.ml}{272}{SL\_SECRET} in HOL~Light---takes fixed-coordinate tables $(\tgu{sk_prf}, \mathrm{forsSk}, \mathrm{wotsSk})$. In the packed specialization---\llink{SlincsV2Capped.lean}{485}{packed} and \hlink{slincs_v2_packed.ml}{127}{SL\_PS}---the \tg{0xC} coordinate is keyed as $\Piprf(\tgu{sk_seed}_u, P_u, \addr(\mathtt{0xC}))$, matching $\mathsf{Gen}_{P_u}(\tgu{sk_seed}_u)$, and \mref{M25}'s Dual-PRF splitting theorem identifies uniform 32-byte generator blocks with the independent 16-byte ideal tables.) Lean clears denominators. Divide by $T G B_{\mathrm{seed}}$, where $T$ is total weight, $G$ the positive weight of good seeds and $B_{\mathrm{seed}}$ the seed-bound denominator. HOL~Light uses real probabilities. Both average over strategy coins before taking absolute differences.
 Conditions (S1)--(S4) of Definition~\ref{def:assumptions} are part of both statements. Each experiment draws the seeds and the signing randomness itself, computes the keys and signatures from them, and shows the strategy only encoded verifying keys and the signatures it requests. The two budgets are part of what makes a strategy legal, as described next.
 
 \paragraph{Which adversaries are covered.}
@@ -1004,7 +1004,7 @@ FORS $U{=}1$ (cap / $100\times$) & \textbf{143.5 / 70.2\,b} & \textbf{159.5 / 78
 FORS $U{=}10^{15}$ NA (cap) & 133.2\,b & 146.1\,b & 164.1\,b & \textbf{133.7\,b} & --- & --- \\
 \bottomrule
 \end{tabularx}
-\par\smallskip{\raggedright\fontsize{6.5}{7.5}\selectfont\color{muted}$^\dagger$Top-layer cache (L2 for SLINCS; top layer for SLH-DSA), charged symmetrically to active top-layer WOTS cut points. $^*$\tg{SLINCS-160} targets 160-bit node security rather than NIST Category~3 (192-bit). Full primitive-invocation, block-count, cached-signing, and $100\times$-overuse conventions appear in Appendix~\ref{app:repro}.\par}
+\par\smallskip{\raggedright\fontsize{6.5}{7.5}\selectfont\color{muted}$^\dagger$Top-layer cache (L2 for SLINCS; top layer for SLH-DSA); totals include active top-layer WOTS cut-point calls. $^*$\tg{SLINCS-160} targets 160-bit node security rather than NIST Category~3 (192-bit). Full primitive-invocation, block-count, cached-signing, and $100\times$-overuse conventions appear in Appendix~\ref{app:repro}.\par}
 \end{table}
 
 \FloatBarrier
@@ -1095,7 +1095,7 @@ Whereas \tgu{check_fors_bounds.py} at commit~\tg{\pinnedshort} encloses 512 Bino
 
 \begin{table}[htbp]
 \centering
-\caption{Complete 66-case classical worst-user NA FORS witness bounds ($U{=}10^{15}$, $k{=}16$, $a{=}11$) for Proposition~\ref{prop:coverage}. Each multiplier lists cutoff $r_0$ and the exact 4-decimal truncation of $-\log_2 p_{\mathrm{NA}}$ in separate columns; bold marks the smallest reported witness bound per multiplier.}
+\caption{Complete 66-case classical worst-user NA FORS witness bounds ($U{=}10^{15}$, $k{=}16$, $a{=}11$) for Proposition~\ref{prop:coverage}. Columns list cutoff $r_0$ and $-\log_2 p_{\mathrm{NA}}$ truncated to 4 decimals; bold marks the smallest reported witness bound per multiplier.}
 \label{tab:prop41_full}
 \fontsize{5.9}{6.9}\selectfont
 \setlength{\tabcolsep}{1.6pt}
@@ -1143,7 +1143,7 @@ This appendix collects the fine-grained address-packing, random-map chain-loss, 
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
   \item \textbf{Address-packing bit widths (Table~\ref{tab:domains}):} Across all $\SLINCS[128]$ heights $14 \le H \le 35$: $J < 2^H$ (HT slot); $\ell \in \{0,\ldots,d{-}1\}$ (layer); $\mathrm{tree}_\ell < 2^{H-\sum_{i\le\ell}h_i} \le 2^{22}$ and $\mathrm{leaf}_\ell < 2^{h_\ell} \le 2^{14}$ (subtree and leaf); $h, u$ (Merkle height and node index); $\mathrm{lv}, \mathrm{grp}$ (\tg{QuadFold}/\tg{TriFold} round and group). The limiting field is \tg{FORS\_NODE} ($H + 4 + 4 + 11 = H + 19 \le 54$), while the 22-bit $\mathrm{tree}_0$ field across \tg{0x8}--\tg{0xB} ($H - h_0 \le 22$) is saturated for $23 \le H \le 35$, matching the profile rule $h_0 = H - 22$ (giving $[13,8,14]$ at $H = 35$). In domains \tg{0x4} and \tg{0x8}, each secret $i$ within a FORS tree or Winternitz key uses group index $b = \lfloor i/g \rfloor$ and $n$-byte slice $r = i \bmod g$; at $N = 128$, the 10-bit (\tg{0x4}) and 5-bit (\tg{0x8}) fields in Table~\ref{tab:domains} hold $b < 1024$ and $b < 32$ for every $g \ge 2$ (including BLINCS at $g = 2$ and SHAKE256 at $g = 8$), while $g = 1$ widens $b$ by one bit (max payload $H + 15 \le 50 \le 54$). For $N \in \{144, 160\}$ ($H{=}30$), allow 5 bits for the FORS tree, 12 for the leaf or group index $b < \lceil 2^a/g \rceil$, 7 for the chain or group index $b < \lceil L/g \rceil$, and 5 for a ternary group (widest payload $30+5+4+12=51 \le 54$ bits).
   \item \textbf{Random-map chain-loss estimate (Table~\ref{tab:metrics_compare}):} Model distinct tweaks as independent random maps. For a uniform start, the loss is the mean log-size of the endpoint's fiber. In the large-domain limit, the fiber size $Z_j$ of a uniformly chosen output after $j$ steps has generating function $f_0(z)=z$, $f_{j+1}(z)=\exp(f_j(z)-1)$ (each backward step has a Poisson number of predecessors of mean one), giving $\mathbb{E}[Z_j\log_2 Z_j]$ bits with $0\log_2 0 := 0$ ($2.03$\,b at $j{=}4$ for $w{=}5$ vs.\ $3.64$\,b at $j{=}15$ for $w{=}16$).
-  \item \textbf{SLH-DSA and SLINCS comparison accounting (Table~\ref{tab:metrics_compare}):} Internal inputs exclude keying material for both schemes (SLH-DSA's padded-\tg{PK.seed} block; SHA-256 on SLH-128s/f, SHA-512 on SLH-192s). We count each primitive invocation once, including $T_{\mathrm{len}}$ in SLH-DSA-SHA2-128s, which spans ten SHA-256 blocks after the seed block; parentheses in the max-tree-input row count data blocks at the SLINCS interface and padded SHA-2 blocks for SLH-DSA. Cached signing caches the top hypertree layer (L2 for SLINCS; top layer for SLH-DSA) and charges both schemes symmetrically to their active top-layer WOTS signing cut points ($32{+}167 = 199$ calls for $\SLINCS[128]$ in its 240,832 total; exact mean $35{+}257.88 = 292.88$ calls for SLH-128s/f and $51{+}374.54 = 425.54$ calls for SLH-192s, giving rounded cached-signing totals $1{,}898{,}772$, $100{,}994$, and $3{,}348{,}886$ once the final top-layer WOTS cut-point call is no longer counted twice between the cached subtree and the signing path). Overuse ($100\times$) is relative to each scheme's own budget ($10^9$ vs.\ $2^{64}$); at $U{=}10^{15}$, SLH-128s holds a $133.73$\,b worst-user NA FORS floor (vs.\ $133.21$\,b for $\SLINCS[128]$ at $15.3\%$ smaller signatures and $3.79\times$ fewer verification calls). \tg{SLINCS-160} targets 160-bit node security rather than NIST Category~3 (192-bit); SLH-192s has larger single-user FORS margins, with $1.59\times$ larger signatures and $4.30\times$ more verification calls.
+  \item \textbf{SLH-DSA and SLINCS comparison accounting (Table~\ref{tab:metrics_compare}):} Internal inputs exclude keying material for both schemes (SLH-DSA's padded-\tg{PK.seed} block; SHA-256 on SLH-128s/f, SHA-512 on SLH-192s). We count each primitive invocation once, including $T_{\mathrm{len}}$ in SLH-DSA-SHA2-128s, which spans ten SHA-256 blocks after the seed block; parentheses in the max-tree-input row count data blocks at the SLINCS interface and padded SHA-2 blocks for SLH-DSA. Cached signing caches the top hypertree layer (L2 for SLINCS; top layer for SLH-DSA); both schemes' totals include active top-layer WOTS signing cut-point calls ($32{+}167 = 199$ calls for $\SLINCS[128]$ in its 240,832 total; exact mean $35{+}257.88 = 292.88$ calls for SLH-128s/f and $51{+}374.54 = 425.54$ calls for SLH-192s, giving rounded cached-signing totals $1{,}898{,}772$, $100{,}994$, and $3{,}348{,}886$, with the final top-layer cut-point call counted once). Overuse ($100\times$) is relative to each scheme's own budget ($10^9$ vs.\ $2^{64}$); at $U{=}10^{15}$, SLH-128s holds a $133.73$\,b worst-user NA FORS floor (vs.\ $133.21$\,b for $\SLINCS[128]$ at $15.3\%$ smaller signatures and $3.79\times$ fewer verification calls). \tg{SLINCS-160} targets 160-bit node security rather than NIST Category~3 (192-bit); SLH-192s has larger single-user FORS margins, with $1.59\times$ larger signatures and $4.30\times$ more verification calls.
 \end{itemize}
 
 \vspace{-4pt}
