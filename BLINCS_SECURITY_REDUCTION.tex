@@ -768,7 +768,7 @@ Let $(k,a) = (16,11)$, $U = 10^{15}$, and let $q_{\max}(H)$ be the ceiling rule 
   p_{\mathrm{NA}} < 2^{-112}\ (m{=}10), \qquad
   p_{\mathrm{NA}} < 2^{-69}\ (m{=}100),
 \]
-with minima $-\log_2 p_{\mathrm{NA}} \approx 133.21$, $112.38$, and $69.65$\,bits (rounded to nearest; $69.6481$ vs.\ $69.6487$ at $H{=}30$) attained at $H = 30$, $30$, and $31$, respectively. Generator width $\beta$ does not enter this idealized calculation, and the adaptive coupling~\eqref{eq:itsr} applies verbatim at every $H$.
+with minima $-\log_2 p_{\mathrm{NA}} \approx 133.21$, $112.38$, and $69.65$\,bits (rounded to nearest; $69.6481$ vs.\ $69.6487$ at $H{=}30$) attained at $H = 30$, $30$, and $31$, respectively (complete 66-case outward-rounded table in Appendix~\ref{app:coverage}). Generator width $\beta$ does not enter this idealized calculation, and the adaptive coupling~\eqref{eq:itsr} applies verbatim at every $H$.
 \end{proposition}
 \end{thmframe}
 
@@ -783,7 +783,7 @@ Let $B=2^H$, $s=2^a$, $z=(R+1)/R$ for an integer $R>0$, and set $\lambda=s^k\ln 
   (56,\, 261822\cdot 10^{21})\ (10\times),\qquad
   (215,\, 109870\cdot 10^{31})\ (100\times),
 \]
-and for every $H \neq 30$ take the least $c \ge 1$ for which subtracting the lower Binomial masses for $r=0,\ldots,c$ from one gives at most $1/(UB)$, setting $r_0 = c$ and $R = \lceil c^{16}/32\rceil$. Table~\ref{tab:fors} and Proposition~\ref{prop:coverage} report decimal entries rounded to nearest.
+and for every $H \neq 30$ take the least $c \ge 1$ for which subtracting the lower Binomial masses for $r=0,\ldots,c$ from one gives at most $1/(UB)$, setting $r_0 = c$ and $R = \lceil c^{16}/32\rceil$. Table~\ref{tab:fors} and Proposition~\ref{prop:coverage} report decimal entries rounded to nearest. Appendix~\ref{app:coverage} (Table~\ref{tab:prop41_full}) tabulates exact 4-decimal truncations across all 66 $(H, m)$ cases.
 
 \section{Formal Verification in Lean~4 and HOL~Light}
 \label{sec:mech}
@@ -891,7 +891,7 @@ Lean uses interactive trees with early stopping and messages shorter than $2^{64
 \paragraph{Trust boundary.}
 \emph{What the kernels establish:} Lean~4 and HOL~Light check finite, classical experiments over arbitrary primitive functions from the same mathematical specification. Full byte-level reductions are mechanized for the reference $\SLINCS[128]$ profile ($[8,8,14]$, $\beta = 1$), while for $N\in\{144,160\}$ both check folding extraction, structural counts, and the single-user $H=30$ FORS certificates. The abstract capped byte-game theorem separates all three primitive roles; the packed specialization at commit~\tg{\pinnedshort} instantiates both short-input roles with one unspecified tag-separated function and a second unspecified message hash.
 
-\emph{What is proved on paper:} Arguments outside the kernels cover Theorem~\ref{thm:main}'s non-reference heights ($14 \le H \le 35$, $H \neq 30$), wider generator bindings ($\beta > 1$), and full sibling reductions ($N \in \{144, 160\}$), Corollary~\ref{cor:short} for SLINCS-s across every supported profile, Proposition~\ref{prop:coverage}'s 22-height $\SLINCS[128]$ coverage sweep, the efficient simulator's runtime and storage, the adaptive \tg{ITSR} coupling~\eqref{eq:itsr} and decimal enclosures, and the straight-line quantum lift (Remark~\ref{rem:quantum}). Simulator setup figures ($U{\cdot}C_{\mathrm{all}}$ and Corollary~\ref{cor:concrete}) measure proof-simulation overhead rather than attack cost (the SLH-DSA setup figure applies our accounting and is not a bound stated in~\cite{HK22,BDHMS24}), and the idealized FORS occupancy margins of Section~\ref{sec:fors} are classical fresh-digest bounds rather than concrete quantum or whole-implementation security ratings.
+\emph{What is proved on paper:} Arguments outside the kernels cover Theorem~\ref{thm:main}'s non-reference heights ($14 \le H \le 35$, $H \neq 30$), wider generator bindings ($\beta > 1$), and full sibling reductions ($N \in \{144, 160\}$), Corollary~\ref{cor:short} for SLINCS-s across every supported profile, Proposition~\ref{prop:coverage}'s 22-height $\SLINCS[128]$ coverage sweep (tabulated in Appendix~\ref{app:coverage} and checked by \tgu{certify_prop41_66cases.py} in this repository, SHA-256~\tg{66f5477846bd}), the efficient simulator's runtime and storage, the adaptive \tg{ITSR} coupling~\eqref{eq:itsr} and decimal enclosures, and the straight-line quantum lift (Remark~\ref{rem:quantum}). Simulator setup figures ($U{\cdot}C_{\mathrm{all}}$ and Corollary~\ref{cor:concrete}) measure proof-simulation overhead rather than attack cost (the SLH-DSA setup figure applies our accounting and is not a bound stated in~\cite{HK22,BDHMS24}), and the idealized FORS occupancy margins of Section~\ref{sec:fors} are classical fresh-digest bounds rather than concrete quantum or whole-implementation security ratings.
 
 \emph{Implementation and primitive scope:} Imperative implementation correctness~\cite{blincs_spec} and concrete primitive cryptanalysis~\cite{blincs_whitebox} are addressed separately. As empirical conformance checks alongside the proofs, the C generator reproduces the \href{https://github.com/servil-software-factory/blincs-paper/blob/\pinnedsha/blincs_v2_kat.json}{test-vector file} byte for byte and the Python reference checks three end-to-end vectors and 87 negative tests~\cite{blincs_spec}.
 
@@ -1043,6 +1043,50 @@ and $W_3 := (f(x^*) = f(x) \wedge \neg\mathrm{SP}(x))$ (preimage on a unique-pre
 \label{rem:dspr_remark}
 Consider a fiber $f^{-1}(y)$ of size $m\ge 2$. If $A(y)$ lies in the fiber, exactly one input satisfies $W_2^{=}$ and the other $m-1$ satisfy $W_2$. Otherwise neither event occurs. Summing gives $|W_2^{=}|\le|W_2|$, the premise of~\mref{M19}. For uniform $x$, substitute part~(1) into $\Pr[W_1]=\Pr[W_2]+\Pr[W_2^{=}]+\Pr[W_3]$ to obtain part~(2). The gap in part~(3) is signed. Its value $-1/4$ becomes zero under positive-part truncation, so the example does not prove optimality of the factor in the EasyCrypt bound~\cite{BDHMS24}. In general the predicate and its function-dependent baseline do not come with efficient black-box tests. Theorem~\ref{thm:main} instead retains \tg{SM-PRE} and adaptive-opening \tg{SM-oPRE}, so it needs neither that baseline nor the factor-3 bridge.
 \end{remark}
+
+\section[66-Case Coverage Table]{Complete 66-Case Classical FORS Coverage Table (Proposition~\ref{prop:coverage})}
+\label{app:coverage}
+
+Table~\ref{tab:prop41_full} lists every witness cutoff $r_0$ and the exact 4-decimal truncation of the resulting classical worst-user negative-association bound $-\log_2 p_{\mathrm{NA}}$ across all 22 $\SLINCS[128]$ heights $14 \le H \le 35$ and all three multipliers $m \in \{1, 10, 100\}$ at $U = 10^{15}$ and $(k, a) = (16, 11)$. At $H = 30$, $R$ takes the Section~\ref{sec:fors} witness values $183587{\cdot}10^{15}$ ($1\times$), $261822{\cdot}10^{21}$ ($10\times$), and $109870{\cdot}10^{31}$ ($100\times$); for every $H \neq 30$, $r_0$ follows Section~\ref{sec:fors}'s least-$c$ rule and $R = \lceil r_0^{16}/32 \rceil$. Whereas \tgu{check_fors_bounds.py} at commit~\tg{\pinnedshort} encloses 512 Binomial terms at $H{=}30$, the standalone script \tgu{certify_prop41_66cases.py} committed alongside this manuscript (Python~3.14, SHA-256 \tg{66f5477846bd\allowbreak 185b9c425f371a6fb1c4b7479b1c5545b24b114c2871c0c68db9}; run \tg{python3 -O certify\_prop41\_66cases.py BLINCS\_SECURITY\_REDUCTION.tex}) certifies all 66 entries via outward-rounded integer arithmetic on a $2^{-640}$ grid (directed binary powering on $(1{-}1/B)^{q_s}$, 600 outward-rounded Binomial enclosures with tail remainder bounded above by $1 - \sum_{r=0}^{599} \underline{\Pr}[O{=}r]$, exact rational Taylor enclosure $34.538776394910684 < \ln(10^{15}) < 34.538776394910686$, and 256-bit directed powering in both directions), verifying: (i)~all 63 non-$H{=}30$ cutoffs match Section~\ref{sec:fors}'s exact least-$c$ rule over the reals (both $1 - \sum_{r=0}^{r_0} \underline{\Pr}[O{=}r] \le 1/(UB)$ and $1 - \sum_{r=0}^{r_0-1} \overline{\Pr}[O{=}r] > 1/(UB)$); (ii)~every printed entry satisfies $\text{printed} < -\log_2 p_{\mathrm{NA}} < \text{printed} + 0.0001$ (66/66 exact 4-decimal truncations); and (iii)~the three strict thresholds ($>133$, $>112$, $>69$\,bits), with the minimum of the reported witness bound occurring at $H = 30$, $30$, and $31$ (note that the $0.0002$--$0.0006$\,bit differences across $H \in [30, 35]$ at $100\times$ reflect the chosen witnesses $(r_0, R)$ rather than an intrinsic security distinction).
+
+\begin{table}[htbp]
+\centering
+\caption{Complete 66-case classical worst-user NA FORS witness bounds ($U{=}10^{15}$, $k{=}16$, $a{=}11$) for Proposition~\ref{prop:coverage}. Each cell lists $(r_0,\, -\log_2 p_{\mathrm{NA}})$ truncated to 4 decimals; bold entries mark the smallest reported witness bound per multiplier.}
+\label{tab:prop41_full}
+\fontsize{6.3}{7.3}\selectfont
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{r r r r r | r r r r r}
+\toprule
+$H$ & $q_{\max}(H)$ & $1\times\ (r_0,\,\text{b})$ & $10\times\ (r_0,\,\text{b})$ & $100\times\ (r_0,\,\text{b})$ &
+$H$ & $q_{\max}(H)$ & $1\times\ (r_0,\,\text{b})$ & $10\times\ (r_0,\,\text{b})$ & $100\times\ (r_0,\,\text{b})$ \\
+\midrule
+14 & 1,000 & 10,\ 136.6329 & 17,\ 123.9181 & 40,\ 104.3491 &
+25 & 13,335,214 & 17,\ 134.8611 & 36,\ 117.0448 & 116,\ 87.2171 \\
+15 & 2,371 & 10,\ 136.7380 & 18,\ 123.4205 & 43,\ 103.0566 &
+26 & 31,622,776 & 18,\ 134.5716 & 39,\ 116.2727 & 130,\ 83.9191 \\
+16 & 5,623 & 11,\ 136.4255 & 19,\ 122.7473 & 47,\ 101.9478 &
+27 & 74,989,420 & 19,\ 134.2068 & 43,\ 115.7436 & 146,\ 80.4506 \\
+17 & 13,335 & 11,\ 136.3739 & 21,\ 122.4302 & 52,\ 101.1031 &
+28 & 177,827,941 & 20,\ 133.6947 & 46,\ 114.5403 & 164,\ 76.9005 \\
+18 & 31,622 & 12,\ 136.3202 & 22,\ 121.9688 & 57,\ 99.9079 &
+29 & 421,696,503 & 22,\ 133.4321 & 50,\ 113.4378 & 184,\ 73.2961 \\
+19 & 74,989 & 12,\ 135.6055 & 24,\ 121.3594 & 63,\ 98.7877 &
+30 & 1,000,000,000 & \textbf{23,\ 133.2115} & \textbf{56,\ 112.3755} & 215,\ 69.6487 \\
+20 & 177,827 & 13,\ 136.0505 & 25,\ 120.6797 & 69,\ 97.3513 &
+31 & 2,000,000,000 & 23,\ 133.9234 & 55,\ 112.7049 & \textbf{208,\ 69.6481} \\
+21 & 421,696 & 14,\ 135.7794 & 27,\ 120.1776 & 76,\ 95.8482 &
+32 & 4,000,000,000 & 23,\ 134.5062 & 56,\ 113.2213 & 209,\ 69.6483 \\
+22 & 1,000,000 & 15,\ 135.3103 & 29,\ 119.5140 & 85,\ 94.6580 &
+33 & 8,000,000,000 & 24,\ 135.4236 & 56,\ 113.4533 & 210,\ 69.6484 \\
+23 & 2,371,373 & 15,\ 135.0964 & 31,\ 118.6599 & 94,\ 92.7154 &
+34 & 16,000,000,000 & 24,\ 136.3241 & 56,\ 113.5850 & 211,\ 69.6485 \\
+24 & 5,623,413 & 16,\ 135.0666 & 34,\ 118.1776 & 104,\ 90.1693 &
+35 & 32,000,000,000 & 24,\ 137.1436 & 57,\ 113.7545 & 212,\ 69.6486 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
 
 \vspace{-4pt}
 \section*{Acknowledgments}
