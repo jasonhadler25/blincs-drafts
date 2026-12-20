@@ -8,8 +8,9 @@ All bound decisions use ONLY arbitrary-precision integer arithmetic on a 2^-640
 fixed-point grid with strict directed rounding (`math.log2` is used solely to
 seed the initial search index, which the directed integer loops then verify and
 adjust; explicit `require()` checks are immune to `python -O`), certifying:
-  1. All 63 non-H=30 cutoffs r0 match Section 4's exact least-c rule
-     (1 - sum_{r=0}^c Pr_lo[O=r] <= 1/(U*B)) and H=30 uses (23, 56, 215).
+  1. All 63 non-H=30 cutoffs r0 match Section 4's exact least-c rule over the
+     reals: BOTH (1 - sum_{r=0}^c Pr_lo[O=r]) <= 1/(U*B) at c = r0 AND
+     (1 - sum_{r=0}^{c-1} Pr_hi[O=r]) > 1/(U*B) at c = r0 - 1; H=30 uses (23, 56, 215).
   2. Every printed 4-decimal entry in `tab:prop41_full` is the EXACT 4-decimal
      truncation of -log2(p_NA) for the stated witness (r0, R):
        printed / 10000 < -log2(p_NA) < (printed + 1) / 10000  (66/66 cases).
@@ -204,14 +205,19 @@ def certify_case_bounds(H: int, qs: int, r0: int, R: int, lnU_lo: int, lnU_hi: i
     B = 1 << H
     p_lo, p_hi = exp_neg_invB_bounds(B, qs)
     mass_lo = 0
+    mass_hi = 0
+    prev_mass_hi = 0
     M_lo, M_hi = 0, 0
     tail_lo, tail_hi = 0, 0
     least_c = None
     cur_lo, cur_hi = p_lo, p_hi
     for r in range(600):
         mass_lo += cur_lo
+        mass_hi += cur_hi
         if least_c is None and r >= 1 and (ONE - mass_lo) * U * B <= ONE:
+            require((ONE - prev_mass_hi) * U * B > ONE, f"H={H} r={r}: two-sided real least-c failed")
             least_c = r
+        prev_mass_hi = mass_hi
         rc = min(r, r0, s)
         zpow_lo = pow_rat_lo(R + 1, R, rc ** k)
         zpow_hi = pow_rat_hi(R + 1, R, rc ** k)
