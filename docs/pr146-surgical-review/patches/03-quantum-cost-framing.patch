@@ -1,0 +1,38 @@
+--- a/BLINCS_SECURITY_REDUCTION.tex
++++ b/BLINCS_SECURITY_REDUCTION.tex
+@@ -649,7 +649,11 @@
+ 
+ \begin{remark}[Straight-line quantum applicability]
+ \label{rem:quantum}
+-Because every reduction in Theorem~\ref{thm:main} is straight-line---running the adversary once over classical requests and replies without rewinding or copying its private state---the same reductions apply to a quantum adversary that interacts with the games classically, provided the primitive games are hard against such adversaries. The formal strategies in this paper are classical (quantum multi-target search depends on the query model~\cite{HRS16}); the companion white-box study~\cite{blincs_whitebox} prices reversible circuits for the concrete primitive (Section~\ref{sec:scope}).
++Because every reduction in Theorem~\ref{thm:main} is straight-line---running the adversary once over classical requests and replies without rewinding or copying its private state---the same reductions apply to a quantum adversary that interacts with the games classically, provided the primitive games are hard against such adversaries. The formal strategies in this paper are classical (quantum multi-target search depends on the query model~\cite{HRS16}); the companion white-box study~\cite{blincs_whitebox} prices reversible circuits for the concrete primitive (Section~\ref{sec:scope}). Two physical and modeling boundaries govern post-quantum interpretation of this conditional lift:
++\begin{enumerate}[leftmargin=1.6em,itemsep=1.5pt,topsep=2pt]
++  \item \textbf{Depth-bounded and 2D physical quantum cost (no naive Grover halving):} Unconstrained oracle query counting can mislead because parallelizing quantum search across $P_q$ machines of serial circuit depth $D_{\max}$ achieves success probability $O(P_q D_{\max}^2 / 2^N)$~\cite{zalka1999grover,HRS16}, forcing total quantum work $\Omega(2^N / D_{\max})$ whenever $D_{\max} \le 2^{N/2}$ (NIST's post-quantum call specifies $\mathrm{MAXDEPTH} \in \{2^{40}, 2^{64}, 2^{96}\}$~\cite{nist2016pqcall}). Under realistic two-dimensional area--time ($AT$) circuit layout, wire-routing and parallelization penalties~\cite{wiener2004,bernstein2009sharcs}---together with realistic accounting of non-uniform precomputation cost~\cite{bernstein2012nonuniform}---further shape the physical cost of both quantum search and multi-target collision finding. Formalizing 2D $AT$ circuits inside black-box reductions is outside this paper's scope; concrete reversible-circuit pricing is deferred to the companion white-box study~\cite{blincs_whitebox}.
++  \item \textbf{Classical-only idealized FORS analysis:} The idealized-$\tgu{H_msg}$ coverage bounds of Section~\ref{sec:fors} (Theorem~\ref{thm:fors}, equation~\eqref{eq:itsr}, Proposition~\ref{prop:coverage}) count classical queries $q_H$ only; quantum random-oracle (\tg{QROM}) compressed-oracle \tg{ITSR} analysis lies outside this paper (Section~\ref{sec:scope}).
++\end{enumerate}
+ \end{remark}
+ 
+ \needspace{12\baselineskip}
+@@ -1055,6 +1059,8 @@
+ \begin{thebibliography}{99}\fontsize{6.4}{7.5}\selectfont\setlength{\itemsep}{-0.5pt}\setlength{\parskip}{0pt}
+ \bibitem{BDG23} M.\ Barbosa, F.\ Dupressoir, B.\ Gr\'egoire, A.\ H\"ulsing, M.\ Meijers, and P.-Y.\ Strub, \emph{Machine-Checked Security for XMSS as in RFC~8391 and SPHINCS$^+$}, CRYPTO 2023, LNCS~14085, pp.~421--454, 2023, DOI: \tg{10.1007/978-3-031-38554-4\_14}.
+ \bibitem{BDHMS24} M.\ Barbosa, F.\ Dupressoir, A.\ H\"ulsing, M.\ Meijers, and P.-Y.\ Strub, \emph{A Tight Security Proof for SPHINCS$^+$, Formally Verified}, ASIACRYPT 2024, LNCS~15487, pp.~35--67, 2024, DOI: \tg{10.1007/978-981-96-0894-2\_2} (\href{https://eprint.iacr.org/2024/910}{IACR ePrint 2024/910}). EasyCrypt source: \href{https://github.com/MM45/FV-SPHINCSPLUS-EC/blob/a28e4c53897a4bb57b575a177225862d48f824b7/proofs/SPHINCS_PLUS.ec\#L4338}{\tg{EUFCMA\_SPHINCS\_PLUS}} at \tg{a28e4c5}.
++\bibitem{bernstein2009sharcs} D.\ J.\ Bernstein, \emph{Cost Analysis of Hash Collisions: Will Quantum Computers Make SHARCS Obsolete?}, SHARCS 2009, pp.~105--118, 2009, \url{https://cr.yp.to/hash/collisioncost-20090823.pdf}.
++\bibitem{bernstein2012nonuniform} D.\ J.\ Bernstein and T.\ Lange, \emph{Non-uniform Cracks in the Concrete: The Power of Free Precomputation}, IACR ePrint Archive 2012/318, 2012.
+ \bibitem{BH19} D.\ J.\ Bernstein and A.\ H\"ulsing, \emph{Decisional Second-Preimage Resistance: When Does SPR Imply PRE?}, ASIACRYPT 2019, LNCS~11923, pp.~33--62, 2019.
+ \bibitem{BHKNRS19} D.\ J.\ Bernstein, A.\ H\"ulsing, S.\ K\"olbl, R.\ Niederhagen, J.\ Rijneveld, and P.\ Schwabe, \emph{The SPHINCS$^+$ Signature Framework}, ACM CCS 2019, pp.~2129--2146, 2019 (full version: IACR ePrint 2019/1086).
+ \bibitem{blincs_design} Zooko Wilcox (Shielded Labs) with extensive use of AI, \emph{SLINCS and BLINCS: Design Rationale and Scope}, December 2026, \url{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf}.
+@@ -1066,10 +1072,13 @@
+ \bibitem{JP83} K.\ Joag-Dev and F.\ Proschan, \emph{Negative Association of Random Variables with Applications}, Annals of Statistics 11(1), pp.~286--295, 1983.
+ \bibitem{KKF21} M.\ Kudinov, E.\ Kiktenko, and A.\ Fedorov, \emph{Security Analysis of the W-OTS$^+$ Signature Scheme: Updating Security Bounds}, Matematicheskie Voprosy Kriptografii, 12(2):129--145, 2021, DOI: \tg{10.4213/mvk362}.
+ \bibitem{Nao03} M.\ Naor, \emph{On Cryptographic Assumptions and Challenges}, CRYPTO 2003, LNCS~2729, pp.~96--109, 2003.
++\bibitem{nist2016pqcall} National Institute of Standards and Technology (NIST), \emph{Submission Requirements and Evaluation Criteria for the Post-Quantum Cryptography Standardization Process}, December 2016.
+ \bibitem{blake3spec} J.\ O'Connor, J.-P.\ Aumasson, S.\ Neves, and Z.\ Wilcox-O'Hearn, \emph{BLAKE3: One Function, Fast Everywhere} (\tg{v2021-11-02}, commit \tg{ac78a71}), 2021, \url{https://github.com/BLAKE3-team/BLAKE3-specs}.
+ \bibitem{PKC22} R.\ Perlner, J.\ Kelsey, and D.\ Cooper, \emph{Breaking Category Five SPHINCS$^+$ with SHA-256}, PQCrypto 2022, LNCS~13512 / IACR ePrint 2022/1061, 2022.
+ \bibitem{SBKAM17} M.\ Stevens, E.\ Bursztein, P.\ Karpman, A.\ Albertini, and Y.\ Markov, \emph{The First Collision for Full SHA-1}, CRYPTO 2017, LNCS~10401, pp.~570--596, 2017.
+ \bibitem{Wang05} X.\ Wang and H.\ Yu, \emph{How to Break MD5 and Other Hash Functions}, EUROCRYPT 2005, LNCS~3494, pp.~19--35, 2005.
++\bibitem{wiener2004} M.\ J.\ Wiener, \emph{The Full Cost of Cryptanalytic Attacks}, Journal of Cryptology, 17(2):105--124, 2004.
++\bibitem{zalka1999grover} C.\ Zalka, \emph{Grover's Quantum Searching Algorithm is Optimal}, Physical Review A, 60(4):2746--2751, 1999.
+ \end{thebibliography}
+ 
+ \end{document}

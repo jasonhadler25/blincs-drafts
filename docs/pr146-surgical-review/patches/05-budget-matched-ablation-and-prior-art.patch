@@ -1,0 +1,59 @@
+--- a/BLINCS_SECURITY_REDUCTION.tex
++++ b/BLINCS_SECURITY_REDUCTION.tex
+@@ -956,7 +956,7 @@
+   \node[anchor=west, font=\sffamily\fontsize{5.9}{6.9}\selectfont, text=accent] at (0.41, 0.59) {\textbf{SLINCS-128} (6,656\,B): \textbf{560 exact}};
+ \end{scope}
+ \end{tikzpicture}
+-\caption{(a) Proof-simulator full-tree setup at $10^{15}$ keys for the reference $\qdes = 10^9$ ($[8,8,14]$) profiles versus SLH-DSA-128s: a proof cost, not an attack cost (Section~\ref{sec:scope}). (b) Short-message verification at each scheme's design budget. BLINCS-128 ($[8,8,14]$) uses $3.79\times$ fewer calls than SLH-128s on average and $11.1\times$ fewer than SLH-128f, with signatures $15.3\%$ smaller than SLH-128s (see Table~\ref{tab:profiles} for other $\SLINCS[128]$ budgets).}
++\caption{(a) Proof-simulator full-tree setup at $10^{15}$ keys for the reference $\qdes = 10^9$ ($[8,8,14]$) profiles versus SLH-DSA-128s: a proof cost, not an attack cost (Section~\ref{sec:scope}). (b) Short-message verification at each scheme's design budget. BLINCS-128 ($[8,8,14]$) uses $3.79\times$ fewer calls than SLH-128s on average and $11.1\times$ fewer than SLH-128f, with signatures $15.3\%$ smaller than SLH-128s (see Table~\ref{tab:profiles} for other $\SLINCS[128]$ budgets). Table~\ref{tab:ablation} adds a budget-matched $w{=}16$ baseline on $[8,8,14]$ ($U{\cdot}C_{\mathrm{all}} = 2^{96.42}$, $5{,}248$\,B, $1{,}028.4$ mean verification calls).}
+ \label{fig:compare}
+ \end{figure}
+ 
+@@ -967,6 +967,31 @@
+ 
+ Because SLH-DSA fixes its budget at $2^{64}$ while the 54-bit SLINCS address payload caps at $H=35$ ($\qdes = 3.2\times 10^{10}$), the two families share no common maximum design budget. Table~\ref{tab:tensions} separates the 1,200-byte signature saving of BLINCS-128 over SLH-DSA-128s into its three components: fewer hypertree layers ($3$ vs.\ $7$) save 528\,B of authentication paths and let $w=5$'s 64 four-step chains fit in 848\,B fewer Winternitz bytes than seven 35-chain $w=16$ layers, while FORS plus the wider 32-byte salt add 176\,B. Lower-budget profiles remove additional layers directly (Table~\ref{tab:profiles}: 5,504\,B and 442 verification calls at $\qdes = 10^6$; 4,352\,B and 324 calls at $\qdes = 1{,}000$).
+ 
++\begin{table}[htbp]
++\centering
++\caption{Budget-matched ablation at $N{=}128$, $\qdes{=}10^9$: holding the $[8,8,14]$ hypertree, $16{\times}2^{11}$ FORS, and 512\,KiB top-layer cache fixed, comparing a $w{=}16$ SPHINCS$^+$ baseline (SPHINCS$^+$-1e9) against BLINCS-128 ($w{=}5$, \tg{QuadFold}, 32\,B salt and seed). Subtree costs follow $2^h(wL{+}2){-}1$ for SPHINCS$^+$/SLH-DSA and $K_1(h) = 310{\cdot}2^h{-}1$ (Section~\ref{sec:profiles}) for BLINCS-128.}
++\label{tab:ablation}
++\scriptsize
++\setlength{\tabcolsep}{3.0pt}
++\begin{tabularx}{\textwidth}{Y r r r}
++\toprule
++\bfseries\sffamily Measure & \bfseries\sffamily SLH-DSA-SHA2-128s ($2^{64}$) & \bfseries\sffamily SPHINCS$^+$-1e9 ($10^9, w{=}16$) & \bfseries\sffamily BLINCS-128 ($10^9, w{=}5$) \\
++\midrule
++Signature / VK (B) & 7,856 / 32 & 5,248 / 32 & 6,656 / 48 \\
++Verify ($\Pi$ calls, $|M|{\le}64$\,B) & 2,123.9 (mean) & 1,028.4 (mean) & 560 (fixed) \\
++Sign ($\Pi$ calls, cached top layer) & 1,898,772 (mean) & 386,326 (mean) & 240,832 (fixed) \\
++Sign ($\Pi$ calls, uncached) & 2,186,222 (mean) & 9,593,840 (mean) & 5,319,672 (fixed) \\
++KeyGen ($\Pi$ calls) & 287,743 & 9,207,807 & 5,079,039 \\
++Full-tree setup $U{\cdot}C_{\mathrm{all}}$ ($U{=}10^{15}$) & $2^{130.23}$ & $2^{96.42}$ & $2^{96.16}$ \\
++\bottomrule
++\end{tabularx}
++\end{table}
++
++Table~\ref{tab:ablation} separates budget reduction from architecture: moving from SLH-DSA-SHA2-128s ($2^{64}$) to the matched $w{=}16$ baseline on $[8,8,14]$ with $16{\times}2^{11}$ FORS saves $2{,}768$\,B in hypertree bytes ($-2{,}240$\,B Winternitz and $-528$\,B auth paths) while adding $+160$\,B for FORS ($2{,}608$\,B net, reaching $5{,}248$\,B) and drops $U{\cdot}C_{\mathrm{all}}$ to $2^{96.42}$; switching to $w{=}5$ and a 32-byte salt adds $+1{,}408$\,B ($+1{,}392$\,B Winternitz and $+16$\,B salt) to reach $6{,}656$\,B while cutting logical calls by $1.84\times$ on verification, $1.60\times$ on cached signing, and $1.81\times$ on key generation. Relative to SLH-DSA-SHA2-128s, placing height~14 at the top layer trades $17.7\times$ more KeyGen calls and $2.43\times$ more uncached signing calls ($5{,}319{,}672$ vs.\ $2{,}186{,}222$) for $7.88\times$ fewer cached signing calls.
++
++\paragraph{Related constant-sum and reduced-budget hash-based schemes.}
++Constant-sum Winternitz variants avoid the variable WOTS$^+$ checksum via counter grinding (WOTS+C / SPHINCS+C~\cite{kudinov2022wotsplusc}) or algebraic hypercube encodings~\cite{khovratovich2025hypercube}; \tg{WOTS-MT} achieves deterministic fixed-sum signing via four-slice CNS unranking with zero retries. Recent limited-use stateless proposals similarly parameterize signing budgets: at NIST SP~800-230 IPD's $2^{24}$ budget~\cite{nist2026sp800230}, $\SLINCS[128]$ selects $H{=}26$ ($[4,8,14]$, $6{,}592$\,B, 556 fixed verification calls), and at leanSPHINCS's $32.6\times 10^6$ budget~\cite{leansphincs2026}, $\SLINCS[128]$ selects $H{=}27$ ($[5,8,14]$, $6{,}608$\,B, 557 calls), trading larger signatures for single-block internal calls and fixed short-chain verification; where state synchronization across signers is acceptable at small budgets ($10^3$--$10^6$), stateful XMSS/LMS~\cite{nist2020sp800208,mcgrew2019lms} offer smaller signatures and faster signing.
++
+ \begin{table}[htb]
+ \centering
+ \caption{Proof scope and assumptions. The \tg{UD} column counts the maximum number of chain-shortening transitions, at $w=16$ for the SPHINCS$^+$ family and $w=5$ for SLINCS. Many FORS targets under one verifying key are distinct from many independently generated signing keys.}
+@@ -1070,9 +1095,15 @@
+ \bibitem{HK22} A.\ H\"ulsing and M.\ Kudinov, \emph{Recovering the Tight Security Proof of SPHINCS$^+$}, ASIACRYPT 2022, LNCS~13794, pp.~3--33, 2022.
+ \bibitem{HRS16} A.\ H\"ulsing, J.\ Rijneveld, and F.\ Song, \emph{Mitigating Multi-Target Attacks in Hash-Based Signatures}, PKC 2016, LNCS~9614, pp.~387--416, 2016.
+ \bibitem{JP83} K.\ Joag-Dev and F.\ Proschan, \emph{Negative Association of Random Variables with Applications}, Annals of Statistics 11(1), pp.~286--295, 1983.
++\bibitem{khovratovich2025hypercube} D.\ Khovratovich, M.\ Kudinov, and B.\ Wagner, \emph{At the Top of the Hypercube --- Better Size-Time Tradeoffs for Hash-Based Signatures}, CRYPTO 2025, LNCS~16005, pp.~93--123, 2025.
+ \bibitem{KKF21} M.\ Kudinov, E.\ Kiktenko, and A.\ Fedorov, \emph{Security Analysis of the W-OTS$^+$ Signature Scheme: Updating Security Bounds}, Matematicheskie Voprosy Kriptografii, 12(2):129--145, 2021, DOI: \tg{10.4213/mvk362}.
++\bibitem{kudinov2022wotsplusc} A.\ H\"ulsing, M.\ Kudinov, E.\ Ronen, and E.\ Yogev, \emph{SPHINCS+C: Compressing SPHINCS$^+$ With (Almost) No Cost}, IEEE S\&P 2023, pp.~1435--1453, 2023.
++\bibitem{leansphincs2026} Ethereum Foundation / leanEthereum, \emph{leanSPHINCS: A Stateless Hash-Based Signature Scheme for Ethereum with a Lean~4 Security Proof}, commit \tg{28e21de4}, Dec.~2026, \url{https://github.com/ethereum/lean-sphincs}.
++\bibitem{mcgrew2019lms} D.\ McGrew, M.\ Curcio, and S.\ Fluhrer, \emph{Leighton--Micali Hash-Based Signatures (LMS)}, IETF RFC~8554, April 2019.
+ \bibitem{Nao03} M.\ Naor, \emph{On Cryptographic Assumptions and Challenges}, CRYPTO 2003, LNCS~2729, pp.~96--109, 2003.
+ \bibitem{nist2016pqcall} National Institute of Standards and Technology (NIST), \emph{Submission Requirements and Evaluation Criteria for the Post-Quantum Cryptography Standardization Process}, December 2016.
++\bibitem{nist2020sp800208} D.\ A.\ Cooper et al., \emph{Recommendation for Stateful Hash-Based Signature Schemes}, NIST SP~800-208, October 2020.
++\bibitem{nist2026sp800230} National Institute of Standards and Technology (NIST), \emph{Stateful and Limited-Use Stateless Hash-Based Signatures}, SP~800-230 (Initial Public Draft), April 2026.
+ \bibitem{blake3spec} J.\ O'Connor, J.-P.\ Aumasson, S.\ Neves, and Z.\ Wilcox-O'Hearn, \emph{BLAKE3: One Function, Fast Everywhere} (\tg{v2021-11-02}, commit \tg{ac78a71}), 2021, \url{https://github.com/BLAKE3-team/BLAKE3-specs}.
+ \bibitem{PKC22} R.\ Perlner, J.\ Kelsey, and D.\ Cooper, \emph{Breaking Category Five SPHINCS$^+$ with SHA-256}, PQCrypto 2022, LNCS~13512 / IACR ePrint 2022/1061, 2022.
+ \bibitem{SBKAM17} M.\ Stevens, E.\ Bursztein, P.\ Karpman, A.\ Albertini, and Y.\ Markov, \emph{The First Collision for Full SHA-1}, CRYPTO 2017, LNCS~10401, pp.~570--596, 2017.

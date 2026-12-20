@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Voice &amp; Deletion Gate — Claude Opus 5.5 (PASS: 0 unforced deletions, 0 voice regressions)</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:21px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to Surgical 7-Patch Review Hub</a></div>
+<h1>Voice &amp; Deletion Gate — Claude Opus 5.5 (PASS: 0 unforced deletions, 0 voice regressions)</h1>
+<p class="sub">Verbatim fresh-context gate output (sanitized of any workstation paths).</p>
+<pre class="md"># Author-Voice &amp; Unforced-Deletion Gate Audit: `combined-surgical-v4.patch`
+
+## 1. Protected regions
+
+| Region | Status |
+|---|---|
+| Title, subtitle, author line, title footnote | Untouched (no hunk) |
+| Abstract ¶1, including the mission sentence &quot;SLINCS is intended to protect the user as well as we know how to…&quot; | Untouched |
+| Abstract ¶2 and ¶3 | Untouched |
+| Intro opening (&quot;A signature scheme deployed today… check the argument by machine.&quot;) | Untouched (context only) |
+| Conclusion, including &quot;We cannot foresee the next attack. We can say precisely what it must break.&quot; | Untouched |
+| Acknowledgments | Untouched (context only) |
+
+## 2. Every `-` line, audited
+
+Every removed line has a matching `+` line. All but one are strict supersets of the baseline text: insertions plus trivial punctuation moves (`.`→`;`, `).`→`);`).
+
+| # | Location | Change | Verdict |
+|---|---|---|---|
+| 1 | §1 ¶2, MD5/SHA-1 sentence | Footnote added (Stevens 2012 single-block MD5) | JUSTIFIED. A factual caveat: single-block MD5 collisions exist. Baseline text is kept verbatim. |
+| 2 | §1 &quot;What a forgery yields&quot; | Setup-overhead sentence appended | Not a deletion. See advisory A1. |
+| 3 | §2 β paragraph | &quot;; this margin is a heuristic…&quot; | JUSTIFIED. Stops readers taking the W−128 cap as a proof requirement. |
+| 4 | Tab. domains note | H=35 `tree_0` constraint plus sibling packings | JUSTIFIED. Turns &quot;required of the siblings&quot; into a concrete, injective packing. I checked the field widths (≤51 bits). |
+| 5 | Verify bullet | &quot;; checked against the agreed profile&quot; | JUSTIFIED. Pairs with the new key-reuse rule. |
+| 6 | Tab. params tblnote | Top-cache tier explanation | JUSTIFIED. Explains the undefined 16/256/512 KiB tiers. Arithmetic checked: 2¹⁰−1 nodes ×16 B = 16,368 B; 32·310−1 = 9,919 calls. |
+| 7 | §2.2 root-independent hashing | FIPS 205 PK.root contrast | JUSTIFIED. Additive and factually correct. |
+| 8 | Def. 1, closing sentence | Falsifiability parenthetical and 4/5/7 game census | JUSTIFIED. Census checked: 4 search, 5 distinguishing, 7 capped. |
+| 9 | Lemma 1(2) | Tweak-height mapping h′+1 | JUSTIFIED. Fixes an off-by-one ambiguity against Table domains (h ≥ 1). |
+| 10 | Thm. 1 statement | Lazy setup clause for 𝓑₁ and 𝓑₂ | JUSTIFIED but intrusive. See advisory A2. |
+| 11 | Thm. 1 tail | Working-space sentence | JUSTIFIED. The scope paragraph already claims storage is &quot;proved on paper&quot;, but the theorem never stated it. |
+| 12 | Rem. online | `\mref{M13}` → `\mref{M12}, \mref{M13}` | JUSTIFIED. M12 is the 𝐺₂.ₜ hop artifact actually referenced. |
+| 13 | Prop. coverage, &quot;Reproducing&quot;, trust boundary, Fig. compare caption, chain-loss footnote, App. A intro, Rem. dspr | Cross-references and parentheticals appended | JUSTIFIED. Purely additive, and the Rem. dspr counterexample checks out (Δ = +1/4, both equalities hold). |
+| 14 | **Tab. metrics_compare, Sign row** | 1,898,773 → **1,898,772**; 100,995 → **100,994**; 3,348,887 → **3,348,886** | **JUSTIFIED. This is the only value-altering deletion.** The baseline was off by one. Recomputed: 2 + 172,019 + 6·287,743 + 292.9 = 1,898,771.9. The &quot;7.88×&quot; claims in §2.2 and Table 7 still hold. |
+
+**Rejected hunks: 0.** No baseline phrase was lost, and no wording was swapped for style.
+
+## 3. Voice checks
+
+- **No &quot;leading&quot; or superiority claims.** The ablation and related-work paragraph keeps a trade-off framing: &quot;trading larger signatures…&quot;, and XMSS/LMS &quot;offer smaller signatures and faster signing&quot;.
+- **Grover.** The new Remark 6 list explicitly rejects naive Grover halving, using the Zalka depth-bounded bound and NIST MAXDEPTH. This is compliant.
+- **New normative content.** The key-reuse rule and the sibling packings are in the &quot;must&quot; register. These are additive spec obligations, not voice regressions, but the author should consciously accept them.
+
+## 4. Non-blocking advisories (tighten, don&#x27;t revert)
+
+- **A1 (§1, voice-sensitive).** The appended sentence states the 2^−29.26 overhead as a fact (&quot;still contributes&quot;), but Corollary 2 makes it conditional on a slope hypothesis. Its tone sits awkwardly in the author&#x27;s Sec 1 narrative.
+  - Minimal fix: prefix it with &quot;Under Corollary 2&#x27;s unit-slope hypothesis,&quot; or move it to Corollary 2(2).
+- **A2 (Thm. 1).** The lazy-setup clause already appears in Remark 3, and repeating it inside the theorem statement enlarges it.
+  - Better placement: put it in the following sentence (&quot;Working space…&quot;) or leave it in the remark.
+- **A3 (Rem. quantum, item 1).** Citing Bernstein–Lange as something that &quot;further raise[s] the physical cost&quot; mischaracterizes the paper. It shows that ignoring precomputation makes attacks look *cheaper*.
+  - Rephrase: &quot;…and accounting for non-uniform precomputation cost~\cite{…}&quot;.
+  - The list also adds about 120 words. Item 2 could be cut to one sentence.
+- **A4 (App. coverage).** The appendix cites an &quot;unpinned verification script&quot;, which conflicts with the paper&#x27;s pinned-commit discipline. Pin it or label it as non-reproducible.
+- **A5 (Bib).** Verify the `nist2026sp800230` date and status, and the `leansphincs2026` commit `28e21de4`. The key `kudinov2022wotsplusc` lists Hülsing et al. as authors; this is cosmetic only.
+
+## Verdict
+
+**PASS: 0 unforced deletions, 0 voice regressions.** All protected regions are byte-identical. The only value-changing hunk is a verified off-by-one arithmetic correction. Advisories A1–A5 are tightening suggestions for additive text, not reversions.
+</pre>
+</div></body></html>

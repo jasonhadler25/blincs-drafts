@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Technical Gate — GPT-6.3-Astra (Audit Trail — M1/M2/M3 resolved; note SLH-192s 2^14=16384 verified)</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:21px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to Surgical 7-Patch Review Hub</a></div>
+<h1>Technical Gate — GPT-6.3-Astra (Audit Trail — M1/M2/M3 resolved; note SLH-192s 2^14=16384 verified)</h1>
+<p class="sub">Verbatim fresh-context gate output (sanitized of any workstation paths).</p>
+<pre class="md"># Independent referee report — surgical revision v2
+
+**Verdict: Major Revision.** The manuscript resolves most of the Round-1 scrutiny clusters, but one substantive numerical error remains in the comparative accounting, and two requested positioning changes have not actually been implemented. I find no demonstrated Critical/Blocking defect in the supplied security-reduction argument.
+
+Scope: I reviewed `surgical_v2_numbered.tex`, lines 1–1189, as supplied. I did not independently execute the certification script, replay Lean/HOL Light, or inspect the companion white-box study.
+
+## Remaining Major issues
+
+### M1. Incorrect SLH-DSA-192s cached signing cost
+
+**Lines 1025, 1035.**
+
+The manuscript reports 3,348,886 cached signing calls for SLH-DSA-192s, using a FORS contribution of 835,568 calls. However, FIPS 205 specifies \(k=17,\ a=14\) for SLH-DSA-192s, not \(a=15\).
+
+Under the manuscript&#x27;s own accounting, the correct FORS contribution is
+
+\[
+17(3\cdot2^{14}-1)+1=417{,}776.
+\]
+
+Consequently, the cached signing estimate is
+
+\[
+2+417{,}776+6(418{,}815)+425.5
+=2{,}931{,}093.5,
+\]
+
+or **2,931,094 calls**, rounded to the nearest integer.
+
+The published 835,568 contribution corresponds exactly to using \(a=15\). The manuscript&#x27;s 16,224-byte signature entry at line 1023 is consistent with \(a=14\), making the discrepancy internally detectable.
+
+The requested Round-1 replacement value itself was therefore incorrect. Correct both the table cell and explanatory arithmetic. The SLH-128s and SLH-128f cached signing totals are consistent.
+
+### M2. Budget-matched ablation remains absent from the principal comparison figure
+
+**Lines 98–140, 929–980.**
+
+The new ablation table substantially improves the comparison, but Figure 3(a) still contains only SLH-128s, SLINCS-160, and SLINCS-128. It does not contain the requested budget-matched SPHINCS\(^{+}\)-1e9 baseline.
+
+This matters because the figure visually attributes a large simulator-setup difference to schemes operating at radically different signing budgets. The caption identifies the budgets but does not isolate the architectural contribution.
+
+Add the budget-matched baseline to panel (a), or explicitly provide its setup count alongside the figure with a direct cross-reference to the ablation table.
+
+**Important:** the manuscript&#x27;s revised budget-matched KeyGen value of **9,207,807** (line 135), rather than the requested 9,175,039, is correct under its stated accounting:
+
+\[
+2^{14}(16\cdot35+2)-1=9{,}207{,}807.
+\]
+
+Do not revert that correction.
+
+### M3. Quantum-cost positioning remains incomplete
+
+**Lines 668–676, 1167.**
+
+The revision correctly avoids naive Grover halving, distinguishes classical occupancy analysis from quantum security, and supplies the requested depth-bounded search scaling. However:
+
+- The 2D area–time discussion is qualitative rather than constructive.
+- The manuscript supplies no concrete reversible-circuit or T-gate counts from the white-box companion.
+- The cited NIST MAXDEPTH values lack a direct bibliographic reference to the applicable NIST solicitation.
+
+The present text establishes a scope limitation, not the requested quantitative physical-cost comparison. Either supply the promised companion-study figures with precise source locations and model qualifications, or narrow the positioning explicitly to the conditional straight-line quantum applicability result.
+
+## Remaining scrutiny clusters
+
+| Cluster | Assessment |
+|---|---|
+| Single-profile key binding | **Resolved.** Lines 164, 293, 693 cover the relevant restrictions and independent-seed/KDF qualification. |
+| Multi-user setup and accounting | **Resolved.** Lines 146, 403–429, 503–523, 577–582, 634, 665 distinguish conditional simulator overhead from unconditional security claims. |
+| Post-quantum framing | **Partially resolved.** No naive halving appears; M3 remains. |
+| Concrete specification and comparisons | **Partially resolved.** M1–M2 remain. Generator-width qualification, sibling layouts, cache arithmetic, and prior-art discussion are present. |
+| Appendix A | **Resolved on paper.** Lines 1076–1106 explicitly supply the fixed-index conditioning, fiber-preserving resampling argument, and runtime qualification. |
+| Appendix B | **Provisionally resolved.** Lines 1112–1146 report all 66 cases and separate the three minimizing heights. Independent script reproduction remains unverified in this review. |
+
+## Final assessment
+
+**Major Revision — localized corrections, not a redesign.** The manuscript does not require another wholesale rewrite. Correct the SLH-192s accounting, complete the budget-matched graphical comparison, and reconcile the quantum-cost claims with the available quantitative evidence. Preserve the existing reduction structure and authorial voice.
+</pre>
+</div></body></html>

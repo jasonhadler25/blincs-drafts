@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Technical Gate — Gemini-4-Neon (Accept: 0 Critical, 0 Major)</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:21px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to Surgical 7-Patch Review Hub</a></div>
+<h1>Technical Gate — Gemini-4-Neon (Accept: 0 Critical, 0 Major)</h1>
+<p class="sub">Verbatim fresh-context gate output (sanitized of any workstation paths).</p>
+<pre class="md">### Referee Verification Report (`surgical_numbered.tex`)
+
+**Verdict: Accept**
+
+All seven convergent Round-1 scrutiny clusters and the post-quantum cost directive have been resolved cleanly without introducing new mathematical, specification, or positioning defects. **No Critical/Blocking or Major issues remain.**
+
+---
+
+#### Checklist Verification
+
+1. **Normative single-$(\text{profile}, \beta, \text{primitive binding})$ key rule — Verified.**
+   - **Lines 147, 276, 390:** Explicitly forbids reusing $(\tgu{sk_seed}, P)$ across profiles, generator widths $\beta$, or bindings, correctly diagnosing all three failure modes: (a) identical verifying keys and one-time \tg{WOTS-MT} reuse across equal-$d$ heights ($H \in [23,35]$ at $d{=}3$, $H \in [15,22]$ at $d{=}2$), (b) FORS and lower-layer address collisions across different $d$, and (c) prefix-consistent XOF leakage where $\beta{=}4$ block~0 at group $g$ exposes $\beta{=}1$ pair $g$. Requires domain-separated KDF derivation for multi-profile deployments and exact signature-length rejection in $\tgu{Verify}$ (never inferring $H$ from length).
+
+2. **Multi-user setup floor, domain guards, game definitions, and SLINCS-s scope — Verified.**
+   - **Lines 68, 129, 618, 1021:** Consistently report Corollary~\ref{cor:concrete}&#x27;s single-parameter unit-slope setup floor ($6\omega U C_{\mathrm{all}}/2^N \approx 2^{-29.26}$ at $U{=}10^{15}$ vs.\ $2^{-79.09}$ at $U{=}1$, doubling to $2^{-78.09}$ for $T \le 2S_0$), with an explicitly qualified hypothetical two-parameter remark at line~618.
+   - **Lines 68, 129, 386, 486, 801, 984, 1021:** Consistently enforce $U \ge 1$ with $\varepsilon_{\mathrm{seed}}(U,\omega) &lt; 1$ (non-vacuity bounds $U \le 2^{128}$ at $\omega{=}1$, $U \le 2^{170}$ at $\omega{=}2$ at line~386).
+   - **Lines 388, 488--489:** Explicitly state $\tgu{Verify}(\tg{VK}_{u^*}, M^*, \sigma^*) = 1$ and $\Adv^{\mathrm{EUF\text{-}CMA}}_{U,q_s}(\mathcal{A}) \le \Adv^{\mathrm{SUF\text{-}CMA}}_{U,q_s}(\mathcal{A})$.
+   - **Line 412:** Correctly classifies the nine reductions as 4 search games (\tg{SM-TCR}, \tg{SM-PRE}, \tg{SM-oPRE}, \tg{ITSR}) and 5 distinguishing games ($\tgu{PRG_S}$, $\tgu{PRF_msg}$, $3\times\tg{SM-UD}$), with 7 using $\omega$-capped public seeds.
+   - **Line 649:** Citation fixed to `\mref{M12}`.
+   - **Line 677:** SLINCS-s BLINCS compatibility properly restricted to keys used exclusively on $\Ms$ with $M^* \in \Ms$.
+
+3. **Post-quantum cost framing (zero naive Grover halving) — Verified.**
+   - **Lines 652--660 (Remark~\ref{rem:quantum}), 904, 1138--1139, 1147, 1162--1163:** Zero naive Grover halving anywhere in the manuscript. Correctly states Zalka&#x27;s depth-bounded bound $O(P_q D_{\max}^2 / 2^N)$ and total work $\Omega(2^N / D_{\max})$ for $D_{\max} \le 2^{N/2}$ with NIST $\mathrm{MAXDEPTH} \in \{2^{40}, 2^{64}, 2^{96}\}$, cites 2D $AT$ physical cost analyses (Wiener 2004; Bernstein SHARCS 2009; Bernstein--Lange 2012), points to `blincs_whitebox` for concrete $T$-gate counts at $\mathrm{MAXDEPTH} = 2^{40}$, and explicitly bounds Section~\ref{sec:fors} as classical-only.
+
+4. **Concrete numbers, spec details, and prior art — Verified.**
+   - **Lines 117, 120, 123, 360, 1002, 1012:** SLH-DSA cached signing counts (`1,898,772` / `100,994` / `3,348,886`) and derived ratios ($7.88\times$ cached sign, $17.7\times$ KeyGen, $2.43\times$ uncached sign) are internally consistent.
+   - **Lines 100--123, 918--955:** Budget-matched `SPHINCS+-1e9` baseline (`5,248`\,B, `1,028.4` Ver, `386,326` cached Sign, `9,175,039` KeyGen) and Figure~\ref{fig:compare}(a) ablation accurately separate $H{=}30$ budget savings from $w{=}5$ / \tg{QuadFold} call savings ($1.84\times$ Ver, $1.60\times$ cached Sign, $1.81\times$ KeyGen).
+   - **Line 158:** $L_{\mathrm{out}} \le W - 2N$ properly framed as a heuristic sponge-capacity margin rather than a black-box proof requirement.
+   - **Line 222:** $N \in \{144,160\}$ ($H{=}30$) shifts are disjoint and injective within 54 bits (widest payload 51 bits), and the 22-bit $\mathrm{tree}_0$ limit in \tg{WOTS\_CH} ($H - h_0 \le 22$) correctly fixes $H{=}35$ at $[13,8,14]$.
+   - **Line 294:** Internal ($+309$ calls) and embedded ($1{,}023{\times}16 = 16{,}368$\,B; $32{\cdot}310 - 1 = 9{,}919$ calls; $+9{,}720$ net over 199 active WOTS calls) top-cache arithmetic is exact.
+   - **Line 967:** Matched-budget and constant-sum prior art (WOTS+C/SPHINCS+C, Hypercube, NIST SP~800-230 IPD at $H{=}26$, leanSPHINCS at $H{=}27$, XMSS/LMS) is accurately positioned and calculated.
+
+5. **Appendices A and B — Verified.**
+   - **Lines 1053--1084 (Definition~\ref{def:mu_dspr}, Corollary~\ref{cor:mu_dspr}):** The fixed-index $j^* = j_0$ conditioning and fiber-resampling argument for $A_{\mathrm{many}} \le A_{\mathrm{other}}$ is sound (since $j_0 \notin Q_{\mathrm{open}}$ makes the transcript depend on $x_{j_0}$ only via $y_{j_0}$), the pointwise identity $A_{\mathrm{same}} + A_{\mathrm{base}} = A_{\mathrm{corr}} + 2 A_{\mathrm{many}}$ holds across all three subcases, and the reduction runtime $N_{\mathrm{fors}} + O(q_{\mathrm{open}} + 1)$ is accurate.
+   - **Lines 773--787, 1086--1126 (Proposition~\ref{prop:coverage}, Table~\ref{tab:prop41_full}):** All 66 $(H,m)$ cases, strict lower bounds ($&gt;133.2115$, $&gt;112.3755$, $&gt;69.6481$\,bits), and unique minimizing heights ($H{=}30, 30, 31$) are cleanly documented and consistent with the outward-rounded certification script.
+
+---
+
+#### Remaining Issues
+
+- **Critical / Blocking:** None.
+- **Major:** None.
+- **Optional cosmetic nit (non-blocking):** At **line 656** (Remark~\ref{rem:quantum}, item~1), &quot;${\sim}29$\,bits at $U{=}10^{15}$ ($78.1$\,bits at $U{=}1$)&quot; mixes the $6 S_0$ floor ($29.26$\,bits) with the doubled $12 S_0$ figure ($78.09$\,bits, vs.\ $79.09$\,bits for $6 S_0$ at lines~68, 129, 618). Aligning both to $6 S_0$ (`29.3` and `79.1`\,bits) or both to $12 S_0$ (`28.3` and `78.1`\,bits) would make the parenthetical uniform, but this does not affect acceptance.
+</pre>
+</div></body></html>

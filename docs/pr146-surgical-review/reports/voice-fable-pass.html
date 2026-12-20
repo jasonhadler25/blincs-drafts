@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Voice &amp; Deletion Gate — Claude Fable 5.2 (PASS: 0 unforced deletions, 0 voice regressions)</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:21px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to Surgical 7-Patch Review Hub</a></div>
+<h1>Voice &amp; Deletion Gate — Claude Fable 5.2 (PASS: 0 unforced deletions, 0 voice regressions)</h1>
+<p class="sub">Verbatim fresh-context gate output (sanitized of any workstation paths).</p>
+<pre class="md"># Author-Voice &amp; Unforced-Deletion Gate Audit
+
+**Method:** I compared every `-`/`+` pair in the patch against `baseline.tex` by reading, and recomputed the changed numbers by hand. Nothing was compiled or run.
+
+## Protected zones
+
+| Zone | Status |
+|---|---|
+| Title, title footnote, `\hypersetup` | Untouched (first hunk starts at line 142) |
+| Abstract, including the mission sentence and paragraph 2 | Untouched |
+| Introduction (all paragraphs) | Untouched |
+| Conclusion, including &quot;We cannot foresee the next attack…&quot; | Untouched |
+| Acknowledgments | Untouched (context lines only) |
+
+## Every hunk that replaces a baseline line
+
+In all 21 replaced lines except the Sign row (#19), the baseline text survives verbatim and the change is an insertion. No baseline word is deleted anywhere.
+
+| # | Location | Change | Class |
+|---|---|---|---|
+| 1 | §2 β paragraph | Inserts &quot;; this margin is a heuristic… ($W-2N$)&quot; | Additive |
+| 2 | Table 3 note | Inserts the `tree_0` 22-bit sentence and the concrete sibling layouts | Additive; arithmetic checks out |
+| 3 | Verify bullet | Inserts &quot;; checked against the agreed profile&quot; | Additive |
+| 4 | Table 4 note | Inserts the cache-tier sentence | Additive; 309, 16,368, 9,919 and 9,720 check out |
+| 5 | §2.2 folding | Appends the single-block MD5 footnote | Additive; it limits a claim rather than inflating one |
+| 6 | §2.2 root-independent hashing | Inserts &quot;(whereas FIPS 205 also includes PK.root…)&quot; | Additive |
+| 7 | Def. 1 closing line | Appends the rejection-sampling and 4-search/5-distinguishing sentence | Additive |
+| 8 | Lemma 1(2) | Inserts &quot;(Merkle tweak height $h&#x27;{+}1$…)&quot; | Additive |
+| 9 | Thm 1 | Appends the working-space sentence | Additive, but see note (a) |
+| 10 | Rem. online | `\mref{M13}` becomes `\mref{M12}, \mref{M13}` | Additive citation |
+| 11 | Rem. quantum | Appends a two-item enumerate | Additive; see note (b) |
+| 12 | Prop. 4.1 | Inserts a pointer to Appendix B | Additive |
+| 13 | &quot;Reproducing the numbers&quot; | Appends a pointer sentence | Additive |
+| 14 | Trust boundary | Inserts the Cor. `mu_dspr` item | Additive |
+| 15 | Fig. 4 caption | Appends the ablation pointer | Additive |
+| 16 | Chain-loss footnote | Inserts &quot;(uncertified order-220 Taylor…)&quot; | Additive, honest disclosure |
+| 17 | Table 9 † note | Inserts the explicit sums | Additive |
+| 18 | App. A intro | Appends the Cor. pointer | Additive |
+| 19 | **Table 9 Sign row** | 1,898,773 → 1,898,772; 100,995 → 100,994; 3,348,887 → 3,348,886 | **JUSTIFIED, flagged** |
+| 20 | Rem. `dspr_remark` | Appends the positive-gap example | Additive; see note (c) |
+| 21 | Bibliography | 11 new entries | Additive |
+
+**Hunk 19 is the only place author-written content actually changes.** The baseline † note&#x27;s own components sum to 1,898,771.9, 100,993.9 and 3,348,885.5, so the baseline row was one too high in each cell. The likeliest cause is a stray $T_{\mathrm{len}}$ on the cached top layer, which the SLINCS column (32+167=199) does not charge. The fix is the minimum possible (three digits) and &quot;7.88×&quot; is unaffected. The author should confirm the extra call was not intentional.
+
+## Scope-creep and voice watch-list
+
+None of these delete anything, but they add claims the author should knowingly accept.
+
+- **(a) Theorem 1 statement gains a space bound.** This is a new claim inside the theorem frame. The zero-risk alternative is to put the sentence in Remark `online` and leave the theorem byte-identical.
+- **(b) Quantum remark.** The content matches the author&#x27;s standing position (the heading reads &quot;no naive Grover halving&quot;, with depth and AT caveats). However, it roughly triples the remark and adds five citations; it is the biggest voice-dilution risk in the patch. A one-sentence version would be safer.
+- **(c) Appended DSPR example sits awkwardly next to the author&#x27;s caveat.** The baseline sentence &quot;so the example does not prove optimality of the factor in the EasyCrypt bound&quot; remains true of the first example. The new parenthetical (verified: Δ=+1/4, equality holds) then effectively asserts optimality. &quot;Named generic converters&quot; is undefined jargon. The author should either own the sharpness claim explicitly or drop the parenthetical.
+- **(d) New &quot;Single-profile and single-binding key rule&quot; paragraph.** This introduces normative &quot;must&quot; language that the baseline lacks. Item (c) there says &quot;leaks&quot;, which is inaccurate: it describes secret reuse across widths, not disclosure. This needs author sign-off.
+- **(e) Appendix B relies on &quot;an accompanying unpinned verification script&quot;.** This cuts against the author&#x27;s pinned-commit reproducibility stance. Pin the script or soften the &quot;confirming&quot; language.
+- **(f) Related-work paragraph.** I could not verify `leansphincs2026` (commit `28e21de4`) or `nist2026sp800230` from the supplied materials. The SLINCS figures quoted (H=26: 6,592 B, 556 calls; H=27: 6,608 B, 557 calls) are correct. The tone is appropriately modest, conceding that XMSS/LMS are smaller and faster.
+- **(g) Sibling layouts in the Table 3 note.** These add about 70 words to a 6pt note. They are correct but dense, and could move to an appendix.
+
+I found no &quot;leading&quot; or &quot;state-of-the-art&quot; language, no Grover-halving claims and no wording tweaks to existing sentences.
+
+## Verdict
+
+**PASS (0 unforced deletions / 0 voice regressions).**
+
+The pass is conditional on three points:
+
+1. The author confirms the −1 corrections in hunk 19.
+2. The author explicitly accepts or trims the additive items (a)–(e). The strongest candidates to tighten are (a), moving the space bound out of the theorem frame, and (c), the tension with the author&#x27;s optimality caveat.
+3. The two unverified citations in (f) are checked before merge.
+</pre>
+</div></body></html>
