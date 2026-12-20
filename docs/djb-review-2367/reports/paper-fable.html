@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Panel B (Cold Full-Paper Review as DJB) — Claude Fable 5.2</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:21px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to Dual-Panel DJB Review Hub</a></div>
+<h1>Panel B (Cold Full-Paper Review as DJB) — Claude Fable 5.2</h1>
+<p class="sub">Verbatim fresh-context simulated-DJB review (sanitized of any workstation paths).</p>
+<pre class="md"># Simulated referee report (in the style of D. J. Bernstein)
+
+I checked the arithmetic and the script by reading only; I did not run `certify_prop2_66cases.py`, the Lean, or the HOL sources.
+
+## Critical / Blocking
+
+**C1. Theorem 1 gives about 28 bits at the headline parameters, and the abstract hides this.**
+- Line 613: the setup term alone is `6ωS_0/2^N ≈ 2^-29.26` at `U=10^15`, `N=128`, and doubles to `2^-28.26` for `T ≤ 2S_0`.
+- That is exactly `U ×` the single-key figure `2^-78.09` (`2^49.83 · 2^-78.09`). Line 125&#x27;s &quot;without multiplying a single-key bound by U&quot; is true only for the `t_A` term; the dominant term is the U-fold hybrid loss.
+- The abstract, introduction and conclusion say &quot;proves MU-EUF-CMA across 10^15 keys&quot; with no number. State the number there.
+
+**C2. The cost model contradicts the paper&#x27;s own citations.**
+- Line 382 assumes unit-cost random access; line 495 needs working space `O(U·C_all)`; line 642 admits this is about `2^100` bytes.
+- Line 651 cites Wiener and my SHARCS 2009 paper on area-time cost. In that metric, random access into `2^100` bytes costs roughly `2^50` per access, so `2^96` accesses exceed `2^128`. The reductions are vacuous at `N=128` in the metric you cite.
+- &quot;Formalizing AT is outside scope&quot; does not license the RAM numbers in Table `tab:concrete` and Fig. `fig:compare`(a).
+
+**C3. Non-uniformity: Bernstein–Lange is cited in the wrong place and ignored where it applies.**
+- Line 382 defines advantage as a supremum over all time-`t` adversaries. That is precisely the definition Bernstein–Lange show is wrong classically.
+- Corollary `cor:concrete` then hypothesises `c_prf·UT/2^256` for the generator and salt PRF. Advice-based distinguishers on a 256-bit key reach about `sqrt(T/2^256)`, i.e. `2^-80` at `T=2^96`, against your `2^-110`. The hypothesis is false for the quantity you defined.
+- Fix: state everything only for the explicit `B_i` (you nearly do), delete the supremum, or move to AT. The quantum remark (line 651) is not where this citation belongs.
+
+**C4. Cross-profile key reuse breaks one-time keys; the theorem is silent.**
+- Line 143: the verifying key omits the profile. Table `tab:domains` (lines 208–211) has no `H` or `h_ℓ` in any address; &quot;every offset stays fixed across heights&quot; (line 218).
+- Line 305: all `d=3` profiles are `[H−22, 8, 14]`. Layers 1 and 2 are therefore address-identical for `23 ≤ H ≤ 35`, so the same `(sk_seed, P)` gives the same VK. The same holds for `d=2`, `15 ≤ H ≤ 22`.
+- The layer-1 WOTS-MT key at `(tree_1, leaf_1)` then signs two different layer-0 roots (height 6 versus 8, say). That is one-time-key reuse.
+- &quot;Signature length identifies the tree height&quot; (line 143) actively invites multi-profile verifiers. Bind `(H, d, h_ℓ, β)` into `P`&#x27;s derivation or the addresses, or prove security of the union.
+
+**C5. Proposition `prop:coverage` is boxed as a theorem but rests on an unpinned script.**
+- Line 1087 says so: &quot;accompanying unpinned verification script&quot;. The pinned `check_fors_bounds.py` covers only `H=30`.
+- The `q_max(H)` rule (line 303, &quot;&gt;133 bits at every height&quot;) depends on it. Pin it and hash it.
+- The &quot;minima attained at H = 30, 30, 31&quot; (line 775) compare upper bounds evaluated at ad hoc witnesses: a hand-tuned `R` at `H=30`, `⌈r_0^16/32⌉` elsewhere. Differences of `0.0002`–`0.0006` bits between `H=30..35` are witness artifacts, not properties of coverage. Certifying their &quot;uniqueness&quot; to 4 decimals is theater; delete the argmin claims.
+
+## Major
+
+**M1. The single-block motivation does not match the cited attacks.**
+- Perlner–Kelsey–Cooper (line 87) exploits a 256-bit chaining value against a Category 5 target. It is irrelevant at `n=16`, where SHA-256&#x27;s internal state is already `2n`.
+- QuadFold replaces one call with 256-bit internal chaining by 21 calls with 128-bit truncated internal nodes, each a fresh TCR target. Generically that is narrower, not wider.
+- Single-block MD5 collisions exist (Xie–Feng; Stevens), so &quot;single block denies the freedom&quot; (line 66) is not a theorem about anything.
+
+**M2. Comparisons are at `10^9` versus `2^64` signatures.**
+- Table `tab:tensions`, Fig. `fig:compare`, Table `tab:metrics_compare` and &quot;saves 1,200 bytes&quot; (line 94) measure the budget, not the design.
+- At equal geometry (`H=30`, `d=3`), `w=16` with 35 chains costs `3·560 = 1,680` B of Winternitz versus your `3,072` B. Your design is about 1.4 KB larger at equal budget. Compare against reduced-budget SPHINCS+ parameter sets.
+- Fig. `fig:compare`(a), `2^130.2` versus `2^96.2`, is purely `2^63` versus `2^30` slots.
+- &quot;Cached&quot; signing (line 356) presumes 512 KiB of secret-derived state in a &quot;stateless&quot; signer. By my arithmetic uncached signing is about 5.3M calls, against roughly 2.2M for SLH-128s. KeyGen is 17.6× slower. Show the uncached row.
+
+**M3. SM-oPRE is a new interactive assumption sold as an improvement.**
+- It carries `p_fors = 2^94.8` targets and `kQ_s` adaptive openings. BH19 and BDHMS24 reduce OpenPRE to non-interactive properties.
+- Remark `rem:opre` is a random-function sanity check. It says nothing in the &quot;standard model&quot; of the title.
+- Definition `def:mu_dspr` is not BH19&#x27;s DSPR. The baseline `Pr[val ∧ SP=1]` depends on the adversary through abstention and adaptive `j*`. Corollary `cor:mu_dspr` therefore relates SM-oPRE to another unstudied notion, on paper only.
+- Proposition `prop:dspr`(3) is &quot;sharp&quot; only for a negative signed gap, which line 1048 concedes. Drop &quot;tight&quot; and &quot;sharp&quot; from the title on line 1031.
+
+**M4. The `W − 128` rule (line 154) is unjustified and contradicts Corollary `cor:concrete`.**
+A generator exposing all but 128 bits of an invertible state cannot have slope `T/2^256`. Either prove PRG_S for the Keccak example or delete it.
+
+**M5. Mechanization claims exceed what is checked.**
+- The kernels prove inequalities among explicitly defined finite experiments, for one profile (`H=30`, `β=1`, `N=128`), with one tag-separated function serving both short roles (line 896).
+- Paper-only, per line 898: every other height, `β&gt;1`, full `N=144/160`, SLINCS-s, reduction running time and space (the entire tightness story), eq. `eq:itsr`, Proposition `prop:coverage`, and all decimals.
+- Theorem 1 is stated for &quot;every supported profile&quot;. The abstract should say that the theorem as stated is not machine-checked.
+- Two kernels fed &quot;the same mathematical specification&quot; by the same authoring process are not independent evidence that the specification matches Definition `def:assumptions`. Nobody has checked that correspondence.
+- The checked theorem is named `mu_suf_cma` (line 497), while the paper disclaims sEUF (line 502).
+
+**M6. &quot;Exceeds 64 bits under 100× overuse&quot; (line 94) is classical and idealized.**
+69.6 classical bits of per-trial coverage invites Grover at about `2^35` iterations. Say so beside the claim, not in Remark `rem:quantum`(2).
+
+## Minor
+
+- **Script docstring is stale.** It says &quot;Proposition 2&quot; and &quot;Table 14&quot;; the table is Table 13 by my count and the proposition is 4.1. The default filename is `BLINCS_SECURITY_REDUCTION.tex`.
+- **&quot;Zero floats&quot; is false.** `math.log2` seeds `b4` and `b4_hi`. The loops correct it, so this is harmless, but fix the claim.
+- **The script takes `r_0` from the table.** It never checks line 790&#x27;s &quot;least c&quot; rule, and it checks only the ceilings; monotonicity in `q_s` is on paper.
+- **The directed arithmetic I checked is correct.** That covers the binomial recurrence, `ln(1+x) ≤ x − x²/2 + x³/3`, the `ln(1+1/R)` enclosure, tail handling and the `ln 10^15` enclosure.
+- **`p_NA` bounds `E[max_u p_u]`.** It is an expectation, not a tail bound; say so in Table `tab:fors`.
+- **Line 408** has no verb.
+- **Line 651:** SHARCS 2009 concerns collision search cost, not Grover preimage search. Cite it for what it says.
+- **Hop count and &quot;chain loss&quot; (lines 92, 1003)** are proof artifacts. Line 985 admits they give no probability ratio; remove them from the &quot;security&quot; table.
+- **`U ≤ 10^15` is hard-wired into Definition `def:assumptions`** for no mathematical reason.
+- **References are inconsistently pinned.** The spec is at `1490aa1`, the Lean at `7532a57`, and the white-box study has no URL.
+- **Omitting `root` from `H_msg`** is fine for EUF-CMA. State explicitly that key-substitution and BUFF-style properties are not claimed.
+
+## Verdict
+
+**Major Revision.** The combinatorics and the table arithmetic I spot-checked are right. The paper&#x27;s framing is not: a 28-bit theorem advertised without its number, a cost model its own citations reject, an unbound profile that permits one-time-key reuse, budget-mismatched comparisons, and a boxed proposition resting on an unpinned script.
+</pre>
+</div></body></html>

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Panel A (Delta Review as DJB) — Gemini-4-Neon</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:21px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to Dual-Panel DJB Review Hub</a></div>
+<h1>Panel A (Delta Review as DJB) — Gemini-4-Neon</h1>
+<p class="sub">Verbatim fresh-context simulated-DJB review (sanitized of any workstation paths).</p>
+<pre class="md">Here is a review of the four-PR delta (`delta_2367.patch` + `certify_prop2_66cases.py`) against `baseline.tex`.
+
+---
+
+### 1. My papers and the DSPR corridor (PR #6, plus citations in PR #3)
+
+- **Positive-gap example (`rem:dspr_remark`):** The arithmetic is right. On $\Omega=\Gamma=\{0,1,2,3\}$ with $f(1)=0$, $f(x)=x$ otherwise, and $A(y)=y$, we get $\Pr[W_1]=1$, $\Pr[W_2]=1/4$, $\Pr[x^*=x]=3/4$, $\Pr[\mathrm{SP}=1]=1/2$, $\Pr[D_A=\mathrm{SP}]=3/4$, so $\Delta = +1/4 &gt; 0$ and both $\Pr[W_1] = \Delta + 3\Pr[W_2]$ and $\Pr[x^*=x] = \Delta + 2\Pr[W_2]$ hold with equality. This cleanly repairs the weakness of the negative-gap example in Proposition A.1(3).
+- **`def:mu_dspr` and `cor:mu_dspr`:** The reduction is **mathematically sound**, and actually useful: anyone who prefers the BH19/HK22/BDHMS24 assumption set (`SM-DSPR` + `SM-TCR`) over the newer `SM-oPRE` now gets it for free on Theorem 1&#x27;s fixed-list $\mathcal{B}_6$. Let me verify the subtle points where multi-target DSPR proofs usually break:
+  - *Baseline and adaptive $j^*$:* Because $\mathbb{I}[b=\mathrm{SP}_{j^*}] - \mathbb{I}[\mathrm{SP}_{j^*}=1]$ is $0$ whenever $b=1$ and $+1/-1$ when $b=0$ with $\mathrm{SP}_{j^*}=0/1$, letting $\mathcal{D}$ choose $j^*$ adaptively from $(P,x)$ does **not** let $\mathcal{D}$ cheat by finding collisions; it still has to identify a unique-preimage fiber. This matches the BH19 design (where a bijection must have DSPR advantage $1$).
+  - *Fiber resampling with $\omega=2$:* Conditioning on $(P, \text{coins}, (y_j), (x_j)_{j\neq j_0})$ on $\mathrm{val} \wedge (j^* = j_0)$ works even when two users share $P_u$, because their preimages $x_j$ are drawn independently and $j_0 \notin Q_{\mathrm{open}}$ prevents $\mathcal{B}_6$ from seeing $x_{j_0}$ except via $y_{j_0}$. Thus $A_{\mathrm{many}} \le A_{\mathrm{other}}$ and the factor-$3$ bound are airtight.
+  - *Minor nit:* State explicitly that `def:mu_dspr` is the *fixed-list* multi-user variant (weaker than adaptive-tweak `SM-DSPR`), and note that $\mathcal{D}$&#x27;s setup requires $N_{\mathrm{fors}}$ hashes (already dominated by $U C_{\mathrm{all}}$).
+- **Citation salad in PR #3 (`bernstein2009sharcs`, `bernstein2012nonuniform`, `wiener2004`):** Writing that 2D $AT$ wire-routing penalties &quot;`\cite{wiener2004,bernstein2009sharcs}`---together with realistic accounting of non-uniform precomputation cost `\cite{bernstein2012nonuniform}`---further shape the physical cost of both quantum search and multi-target collision finding&quot; is hand-waving.
+  - `bernstein2009sharcs` specifically showed that 2D $AT$ memory-access latency kills the claimed $2^{N/3}$ quantum advantage of BHT collision finding (driving $AT$ to $2^{5N/6}$, worse than classical parallel rho).
+  - `bernstein2012nonuniform` is about *precomputation cost* in non-uniform attack models (why &quot;free&quot; advice strings distort concrete security bounds), not 2D wire-routing. Don&#x27;t mash them into one vague clause.
+
+---
+
+### 2. Quantum and physical cost (PR #3, `rem:quantum`)
+
+- The single-target depth-bounded Grover algebra is right: $P_q$ parallel machines of depth $D_{\max}$ succeed with probability $O(P_q D_{\max}^2 / 2^N)$, forcing work $\Omega(2^N / D_{\max})$ for $D_{\max} \le 2^{N/2}$.
+- **Missing nuance / misleading framing:**
+  1. Item 1 (&quot;no naive Grover halving&quot;) sits right next to Item 2 (&quot;classical-only idealized FORS analysis; QROM lies outside this paper&quot;). In the QROM, finding a covered FORS digest takes $\sim p_{\mathrm{FORS}}^{-1/2}$ quantum `H_msg` queries. At $100\times$ overuse ($p_{\mathrm{FORS}} \approx 2^{-70}$), that is $\sim 2^{35}$ queries—well below NIST&#x27;s smallest $\mathrm{MAXDEPTH} = 2^{40}$, so `MAXDEPTH` does **not** rescue overused FORS. Even at $1\times$ ($p_{\mathrm{NA}} \approx 2^{-133.2}$), $p_{\mathrm{NA}}^{-1/2} \approx 2^{66.6}$ is only slightly above $2^{64}$. If you bring up `MAXDEPTH`, don&#x27;t let readers walk away thinking it neutralizes the missing QROM `ITSR` bound.
+  2. There is an unacknowledged tension between PR #2 and PR #3: if you invoke 2D $AT$ cost (`wiener2004, bernstein2009sharcs`), then a reduction with working space $O(U C_{\mathrm{all}}) \approx 2^{96}$ (PR #2) and time $2^{96}$ has simulator $AT \approx 2^{192}$, not $2^{96}$.
+
+---
+
+### 3. Numerical certification &amp; reproducibility (PR #7, Appendix B + `certify_prop2_66cases.py`)
+
+- **Arithmetic audit of `certify_prop2_66cases.py`:** I checked every routine cold—`exp_neg_invB_bounds`, `pow_rat_{hi,lo}`, `ln_1p_invR_lo`, `verify_lnU_bounds`, `certify_case_{lower,upper}_bits`, and `check_pow_{gt,lt}_2b`. The directed integer arithmetic on the $2^{-640}$ grid is **sound**:
+  - `ln(1+x) &lt;= x - x^2/2 + x^3/3` holds and is strictly increasing for all $x \ge 0$ (derivative $1 - x + x^2 &gt; 0$); `ln(1+x) &gt;= x - x^2/2` holds and is increasing on $[0,1]$ (guarded by `require(x_lo &lt;= ONE)`).
+  - `ln_1p_invR_lo` truncates the alternating Taylor series at an even term ($-1/(4R^4)$), giving a valid lower bound; `certify_case_upper_bits` uses $\ln(1+1/R) &lt; 1/R$.
+  - `check_pow_gt_2b` / `check_pow_lt_2b` enforce invariants with `require` (immune to `python -O`).
+- **Three real problems with PR #7:**
+  1. **&quot;Unpinned verification script&quot;:** You pinned Lean 4, HOL Light, and `check_fors_bounds.py` to commit `7532a57` with clickable URLs, then Appendix B cites *&quot;an accompanying unpinned verification script&quot;* with no filename, no URL, and no commit hash. That breaks your own reproducibility standard. Commit it, pin it, and link it.
+  2. **Witness rule is not checked by the script:** `certify_prop2_66cases.py` parses `r0` straight from the LaTeX table (`r0 = int(rs)`) without checking that `r0` actually obeys Section 4&#x27;s witness rule. The 66 lower bounds remain valid for *any* integer $r_0$, **but** the &quot;unique minimizing heights ($30, 30, 31$)&quot; claim is only about *this specific witness table*, not the true infimum of $p_{\mathrm{NA}}$ over $(r_0, \lambda)$—say so explicitly (especially at $100\times$, where $H=31$ vs $H=32$ differs by $0.0002$ bits!).
+  3. **Stale docstring numbering:** `certify_prop2_66cases.py` refers to &quot;Proposition 2&quot; and &quot;Table 14 (Appendix B)&quot;, whereas `prop:coverage` is Proposition 4.1 (`\newtheorem{proposition}{Proposition}[section]`).
+
+---
+
+### 4. Proof and scope edits (PR #2)
+
+- **Lemma 1 (`h_{\mathrm{addr}} = h&#x27;+1`):** Good fix; removes an off-by-one ambiguity against Table 2.
+- **Remark `rem:online` (`\mref{M12}, \mref{M13}`):** Accurate.
+- **Def. 1 (rejection sampling &amp; game counts):** The 4 search / 5 distinguishing / 7 capped count is exact. However, saying *&quot;Rejection-sampling $G$ in expected $O(1/(1-\varepsilon_{\mathrm{seed}}))$ draws ... implements each game efficiently&quot;* hides the $\Theta(U)$ cost *per draw* (with $U = 10^{15}$, one draw is $10^{15}$ seeds). Say &quot;$O(1/(1-\varepsilon_{\mathrm{seed}}))$ draws of $U$ seeds&quot;.
+- **Theorem 1 (working space):** `&quot;Working space is $O(U C_{\mathrm{all}} + Q_s + L_M + 1)$&quot;` omits the adversary&#x27;s own space $s_{\mathcal{A}}$ (unlike the preceding sentence, which writes $t_{\mathcal{A}} + O(\dots)$). Write `&quot;Additional working space is...&quot;` or `&quot;$s_{\mathcal{A}} + O(\dots)$&quot;`.
+
+---
+
+### Per-PR Recommendations
+
+- **PR #2:** **Fix then Accept.** Clarify &quot;$O(1/(1-\varepsilon_{\mathrm{seed}}))$ draws of $U$ seeds&quot; in Def. 1 and &quot;Additional working space&quot; (or $s_{\mathcal{A}} + O(\dots)$) in Theorem 1.
+- **PR #3:** **Fix then Accept.** Separate the 2D $AT$ collision-cost point (`wiener2004, bernstein2009sharcs`) from the non-uniform precomputation point (`bernstein2012nonuniform`), and explicitly note that `MAXDEPTH` does not protect overused FORS against QROM `H_msg` search.
+- **PR #6:** **Accept** (optional minor polish: emphasize &quot;fixed-list&quot; in `cor:mu_dspr`&#x27;s prose). Both the positive-gap example and `cor:mu_dspr` are mathematically airtight.
+- **PR #7:** **Fix then Accept.** Pin and link `certify_prop2_66cases.py` at a real commit SHA, fix its stale &quot;Proposition 2 / Table 14&quot; docstring, and state that the unique-minimizer certification is for the fixed witness choices $(r_0, R)$ (and optionally have the script verify Section 4&#x27;s $r_0$ rule too).
+</pre>
+</div></body></html>

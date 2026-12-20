@@ -1,0 +1,195 @@
+--- a/BLINCS_SECURITY_REDUCTION.tex
++++ b/BLINCS_SECURITY_REDUCTION.tex
+@@ -405,7 +405,7 @@
+   \emph{Oracle:} On up to $q_s$ signing-digest queries per user $(u, \tgu{opt_rand}_i, M_i)$, sample uniform $R_i \leftarrow \{0,1\}^{256}$ (reusing the cached $R_i$ on any repeated query), evaluate $(J_i, \mathrm{fidx}_{i,0..k-1}) = \tgu{H_msg}(P_u, R_i, M_i)$, record each $(u, J_i, r, \mathrm{fidx}_{i,r})$ in the opened set $S_u$, and return $R_i$. The function $\tgu{H_msg}$ is public. We introduce a query count only in the idealized analysis of Section~\ref{sec:fors}.
+   \emph{Win:} Output $(u^*, R^*, M^*)$ distinct from every queried $(u^*, R_i, M_i)$ such that $(J^*, \mathrm{fidx}^*_{0..k-1}) = \tgu{H_msg}(P_{u^*}, R^*, M^*)$ satisfies $(u^*, J^*, r, \mathrm{fidx}^*_r) \in S_{u^*}$ for every $r \in \{0, \ldots, k{-}1\}$.
+ \end{enumerate}
+-Every game in~(1)--(7) has an efficiently decidable winning predicate and is falsifiable.
++Every game in~(1)--(7) has an efficiently decidable winning predicate and is falsifiable. Rejection-sampling $G$ in expected $O(1/(1-\varepsilon_{\mathrm{seed}}))$ draws and answering challenge oracles lazily implements each game efficiently; of the nine reductions in Theorem~\ref{thm:main}, four target search games (\tg{SM-TCR}, \tg{SM-PRE}, \tg{SM-oPRE}, \tg{ITSR}) and five target distinguishing games ($\tgu{PRG_S}$, $\tgu{PRF_msg}$, $3\times\tg{SM-UD}$), with seven using $\omega$-capped public seeds.
+ \end{definition}
+ 
+ \begin{remark}[Adaptive openings at a shared public seed]
+@@ -428,7 +428,7 @@
+ Let $T$ be any \tg{QuadFold} ($16{\to}4{\to}1$ or $64{\to}16{\to}4{\to}1$), \tg{TriFold} ($18{\to}6{\to}2{\to}1$, $72{\to}24{\to}8{\to}3{\to}1$, or $81{\to}27{\to}9{\to}3{\to}1$ for $N{\in}\{144,160\}$), or height-$h$ binary Merkle tree over $\Pithf$ with fixed honest leaves $x$ and root $r$~\mref{M2}, \mref{M3}, \mref{M11}.
+ \begin{enumerate}[leftmargin=1.5em,itemsep=1pt,topsep=1pt]
+   \item If an alternate leaf vector $x^* \neq x$ folds to the same root $r$, then deterministic top-down descent locates a concrete single-block collision $(P, \addr(\mathrm{lv}, \mathrm{grp}), X^* \neq X_{\mathrm{hon}}(\mathrm{lv}, \mathrm{grp}))$ against the \emph{exact honest folding group} $X_{\mathrm{hon}}(\mathrm{lv}, \mathrm{grp})$ computed from $x$.
+-  \item If an alternate leaf/authentication-path pair $(y^*, \mathrm{auth}^*) \neq (y_{\mathrm{idx}}, \mathrm{auth}_{\mathrm{idx}})$ recomputes the same Merkle root $r$, then top-down descent locates a concrete single-block collision at some level $h' \in [0, h)$ against the \emph{exact honest ordered child pair} at horizontal index $\mathrm{idx} \gg (h'{+}1)$.
++  \item If an alternate leaf/authentication-path pair $(y^*, \mathrm{auth}^*) \neq (y_{\mathrm{idx}}, \mathrm{auth}_{\mathrm{idx}})$ recomputes the same Merkle root $r$, then top-down descent locates a concrete single-block collision at some level $h' \in [0, h)$ (Merkle tweak height $h_{\mathrm{addr}} = h'{+}1 \in [1, h]$ in Table~\ref{tab:domains}) against the \emph{exact honest ordered child pair} at horizontal index $\mathrm{idx} \gg (h'{+}1)$.
+ \end{enumerate}
+ \end{lemma}
+ 
+@@ -492,7 +492,7 @@
+      + \Adv^{\mathrm{SM\text{-}PRE}}_{U, \omega, p_{\mathrm{wots}}}(\mathcal{B}_7),
+   \label{eq:main_bound}
+ \end{align}
+-where $w - 2 = 3$, $\varepsilon_{\mathrm{seed}}(U, 1) = \binom{U}{2}2^{-256}$, $\varepsilon_{\mathrm{seed}}(U, 2) = \binom{U}{3}2^{-512}$, $p_{\mathrm{tcr}} = U \cdot C_{\mathrm{pub}}$, $p_{\mathrm{ud}} = p_{\mathrm{wots}} = U \cdot N_{\mathrm{W}} \cdot L$, $p_{\mathrm{fors}} = U \cdot 2^H \cdot k \cdot 2^a$, and $q_{\mathrm{open}} = k Q_s$. Neither \tg{SM-DSPR} nor collision resistance on $\Pimsg$ appears in~\eqref{eq:main_bound}. In a random-access implementation, store each distinct tree value once and address it by its coordinates. With $L_M$ the total message length processed by the simulator (including the forgery), the work is $t_{\mathcal A}+O(U C_{\mathrm{all}}+Q_s+L_M+1)$ for fixed profiles. This includes digest passes, log maintenance, verification and extraction. The exact structural counts do not set the constants in that time bound.
++where $w - 2 = 3$, $\varepsilon_{\mathrm{seed}}(U, 1) = \binom{U}{2}2^{-256}$, $\varepsilon_{\mathrm{seed}}(U, 2) = \binom{U}{3}2^{-512}$, $p_{\mathrm{tcr}} = U \cdot C_{\mathrm{pub}}$, $p_{\mathrm{ud}} = p_{\mathrm{wots}} = U \cdot N_{\mathrm{W}} \cdot L$, $p_{\mathrm{fors}} = U \cdot 2^H \cdot k \cdot 2^a$, and $q_{\mathrm{open}} = k Q_s$. Neither \tg{SM-DSPR} nor collision resistance on $\Pimsg$ appears in~\eqref{eq:main_bound}. In a random-access implementation, store each distinct tree value once and address it by its coordinates. With $L_M$ the total message length processed by the simulator (including the forgery), the work is $t_{\mathcal A}+O(U C_{\mathrm{all}}+Q_s+L_M+1)$ for fixed profiles. This includes digest passes, log maintenance, verification and extraction. The exact structural counts do not set the constants in that time bound. Working space is $O(U C_{\mathrm{all}}+Q_s+L_M+1)$ (or $O(U C_{\mathrm{top}}+Q_s+L_M+1)$ for lazy $\mathcal B_1,\mathcal B_2$, Remark~\ref{rem:online}).
+ \end{theorem}
+ \mech{At the reference $\SLINCS[128]$ profile ($[8,8,14]$, $\beta=1$), the packed byte-game bounds are \llink{SlincsV2Capped.lean}{508}{slincs128\_packed\_capped\_mu\_suf\_cma} (Lean~4) and \hlink{slincs_v2_packed.ml}{251}{SLINCS128\_PACKED\_CAPPED\_MU\_SUF\_CMA}, \hlink{slincs_v2_early.ml}{149}{SLINCS128\_EARLY\_CAPPED\_MU\_SUF\_CMA} (HOL~Light). See \mref{M25}--\mref{M32} for the sampling, extraction and cost lemmas. Other profiles ($H \neq 30$, $\beta > 1$, or $N \in \{144, 160\}$) are proved on paper (Section~\ref{sec:scope}).}
+ \end{thmframe}
+@@ -641,12 +641,16 @@
+ \label{rem:online}
+ In the reference $\qdes = 10^9$ profiles, the full-tree setup count ($C_{\mathrm{all}} \approx 2^{46.33}, 2^{46.76}, 2^{47.76}$ per user in order of $N$) measures the memoized proof simulator---storing all $2^{30}$ FORS slots explicitly across $U = 10^{15}$ users would take on the order of $2^{100}$ bytes---rather than the signer, whose full top-layer cache occupies 512, 576, or 640\,KiB, respectively (Table~\ref{tab:params}). Across the $\SLINCS[128]$ budget profiles of Section~\ref{sec:profiles}, $U \cdot C_{\mathrm{all}}$ at $U = 10^{15}$ scales with $2^H$, rising from $2^{80.16}$ at $H=14$ ($\qdes = 10^3$) and $2^{96.16}$ at $H=30$ ($\qdes = 10^9$) to $2^{101.16}$ at $H=35$ ($\qdes = 3.2\times 10^{10}$, still $26.8$\,bits below $2^{128}$). Because $(P_u, \tg{root}_u)$ depends solely on top layer $d-1$ ($C_{\mathrm{top}} \approx 2^{22.28}, 2^{22.63}, 2^{22.80}$ logical calls/user) in the digit-oblivious games $G_0, G_1, G_2$ (where every \tg{WOTS-MT} chain endpoint is $C_1^4(x_{c,0})$ regardless of its honest cut-point $d_c$), the generator and salt reductions $\mathcal{B}_1$ and $\mathcal{B}_2$ need compute only layer $d-1$ during setup ($U \cdot C_{\mathrm{top}} \le 2^{72.63}$ at $U = 10^{15}$) and materialize lower subtrees lazily at cost $C_{\mathrm{sign}} \in \{240{,}832,\, 314{,}112,\, 449{,}831\}$ per short-message signing query at most (for the reference profiles). The generator game fixes the vector, not the order of reads, so $\mathcal B_1$ reads only layer $d-1$, the \tg{0xC} block, and the blocks on visited subtrees. At $H=30$, $N=128$, the simple online estimate $Q_s C_{\mathrm{sign}}$ falls below full-tree setup for $Q_s<U C_{\mathrm{all}}/C_{\mathrm{sign}}$ (about $3.67 \times 10^8$ signatures/user on average); at saturation ($Q_s = 10^{24}$), online work $Q_s \cdot C_{\mathrm{sign}} \approx 2^{97.60}$ slightly exceeds $U \cdot C_{\mathrm{all}} \approx 2^{96.16}$.
+ 
+-By contrast, $\mathcal{B}_3, \mathcal{B}_{4,t}, \mathcal{B}_5$--$\mathcal{B}_7$ retain full-tree setup $U \cdot C_{\mathrm{all}}$ because two-phase \tg{SM-TCR} registers Phase-1 targets before $(P_1, \ldots, P_U)$ is disclosed while $\BadCol$ covers unvisited subtrees along an arbitrary forged $J^*$, and in $G_{2.t}$/$G_3$ each \tg{WOTS-MT} public key depends on its honest cut-point $d_c$ recursively down to the $2^H$ FORS roots~\mref{M13}. The counts refer to a memoized implementation: whereas the HOL registration algorithm replays a plan against the stored prefix to specify which request comes next, storing each completed subtree and indexing responses by address yields the stated work bound. For fixed profiles the verification and extraction paths have bounded length; comparing and logging variable-length messages also charges their total length.
++By contrast, $\mathcal{B}_3, \mathcal{B}_{4,t}, \mathcal{B}_5$--$\mathcal{B}_7$ retain full-tree setup $U \cdot C_{\mathrm{all}}$ because two-phase \tg{SM-TCR} registers Phase-1 targets before $(P_1, \ldots, P_U)$ is disclosed while $\BadCol$ covers unvisited subtrees along an arbitrary forged $J^*$, and in $G_{2.t}$/$G_3$ each \tg{WOTS-MT} public key depends on its honest cut-point $d_c$ recursively down to the $2^H$ FORS roots~\mref{M12}, \mref{M13}. The counts refer to a memoized implementation: whereas the HOL registration algorithm replays a plan against the stored prefix to specify which request comes next, storing each completed subtree and indexing responses by address yields the stated work bound. For fixed profiles the verification and extraction paths have bounded length; comparing and logging variable-length messages also charges their total length.
+ \end{remark}
+ 
+ \begin{remark}[Straight-line quantum applicability]
+ \label{rem:quantum}
+-Because every reduction in Theorem~\ref{thm:main} is straight-line---running the adversary once over classical requests and replies without rewinding or copying its private state---the same reductions apply to a quantum adversary that interacts with the games classically, provided the primitive games are hard against such adversaries. The formal strategies in this paper are classical (quantum multi-target search depends on the query model~\cite{HRS16}); the companion white-box study~\cite{blincs_whitebox} prices reversible circuits for the concrete primitive (Section~\ref{sec:scope}).
++Because every reduction in Theorem~\ref{thm:main} is straight-line---running the adversary once over classical requests and replies without rewinding or copying its private state---the same reductions apply to a quantum adversary that interacts with the games classically, provided the primitive games are hard against such adversaries. The formal strategies in this paper are classical (quantum multi-target search depends on the query model~\cite{HRS16}); the companion white-box study~\cite{blincs_whitebox} prices reversible circuits for the concrete primitive (Section~\ref{sec:scope}). Two physical and modeling boundaries govern post-quantum interpretation of this conditional lift:
++\begin{enumerate}[leftmargin=1.6em,itemsep=1.5pt,topsep=2pt]
++  \item \textbf{Depth-bounded and 2D physical quantum cost (no naive Grover halving):} Unconstrained oracle query counting can mislead because parallelizing quantum search across $P_q$ machines of serial circuit depth $D_{\max}$ achieves success probability $O(P_q D_{\max}^2 / 2^N)$~\cite{zalka1999grover,HRS16}, forcing total quantum work $\Omega(2^N / D_{\max})$ whenever $D_{\max} \le 2^{N/2}$ (NIST's post-quantum call specifies $\mathrm{MAXDEPTH} \in \{2^{40}, 2^{64}, 2^{96}\}$~\cite{nist2016pqcall}). Under realistic two-dimensional area--time ($AT$) circuit layout, wire-routing and parallelization penalties~\cite{wiener2004,bernstein2009sharcs}---together with realistic accounting of non-uniform precomputation cost~\cite{bernstein2012nonuniform}---further shape the physical cost of both quantum search and multi-target collision finding. Formalizing 2D $AT$ circuits inside black-box reductions is outside this paper's scope; concrete reversible-circuit pricing is deferred to the companion white-box study~\cite{blincs_whitebox}.
++  \item \textbf{Classical-only idealized FORS analysis:} The idealized-$\tgu{H_msg}$ coverage bounds of Section~\ref{sec:fors} (Theorem~\ref{thm:fors}, equation~\eqref{eq:itsr}, Proposition~\ref{prop:coverage}) count classical queries $q_H$ only; quantum random-oracle (\tg{QROM}) compressed-oracle \tg{ITSR} analysis lies outside this paper (Section~\ref{sec:scope}).
++\end{enumerate}
+ \end{remark}
+ 
+ \needspace{12\baselineskip}
+@@ -768,7 +772,7 @@
+   p_{\mathrm{NA}} < 2^{-112}\ (m{=}10), \qquad
+   p_{\mathrm{NA}} < 2^{-69}\ (m{=}100),
+ \]
+-with minima $-\log_2 p_{\mathrm{NA}} \approx 133.21$, $112.38$, and $69.65$\,bits (rounded to nearest; $69.6481$ vs.\ $69.6487$ at $H{=}30$) attained at $H = 30$, $30$, and $31$, respectively. Generator width $\beta$ does not enter this idealized calculation, and the adaptive coupling~\eqref{eq:itsr} applies verbatim at every $H$.
++with minima $-\log_2 p_{\mathrm{NA}} \approx 133.21$, $112.38$, and $69.65$\,bits (rounded to nearest; $69.6481$ vs.\ $69.6487$ at $H{=}30$) attained at $H = 30$, $30$, and $31$, respectively (complete 66-case outward-rounded table in Appendix~\ref{app:coverage}). Generator width $\beta$ does not enter this idealized calculation, and the adaptive coupling~\eqref{eq:itsr} applies verbatim at every $H$.
+ \end{proposition}
+ \end{thmframe}
+ 
+@@ -783,7 +787,7 @@
+   (56,\, 261822\cdot 10^{21})\ (10\times),\qquad
+   (215,\, 109870\cdot 10^{31})\ (100\times),
+ \]
+-and for every $H \neq 30$ take the least $c \ge 1$ for which subtracting the lower Binomial masses for $r=0,\ldots,c$ from one gives at most $1/(UB)$, setting $r_0 = c$ and $R = \lceil c^{16}/32\rceil$. Table~\ref{tab:fors} and Proposition~\ref{prop:coverage} report decimal entries rounded to nearest.
++and for every $H \neq 30$ take the least $c \ge 1$ for which subtracting the lower Binomial masses for $r=0,\ldots,c$ from one gives at most $1/(UB)$, setting $r_0 = c$ and $R = \lceil c^{16}/32\rceil$. Table~\ref{tab:fors} and Proposition~\ref{prop:coverage} report decimal entries rounded to nearest. Appendix~\ref{app:coverage} (Table~\ref{tab:prop41_full}) additionally tabulates strictly truncated 4-decimal outward-rounded lower bounds across all 66 $(H, m)$ cases.
+ 
+ \section{Formal Verification in Lean~4 and HOL~Light}
+ \label{sec:mech}
+@@ -891,7 +895,7 @@
+ \paragraph{Trust boundary.}
+ \emph{What the kernels establish:} Lean~4 and HOL~Light check finite, classical experiments over arbitrary primitive functions from the same mathematical specification. Full byte-level reductions are mechanized for the reference $\SLINCS[128]$ profile ($[8,8,14]$, $\beta = 1$), while for $N\in\{144,160\}$ both check folding extraction, structural counts, and the single-user $H=30$ FORS certificates. The abstract capped byte-game theorem separates all three primitive roles; the packed specialization at commit~\tg{\pinnedshort} instantiates both short-input roles with one unspecified tag-separated function and a second unspecified message hash.
+ 
+-\emph{What is proved on paper:} Arguments outside the kernels cover Theorem~\ref{thm:main}'s non-reference heights ($14 \le H \le 35$, $H \neq 30$), wider generator bindings ($\beta > 1$), and full sibling reductions ($N \in \{144, 160\}$), Corollary~\ref{cor:short} for SLINCS-s across every supported profile, Proposition~\ref{prop:coverage}'s 22-height $\SLINCS[128]$ coverage sweep, the efficient simulator's runtime and storage, the adaptive \tg{ITSR} coupling~\eqref{eq:itsr} and decimal enclosures, and the straight-line quantum lift (Remark~\ref{rem:quantum}). Simulator setup figures ($U{\cdot}C_{\mathrm{all}}$ and Corollary~\ref{cor:concrete}) measure proof-simulation overhead rather than attack cost (the SLH-DSA setup figure applies our accounting and is not a bound stated in~\cite{HK22,BDHMS24}), and the idealized FORS occupancy margins of Section~\ref{sec:fors} are classical fresh-digest bounds rather than concrete quantum or whole-implementation security ratings.
++\emph{What is proved on paper:} Arguments outside the kernels cover Theorem~\ref{thm:main}'s non-reference heights ($14 \le H \le 35$, $H \neq 30$), wider generator bindings ($\beta > 1$), and full sibling reductions ($N \in \{144, 160\}$), Corollary~\ref{cor:short} for SLINCS-s across every supported profile, Proposition~\ref{prop:coverage}'s 22-height $\SLINCS[128]$ coverage sweep, Appendix~\ref{app:dspr}'s optional multi-user \tg{SM-DSPR} corollary (Corollary~\ref{cor:mu_dspr}), the efficient simulator's runtime and storage, the adaptive \tg{ITSR} coupling~\eqref{eq:itsr} and decimal enclosures, and the straight-line quantum lift (Remark~\ref{rem:quantum}). Simulator setup figures ($U{\cdot}C_{\mathrm{all}}$ and Corollary~\ref{cor:concrete}) measure proof-simulation overhead rather than attack cost (the SLH-DSA setup figure applies our accounting and is not a bound stated in~\cite{HK22,BDHMS24}), and the idealized FORS occupancy margins of Section~\ref{sec:fors} are classical fresh-digest bounds rather than concrete quantum or whole-implementation security ratings.
+ 
+ \emph{Implementation and primitive scope:} Imperative implementation correctness~\cite{blincs_spec} and concrete primitive cryptanalysis~\cite{blincs_whitebox} are addressed separately. As empirical conformance checks alongside the proofs, the C generator reproduces the \href{https://github.com/servil-software-factory/blincs-paper/blob/\pinnedsha/blincs_v2_kat.json}{test-vector file} byte for byte and the Python reference checks three end-to-end vectors and 87 negative tests~\cite{blincs_spec}.
+ 
+@@ -1020,7 +1024,7 @@
+ \section[Four-Game SM-DSPR Bridge]{Comparative Analysis of the Four-Game \tg{SM-DSPR} Bridge}
+ \label{app:dspr}
+ 
+-The SPHINCS$^+$ proof in~\cite{BHKNRS19} uses decisional second-preimage resistance~\cite{BH19} on chains as well as FORS. The later proofs~\cite{HK22,BDHMS24} retain it on FORS leaves. This appendix isolates what SLINCS's direct \tg{SM-oPRE} game avoids: a function-dependent baseline lacking an efficient black-box test and a factor-3 bridge (sharp for the signed gap; Remark~\ref{rem:dspr_remark}). Theorem~\ref{thm:main} does not rely on this bridge.
++The SPHINCS$^+$ proof in~\cite{BHKNRS19} uses decisional second-preimage resistance~\cite{BH19} on chains as well as FORS. The later proofs~\cite{HK22,BDHMS24} retain it on FORS leaves. This appendix isolates what SLINCS's direct \tg{SM-oPRE} game avoids: a function-dependent baseline lacking an efficient black-box test and a factor-3 bridge (sharp for the signed gap; Remark~\ref{rem:dspr_remark}). Theorem~\ref{thm:main} does not rely on this bridge. Corollary~\ref{cor:mu_dspr} below records the optional multi-user \tg{SM-DSPR} $+ 3{\cdot}\tg{SM-TCR}$ bound on the fixed-list FORS-leaf specialization of \tg{SM-oPRE} used by $\mathcal{B}_6$.
+ 
+ \begin{thmframe}
+ \begin{proposition}[Exact Four-Game \tg{SM-DSPR} Identity and Sharp Factor-3 Bridge]
+@@ -1041,9 +1045,86 @@
+ 
+ \begin{remark}[Fiber-size step, signed-gap note, and falsifiability]
+ \label{rem:dspr_remark}
+-Consider a fiber $f^{-1}(y)$ of size $m\ge 2$. If $A(y)$ lies in the fiber, exactly one input satisfies $W_2^{=}$ and the other $m-1$ satisfy $W_2$. Otherwise neither event occurs. Summing gives $|W_2^{=}|\le|W_2|$, the premise of~\mref{M19}. For uniform $x$, substitute part~(1) into $\Pr[W_1]=\Pr[W_2]+\Pr[W_2^{=}]+\Pr[W_3]$ to obtain part~(2). The gap in part~(3) is signed. Its value $-1/4$ becomes zero under positive-part truncation, so the example does not prove optimality of the factor in the EasyCrypt bound~\cite{BDHMS24}. In general the predicate and its function-dependent baseline do not come with efficient black-box tests. Theorem~\ref{thm:main} instead retains \tg{SM-PRE} and adaptive-opening \tg{SM-oPRE}, so it needs neither that baseline nor the factor-3 bridge.
++Consider a fiber $f^{-1}(y)$ of size $m\ge 2$. If $A(y)$ lies in the fiber, exactly one input satisfies $W_2^{=}$ and the other $m-1$ satisfy $W_2$. Otherwise neither event occurs. Summing gives $|W_2^{=}|\le|W_2|$, the premise of~\mref{M19}. For uniform $x$, substitute part~(1) into $\Pr[W_1]=\Pr[W_2]+\Pr[W_2^{=}]+\Pr[W_3]$ to obtain part~(2). The gap in part~(3) is signed. Its value $-1/4$ becomes zero under positive-part truncation, so the example does not prove optimality of the factor in the EasyCrypt bound~\cite{BDHMS24}. In general the predicate and its function-dependent baseline do not come with efficient black-box tests. Theorem~\ref{thm:main} instead retains \tg{SM-PRE} and adaptive-opening \tg{SM-oPRE}, so it needs neither that baseline nor the factor-3 bridge. (For positive-part truncation on the named generic converters, $\Omega = \Gamma = \{0,1,2,3\}$ with $f(1)=0$, $f(x)=x$ otherwise, and $A(y)=y$ gives $\Pr[W_1]=1$, $\Pr[x^*=x]=3/4$, $\Pr[W_2]=1/4$, and strictly positive decisional gap $\Delta = +1/4$, attaining equality in both $\Pr[W_1] = \Delta + 3\Pr[W_2]$ and $\Pr[x^*=x] = \Delta + 2\Pr[W_2]$.)
+ \end{remark}
++
++\begin{definition}[Fixed-list multi-user \tg{SM-DSPR} with adaptive selection]
++\label{def:mu_dspr}
++Under the fixed-list FORS-leaf specialization of Definition~\ref{def:assumptions}(6) used by $\mathcal{B}_6$ (public seeds $P = (P_1,\ldots,P_U)$ conditioned on $G$, fixed list of $N_{\mathrm{fors}} = p_{\mathrm{fors}}$ distinct pairs $(u_j, \addr_j)$ in domain \tg{0x5}, independent uniform preimages $x = (x_1,\ldots,x_{N_{\mathrm{fors}}}) \leftarrow (\{0,1\}^{8n})^{N_{\mathrm{fors}}}$), a distinguisher $\mathcal{D}$ receives $(P, x)$ (with unit-cost random access to $x$) and outputs either $\bot$ or $(j^*, b) \in \{1,\ldots,N_{\mathrm{fors}}\} \times \{0,1\}$. Write $\mathrm{SP}_j(x_j) := \mathbb{I}[\exists x' \neq x_j,\, C_1(P_{u_j}, x', \addr_j) = C_1(P_{u_j}, x_j, \addr_j)]$ and $\mathrm{val}$ for the event that $\mathcal{D}$ outputs a non-$\bot$ pair $(j^*, b)$. Define
++\[
++  \Adv^{\mathrm{SM\text{-}DSPR}}_{U,\omega,N_{\mathrm{fors}}}(\mathcal{D})
++  \;:=\; \max\!\Bigl\{0,\; \Prob{\mathrm{val} \wedge b = \mathrm{SP}_{j^*}(x_{j^*})} - \Prob{\mathrm{val} \wedge \mathrm{SP}_{j^*}(x_{j^*}) = 1}\Bigr\}.
++\]
++\end{definition}
++
++\begin{thmframe}
++\begin{corollary}[Optional multi-user \tg{SM-DSPR} $+ 3{\cdot}\tg{SM\text{-}TCR}$ bound on fixed-list \tg{SM-oPRE}]
++\label{cor:mu_dspr}
++For any fixed-list \tg{SM-oPRE} adversary $\mathcal{B}_6$ (the non-adaptive challenge-list specialization of Definition~\ref{def:assumptions}(6) on all $N_{\mathrm{fors}}$ FORS leaves, with at most $q_{\mathrm{open}}$ openings), there exist explicit straight-line reductions $\mathcal{D}$ (against Definition~\ref{def:mu_dspr}) and $\mathcal{B}_{\mathrm{tcrF}}$ (against fixed-list two-phase \tg{SM-TCR} on the $N_{\mathrm{fors}}$ FORS leaves, Definition~\ref{def:assumptions}(3)), each running in the time of $\mathcal{B}_6$ plus $N_{\mathrm{fors}} + O(q_{\mathrm{open}} + 1)$ leaf evaluations and bookkeeping steps, such that
++\[
++  \Adv^{\mathrm{SM\text{-}oPRE}}_{U,\omega,N_{\mathrm{fors}},q_{\mathrm{open}}}(\mathcal{B}_6)
++  \;\le\; \Adv^{\mathrm{SM\text{-}DSPR}}_{U,\omega,N_{\mathrm{fors}}}(\mathcal{D})
++     \;+\; 3\,\Adv^{\mathrm{SM\text{-}TCR}}_{U,\omega,N_{\mathrm{fors}}}(\mathcal{B}_{\mathrm{tcrF}}).
++\]
++\end{corollary}
++\end{thmframe}
++
++\begin{proof}
++Given $(P, x)$, reduction $\mathcal{D}$ computes $y_j = C_1(P_{u_j}, x_j, \addr_j)$ for all $j$, runs $\mathcal{B}_6(P, (y_j))$ answering each $\mathcal{O}_{\mathrm{open}}(j)$ query with $x_j$ (recording $j \in Q_{\mathrm{open}}$), and when $\mathcal{B}_6$ outputs a valid unopened preimage $(j^*, x')$ ($j^* \notin Q_{\mathrm{open}}$ and $C_1(P_{u_{j^*}}, x', \addr_{j^*}) = y_{j^*}$), outputs $(j^*, \mathbb{I}[x' \neq x_{j^*}])$; otherwise $\mathcal{D}$ outputs $\bot$ (contributing $0$ to both the score and the baseline). Reduction $\mathcal{B}_{\mathrm{tcrF}}$ samples $x$ locally in Phase~1, registers all $N_{\mathrm{fors}}$ tuples $(u_j, \addr_j, x_j)$ blindly with $\mathcal{O}_{\mathrm{target}}$ to obtain $(y_j)$, then in Phase~2 (after receiving $P$) runs $\mathcal{B}_6(P, (y_j))$ answering $\mathcal{O}_{\mathrm{open}}(j)$ with $x_j$ and outputs $(j^*, x')$ whenever $\mathcal{B}_6$ succeeds with $x' \neq x_{j^*}$.
++
++Write $\mathrm{val}$ for a valid unopened preimage output $(j^*, x')$ of $\mathcal{B}_6$, and set $A_{\mathrm{other}} := \Prob{\mathrm{val} \wedge x' \neq x_{j^*}}$, $A_{\mathrm{same}} := \Prob{\mathrm{val} \wedge x' = x_{j^*}}$, $A_{\mathrm{many}} := \Prob{\mathrm{val} \wedge x' = x_{j^*} \wedge \mathrm{SP}_{j^*}(x_{j^*}) = 1}$, $A_{\mathrm{base}} := \Prob{\mathrm{val} \wedge \mathrm{SP}_{j^*}(x_{j^*}) = 1}$, and $A_{\mathrm{corr}} := \Prob{\mathrm{val} \wedge \mathbb{I}[x' \neq x_{j^*}] = \mathrm{SP}_{j^*}(x_{j^*})}$. Pointwise on every outcome:
++\begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=1pt]
++  \item $\mathrm{val}$ partitions disjointly into $(x' = x_{j^*})$ and $(x' \neq x_{j^*})$, so $\Prob{\mathrm{val}} = A_{\mathrm{same}} + A_{\mathrm{other}}$.
++  \item On $\mathrm{val} \wedge x' \neq x_{j^*}$, $x'$ witnesses $\mathrm{SP}_{j^*}(x_{j^*}) = 1$, so both $\mathrm{corr}$ and $\mathrm{base}$ hold; on $\mathrm{val} \wedge x' = x_{j^*} \wedge \mathrm{SP}_{j^*}=1$, $\mathrm{base}$ holds and $\mathrm{corr}$ fails; on $\mathrm{val} \wedge x' = x_{j^*} \wedge \mathrm{SP}_{j^*}=0$, $\mathrm{corr}$ holds and $\mathrm{base}$ fails. Summing yields $A_{\mathrm{same}} + A_{\mathrm{base}} = A_{\mathrm{corr}} + 2 A_{\mathrm{many}}$.
++  \item Partition the event $\mathrm{val}$ disjointly by the fixed realized output index $j^* = j_0 \in \{1, \ldots, N_{\mathrm{fors}}\}$. For each fixed $j_0$, condition on $P$, $\mathcal{B}_6$'s coins, all images $(y_j)$, and all preimages $(x_j)_{j \neq j_0}$ restricted to runs that satisfy $\mathrm{val} \wedge j^* = j_0$ (in particular $j_0 \notin Q_{\mathrm{open}}$). Because $\mathcal{B}_6$ never opens $j_0$ on any such run, its entire adaptive transcript and output $(j_0, x')$ depend on $x_{j_0}$ solely through $y_{j_0}$: replacing $x_{j_0}$ by any other $x''$ in the fiber $f_{j_0}^{-1}(y_{j_0})$ preserves the entire execution, $j_0 \notin Q_{\mathrm{open}}$, and $(j_0, x')$ identically. Thus on every multi-preimage fiber ($m_{\mathrm{fib}} \ge 2$), at most one value of $x_{j_0}$ equals $x'$ while the remaining $m_{\mathrm{fib}} - 1 \ge 1$ values differ from $x'$. Summing over $j_0$ yields $A_{\mathrm{many}} \le A_{\mathrm{other}}$.
++\end{itemize}
++Combining these three relations yields $\Prob{\mathrm{val}} = (A_{\mathrm{corr}} - A_{\mathrm{base}}) + 2 A_{\mathrm{many}} + A_{\mathrm{other}} \le \max\{0, A_{\mathrm{corr}} - A_{\mathrm{base}}\} + 3 A_{\mathrm{other}} = \Adv^{\mathrm{SM\text{-}DSPR}}(\mathcal{D}) + 3\,\Adv^{\mathrm{SM\text{-}TCR}}(\mathcal{B}_{\mathrm{tcrF}})$. (This paper corollary extends~\mref{M19}--\mref{M20}; Theorem~\ref{thm:main} retains directly checkable \tg{SM-oPRE} by default because neither $\mathrm{SP}_j$ nor its function-dependent baseline admits an efficient black-box test.)
++\end{proof}
+ 
++\section[66-Case Coverage Table]{Complete 66-Case Classical FORS Coverage Table (Proposition~\ref{prop:coverage})}
++\label{app:coverage}
++
++Table~\ref{tab:prop41_full} lists every witness cutoff $r_0$ and resulting classical worst-user negative-association bound $-\log_2 p_{\mathrm{NA}}$ (in bits, truncated to 4 decimal places as strict conservative lower bounds) across all 22 $\SLINCS[128]$ heights $14 \le H \le 35$ and all three multipliers $m \in \{1, 10, 100\}$ at $U = 10^{15}$ and $(k, a) = (16, 11)$. At $H = 30$, $R$ takes the Section~\ref{sec:fors} witness values $183587{\cdot}10^{15}$ ($1\times$), $261822{\cdot}10^{21}$ ($10\times$), and $109870{\cdot}10^{31}$ ($100\times$); for every $H \neq 30$, $R = \lceil r_0^{16}/32 \rceil$. Whereas \tgu{check_fors_bounds.py} at commit~\tg{\pinnedshort} encloses 512 Binomial terms at $H{=}30$, all 66 entries here are computed by an accompanying unpinned verification script using outward-rounded integer arithmetic on a $2^{-640}$ grid (directed binary powering on $(1{-}1/B)^{q_s}$, 600 outward-rounded enclosures of Binomial terms with tail remainder bounded above by $1 - \sum_{r=0}^{599} \underline{\Pr}[O{=}r]$, exact rational Taylor enclosure $34.538776394910684 < \ln(10^{15}) < 34.538776394910686$, and 256-bit directed powering, using $\ln(1{+}x) \ge x - x^2/2$ and $\ln(1{+}1/R) < 1/R$ on the upper-bound side), confirming all 66 strict lower bounds, the three strict inequalities ($>133$, $>112$, $>69$\,bits), and all three unique minimizing heights via directed upper bounds strictly below the smallest competing lower bound (at $1\times$, $H{=}30$ gives $-\log_2 p_{\mathrm{NA}} < 133.2116 < 133.4321$ at $H{=}29$; at $10\times$, $H{=}30$ gives $-\log_2 p_{\mathrm{NA}} < 112.3756 < 112.7049$ at $H{=}31$; and at $100\times$, $H{=}31$ gives $-\log_2 p_{\mathrm{NA}} < 69.6482 < 69.6483$ at $H{=}32$ and $< 69.6487$ at $H{=}30$).
++
++\begin{table}[htbp]
++\centering
++\caption{Complete 66-case classical worst-user NA FORS bounds ($U{=}10^{15}$, $k{=}16$, $a{=}11$) for Proposition~\ref{prop:coverage}. Each cell lists $(r_0,\, -\log_2 p_{\mathrm{NA}})$; bold entries mark the global minimum per multiplier.}
++\label{tab:prop41_full}
++\fontsize{6.3}{7.3}\selectfont
++\setlength{\tabcolsep}{2.8pt}
++\begin{tabular}{r r r r r | r r r r r}
++\toprule
++$H$ & $q_{\max}(H)$ & $1\times\ (r_0,\,\text{b})$ & $10\times\ (r_0,\,\text{b})$ & $100\times\ (r_0,\,\text{b})$ &
++$H$ & $q_{\max}(H)$ & $1\times\ (r_0,\,\text{b})$ & $10\times\ (r_0,\,\text{b})$ & $100\times\ (r_0,\,\text{b})$ \\
++\midrule
++14 & 1,000 & 10,\ 136.6329 & 17,\ 123.9181 & 40,\ 104.3491 &
++25 & 13,335,214 & 17,\ 134.8611 & 36,\ 117.0448 & 116,\ 87.2171 \\
++15 & 2,371 & 10,\ 136.7380 & 18,\ 123.4205 & 43,\ 103.0566 &
++26 & 31,622,776 & 18,\ 134.5716 & 39,\ 116.2727 & 130,\ 83.9191 \\
++16 & 5,623 & 11,\ 136.4255 & 19,\ 122.7473 & 47,\ 101.9478 &
++27 & 74,989,420 & 19,\ 134.2068 & 43,\ 115.7436 & 146,\ 80.4506 \\
++17 & 13,335 & 11,\ 136.3739 & 21,\ 122.4302 & 52,\ 101.1031 &
++28 & 177,827,941 & 20,\ 133.6947 & 46,\ 114.5403 & 164,\ 76.9005 \\
++18 & 31,622 & 12,\ 136.3202 & 22,\ 121.9688 & 57,\ 99.9079 &
++29 & 421,696,503 & 22,\ 133.4321 & 50,\ 113.4378 & 184,\ 73.2961 \\
++19 & 74,989 & 12,\ 135.6055 & 24,\ 121.3594 & 63,\ 98.7877 &
++30 & 1,000,000,000 & \textbf{23,\ 133.2115} & \textbf{56,\ 112.3755} & 215,\ 69.6487 \\
++20 & 177,827 & 13,\ 136.0505 & 25,\ 120.6797 & 69,\ 97.3513 &
++31 & 2,000,000,000 & 23,\ 133.9234 & 55,\ 112.7049 & \textbf{208,\ 69.6481} \\
++21 & 421,696 & 14,\ 135.7794 & 27,\ 120.1776 & 76,\ 95.8482 &
++32 & 4,000,000,000 & 23,\ 134.5062 & 56,\ 113.2213 & 209,\ 69.6483 \\
++22 & 1,000,000 & 15,\ 135.3103 & 29,\ 119.5140 & 85,\ 94.6580 &
++33 & 8,000,000,000 & 24,\ 135.4236 & 56,\ 113.4533 & 210,\ 69.6484 \\
++23 & 2,371,373 & 15,\ 135.0964 & 31,\ 118.6599 & 94,\ 92.7154 &
++34 & 16,000,000,000 & 24,\ 136.3241 & 56,\ 113.5850 & 211,\ 69.6485 \\
++24 & 5,623,413 & 16,\ 135.0666 & 34,\ 118.1776 & 104,\ 90.1693 &
++35 & 32,000,000,000 & 24,\ 137.1436 & 57,\ 113.7545 & 212,\ 69.6486 \\
++\bottomrule
++\end{tabular}
++\end{table}
++
++\FloatBarrier
++
+ \vspace{-4pt}
+ \section*{Acknowledgments}
+ Joseph Johnston (Shielded Labs) originated the constant-sum multi-tree Winternitz (\tg{WOTS-MT}) encoding used throughout $\SLINCS$. We thank him, Devon Jonte for the white-box study and quantum cost model~\cite{blincs_whitebox}, and the developers of Lean~4 and HOL~Light for their proof kernels.
+@@ -1052,6 +1133,8 @@
+ \begin{thebibliography}{99}\fontsize{6.4}{7.5}\selectfont\setlength{\itemsep}{-0.5pt}\setlength{\parskip}{0pt}
+ \bibitem{BDG23} M.\ Barbosa, F.\ Dupressoir, B.\ Gr\'egoire, A.\ H\"ulsing, M.\ Meijers, and P.-Y.\ Strub, \emph{Machine-Checked Security for XMSS as in RFC~8391 and SPHINCS$^+$}, CRYPTO 2023, LNCS~14085, pp.~421--454, 2023, DOI: \tg{10.1007/978-3-031-38554-4\_14}.
+ \bibitem{BDHMS24} M.\ Barbosa, F.\ Dupressoir, A.\ H\"ulsing, M.\ Meijers, and P.-Y.\ Strub, \emph{A Tight Security Proof for SPHINCS$^+$, Formally Verified}, ASIACRYPT 2024, LNCS~15487, pp.~35--67, 2024, DOI: \tg{10.1007/978-981-96-0894-2\_2} (\href{https://eprint.iacr.org/2024/910}{IACR ePrint 2024/910}). EasyCrypt source: \href{https://github.com/MM45/FV-SPHINCSPLUS-EC/blob/a28e4c53897a4bb57b575a177225862d48f824b7/proofs/SPHINCS_PLUS.ec\#L4338}{\tg{EUFCMA\_SPHINCS\_PLUS}} at \tg{a28e4c5}.
++\bibitem{bernstein2009sharcs} D.\ J.\ Bernstein, \emph{Cost Analysis of Hash Collisions: Will Quantum Computers Make SHARCS Obsolete?}, SHARCS 2009, pp.~105--118, 2009, \url{https://cr.yp.to/hash/collisioncost-20090823.pdf}.
++\bibitem{bernstein2012nonuniform} D.\ J.\ Bernstein and T.\ Lange, \emph{Non-uniform Cracks in the Concrete: The Power of Free Precomputation}, IACR ePrint Archive 2012/318, 2012.
+ \bibitem{BH19} D.\ J.\ Bernstein and A.\ H\"ulsing, \emph{Decisional Second-Preimage Resistance: When Does SPR Imply PRE?}, ASIACRYPT 2019, LNCS~11923, pp.~33--62, 2019.
+ \bibitem{BHKNRS19} D.\ J.\ Bernstein, A.\ H\"ulsing, S.\ K\"olbl, R.\ Niederhagen, J.\ Rijneveld, and P.\ Schwabe, \emph{The SPHINCS$^+$ Signature Framework}, ACM CCS 2019, pp.~2129--2146, 2019 (full version: IACR ePrint 2019/1086).
+ \bibitem{blincs_design} Zooko Wilcox (Shielded Labs) with extensive use of AI, \emph{SLINCS and BLINCS: Design Rationale and Scope}, December 2026, \url{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf}.
+@@ -1063,10 +1146,13 @@
+ \bibitem{JP83} K.\ Joag-Dev and F.\ Proschan, \emph{Negative Association of Random Variables with Applications}, Annals of Statistics 11(1), pp.~286--295, 1983.
+ \bibitem{KKF21} M.\ Kudinov, E.\ Kiktenko, and A.\ Fedorov, \emph{Security Analysis of the W-OTS$^+$ Signature Scheme: Updating Security Bounds}, Matematicheskie Voprosy Kriptografii, 12(2):129--145, 2021, DOI: \tg{10.4213/mvk362}.
+ \bibitem{Nao03} M.\ Naor, \emph{On Cryptographic Assumptions and Challenges}, CRYPTO 2003, LNCS~2729, pp.~96--109, 2003.
++\bibitem{nist2016pqcall} National Institute of Standards and Technology (NIST), \emph{Submission Requirements and Evaluation Criteria for the Post-Quantum Cryptography Standardization Process}, December 2016.
+ \bibitem{blake3spec} J.\ O'Connor, J.-P.\ Aumasson, S.\ Neves, and Z.\ Wilcox-O'Hearn, \emph{BLAKE3: One Function, Fast Everywhere} (\tg{v2021-11-02}, commit \tg{ac78a71}), 2021, \url{https://github.com/BLAKE3-team/BLAKE3-specs}.
+ \bibitem{PKC22} R.\ Perlner, J.\ Kelsey, and D.\ Cooper, \emph{Breaking Category Five SPHINCS$^+$ with SHA-256}, PQCrypto 2022, LNCS~13512 / IACR ePrint 2022/1061, 2022.
+ \bibitem{SBKAM17} M.\ Stevens, E.\ Bursztein, P.\ Karpman, A.\ Albertini, and Y.\ Markov, \emph{The First Collision for Full SHA-1}, CRYPTO 2017, LNCS~10401, pp.~570--596, 2017.
+ \bibitem{Wang05} X.\ Wang and H.\ Yu, \emph{How to Break MD5 and Other Hash Functions}, EUROCRYPT 2005, LNCS~3494, pp.~19--35, 2005.
++\bibitem{wiener2004} M.\ J.\ Wiener, \emph{The Full Cost of Cryptanalytic Attacks}, Journal of Cryptology, 17(2):105--124, 2004.
++\bibitem{zalka1999grover} C.\ Zalka, \emph{Grover's Quantum Searching Algorithm is Optimal}, Physical Review A, 60(4):2746--2751, 1999.
+ \end{thebibliography}
+ 
+ \end{document}

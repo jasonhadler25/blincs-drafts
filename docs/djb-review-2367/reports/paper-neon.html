@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Panel B (Cold Full-Paper Review as DJB) — Gemini-4-Neon</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:21px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to Dual-Panel DJB Review Hub</a></div>
+<h1>Panel B (Cold Full-Paper Review as DJB) — Gemini-4-Neon</h1>
+<p class="sub">Verbatim fresh-context simulated-DJB review (sanitized of any workstation paths).</p>
+<pre class="md">### Critical / Blocking
+
+1. **The &quot;direct multi-user&quot; reduction loses ~99 bits at $U = 10^{15}$ and buys zero concrete security over a naive $U\times$ hybrid for $t_{\mathcal A} \le 2^{96}$.**
+   Line 125 advertises that Theorem~\ref{thm:main} proves \tg{MU-EUF-CMA} across $U = 10^{15}$ keys &quot;without multiplying a single-key bound by $U$.&quot; Look at what actually happens in Theorem~\ref{thm:main} (line 495) and Corollary~\ref{cor:concrete} (line 613): reductions $\mathcal B_3, \mathcal B_{4,t}, \mathcal B_5, \mathcal B_6, \mathcal B_7$ must build all $U \cdot 2^H$ FORS slots, paying $S_0 = U C_{\mathrm{all}} \approx 2^{96.16}$ primitive calls for $\SLINCS[128]$ ($H=30$). Under the unit-slope classical model of Corollary~\ref{cor:concrete}(2), the setup overhead alone is $6\omega S_0/2^{128} \approx 2^{-29.26}$ (and $2^{-28.26}$ for $T \le 2 S_0$). Thus Theorem~\ref{thm:main} certifies **under 30 bits** of concrete multi-user security at $U = 10^{15}$. Worse, a naive $U$-loss hybrid over a single-key full-tree reduction gives $U \cdot (6 C_{\mathrm{all}}/2^N) = 6 U C_{\mathrm{all}}/2^N$—the *exact same* setup term (and better by $\omega=2$ at $N=160$). The direct multi-user proof improves on a naive hybrid only when $t_{\mathcal A} \gg 2^{96.16}$, where the bound is already vacuous.
+
+2. **The $L_{\mathrm{out}} \le W - 128$ hidden-state rule (line 154) is broken in the multi-user setting.**
+   Line 154 states that when outputting a slice of a $W$-bit internal state for $\beta &gt; 1$ in domains \tg{0x4}/\tg{0x8}, &quot;capping $L_{\mathrm{out}} \le W - 128$ leaves at least 128 state bits outside the slice.&quot; FORS signing opens raw 16-byte secrets from \tg{0x4} directly in signatures. Across $U = 10^{15}$ users, an attacker who observes raw outputs from a single $\beta$-block permutation call (e.g., via opened FORS leaves in the same group) faces only 128 unknown state bits per target. Multi-target inversion across $U = 10^{15}$ users (or $Q_s$ opened groups) recovers *some* user&#x27;s key in $\approx 2^{128}/U \approx 2^{78}$ work—far below $2^{128}$. The Keccak-$f[1600]$ example happens to hide 576 bits, but the stated $W - 128$ rule is unsound.
+
+3. **Omitting $\tg{root}$ from $\tgu{H_msg}$ sacrifices key-binding (BUFF) security for proof convenience at zero performance gain.**
+   Lines 269 and 359 omit $\tg{root}$ from $\tgu{H_msg}$ so the \tg{ITSR} challenger can issue $P_1, \ldots, P_U$ before building hypertrees. Unlike SLH-DSA (`H_msg(R, PK.seed, PK.root, M)`), this strips exclusive ownership / message-bound key commitment. Domain \tg{0x1} (\tg{K\_MSG}, line 201) currently feeds only 32 bytes ($R$) into a 64-byte single-block $\Pithf$ call; passing $R \parallel \tg{root}$ (48 bytes $\le 64$ bytes) costs **zero** extra primitive calls and preserves single-block hashing. Do not weaken the scheme&#x27;s real-world binding to simplify a reduction&#x27;s setup.
+
+4. **The PKC22 / multi-block motivation conflates 256-bit Category-5 chaining collisions with 128-bit truncated folding.**
+   Lines 66 and 87 cite Perlner–Kelsey–Cooper~\cite{PKC22} breaking round-3 SPHINCS$^+$-SHA-256 Category~5 via intermediate chaining values in multi-block $T_{\mathrm{len}}$, and claim \tg{QuadFold} removes this surface. PKC22 broke *256-bit* security by finding collisions on SHA-256&#x27;s *256-bit* internal chaining state ($\approx 2^{128}$ work), which never threatened Category~1. Meanwhile, $\SLINCS[128]$ truncates every intermediate \tg{QuadFold} node to **128 bits** ($C_4 = \Pi_{\mathrm{THF},16}$, lines 184–187), discarding half the state at every folding round. If a cryptanalyst ever obtains collision freedom on $\Pithf$, a 128-bit intermediate node has only $2^{64}$ birthday resistance, compared to $2^{128}$ for SHA-256&#x27;s 256-bit internal chain.
+
+---
+
+### Major
+
+1. **`SM-oPRE` vs. `SM-DSPR` mischaracterizes BH19 and replaces a hash property with a FORS-shaped interactive assumption.**
+   Lines 68, 130–132, and Appendix~\ref{app:dspr} attack \tg{SM-DSPR} for lacking an efficient black-box test of $\Pr[\mathrm{SP}=1]$ and present \tg{SM-oPRE} as preferable. BH19~\cite{BH19} introduced \tg{DSPR} to explain *when* standard \tg{SPR}/\tg{TCR} implies \tg{PRE} via a simple, non-interactive structural property of the hash function&#x27;s fiber sizes. By contrast, \tg{SM-oPRE} (Definition~\ref{def:assumptions}(6), line 402) is a bespoke, interactive, $10^{15}$-user, $2^{94.8}$-target, adaptive-opening assumption that mirrors FORS almost verbatim. Passing Naor&#x27;s falsifiability check by baking the scheme&#x27;s opening oracle into the primitive assumption is not stronger cryptanalysis; it merely shifts the burden out of the theorem. (Remark~\ref{rem:opre}&#x27;s random-function check and Corollary~\ref{cor:mu_dspr}&#x27;s proof are mathematically sound, though Corollary~\ref{cor:mu_dspr} inherits the $N_{\mathrm{fors}} \approx 2^{94.8}$ runtime.)
+
+2. **Apples-to-oranges comparisons against SLH-DSA.**
+   Lines 94, 956, Table~\ref{tab:tensions}, and Table~\ref{tab:metrics_compare} headline 1,200-byte smaller signatures and $3.79\times$ fewer verification calls than SLH-DSA-128s, while slashing the signature budget by $1.8 \times 10^{10}$ ($10^9$ vs. $2^{64}$, $H=30$ vs. $H=63$). Any SPHINCS$^+$ instantiation shrunk to $H=30$ reaps comparable savings. Figure~\ref{fig:compare}(a) (lines 913–938) and Table~\ref{tab:metrics_compare} (line 1005) further compare $U \cdot C_{\mathrm{all}}$ ($2^{96.2}$ vs. $2^{130.2}$ for SLH-DSA-128s)—a non-tight full-tree simulator artifact that the paper admits (lines 637, 898) is *not* a bound from~\cite{HK22,BDHMS24}. Meanwhile, Table~\ref{tab:metrics_compare} (line 1001) buries that $\SLINCS[128]$ KeyGen costs **5,079,039** calls ($17.7\times$ SLH-128s; $1{,}130\times$ SLH-128f) and routine signing requires a persistent **512 KiB** cache.
+
+3. **Inconsistent cost models: free $2^{100}$-byte RAM for reductions vs. 2D $AT$ physics for attackers.**
+   Remark~\ref{rem:quantum} (line 651) cites Wiener~\cite{wiener2004}, SHARCS~\cite{bernstein2009sharcs}, and Bernstein–Lange~\cite{bernstein2012nonuniform} to argue that realistic 2D $AT$ layout and wire routing penalize attackers. Yet Definition~\ref{def:assumptions} (line 382), Theorem~\ref{thm:main} (line 495), and Remark~\ref{rem:online} (line 642) silently assume a unit-cost RAM model over $O(U C_{\mathrm{all}}) \approx 2^{100}$ bytes of working memory for the paper&#x27;s own reductions, and never address classical non-uniform precomputation~\cite{bernstein2012nonuniform} outside a passing quantum footnote.
+
+4. **Overstated $100\times$-overuse margin and missing QROM `ITSR` analysis.**
+   Line 94 touts &quot;&gt;64 bits&quot; of idealized FORS coverage at $100\times$ overuse ($p_{\mathrm{NA}} \approx 2^{-69.65}$, Table~\ref{tab:fors}). Under~\eqref{eq:itsr} (lines 753–755), success scales as $(q_H+1)p_{\mathrm{NA}}$, so $2^{70}$ classical hash evaluations—routine for existing ASIC clusters—breaks the scheme with probability $\approx 1$. Even at $10\times$ overuse, $p_{\mathrm{NA}} \approx 2^{-112.38}$ drops well below 128-bit security. Moreover, Section~\ref{sec:fors} is purely classical; without a QROM compressed-oracle \tg{ITSR} bound (admitted at line 652), post-quantum security of the $10^9$ budget profiles remains unproved.
+
+5. **Formalization gap and unpinned verification script.**
+   Section~\ref{sec:scope} (lines 895–899) reveals that Lean~4 and HOL~Light check only one hardcoded profile ($N=128, H=30, \beta=1$) and that the packed specialization at commit \tg{\pinnedshort} actually *merges* $\Piprf$ and $\Pithf$ into one tag-separated function (line 896). All other heights ($H \neq 30$), $\beta &gt; 1$, $N \in \{144,160\}$, SLINCS-s, `eq:itsr`, Corollary~\ref{cor:mu_dspr}, and Proposition~\ref{prop:coverage} are paper-only. Worse, Appendix~\ref{app:coverage}&#x27;s 66-case certificate relies on an **unpinned** script (`certify_prop2_66cases.py`, line 1087), breaking the paper&#x27;s reproducibility claim.
+
+---
+
+### Minor
+
+1. **Profile omission from VK and unseparated $\beta$.** Line 143 notes that signature length identifies $H$ at $N=128$, inviting length-based multi-profile dispatch even though VK omits $(H, \beta)$. In addition, $\beta$ does not enter the \tg{0x4}/\tg{0x8} domain tags (Table~\ref{tab:domains}, line 218), so reusing $\tgu{sk_seed}$ across $\beta$ values collides at group $g=0$.
+2. **`certify_prop2_66cases.py` arithmetic vs. prose.** The directed-integer arithmetic in `certify_case_lower_bits` and `certify_case_upper_bits` is sound (monotone Taylor bounds, valid outward rounding, strict 256-bit powering checks). However, the docstring references stale numbering (&quot;Proposition 2&quot;, &quot;Table 14&quot;, lines 4, 8) instead of Proposition~4.1 and Table~\ref{tab:prop41_full}; line 284 defaults to `BLINCS_SECURITY_REDUCTION.tex`; and the script does not verify the $r_0$-selection rule stated at line 790.
+3. **Weak sharpness example in Proposition~\ref{prop:dspr}(3) (line 1040).** Showing factor~2 fails only when the signed gap is $-1/4$ is irrelevant to standard `max(0, ·)` \tg{DSPR}. Move the positive-gap example ($\Delta = +1/4$) from the parenthetical at line 1048 into the proposition itself.
+4. **Table~\ref{tab:fv_compare} (lines 981–982).** Note explicitly that BDHMS24&#x27;s EasyCrypt proof is parameterized over arbitrary SPHINCS$^+$ parameters, whereas this mechanization hardcodes $[8,8,14]$, $\beta=1$.
+
+---
+
+### Verdict
+
+**Major Revision.** The combinatorics, negative-association FORS bounds, and dual-kernel mechanization of the single reference profile are careful work, but the concrete security claims are oversold: a reduction with $2^{-29}$ setup overhead at $U=10^{15}$ does not justify claiming superior multi-user tightness, the $W - 128$ hidden-state rule is broken under multi-target attacks, omitting $\tg{root}$ from $\tgu{H_msg}$ is an unforced regression, and the SLH-DSA comparisons mix incompatible budgets and non-tight simulator artifacts. Fix the specification issues ($\tg{root}$ in \tg{0x1}, drop $W - 128$), pin all scripts, and strip the apples-to-oranges framing.
+</pre>
+</div></body></html>

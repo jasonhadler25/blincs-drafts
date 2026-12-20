@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Panel B (Cold Full-Paper Review as DJB) — Claude Opus 5.5</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:21px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to Dual-Panel DJB Review Hub</a></div>
+<h1>Panel B (Cold Full-Paper Review as DJB) — Claude Opus 5.5</h1>
+<p class="sub">Verbatim fresh-context simulated-DJB review (sanitized of any workstation paths).</p>
+<pre class="md"># Referee report: &quot;SLINCS: Stateless Digital Signatures from Symmetric Primitives&quot; (2367)
+
+## Critical / Blocking
+
+**C1. The verifying key does not bind the profile, and the paper says it doesn&#x27;t need to (l.143).** The claim is that signature length &quot;identifies the tree height.&quot; Table 2&#x27;s note (l.218) says every address offset is fixed across 14 ≤ H ≤ 35. The layer rule (l.305) gives every d=3 profile, H=23..35, the same layers 1–2: `[·,8,14]`, with `tree_1 &lt; 2^14` and `tree_2 = 0`.
+
+- **Same keys across profiles.** For the same `(sk_seed, P)`, profiles H=30 and H=31 produce identical layer-1 and layer-2 WOTS-MT keys, an identical root, and therefore an **identical VK**.
+- **One-time-key reuse.** The layer-1 one-time keys then sign *different* layer-0 roots (h₀=8 vs 9). That is two signatures under one WOTS-MT key, and the per-chain minimum cut forges.
+- **The same holds for d=2, H=15..22,** which all share the `[14]` top layer.
+- **Realistic trigger.** An operator &quot;raising the budget&quot; (l.92, Table 4) by changing profile while keeping the seeds triggers this. (S1) is arguably still satisfied, because both outputs *are* KeyGen outputs.
+- **β reuse (l.154) also leaks.** Logical pair `4g` under β=4 reuses the block at pair tweak `g` from β=1. Cuts with `d_c=0` then hand over another chain&#x27;s start.
+- **Fix:** put `(N, H, (h_ℓ), β)` into the domain or tweak, or derive `P` from it.
+
+**C2. Theorem 1 certifies almost nothing at the advertised scale.** Every non-PRF reduction pays T ≥ U·C_all = 2^96.16 (l.495, Rem. `rem:online`). Under the paper&#x27;s own unit-slope hypothesis (l.605), the six terms alone contribute 6·2^96.16/2^128 = **2^-29.26 for every adversary, including one running in time 1** (l.613). At U=1 the figure is 2^-79.09.
+
+- **What that means.** The proof gives roughly 29-bit multi-user and 79-bit single-user assurance for a &quot;128-bit&quot; scheme.
+- **Spin.** Calling this &quot;31.8 bits below 2^128&quot; (l.354, Table 9 l.633, Fig. 3a) is spin. The abstract (l.68) hides it.
+- **Cost model.** The figure prices a memoized simulator of about 2^100 bytes (l.642) at unit-cost random access (l.382). Under the area–time costing of Wiener and SHARCS&#x27;09, which the paper itself cites (l.651), the loss is far worse.
+- **Comparison.** Comparing this proof artifact against &quot;SLH-DSA 2^130.23&quot; is not a metric of anything.
+
+## Major
+
+**M1. Non-uniformity (Bernstein–Lange) refutes the PRF slope `c_prf·UT/2^256` (l.605).** Definition 1 takes &quot;the supremum over adversaries&quot; (l.382), which is exactly the definition BL12 attacked.
+
+- **Attack.** Fix τ ∈ 𝒯 and hard-code the sign of the roughly 2^-128 bias of `K ↦ bit₀(Π_PRF(K,ε,τ))`. Take the majority over U users. This achieves advantage ≈ √U·2^-128 ≈ **2^-103 at T ≈ 2^50, against a claimed 2^-156**.
+- **Scaled up.** With per-τ advice over all U·q_sk ≈ 2^94 blocks, the advantage is ≈2^-81 against a claimed 2^-112.
+- **Misuse of the citation.** The citation at l.651 attributes to BL12 something about &quot;precomputation cost shaping quantum search.&quot; BL12 says nothing of the kind.
+
+**M2. Omitting `root` from `H_msg` (l.359) gives away exclusive ownership.** Verification just recomputes μ_d. So for any honest pair (M, σ) and **any** P′, the key VK′ = (P′, Verify-recompute(P′, M, σ)) accepts σ.
+
+- This is trivial key substitution (DSKS, S-CEO, M-S-UEO in the BUFF sense).
+- SLH-DSA blocks it, because `PK.root` inside `H_msg` creates a fixed-point problem.
+- &quot;Cleanly decoupling&quot; is a security regression that the paper does not mention.
+
+**M3. &quot;Standard model&quot; is a headline (l.68, l.378); the decisive term is not.** ITSR is a new composite game on Π_msg∘Π_THF. It is quantified only with an idealized `H_msg` (§4, eq. (2)).
+
+- K_msg is public once R is returned. So ITSR implies eTCR-style collision resistance of Π_msg under a known key, on attacker-chosen multi-block messages.
+- Multi-block freedom is **moved, not removed**, despite l.87–89.
+
+**M4. Remark `rem:quantum` (l.651) contradicts itself.** The heading says &quot;No naive Grover halving.&quot; The paper&#x27;s own Ω(2^N/D_max) gives 2^64 at MAXDEPTH = 2^64 for N=128. That *is* exact halving.
+
+- SHARCS&#x27;09 concerns collision search (parallel rho versus BHT). It is cited ornamentally and never applied.
+- The FORS coverage of about 133 bits falls to roughly 2^67 under Grover. The paper does not address this.
+
+**M5. The &quot;W−128&quot; rule (l.154) is unsafe.** In domains 0x4 and 0x8 the only unknown input is `sk_seed`; the tweak, ε, and padding are public.
+
+- **Attack.** Reveal W−128 bits of a permutation output, guess the 128 hidden bits, invert, and check the input structure. This recovers `sk_seed` in **2^128 per key**, which means total key compromise.
+- That contradicts the 256-bit PRF slope.
+- **Fix:** require at least 256 hidden bits.
+
+**M6. The comparisons are unfair.**
+
+- **Unequal budgets.** Table 1, Fig. 3, and Table 6 compare a 10^9 budget against 2^64.
+- **Omitted comparators.** The paper ignores published reduced-count SPHINCS+ parameter sets and NIST&#x27;s reduced-count SLH-DSA work.
+- **Wrong cost unit.** &quot;Calls&quot; mixes BLAKE3 compressions with multi-block SHA-2 invocations. Report compressions and cycles.
+- **PKC22 does not transfer.** PKC22 (l.87) worked because n=32 equals SHA-256&#x27;s 256-bit chaining width. At n=16, intermediate-chaining collisions cost 2^128, so the multi-block motivation does not carry over to the 128-bit profile. Note also that QuadFold truncates a 256-bit state to 128 bits, exactly like SLH-128.
+
+**M7. The formal claims are overstated.**
+
+- **No running times.** The kernels check probability inequalities whose reductions&#x27; running times are **unverified** (l.898). All the concrete content of C2 is paper-only.
+- **One profile only.** Mechanization covers only H=30, β=1.
+- **Different adversary models.** HOL quantifies over adversaries choosing from a finite message list, while Lean uses messages shorter than 2^64 bytes (l.885). &quot;32 results checked in both kernels&quot; glosses over this.
+- **Underspecified siblings.** N=144 and N=160 are &quot;any injective fixed-sum encoder&quot; (l.143), with an address layout only sketched (l.218). Yet Theorem 1 claims them.
+
+## Minor
+
+- **l.764.** The claim δ &lt; 2^-157.34 ignores the 1/Pr[G] factor from l.420; it should read ≤ 2^-157.34·(1+ε).
+- **l.399.** BH19 defines no SM-TCR; cite BHKNRS19 and HK22 only.
+- **l.1137.** Cite BL12 as published at ASIACRYPT 2013 (LNCS 8270).
+- **Prop. 4.1 (l.775) and App. B.** &quot;Minima attained at H=31&quot; is the argmin of a *witness-dependent upper bound*. The 0.0006-bit separation (69.6481 vs. 69.6487) is numerology, not a property of coverage.
+- **The script&#x27;s arithmetic is sound.** I checked `certify_prop2_66cases.py`:
+  - directed rounding in `exp_neg_invB_bounds` and `pow_rat_*`;
+  - ln(1+x) ≤ x − x²/2 + x³/3 (valid for all x ≥ 0, since h′ = x³/(1+x));
+  - the truncated alternating series for ln(1+1/R);
+  - the Taylor remainder for ln 10^15;
+  - the `to_lo`/`to_hi` invariants.
+
+  One edge: `to_hi` can return m = 2^{M+1}. It is harmless only because `mul_hi` renormalizes.
+- **But the script is weak as evidence.**
+  - It is **unpinned** (l.1087).
+  - It parses the very TeX it certifies.
+  - It never checks the r₀ selection rule (l.790).
+  - It ignores Table 7&#x27;s uncertified decimals (114.01, 127.27, …) and Table 6&#x27;s SLH-DSA FORS values (133.7 / 60.9 / 193.9), which no artifact reproduces.
+- **Appendix A.** The signed-gap &quot;sharpness&quot; (Prop. `prop:dspr`(3)) is irrelevant to BH19&#x27;s positive-part DSPR, as Remark `rem:dspr_remark` concedes. Drop &quot;Tight&quot; from the proposition&#x27;s title.
+- **l.408.** &quot;Every game falsifiable&quot; with p_tcr = 2^95.8 registered targets is falsifiable only in the formal sense.
+- **l.66.** The sentence &quot;instead of reaching for potentially less secure alternatives&quot; is advertising, not science.
+
+## Verdict
+
+**Major Revision, bordering on Reject.** Two things must happen before anything else.
+
+1. **Fix the design.** Bind the profile (C1) and the root (M2).
+2. **Restate the security claims honestly.** State in the abstract what Theorem 1 actually guarantees numerically (C2). Drop any slope hypothesis that a one-line non-uniform attack breaks (M1).
+
+The engineering is careful. The security story, as written, is marketing wrapped around a proof whose concrete content the paper&#x27;s own numbers contradict.
+</pre>
+</div></body></html>

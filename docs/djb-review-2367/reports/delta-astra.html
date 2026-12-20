@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Panel A (Delta Review as DJB) — GPT-6.3-Astra</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:21px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to Dual-Panel DJB Review Hub</a></div>
+<h1>Panel A (Delta Review as DJB) — GPT-6.3-Astra</h1>
+<p class="sub">Verbatim fresh-context simulated-DJB review (sanitized of any workstation paths).</p>
+<pre class="md"># Technical review — `delta_2367.patch`
+
+**Verdict:** The mathematics in PR #6 is considerably better than the physical-cost discussion in PR #3. PR #7 has a reasonable numerical certification strategy but an inadequate reproducibility boundary. PR #2 introduces an avoidable ambiguity into the main theorem.
+
+This is a simulated skeptical review, not Bernstein&#x27;s actual opinion. I reviewed the supplied source statically; I did not execute the certificate or independently retrieve the cited papers.
+
+## PR #2 — Game definitions, extraction, resources
+
+**Definition 1, L408.** Rejection sampling is correct. The expected number of *complete seed-vector draws* is
+\[
+1/\Pr[G]\le 1/(1-\varepsilon_{\rm seed}).
+\]
+This is not the cost of sampling or checking a vector. Say explicitly that each draw samples \(U\) seeds and checks multiplicities. Distinguish expected-time sampling from a strict running-time bound. Lazy oracle evaluation is fine.
+
+The four-search/five-distinguishing/seven-capped accounting is correct. Counting three reductions to UD as three reductions, rather than three assumptions, is appropriate.
+
+**Lemma 1, L431.** Correct. The merge above level \(h&#x27;\) has address height \(h&#x27;+1\). Useful clarification.
+
+**Theorem 1, L495.** Whose working space? The reduction runs \(\mathcal A\). Its total working space cannot generally be bounded independently of \(\mathcal A\)&#x27;s space.
+
+Replace “Working space is” by “Additional simulator working space, excluding the adversary&#x27;s working space, is”. Specify whether the challenger’s tables are included. For the lazy version, explain which temporary subtrees are discarded and which values must remain consistent across queries. Fixed-profile big-O hides considerable constants here.
+
+**Remark online, L644.** M12 is a relevant additional reference. Neither M12 nor M13 should be represented as a machine-checked space-complexity theorem. The existing trust-boundary paragraph helps.
+
+## PR #3 — Quantum and physical costs
+
+**`rem:quantum`, item 1.** The paragraph mixes three different cost models: parallel oracle queries, bounded-depth circuits and physical area–time. These are not interchangeable.
+
+The displayed search expression needs an explicitly specified unstructured-search experiment and oracle model. “Achieves success probability \(O(\cdots)\)” is particularly poor wording for a lower-bound argument. State what quantity is upper-bounded, what success probability is required, and what operations contribute to depth and work. Do not silently identify a serial circuit layer with an oracle invocation.
+
+NIST&#x27;s MAXDEPTH values are evaluation-model parameters, not demonstrated physical limits.
+
+The SHARCS citation is relevant to the distinction between operation counts and physical costs. It is not a substitute for specifying a layout, communication model, memory-access model and cost functional. Wiener is likewise relevant background, not a derivation of the asserted cost model.
+
+Bernstein–Lange 2012 concerns precisely the consequences of allowing free non-uniform precomputation. “Realistic accounting” says nothing about whether this paper permits advice, charges its generation, or amortizes it. Specify the convention rather than invoking the citation as reassurance.
+
+I would delete the quantitative physical-cost discussion here and retain a short statement distinguishing the conditional quantum reduction from concrete resource estimates.
+
+**Item 2:** Correct and worth keeping. Classical idealized coverage is not a QROM theorem.
+
+## PR #6 — DSPR bridge
+
+**`rem:dspr_remark`, positive-gap example.** Correct arithmetic. The image consists of three values, the exceptional fiber has size two, and the stated probabilities and positive gap check out. This establishes equality for the named converters. It does not establish optimality over all reductions.
+
+**`def:mu_dspr`.** This is a newly specified multi-user game. Do not describe it as literally the BH19 definition. In particular, adaptive index selection and the validity-weighted, selected-coordinate baseline are substantive choices. The baseline depends on the distinguisher’s output behavior, not just the primitive.
+
+Giving \(\mathcal D\) the preimage vector is explicit and consistent with the proposed comparison. It does not mean that \(\mathcal B_6\) receives that vector. The paper should emphasize this distinction and state the uniformity/advice convention for both algorithms.
+
+**`cor:mu_dspr`.** The fixed-index conditioning argument is sound as written. The crucial justification is not merely that the index is unopened: replacement within its fiber preserves the entire execution, including the decision never to open it, the selected index, and validity. Conditioning on selection therefore does not introduce the otherwise problematic bias. Shared public seeds do not invalidate independent sampling of the preimages.
+
+The algebra checks out. The positive-part truncation is applied after averaging. The blind registration phase respects the stated TCR interface.
+
+One bookkeeping correction: \(N_{\rm fors}+O(q_{\rm open}+1)\) is defensible as a count of leaf evaluations, not as an exact combined count of evaluations **and bookkeeping steps**. Separate the evaluation count from \(O(N_{\rm fors}+q_{\rm open}+1)\) additional RAM operations.
+
+## PR #7 — Numerical certificates
+
+**`certify_prop2_66cases.py`.** Static inspection finds the directed-rounding architecture credible:
+
+- `exp_neg_invB_bounds` and `pow_rat_{lo,hi}` round in the indicated directions.
+- The Binomial recurrence and omitted-mass accounting are consistent.
+- `verify_lnU_bounds` uses rational arithmetic and an explicit Taylor-tail bound.
+- `check_pow_{gt,lt}_2b` use conservative integer comparisons.
+- `math.log2` initializes a search; it does not decide certification. Nevertheless, “uses ONLY Python arbitrary-precision integer arithmetic” is literally false.
+
+Three deficiencies:
+
+1. `main()` trusts the printed \(r_0\). It does not verify the prescribed **least-cutoff** rule for \(H\ne30\), or enforce the specified reference cutoffs.
+2. `printed_b4 &lt;= b4_lo` allows arbitrarily understated entries. `exact_match` is reported, not enforced. A conservative lower bound is not automatically the claimed four-decimal truncation.
+3. Appendix B&#x27;s “accompanying unpinned verification script” is unacceptable for a paper otherwise emphasizing immutable proof sources. Pin the script and corresponding TeX together, publish the invocation, and identify the certified artifact. Correct the script&#x27;s hard-coded proposition/table numbering.
+
+The arithmetic deserves independent execution before acceptance. The supplied text alone does not establish that all 66 cases passed.
+
+## Recommendations
+
+| PR | Recommendation |
+|---|---|
+| **#2** | **Fix then Accept** — qualify space and sampling costs. |
+| **#3** | **Reject/Drop** the physical-cost paragraph; retain the classical/QROM qualification. |
+| **#6** | **Fix then Accept** — distinguish the new game from BH19 and correct resource accounting. |
+| **#7** | **Fix then Accept** — enforce witness and decimal claims, pin artifacts, and replay certification. |
+</pre>
+</div></body></html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Panel A (Delta Review as DJB) — Claude Opus 5.5</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:21px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to Dual-Panel DJB Review Hub</a></div>
+<h1>Panel A (Delta Review as DJB) — Claude Opus 5.5</h1>
+<p class="sub">Verbatim fresh-context simulated-DJB review (sanitized of any workstation paths).</p>
+<pre class="md"># Review of delta_2367 (PRs #2, #3, #6, #7)
+
+## PR #2: Def. 1, Lemma 1, Thm. 1, Rem. online
+
+**Rejection sampling (hunk @@-405).** The claim that $G$ costs &quot;expected $O(1/(1-\varepsilon_{\mathrm{seed}}))$ draws&quot; is true but uninformative. Each draw is a full $U$-vector of 32-byte seeds, and checking multiplicity is a sort or hash over $10^{15}$ entries. The honest statement is: expected $O(U)$ RAM work per challenger setup, giving the exact conditional law.
+
+The sentence &quot;of the nine reductions…, four target search games… and five target distinguishing games&quot; has no verb. The counts are correct: 4 search, 5 distinguishing, and 7 capped, since PRG$_S$ and PRF$_{\mathrm{msg}}$ use unconditioned seeds. Fix the grammar.
+
+**Lemma 1(2), $h_{\mathrm{addr}}=h&#x27;+1$.** Correct. It matches \tg{0x6} ($1\le h\le 11$) and \tg{0xB} ($1\le h\le h_\ell$), and parent index $\mathrm{idx}\gg(h&#x27;+1)$. Harmless. Keep it.
+
+**Working space (hunk @@-492).** $O(UC_{\mathrm{all}})\approx 2^{96}$ words is roughly $2^{100}$ bytes. Writing this down next to a unit-cost-RAM time bound is exactly what PR #3&#x27;s own new citations (Wiener, SHARCS&#x27;09) warn against. In an $AT$ metric, the reduction&#x27;s setup is not $2^{96.16}$.
+
+The lazy bound $O(UC_{\mathrm{top}}+Q_s+L_M+1)$ holds only if each lazily materialized subtree is discarded and recomputed. Caching subtrees, which Rem. online&#x27;s wording (&quot;materialize lazily&quot;) suggests, costs up to $Q_sC_{\mathrm{sign}}\approx 2^{97.6}$. State discard-and-recompute explicitly, with $O(C_{\mathrm{sign}})$ transient space.
+
+**`[M12], [M13]` (hunk @@-641).** This is harmful.
+- M13 (`keyGenTopG0_eq_full`, `signLazyG0_eq_full`) proves that lazy evaluation *equals* full evaluation in $G_0$. That is the opposite of the claim it is cited for, namely that $\mathcal B_3,\dots,\mathcal B_7$ *need* full trees.
+- M12 covers hop 1 only.
+
+No mechanized lemma establishes this necessity claim. The badge falsely signals machine-checked content. Remove both badges.
+
+## PR #3: Rem. quantum
+
+**Zalka / MAXDEPTH.** $O(P_qD^2/2^N)$ and $\Omega(2^N/D)$ for $D\le 2^{N/2}$ is right for a single-target, unstructured random-oracle search. The NIST values $\{2^{40},2^{64},2^{96}\}$ are right.
+
+But the heading &quot;no naive Grover halving&quot; is false at $\mathrm{MAXDEPTH}=2^{64}$, $N=128$. There $2^{128}/2^{64}=2^{64}$, which *is* the halving. Also say which $N$ applies: 128-bit node games versus 256-bit keys for PRG$_S$/PRF$_{\mathrm{msg}}$. Say too that this is an oracle-model heuristic for the concrete games, not a property of them. HRS16 is the wrong citation for parallel Grover. It belongs to the tweak and multi-target argument.
+
+**SHARCS 2009 is misused.** That paper&#x27;s conclusion is concrete: under realistic cost, BHT quantum collision search does not beat parallel classical rho. The remark turns this into vague &quot;shape the physical cost of… multi-target collision finding.&quot; Worse, this paper proudly assumes *no* collision resistance. Collision cost is irrelevant to every term in eq. (1). Either state what the citation contributes or drop it.
+
+**Bernstein–Lange 2012 is distorted.** &quot;Non-uniform cracks&quot; is not about &quot;physical cost of quantum search.&quot; It says that definitions of the form &quot;Adv$(t)$ = sup over all algorithms of size $t$&quot; are broken. Free precomputation yields distinguishers far better than the conjectured slopes.
+
+Def. 1 (baseline, unpatched) uses exactly that definition: &quot;the supremum over adversaries within that budget.&quot; Cor. concrete&#x27;s hypothesis $c_{\mathrm{prf}}UT/2^{256}$ for PRG$_S$/PRF$_{\mathrm{msg}}$ is therefore false as stated. Non-uniform PRF distinguishers with advantage $\approx\sqrt{T/2^{256}}$ exist (De–Trevisan–Tulsiani, discussed in B–L). Citing B–L while leaving Def. 1 non-uniform is cargo-cult citation.
+
+The fix is definitional: adopt uniform or $AT$-with-precomputation-charged adversaries. Also cite the published B–L version (ASIACRYPT 2013), not only ePrint 2012/318.
+
+**Item 2 (classical-only FORS)** is accurate and useful. Keep it.
+
+## PR #6: Appendix A, Def. `def:mu_dspr`, Cor. `cor:mu_dspr`
+
+**Positive-gap example.** I checked it.
+- Setup: $f=(0,0,2,3)$, $A=\mathrm{id}$.
+- Values: $W_1=1$, $\Pr[x^*=x]=3/4$, $W_2=1/4$, $\Pr[\mathrm{SP}]=1/2$, $\Pr[D_A=\mathrm{SP}]=3/4$, $\Delta=1/4$.
+- Result: equality in the factor-3 bound, and $c=2$ fails.
+
+It is correct. But it now *contradicts* the preceding sentence in Rem. `dspr_remark` (&quot;does not prove optimality… under positive-part truncation&quot;), which was left in place. Reconcile them. &quot;Named generic converters&quot; is meaningless; say &quot;for the generic converter $D_A$ with deterministic $A$.&quot;
+
+**The corollary&#x27;s algebra is sound.**
+- $A_{\mathrm{same}}+A_{\mathrm{base}}=A_{\mathrm{corr}}+2A_{\mathrm{many}}$ checks pointwise.
+- The fiber step holds. On $\{\mathrm{val}\wedge j^*=j_0\}$, $j_0$ is never opened. The run therefore depends on $x_{j_0}$ only through $y_{j_0}$, the event is fiber-invariant, and $A_{\mathrm{many}}\le A_{\mathrm{other}}$.
+- $\mathcal B_{\mathrm{tcrF}}$ works *only* because the list is fixed. It registers all $N_{\mathrm{fors}}\approx2^{94.8}$ targets before $P$ is revealed. The corollary says &quot;fixed-list,&quot; which is good. Do not let anyone read it as covering adaptive Def. 1(6).
+
+**The definition is where the problems are.**
+1. The $\bot$ abstention is not in BH19 or BHKNRS19. With $\bot$, the gap reduces to $\Pr[\mathrm{val},b{=}0,\mathrm{SP}{=}0]-\Pr[\mathrm{val},b{=}0,\mathrm{SP}{=}1]$. This strengthens the assumption, so the reduction stays valid, but call it a new game.
+2. $C_1$ is length-preserving ($n\to n$). As BH19 discusses, the constant adversary $(j,0)$ scores $1-2\Pr[\mathrm{SP}]$, which is positive whenever $C_1$ is closer to a permutation than to a random function. So the RHS is $\approx1$ for a perfectly secure near-permutation $C_1$. The &quot;optional&quot; bound can be vacuous for good primitives. Say so; it is the strongest argument *for* SM-oPRE.
+3. The corollary is unmechanized. The scope paragraph is updated (hunk @@-891), which is good. The phrase &quot;extends M19–M20&quot; must not be read as mechanized.
+
+## PR #7: Appendix B and `certify_prop2_66cases.py`
+
+**The arithmetic is sound.** I audited it cold:
+- Recurrence ratio $(q_s-r)/((r+1)(B-1))$: correct.
+- Floor/ceil directions in `exp_neg_invB_bounds`, `pow_rat_lo/hi`, `mul_lo/hi`: correct.
+- Remainder $1-\sum\underline{\Pr}$ applied to both $M$ (times $z^{\min(r_0,s)^k}$) and the tail: correct.
+- $\ln(1+x)\le x-x^2/2+x^3/3$ and $\ge x-x^2/2$ for all $x\ge0$: correct; derivatives $x^3/(1+x)$ and $x^2/(1+x)$.
+- `ln_1p_invR_lo` is the 4-term alternating lower bound: correct.
+- $1/\ln z&gt;R$ on the lower side: correct.
+- The $\ln 10^{15}$ Taylor enclosure with geometric tail: correct.
+- The `check_pow_gt/lt_2b` termination conditions are correct. Floats appear only in initial guesses.
+
+**Defects.**
+1. `require(printed_b4 &lt;= b4_lo)` accepts `0.0000`. The appendix claims &quot;truncated to 4 decimals,&quot; but `exact_match` is only printed. Require 66/66 exact.
+2. The $r_0$ selection rule stated in §4 (&quot;least $c$… $\le 1/(UB)$&quot;) is never checked. Every $r_0$ is a valid witness, so soundness holds. Consistency with the stated rule does not.
+3. &quot;Unique minimizing heights&quot; is a property of the *chosen witnesses* of an upper bound, not of any security quantity. Certifying an argmin separated by $10^{-4}$ bits (69.6482 vs 69.6483) is numerology. Report it as &quot;minimum of the reported bound.&quot;
+4. The docstring says &quot;Proposition 2 / Table 14.&quot; The LaTeX numbers it Proposition 4.1 (`[section]` counter). Use labels.
+5. An &quot;unpinned verification script&quot; next to a pinned Lean/HOL commit is unacceptable. The script parses the TeX it certifies, so it must be committed, given a hash, and pinned in the same tree as the TeX. Then update `\pinnedsha`. Also state the Python version.
+
+## Missing / bad interactions
+
+- Def. 1&#x27;s non-uniform supremum (see PR #3). Corollary concrete&#x27;s linear slopes inherit this.
+- RAM pricing of the $2^{100}$-byte simulator against the new $AT$ citations.
+
+## Recommendations
+
+- **PR #2: Fix then Accept.** Drop `[M12],[M13]`, state the space model, fix the grammar.
+- **PR #3: Reject/Drop as written.** Resubmit with Zalka/MAXDEPTH corrected, SHARCS either justified or removed, and B–L used to fix Def. 1 rather than as decoration.
+- **PR #6: Fix then Accept.** Reconcile the remark, flag the $\bot$ deviation and the $n\to n$ vacuity.
+- **PR #7: Fix then Accept.** Pin the script, require exact matches, check the $r_0$ rule, downgrade the &quot;unique minimizer&quot; language.
+</pre>
+</div></body></html>

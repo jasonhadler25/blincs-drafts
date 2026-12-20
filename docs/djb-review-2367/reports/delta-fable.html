@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Panel A (Delta Review as DJB) — Claude Fable 5.2</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:21px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to Dual-Panel DJB Review Hub</a></div>
+<h1>Panel A (Delta Review as DJB) — Claude Fable 5.2</h1>
+<p class="sub">Verbatim fresh-context simulated-DJB review (sanitized of any workstation paths).</p>
+<pre class="md">*Simulated review in DJB&#x27;s voice. I audited the script by reading it, not running it, and did not open the Lean/HOL sources.*
+
+## PR #6 (Appendix A)
+
+**Positive-gap example: correct.** f=(0,0,2,3), A(y)=y gives Pr[W₁]=1, Pr[x*=x]=3/4, Pr[W₂]=1/4, Pr[D_A=SP]=3/4, Pr[SP]=1/2, Δ=+1/4, and both equalities hold. But the preceding sentence in `rem:dspr_remark` (&quot;does not prove optimality of the factor&quot;) is now false. Rewrite the remark instead of appending a parenthetical, and define &quot;named generic converters&quot;.
+
+**`cor:mu_dspr`: the algebra is right.**
+- A_same + A_base = A_corr + 2A_many checks case by case.
+- A_other equals 𝓑_tcrF&#x27;s success exactly; 0x5 is a permitted `SM-TCR` domain.
+- A_many ≤ A_other holds, but the proof omits the step that carries it.
+
+The missing step: {val ∧ j*=j₀} and x′ are functions of (P, coins, y, x_{−j₀}), because the decision to open j₀ is made before x_{j₀} is seen. Given those, x_{j₀} is uniform on its fiber, by independence of the x_j and because G constrains only P. Hence Pr[x_{j₀}=x′, m≥2] = 1/m ≤ (m−1)/m. &quot;Condition on … restricted to runs that satisfy&quot; is not a sentence about probability; write the above.
+
+**Problems:**
+1. **Attribution.** This is the T-openPRE ≤ T-DSPR + 3·T-SPR argument of BH19 §5, with tweaks and keys added. The delta presents it as new. Cite BH19, and state exactly how the ⊥ output and the val-weighted baseline differ from BH19&#x27;s T-DSPR.
+2. **Unpatched contradiction.** `rem:opre` still says SLINCS assumes `SM-oPRE` &quot;rather than comparing its hardness formally to SM-DSPR plus 3·TCR&quot;. The corollary is that comparison. It shows fixed-list `SM-oPRE` is implied by the SPHINCS⁺ assumptions, so the &quot;newer game&quot; trade in §1 is weaker than advertised. Say so in §1, `rem:opre` and `tab:fv_compare`.
+3. **Regime.** C₁ maps 8n bits to 8n bits, so Pr[SP]≈1−1/e. That is the regime where DSPR is a real assumption; state it.
+4. **Notation.** 𝓑₆ is Theorem 1&#x27;s reduction and here names an adversary. N_fors is a pointless alias for p_fors. 𝓓 needs only lazy evaluation, not N_fors up-front calls (2⁹⁵).
+
+## PR #3 (`rem:quantum`)
+
+- **Zalka.** O(P_q D²/2^N) is an upper bound, so &quot;achieves&quot; is the wrong verb. It is Zalka&#x27;s result; HRS16 proves no depth-limited parallel bound, so drop that cite here. It covers single-target unstructured search only.
+- **NIST.** NIST suggested plausible MAXDEPTH values; it did not &quot;specify&quot; them.
+- **Wiener 2004.** His full-cost analysis is not a 2D AT model; attaching &quot;two-dimensional&quot; to it is wrong.
+- **SHARCS 2009.** My paper says quantum collision search (BHT) does not beat classical parallel collision search in realistic cost. It concerns collisions, not &quot;multi-target collision finding&quot;, and this paper boasts of not assuming collision resistance. The sentence &quot;further shape the physical cost&quot; asserts nothing.
+- **Bernstein–Lange 2012: misrepresented.** That paper is not about pricing precomputation inside quantum search. It shows that &quot;advantage = sup over all time-t algorithms&quot; is broken by free precomputation. `def:assumptions` uses exactly that definition (&quot;Each advantage at time t is the supremum over adversaries within that budget&quot;). Under it, `cor:concrete`&#x27;s hypothesis c_prf·UT/2²⁵⁶ is false for small T: 256-bit-key distinguishers with advantage ≈2⁻¹²⁸ exist. Either fix the definition (named reductions only, or an AT/uniform metric) or don&#x27;t cite me as decoration.
+- **Self-inconsistency.** The remark lectures on AT cost while Theorem 1 charges unit-cost RAM over about 2¹⁰⁰ bytes.
+- **Item 2 dodges the one number that matters.** Heuristic Grover on idealized H_msg costs about p^(−1/2) queries. That is roughly 2⁷² at the cap and roughly 2³⁵ at 100× overuse, below every MAXDEPTH, so item 1 gives no relief there. State this.
+- **Style.** The bold &quot;(no naive Grover halving)&quot; is a slogan without a theorem. P_q and D_max collide with P, D=2^N and 𝓓.
+
+## PR #7 (Appendix B and script)
+
+**Arithmetic: I find no unsoundness.**
+- The Binomial recurrence, powering and remainder (1−mass_lo) are rounded in the right directions.
+- The ln M bounds rely on monotonicity of ln(1+x); the names `x2_lo`/`x2_hi` mislead, but the bounds are valid.
+- The alternating-series bound on ln(1+1/R) and the ln 10¹⁵ enclosure are correct.
+- The 256-bit mantissa powering is strict in both directions.
+- Floats only seed b4; the exact loops then correct it.
+
+**What it does not certify:**
+1. **It passes on any smaller number.** It reads the TeX and requires only printed ≤ certified; `exact_match` is printed, not required. &quot;Truncated to 4 decimals&quot; is therefore unproven for 63 of 66 cells, since only three have upper bounds. Call them &quot;certified lower bounds&quot; or enforce equality and compute all 66 upper bounds.
+2. **r₀ is read from the table.** The stated rule (least c with tail ≤ 1/(UB)) is never checked.
+3. **&quot;Unique minimizing heights&quot; certifies slack, not security.** For H≥30, q/B is constant. The 100× column runs 69.6481…69.6486 for H=31..35 and 69.6487 at H=30 only because H=30 uses a hand-tuned witness. Delete the argmin claim from `prop:coverage` and the appendix.
+4. **Stale names.** The docstring says &quot;Proposition 2&quot; and &quot;Table 14&quot;; the paper has Proposition 4.1.
+5. **&quot;Unpinned verification script&quot; is unacceptable.** There is no hash and no URL, next to a paper that pins Lean/HOL to a SHA. There are also now two scripts (512 vs 600 terms) for the same H=30 numbers. Pin it, hash it, and add it to the trust-boundary paragraph, which currently never mentions Appendix B or this script.
+
+## PR #2
+
+- **Rejection sampling.** Expected draws are 1/Pr[G] ≤ 1/(1−ε_seed); the &quot;O(·)&quot; on a quantity near 1 is noise. The 4+5 and &quot;seven capped&quot; counts are right. Theorem-like claims do not belong inside a definition.
+- **`h&#x27;+1`.** Correct and consistent with `tab:domains`. Harmless.
+- **Working space.** O(U·C_all+…) is implied by the time bound and omits the adversary&#x27;s memory. The &quot;lazy&quot; O(U·C_top+Q_s+…) hides about 1 MiB per query: 𝓑₂ must store the uniform blocks it samples for each visited subtree. At Q_s=10²⁴ that is again about 2¹⁰⁰ bytes, so the saving vanishes exactly where `rem:online` evaluates it. State constants or drop it.
+- **`[M12], [M13]`.** By its table description M13 is G₀ lazy≡full and does not support a sentence about G₂.ₜ/G₃. M12 is closer, but a hop equality does not prove that full-tree setup is necessary. The &quot;because&quot; is an unproved lower-bound claim wearing a mechanization badge. Cite M12 only for the cut-point dependence and remove M13.
+
+## Missing
+
+- A fix to the sup-over-adversaries definition (see PR #3).
+- An honest AT or memory statement for the 2¹⁰⁰-byte simulator.
+- A Bernstein–Hülsing credit in `cor:mu_dspr`.
+- Updates to `rem:opre`, §1 and `tab:fv_compare` now that oPRE ≤ DSPR+3·TCR is proved.
+
+## Recommendations
+
+- **PR #2: Fix then Accept.** Keep `h&#x27;+1`; tighten the sampling sentence; fix or drop the space sentence; drop M13.
+- **PR #3: Reject/Drop as written.** Item 2 is salvageable with the Grover number. Item 1 needs correct attributions and the definitional fix, or deletion.
+- **PR #6: Fix then Accept.** Add the conditional-uniformity step, cite BH19 §5, and reconcile `rem:opre` and `rem:dspr_remark`.
+- **PR #7: Fix then Accept.** Pin and hash the script, enforce or reword &quot;truncated&quot;, check r₀, and delete the argmin claims.
+</pre>
+</div></body></html>

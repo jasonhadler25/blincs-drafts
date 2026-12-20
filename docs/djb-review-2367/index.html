@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Dual-Panel Simulated-DJB Review of PRs #2, #3, #6, #7</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; --ok:#136334; --ok-bg:#e6f4ea; --warn:#8a4b08; --warn-bg:#fef4e6; --crit:#9b1c1c; --crit-bg:#fdecec; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:1040px; margin:0 auto; padding:24px 18px 64px; }
+h1 { font-size:25px; line-height:1.25; margin:8px 0 8px; }
+h2 { font-size:19px; margin:28px 0 10px; padding-top:10px; border-top:1px solid var(--line); }
+.sub { color:var(--muted); margin:0 0 18px; font-size:14px; }
+.badge { display:inline-block; font-size:12px; font-weight:600; padding:2px 9px; border-radius:999px; margin-right:6px; margin-bottom:4px; }
+.badge.ok { background:var(--ok-bg); color:var(--ok); }
+.badge.warn { background:var(--warn-bg); color:var(--warn); }
+.badge.crit { background:var(--crit-bg); color:var(--crit); }
+.btn { display:inline-block; padding:6px 11px; border-radius:6px; text-decoration:none; font-weight:600; font-size:13px; border:1px solid var(--accent); color:var(--accent); background:#fff; margin-right:6px; margin-bottom:6px; }
+.btn.primary { background:var(--accent); color:#fff; }
+table { width:100%; border-collapse:collapse; font-size:13.5px; margin:12px 0; background:#fff; border:1px solid var(--line); }
+th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { background:#f3f5f7; font-weight:600; }
+code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:#f1f3f5; padding:1px 4px; border-radius:4px; font-size:12.5px; }
+.foot { margin-top:36px; padding-top:14px; border-top:1px solid var(--line); color:var(--muted); font-size:12.5px; }
+</style></head><body><div class="wrap">
+<div>
+  <span class="badge warn">8 Isolated Fresh-Context Reviews (4 Models &times; 2 Panels)</span>
+  <span class="badge ok">Merged PDF: 38 Pages, 0 Errors</span>
+</div>
+<h1>Dual-Panel Simulated-DJB Review of PRs #2, #3, #6, and #7</h1>
+<p class="sub">Four frontier models simulated Daniel J. Bernstein reviewing the <strong>exact combined delta</strong> of PRs #2, #3, #6, and #7 against baseline (<code>+96/&minus;10</code> lines + <code>certify_prop2_66cases.py</code>), and four <strong>completely separate</strong> fresh-context instances reviewed <strong>only the resulting 38-page paper</strong> cold with zero knowledge of the diff.</p>
+
+<div>
+  <a class="btn primary" href="BLINCS_SECURITY_REDUCTION_2367.pdf">Open Resulting 38-Page PDF</a>
+  <a class="btn" href="delta_2367.patch">Inspect Combined Delta</a>
+  <a class="btn" href="certify_prop2_66cases.py">Inspect Certifier Script</a>
+  <a class="btn" href="../pr146-surgical-review/tufte-3axis-decomposition.pdf">1-Page Tufte 3-Axis (N, q, Arch) PDF</a>
+</div>
+
+<h2>Panel A &mdash; Delta Review Scorecard (PRs #2, #3, #6, #7 Individually)</h2>
+<table>
+  <tr><th>PR</th><th>Opus</th><th>Astra</th><th>Neon</th><th>Fable</th><th>Convergent DJB Findings</th></tr>
+  <tr>
+    <td><strong>PR #2</strong><br>Proof/scope</td>
+    <td><span class="badge warn">Fix &rarr; Accept</span></td>
+    <td><span class="badge warn">Fix &rarr; Accept</span></td>
+    <td><span class="badge warn">Fix &rarr; Accept</span></td>
+    <td><span class="badge warn">Fix &rarr; Accept</span></td>
+    <td><code>h'+1</code> is good; fix space bound (omits adversary space <code>s_A</code> &amp; lazy subtree caching), clarify <code>O(1/(1&minus;&epsilon;))</code> draws of <code>U</code> seeds, drop erroneous <code>[M13]</code> citation for full-tree necessity, fix Def. 1 grammar.</td>
+  </tr>
+  <tr>
+    <td><strong>PR #3</strong><br>Quantum cost</td>
+    <td><span class="badge crit">Reject/Drop</span></td>
+    <td><span class="badge crit">Reject/Drop</span></td>
+    <td><span class="badge warn">Fix &rarr; Accept</span></td>
+    <td><span class="badge crit">Reject/Drop</span></td>
+    <td><strong>3/4 Reject Item 1:</strong> Bernstein&ndash;Lange 2012 refutes Def. 1's non-uniform supremum (not quantum search); SHARCS 2009 is about BHT vs. rho collisions (unused here); <code>2^128/2^64 = 2^64</code> <em>is</em> halving; citing 2D <em>AT</em> contradicts the paper's free <code>2^100</code>-B RAM simulator. Keep Item 2 (classical-only FORS) + note <code>100&times;</code> overuse is <code>~2^35</code> Grover queries (below every <code>MAXDEPTH</code>).</td>
+  </tr>
+  <tr>
+    <td><strong>PR #6</strong><br>App. A DSPR</td>
+    <td><span class="badge warn">Fix &rarr; Accept</span></td>
+    <td><span class="badge warn">Fix &rarr; Accept</span></td>
+    <td><span class="badge ok">Accept</span></td>
+    <td><span class="badge warn">Fix &rarr; Accept</span></td>
+    <td><strong>4/4 verified algebra &amp; fiber resampling are sound!</strong> Reconcile contradiction with preceding sentence in <code>rem:dspr_remark</code> &amp; <code>rem:opre</code>; cite BH19 &sect;5 explicitly; flag the new <code>&bot;</code>/<code>val</code>-weighted baseline and <code>n&rarr;n</code> near-permutation vacuity (which actually strengthens the case for <code>SM-oPRE</code>).</td>
+  </tr>
+  <tr>
+    <td><strong>PR #7</strong><br>App. B 66-case</td>
+    <td><span class="badge warn">Fix &rarr; Accept</span></td>
+    <td><span class="badge warn">Fix &rarr; Accept</span></td>
+    <td><span class="badge warn">Fix &rarr; Accept</span></td>
+    <td><span class="badge warn">Fix &rarr; Accept</span></td>
+    <td><strong>4/4 verified directed-integer arithmetic is sound!</strong> Must pin &amp; hash the script; enforce 66/66 exact match (not just <code>&le;</code>) or drop "truncated"; check &sect;4's least-<code>r_0</code> rule; drop "unique minimizer" numerology (<code>69.6481</code> vs. <code>69.6483</code> is witness slack); fix stale "Proposition 2 / Table 14" &amp; "zero floats" docstring.</td>
+  </tr>
+</table>
+
+<p><strong>Panel A verbatim reports:</strong>
+  <a href="reports/delta-opus.html">Opus</a> &middot;
+  <a href="reports/delta-astra.html">Astra</a> &middot;
+  <a href="reports/delta-neon.html">Neon</a> &middot;
+  <a href="reports/delta-fable.html">Fable</a>
+</p>
+
+<h2>Panel B &mdash; Cold Full-Paper Review (Resulting 38-Page Paper, 4/4 Major Revision)</h2>
+<table>
+  <tr><th>#</th><th>Severity</th><th>Convergent Finding (Cold Full-Paper DJB Panel)</th><th>Models</th></tr>
+  <tr>
+    <td><strong>1</strong></td>
+    <td><span class="badge crit">CRITICAL</span></td>
+    <td><strong>Theorem 1's <code>2^-29.26</code> setup floor at <code>U=10^15</code> + <code>2^100</code>-B RAM vs. 2D <em>AT</em>:</strong> Abstract/L125 hide that Corollary 1's setup term gives ~28&ndash;29 bits at <code>U=10^15</code> (matching naive <code>U&times;</code> loss), while unit-cost RAM over <code>2^100</code> B contradicts the paper's own <em>AT</em> citations.</td>
+    <td>Opus, Astra, Neon, Fable (4/4)</td>
+  </tr>
+  <tr>
+    <td><strong>2</strong></td>
+    <td><span class="badge crit">CRITICAL</span></td>
+    <td><strong>Non-uniformity (Bernstein&ndash;Lange 2012) breaks Corollary 1's <code>UT/2^256</code> PRF slope:</strong> Def. 1's <code>sup</code> over all time-<code>t</code> adversaries admits 1-bit advice distinguishers reaching <code>&approx;&radic;U&middot;2^-128 &approx; 2^-103</code> at <code>T&approx;2^50</code>.</td>
+    <td>Opus, Astra, Fable (3/4)</td>
+  </tr>
+  <tr>
+    <td><strong>3</strong></td>
+    <td><span class="badge crit">CRITICAL</span></td>
+    <td><strong>Cross-profile &amp; cross-<code>&beta;</code> key reuse (missing because PR #1 excluded):</strong> Unbound VK produces identical keys across <code>H&isin;[23,35]</code> with one-time WOTS reuse; <code>&beta;=4</code> collides with <code>&beta;=1</code>.</td>
+    <td>Opus, Fable, Neon, Astra (4/4)</td>
+  </tr>
+  <tr>
+    <td><strong>4</strong></td>
+    <td><span class="badge crit">CRITICAL</span></td>
+    <td><strong><code>W&minus;128</code> hidden-state rule broken (missing because PR #4 excluded):</strong> Exposing all but 128 bits of an invertible state allows <code>2^128</code> single-key / <code>2^78</code> multi-target key recovery, contradicting the 256-bit PRF slope.</td>
+    <td>Opus, Neon, Fable (3/4)</td>
+  </tr>
+  <tr>
+    <td><strong>5</strong></td>
+    <td><span class="badge warn">MAJOR</span></td>
+    <td><strong>Omitting <code>PK.root</code> from <code>H_msg</code></strong> drops exclusive ownership / BUFF binding even though domain <code>0x1</code> has 32 spare bytes (<code>R || root = 48 B &le; 64 B</code>, zero extra calls); <strong>PKC22</strong> (256-b Cat. 5) doesn't transfer to 128-b truncated QuadFold; <strong>10^9 vs. 2^64</strong> comparisons are apples-to-oranges (PR #5 excluded).</td>
+    <td>Opus, Neon, Fable, Astra (4/4)</td>
+  </tr>
+</table>
+
+<p><strong>Panel B verbatim reports:</strong>
+  <a href="reports/paper-opus.html">Opus</a> &middot;
+  <a href="reports/paper-astra.html">Astra</a> &middot;
+  <a href="reports/paper-neon.html">Neon</a> &middot;
+  <a href="reports/paper-fable.html">Fable</a>
+</p>
+
+<div class="foot">
+  Related hubs: <a href="../pr146-surgical-review/index.html">Surgical 7-Patch Hub</a> &middot;
+  <a href="../slincs-scrutiny/index.html">Round-1 Scrutiny Panel</a> &middot;
+  <a href="../index.html">Root Hub</a>.
+</div>
+</div></body></html>

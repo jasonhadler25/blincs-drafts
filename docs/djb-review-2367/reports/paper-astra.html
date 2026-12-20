@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Panel B (Cold Full-Paper Review as DJB) — GPT-6.3-Astra</title>
+<style>
+:root { --bg:#fafaf8; --ink:#1c1d20; --muted:#5c616a; --line:#e3e5e8; --accent:#0b5d8a; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:980px; margin:0 auto; padding:24px 18px 64px; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+h1 { font-size:21px; margin:12px 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 18px; }
+pre.md { white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.8px; line-height:1.54; background:#fff; padding:18px 20px; border-radius:8px; border:1px solid var(--line); }
+</style></head><body><div class="wrap">
+<div><a href="../index.html">&larr; Back to Dual-Panel DJB Review Hub</a></div>
+<h1>Panel B (Cold Full-Paper Review as DJB) — GPT-6.3-Astra</h1>
+<p class="sub">Verbatim fresh-context simulated-DJB review (sanitized of any workstation paths).</p>
+<pre class="md">## Critical / Blocking
+
+- **Scope of this review.** This is a simulated referee report, not Bernstein’s actual opinion. I can review the mathematical presentation, conditional security proofs, accounting, and reproducibility. I can’t conduct the requested search for cryptanalytic weaknesses or develop attacks against the signature schemes. I have neither executed the Python script nor inspected the external Lean/HOL repository.
+
+- **Lines 64–70, 605–614, 896–900, 1017–1021 — The abstract sells considerably more than the theorem establishes.** The theorem establishes an inequality between advantages in specified experiments. It does not establish numerical security for keyed BLAKE3. Corollary 1 explicitly assumes the numerical behavior of eight advantage terms; the ninth receives a separate idealized analysis. The distinction is eventually stated correctly on line 898. Put it in the abstract. “Intended to protect the user as well as we know how to” is advertising, not a mathematical conclusion.
+
+- **Lines 605–614 — Concrete-security accounting requires an actual cost model.** The hypothesis
+  \[
+  \operatorname{Adv}_i(T)\le c\omega T/2^N
+  \]
+  is doing essentially all the numerical work for six terms. Neither the unit slope nor the common resource measure follows from Theorem 1. The arithmetic
+  \[
+  \log_2(6)+96.16-128\simeq-29.26
+  \]
+  is correct. This is a contribution to a *conditional upper bound*, not a measured security level, an independently established advantage, or an attack cost. Specify what \(T\) charges, including memory, preprocessing, and access to the experimental interfaces. Otherwise the numerical comparison has no operational interpretation.
+
+- **Lines 795–825, 880–900 — The central mechanization claims cannot be independently substantiated from the submitted artifacts here.** A declaration name, a line-number hyperlink, and an axiom report do not establish that a formal statement expresses the advertised experiment. An independent audit requires the actual pinned definitions, theorem hypotheses, dependency graph, and successful replay. The manuscript’s description is not a substitute for that audit.
+
+## Major
+
+- **Lines 143, 378, 482 — State the deployment contract prominently.** The theorem fixes one profile and binding for all users. The verifying key does not encode either. Signature length identifies \(H\) at fixed \(N\), not the entire binding. State explicitly that the theorem makes no mixed-profile or mixed-binding deployment claim. The external agreement requirement belongs in the security statement as well as the specification.
+
+- **Lines 146–154, 345, 1017 — Separate interface properties from implementation properties.** A function accepting 64 data bytes need not use one compression invocation internally. The abstract partly recognizes this; other passages blur it. Similarly, \(L_{\rm out}\le W-128\) is an arithmetic statement about the number of undisclosed state bits, not a security theorem. Label it an engineering convention.
+
+- **Lines 382–408 — The resource notation is incomplete.** The experiment includes both \(q_s\) and \(Q_s\), but its displayed advantage notation suppresses the latter. The text also switches between a supremum at time \(t\) and the advantage of a particular named algorithm. Use distinct notation for these quantities. Explicitly distinguish efficient evaluation of a winning predicate from establishing a numerical security bound for the game.
+
+- **Lines 413–420, 603–610 — Keep the models separate.** Remark 1 is a random-function calculation with an explicit duplicate-seed correction. Corollary 1 assumes a different, simpler slope. The manuscript acknowledges this on line 610. Do not present the former as verification of the latter.
+
+- **Lines 647–654 — Quantum discussion exceeds the formal result.** A straight-line reduction with classical interfaces, a quantum-query lower bound, a depth-limited circuit estimate, and a two-dimensional area–time estimate are four different statements. The manuscript supplies no common conversion theorem. SHARCS 2009 and Bernstein–Lange 2012 are relevant background, not certification of the displayed signature parameters. I cannot authenticate the precise historical attributions against the original publications from these attachments.
+
+- **Lines 676–706, 731–762 — The occupancy calculation and the adaptive experiment are distinct results.** The conditional single-slot calculation gives the displayed Binomial expectation. The clipped-moment argument uses negative association within each user’s multinomial array. Neither fact alone establishes the adaptive experiment. Promote the latter’s coupling to a separately numbered lemma, with its complete hypotheses and explicit paper-only status. The manuscript currently gives the most consequential qualification in the mechanization note.
+
+- **Lines 784–790, 1087; `certify_prop2_66cases.py` — The certificate is not pinned.** This is particularly conspicuous in a paper emphasizing immutable source links. Pin this script and its exact input, provide the invocation and expected output, and archive the resulting certificate transcript.
+
+- **`certify_prop2_66cases.py`, `main()` — The verifier does not independently certify the stated witness-selection procedure.** It reads \(r_0\) from the manuscript. It checks the budget rule, height set, displayed lower bounds, bold minima, and separation of minimizers. It does not check that the supplied cutoff is the *least* \(c\) satisfying line 790. These are different claims. Either verify both or describe only what is actually verified.
+
+- **Lines 1027–1081 — Preserve the distinction between the two DSPR conventions.** The signed gap, positive-part truncation, and adaptive fixed-list multi-user experiment are not interchangeable. Line 1048 correctly limits what the negative-gap example establishes. Move that qualification into the proposition itself. The optional multi-user corollary is paper-only; M19–M20 do not mechanically establish the whole corollary.
+
+- **Lines 905–1010 — The performance comparison needs normalization.** The budgets differ by more than ten orders of magnitude. Primitive invocations differ in computational content. Cached signing excludes certain checks. Publish cycles, memory, cache-construction costs, and benchmark methodology separately from invocation counts. The reported \(2123.9/560\simeq3.79\) is a call-count ratio, not a speedup.
+
+## Minor
+
+- **Line 94:** Table 1 does not contain verification-call counts. Cite the metrics table for that comparison.
+- **Lines 1017–1021:** Replace the rhetorical conclusion with a precise summary of the conditional theorem and its exclusions.
+- **Python script, module docstring:** “Uses ONLY Python arbitrary-precision integer arithmetic” is literally inaccurate. Both certificate routines use floating-point `math.log2` for initial estimates. The subsequent directed integer comparisons determine acceptance; say exactly that.
+- **Python script, `main()`:** `exact_match` is reported, not required. Consequently the script certifies conservative displayed bounds, not necessarily exact four-decimal truncation in every cell.
+- **Python script, docstring:** “Proposition 2” and “Table 14” should be reconciled with the manuscript’s actual numbering.
+- **Lines 810–822:** The reported audit counts sum correctly to 221 Lean and 251 HOL statements. This checks the bookkeeping, not the statements.
+
+**Verdict: Major Revision.** The conditional theorem, idealized parameter calculations, mechanization claims, and engineering motivations need sharper separation. Supply reproducible artifacts and an explicit concrete cost model before asking readers to accept the numerical security narrative.
+</pre>
+</div></body></html>
