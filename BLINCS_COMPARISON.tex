@@ -365,7 +365,7 @@ A deterministic signer derives each signature from the key and the message alone
 \begin{itemize}
   \item \textbf{Measured:} Desktop and server single-core timings across BLINCS and nine other post-quantum builds come from the same 7-host \tg{bench-sigs} harness (\tg{260838c4}~\cite{benchsigs2026}): dataset \tg{2026-12-10-blincs-128} measures BLINCS (\tg{blincs} @ \tg{5b6e809b}~\cite{blincs_impl}, single-threaded, \tg{rayon} disabled), Bonsai (\tg{0.4.0-rc.2} @ \tg{8b4c6d70}, Regular \& Custody), and leanSPHINCS (\tg{leansphincs-rs} 0.1.0 @ \tg{46689453}, \tg{Profile::Standard}), paired on the same seven quiet hosts with SLH-DSA, FN-DSA, ML-DSA, and FAEST baseline medians reused from run \tg{4654fb7}. Cortex-M33/M55 Flash and stack footprints come from compiled \tg{\#![no\_std]} ELFs (\tg{blincs} @ \tg{54f5d4d6}). Hardware-wallet Bonsai (\tg{docs/measurements.md} @ \tg{8b4c6d70}), \tg{pqm4} STM32F4 lattice figures, and \tg{ethereum/lean-sphincs} EVM gas (\tg{28e21de4}) are transcribed from their cited sources.
   \item \textbf{Modeled:} 100\,MHz Cortex-M33 cycle counts for BLINCS (using the Z3-proved, QEMU-verified Thumb-2 BLAKE3 kernel), SLH-DSA, and Bonsai, plus pure $\mathbb{F}_2$-R1CS hash-core constraint counts.
-  \item \textbf{Checked:} \tgu{check_comparison_counts.py} checks wire sizes, hash counts, verification steps, FORS estimates, setup costs, WOTS reuse, MCU and R1CS models, and parses both panels of Table~\ref{tab:bench7}. Separately, \tgu{check_fors_bounds.py} checks the rounding of the SLINCS FORS table~\cite{blincs_sec} by integer enclosures.
+  \item \textbf{Checked:} \tgu{check_comparison_counts.py} checks wire sizes, hash counts, verification steps, FORS estimates, setup costs, WOTS reuse, MCU and R1CS models, and the entries of Table~\ref{tab:bench7}. Separately, \tgu{check_fors_bounds.py} checks the rounding of the SLINCS FORS table~\cite{blincs_sec} by integer enclosures.
 \end{itemize}
 \end{blincscallout}
 
@@ -374,7 +374,7 @@ A deterministic signer derives each signature from the key and the message alone
 
 BLINCS's efficiency numbers follow from one design choice: capping each key at $10^{9}$ signatures instead of $2^{64}$ shrinks the hypertree from $H{=}63, d{=}7$ (SLH-DSA-128s) to $H{=}30, d{=}3$ ($[8,8,14]$). The shorter hypertree reduces WOTS signatures from seven to three and authentication-path nodes from $63$ to $30$, which paired with constant-sum \tg{WOTS-MT} ($S{=}89$ steps/layer) and single-block 4-ary \tg{QuadFold} yields fixed-work \textbf{560} BLAKE3 compressions on 0--64\,B verification (Table~\ref{tab:call_breakdown}). Caching the 14-level top tree ($512$\,KiB full host cache; down to 16 or 4\,KiB on embedded Flash) yields fixed-work signing before the C3 check (\textbf{240,832} compressions on 512\,KiB; 241,252 on 256\,KiB; 250,552 on 16\,KiB; 280,312 on 4\,KiB), while the 14-level top tree itself sets the one-time unpruned KeyGen cost at \textbf{5,079,039} compressions ($21.1\times$ a cached Sign).
 
-Table~\ref{tab:call_breakdown} decomposes short-message verification calls across five stateless hash-based schemes, illustrating why each scheme lands where it does: BLINCS's 560 calls vs.\ SLH-DSA-SHA2-128s's 2,378 p99 come mainly from $d{=}3$ vs.\ $d{=}7$ WOTS layers ($267$ vs.\ $2{,}055$ p99 chain steps), while NIST SP~800-230 Cat.~1 achieves 319 p99 verification calls via a single layer ($d{=}1, h{=}22, w{=}4$) at the cost of 302.0M FORS signing compressions per signature (Table~\ref{tab:intrinsic}).
+Table~\ref{tab:call_breakdown} decomposes short-message verification calls across five stateless hash-based schemes: BLINCS's 560 calls vs.\ SLH-DSA-SHA2-128s's 2,378 p99 come mainly from $d{=}3$ vs.\ $d{=}7$ WOTS layers ($267$ vs.\ $2{,}055$ p99 chain steps), while NIST SP~800-230 Cat.~1 achieves 319 p99 verification calls via a single layer ($d{=}1, h{=}22, w{=}4$) at the cost of 302.0M FORS signing compressions per signature (Table~\ref{tab:intrinsic}).
 
 \begin{table}[!htbp]
 \centering
@@ -405,7 +405,8 @@ Table~\ref{tab:intrinsic} lists 64\,B operation counts grouped by primitive fami
 \footnotesize
 \setlength{\tabcolsep}{2.2pt}
 \renewcommand{\arraystretch}{1.09}
-\caption{64\,B hash operation counts grouped by primitive family (leanSPHINCS: fixed 36\,B message; Bonsai: empty context $\mathrm{ctx}=\varepsilon$). KeyGen and Sign columns use one uniform unit (\textbf{thousands, $\times 10^{3}$ calls}) so visual width reflects order of magnitude; Verify reports single calls. Variable-work operations report \textbf{p99}; SLH-DSA cached Sign assumes a full top-tree cache.}
+% Keep KeyGen and Sign in uniform thousands (x10^3) to match Table 16.
+\caption{64\,B hash operation counts grouped by primitive family (leanSPHINCS: fixed 36\,B message; Bonsai: empty context $\mathrm{ctx}=\varepsilon$). KeyGen and Sign columns are in thousands ($\times 10^{3}$) of calls; Verify reports single calls. Variable-work operations report \textbf{p99}; SLH-DSA cached Sign assumes a full top-tree cache.}
 \label{tab:intrinsic}
 \begin{tabularx}{\textwidth}{L{30mm} C{9mm} R{11mm} R{16.5mm} R{16mm} R{14mm} R{12mm} Y}
 \toprule
@@ -481,7 +482,7 @@ BLINCS needs zero lookup tables and streams its 6,656\,B signature in one forwar
 \textbf{Bonsai} (\tg{ZPQ-SHA2-160}) & H & 19.8\,ms & 3.49\,s & --- & Historical Keystone~3 M4 @ 204\,MHz (3.24\,s Setup; Nano S+ 11.85\,s) \\
 \bottomrule
 \end{tabularx}
-\tblnote{BLINCS Thumb-2 model~\cite{benchsigs2026}: Z3-proved, QEMU-verified BLAKE3 kernel (\tg{blake3-servil-core} 0.17.0 $+$ Thumb-2 \tg{b53f6d86}) giving 439k cycles on 560 Verify compressions and $\approx 757.1$\,cyc/comp on Sign (250,552 comps w/ 16\,KiB Flash $\approx 189.7\text{M}$ cyc $= 1.90$\,s; 280,312 w/ 4\,KiB Flash $= 2.12$\,s; 240,832 w/ 512\,KiB cache $= 1.82$\,s). Cortex-M55+Helium MVE panel (400\,MHz) transcribes calibrated analytical models from \tg{bench-sigs} @ \tg{260838c4} (4-lane MVE BLAKE3 $\approx 650$\,cyc/comp: $0.41$\,s on 16\,KiB Flash, $0.46$\,s on 4\,KiB Flash; Bonsai's M55 row in \tg{bench-sigs} still reflected its earlier SHA-2/SHA-512 build and is therefore omitted here). *64\,B message model for \textbf{M}; source benchmark workload for \textbf{P}/\textbf{H}. \textsuperscript{$\star$}Earlier \tg{\#![no\_std]} streaming ELF build (\tg{blincs} @ \tg{54f5d4d6}: $\approx 3.2$\,KiB M33 total streaming stack, 38.1\,KiB M33 / 65.9\,KiB M55 ELF, 1,808\,B frame; \tg{r2} algorithmic working state is $\approx 1$\,KiB~\cite{blincs_spec}).
+\tblnote{BLINCS Thumb-2 model~\cite{benchsigs2026}: Z3-proved, QEMU-verified BLAKE3 kernel (\tg{blake3-servil-core} 0.17.0 $+$ Thumb-2 \tg{b53f6d86}) giving 439k cycles on 560 Verify compressions and $\approx 757.1$\,cyc/comp on Sign (250,552 comps w/ 16\,KiB Flash $\approx 189.7\text{M}$ cyc $= 1.90$\,s; 280,312 w/ 4\,KiB Flash $= 2.12$\,s; 240,832 w/ 512\,KiB cache $= 1.82$\,s). Cortex-M55+Helium MVE panel (400\,MHz) transcribes calibrated analytical models from \tg{bench-sigs} @ \tg{260838c4} (4-lane MVE BLAKE3 $\approx 650$\,cyc/comp: $0.41$\,s on 16\,KiB Flash, $0.46$\,s on 4\,KiB Flash; \tg{bench-sigs} has no M55 model of \tg{ZPQ-B2SB-160}). *64\,B message model for \textbf{M}; source benchmark workload for \textbf{P}/\textbf{H}. \textsuperscript{$\star$}Earlier \tg{\#![no\_std]} streaming ELF build (\tg{blincs} @ \tg{54f5d4d6}: $\approx 3.2$\,KiB M33 total streaming stack, 38.1\,KiB M33 / 65.9\,KiB M55 ELF, 1,808\,B frame; \tg{r2} algorithmic working state is $\approx 1$\,KiB~\cite{blincs_spec}).
 \textsuperscript{\dag}Bonsai (\tg{0.4.0-rc.2}, $\mathrm{ctx}{=}\varepsilon$): $653{\times}1{,}082$ (10-round BLAKE2s scaled $10/7$ from 7-round Thumb-2 BLAKE3) $+ 32{\times}3{,}600$ (BLAKE2b) $+ 30\text{k} = 0.85\text{M}$ cycles midstate ($1.57\text{M}$ cyc $= 15.7$\,ms raw).
 \textsuperscript{\ddag}Idealized 100\,MHz p99 model ($2.41$\,s); physical Ledger Nano S+ measured 8.38\,s median / 9.46\,s p90.
 \textsuperscript{\S}\tg{pqm4} STM32F407 \tg{m4f} average cycles at \tg{0dd10ee5} scaled to 100\,MHz~\cite{kannwischer2019pqm4}; \tg{m4fstack} cuts ML-DSA-44 stack to 2.6\,KiB verify / 5.0\,KiB sign at 32.4 / 121.3\,ms. Calibration: physical Keystone~3 Verify ($4.04\text{M}$ cycles at 204\,MHz) ran $\approx 2.8\times$ slower per cycle than an idealized M33 SHA-2 model ($1.43\text{M}$ cycles).}
@@ -575,7 +576,7 @@ Table~\ref{tab:bench7} and Figures~\ref{fig:crossover}--\ref{fig:sign_crossover}
 \textbf{AmpereOne}\textsuperscript{\dag} (VM) & \textbf{707\,\textmu s} & 1.16\,ms & 3.05\,ms & 3.86\,ms & 5.06\,ms & 3.15\,ms & 8.98\,ms & 5.28\,ms & \textbf{3.21\,ms} & \textbf{31.9\,ms} & 50.4\,ms \\
 \bottomrule
 \end{tabularx}
-\tblnote{\textsuperscript{*}leanSPHINCS (\tg{leansphincs-rs} 0.1.0 @ \tg{46689453}, \tg{Profile::Standard}) signs fixed 36\,B messages; \tg{bench-sigs} pre-hashes arbitrary payloads to 36\,B via \tg{SHAKE256}. \textsuperscript{\dag}On ARM64, \tg{sphincsplus} falls back to portable C \tg{ref} without \tg{FEAT\_SHA256}, so ARM64 SLH-DSA ratios are omitted from the text. Cache basis: BLINCS Sign keeps its 512\,KiB top-tree cache resident (cold uncached Sign $\approx$ KeyGen $= 13.7$\,ms on 9700X, slower than uncached SLH-DSA-128f at 3.76\,ms); Bonsai Regular keeps a 10\,KiB cache; leanSPHINCS Standard keeps a 36.1\,KiB cache; \tg{sphincsplus} caches nothing. Full 7-host medians (including KeyGen and remaining variants) appear in Appendix~\ref{app:bench_all7} (Table~\ref{tab:all7hosts}).}
+\tblnote{\textsuperscript{*}leanSPHINCS (\tg{leansphincs-rs} 0.1.0 @ \tg{46689453}, \tg{Profile::Standard}) signs fixed 36\,B messages; \tg{bench-sigs} pre-hashes arbitrary payloads to 36\,B via \tg{SHAKE256}. \textsuperscript{\dag}On ARM64, \tg{sphincsplus} falls back to portable C \tg{ref} without \tg{FEAT\_SHA256}. Cache basis: BLINCS Sign keeps its 512\,KiB top-tree cache resident (cold uncached Sign $\approx$ KeyGen $= 13.7$\,ms on 9700X, slower than uncached SLH-DSA-128f at 3.76\,ms); Bonsai Regular keeps a 10\,KiB cache; leanSPHINCS Standard keeps a 36.1\,KiB cache; \tg{sphincsplus} caches nothing. Full 7-host medians (including KeyGen and remaining variants) appear in Appendix~\ref{app:bench_all7} (Table~\ref{tab:all7hosts}).}
 \end{table}
 
 \begin{figure}[!htbp]
@@ -1255,11 +1256,11 @@ The occupancy experiment draws independent signing digests for each user and tes
 \subsection{Published Rivals vs.\ SLINCS Tuned to Each Rival's Own $(N, q)$}
 \label{app:matched_nq}
 
-Table~\ref{tab:matched} evaluates each published scheme at its own design cap; to separate the cost of node width $N$ and signing budget $q$ from pure architectural trade-offs without inventing hypothetical competitor parameter sets, Table~\ref{tab:matched_pairs} and Figure~\ref{fig:matched_nq} keep every rival strictly as published and pair it against SLINCS-$N$ tuned via its own profile rules to that exact $(N, q)$. Read down the shaded SLINCS rows to isolate the cost of $N$ and $q$; compare each shaded SLINCS row directly against the rival beneath it to isolate the architectural trade-off (such as fixed-type $w{=}5$ single-block folding vs.\ WOTS+C grinding, pruned top trees, or multi-block $T_{\mathrm{len}}$).
+Table~\ref{tab:matched} evaluates each published scheme at its own design cap. Table~\ref{tab:matched_pairs} and Figure~\ref{fig:matched_nq} pair each published rival with SLINCS-$N$ tuned by its own profile rules to the same $(N, q)$. Differences across SLINCS rows reflect node size $N$ and signing budget $q$; differences within a pair reflect architecture (fixed-type $w{=}5$ single-block folding vs.\ WOTS+C grinding, pruned top trees, or multi-block $T_{\mathrm{len}}$).
 
 \begin{table}[!htbp]
 \centering
-\caption{Published rivals paired against SLINCS-$N$ tuned via its own parameter formulas to each rival's exact $(N, q)$ (zero invented competitor parameter sets; all counts are logical primitive calls at $\beta{=}1$ on short messages; bold marks the smaller / fewer-call scheme in each matched pair).}
+\caption{Published rivals paired with SLINCS-$N$ tuned via its parameter rules to each rival's $(N, q)$ (short-message primitive calls under BLAKE3 $g \in \{2,1,1\}$; shaded rows: SLINCS; bold marks the smaller or fewer-call entry in each pair).}
 \label{tab:matched_pairs}
 \fontsize{7.0}{8.2}\selectfont
 \setlength{\tabcolsep}{3.0pt}
@@ -1403,7 +1404,7 @@ $N{=}160,\; q{=}2^{21}$ & \textbf{SLINCS-160} ($[8,14]$) & 640\,KiB & 8,392 & \t
   \draw[->, c128, line width=1.1pt] (0.63,1.62) -- (4.92,0.40);
   \fill[c128] (0.63,1.62) circle (2.3pt);
   \draw[riv, fill=white, line width=1.0pt] (4.97,0.38) circle (2.3pt);
-  \node[anchor=south east, align=right, font=\sffamily\fontsize{5.4}{6.2}\selectfont, text=ink] at (5.15,0.52) {\textbf{SP~800-230}\\(302\,M Sign!)};
+  \node[anchor=south east, align=right, font=\sffamily\fontsize{5.4}{6.2}\selectfont, text=ink] at (5.15,0.52) {\textbf{SP~800-230}\\(302\,M Sign)};
 
   \draw[->, c144, line width=1.0pt] (0.79,1.92) -- (0.28,2.26);
   \fill[c144] (0.79,1.92) circle (2.3pt);
@@ -1431,7 +1432,8 @@ $N{=}160,\; q{=}2^{21}$ & \textbf{SLINCS-160} ($[8,14]$) & 640\,KiB & 8,392 & \t
    \textcolor{c160}{\textbf{$\bullet$ SLINCS-160}} \qquad
    \textcolor{riv}{\textbf{$\circ$ Rival at exact same $(N, q)$}}};
 \end{tikzpicture}
-\caption{Matched-$(N, q)$ trade-off landscape separating node size $N$ and signing budget $q$ from pure architectural differences (Table~\ref{tab:matched_pairs}; high-contrast Okabe--Ito palette, zero invented competitor parameter sets).}
+% Okabe-Ito colorblind-safe palette (c128/c144/c160/riv).
+\caption{Matched-$(N, q)$ trade-off landscape separating node size $N$ and signing budget $q$ from architectural differences (Table~\ref{tab:matched_pairs}).}
 \label{fig:matched_nq}
 \end{figure}
 
@@ -1441,7 +1443,7 @@ $N{=}160,\; q{=}2^{21}$ & \textbf{SLINCS-160} ($[8,14]$) & 640\,KiB & 8,392 & \t
 \label{app:bench_all7}
 % ====================================================================
 
-Table~\ref{tab:all7hosts} completes Table~\ref{tab:bench7} by listing all seven machines in dataset \tg{2026-12-10-blincs-128} (\tg{bench-sigs} @ \tg{260838c4}~\cite{benchsigs2026}) for BLINCS KeyGen alongside BLINCS, the fastest hash-based alternative, and the fastest lattice alternative on 64\,B Verify, 64\,B Sign, 1\,MiB Verify, and 16\,MiB Sign. All figures come from the dataset arrays checked in \tg{check\_comparison\_counts.py} (with Table~\ref{tab:bench7} additionally parsed directly from this TeX source).
+Table~\ref{tab:all7hosts} completes Table~\ref{tab:bench7} by listing all seven machines in dataset \tg{2026-12-10-blincs-128} (\tg{bench-sigs} @ \tg{260838c4}~\cite{benchsigs2026}) for BLINCS KeyGen alongside BLINCS, the fastest hash-based alternative, and the fastest lattice alternative on 64\,B Verify, 64\,B Sign, 1\,MiB Verify, and 16\,MiB Sign. All figures come from the dataset arrays checked in \tg{check\_comparison\_counts.py}.
 
 \begin{table}[!htbp]
 \centering
