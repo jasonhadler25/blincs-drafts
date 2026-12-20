@@ -1,0 +1,121 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>SLINCS vNext · 20 Dec 2026 Review Hub</title>
+<style>
+:root{--ink:#1c2e34;--muted:#50636a;--teal:#006961;--line:#d3ded9;--accent:#a13e1c;--paper:#fdfcf8;--shade:#eff5f2;--serif:Charter,'Iowan Old Style',Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 var(--serif)}
+header{border-top:6px solid var(--teal);background:#f3f5ed;border-bottom:1px solid var(--line);padding:30px 24px 26px}
+.wrap{max-width:1020px;margin:auto;padding:0 24px}header .wrap{padding:0}
+.kicker{font:700 12px/1.3 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{margin:.2em 0 .18em;font-size:clamp(28px,4.5vw,42px);line-height:1.12;letter-spacing:-.025em}
+.deck{color:var(--muted);font:15.5px/1.5 var(--sans);max-width:72ch;margin:0}
+main{padding:28px 0 54px}
+h2{font:700 13px/1.3 var(--sans);letter-spacing:.11em;text-transform:uppercase;color:var(--accent);margin:2.1rem 0 .8rem;padding-bottom:6px;border-bottom:2px solid var(--teal)}
+main section:first-child h2{margin-top:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:7px;padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between}
+.card h3{margin:0 0 .45em;font:680 17.5px/1.25 var(--sans);color:#1b4142}
+.card p{margin:0 0 .85em;font-size:15.5px}
+.meta{font:13px/1.45 var(--sans);color:var(--muted);margin-bottom:.85em}
+.links{display:flex;flex-wrap:wrap;gap:8px;font-family:var(--sans);font-size:13.5px}
+a{color:var(--teal);text-underline-offset:.16em}
+.btn{display:inline-block;padding:7px 12px;border-radius:5px;border:1px solid var(--teal);text-decoration:none;font-weight:600}
+.btn.pri{background:var(--teal);color:#fff}
+.btn:hover{border-color:var(--accent);color:var(--accent)}.btn.pri:hover{background:var(--accent);color:#fff}
+code{font:13px/1.4 var(--mono);background:#edf3f0;padding:1px 4px;border-radius:3px}
+.spine{background:var(--shade);padding:14px 18px;border-radius:6px;font:14.5px/1.55 var(--sans)}
+.tscroll{overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:6px;background:#fff}
+table{width:100%;border-collapse:collapse;font:14px/1.45 var(--sans)}
+th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #e2eae6;overflow-wrap:anywhere}
+th{background:#e1ede7;color:#1b4142;font-size:13px}tr:last-child td{border-bottom:0}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font:13px/1.5 var(--sans);color:var(--muted)}
+</style></head><body>
+<header><div class="wrap">
+<div class="kicker">20 December 2026 &nbsp;/&nbsp; Signed-Out Private Review Hub &nbsp;/&nbsp; Zero Upstream Changes</div>
+<h1>SLINCS vNext · Proof Core, Reduction &amp; Comparison</h1>
+<p class="deck">Self-contained signed-out review bundle covering: (1) the 16-module Mathlib-free Lean 4.36.0 SLINCS vNext proof core, (2) the decluttered SLINCS Security Reduction + 5 surgical PRs + 66-case interval certifier, and (3) the separate BLINCS Comparison matched-<code>(N, q)</code> draft. Nothing has been pushed or edited on upstream repositories.</p>
+</div></header>
+<main class="wrap">
+
+<section>
+<h2>1 · SLINCS vNext Lean 4.36.0 Proof Core (16 Modules · Mathlib-Free)</h2>
+<div class="spine">
+  <strong>Clean replay receipt:</strong> <code>16/16</code> modules compiled from source with <code>-DwarningAsError=true</code> · <code>141</code> verbatim <code>#print axioms</code> reports (strictly <code>⊆ {propext, Classical.choice, Quot.sound}</code>, <code>0 sorryAx</code>) · <code>44/44</code> semantic controls rejected · <code>22/22</code> kernel <code>¬Mutant</code> refutations proved · manifest SHA-256 <code>fa8b297cab4c163b…</code>.
+</div>
+<div class="cards" style="margin-top:14px">
+  <div class="card">
+    <div>
+      <h3>Portable Archive &amp; Replay Harness</h3>
+      <p>Full 16-module tree (<code>proof/*.lean</code>, <code>check.py</code>, <code>one.sh</code>, verbatim <code>axioms16.txt</code>, and <code>final16-r4-clean.log</code>). Replays offline with stock Lean 4.36.0 via <code>python3 -u check.py</code>.</p>
+      <div class="meta">Tarball SHA-256: <code>2ab6d0a2346c…</code></div>
+    </div>
+    <div class="links">
+      <a class="btn pri" href="lean/slincs-vnext-16mod-lean4.tar.gz">Download 16-mod .tar.gz</a>
+      <a class="btn" href="lean/final16-r4-clean.log">Replay log</a>
+      <a class="btn" href="lean/axioms16.txt">All 141 axioms</a>
+      <a class="btn" href="lean/check.py">check.py</a>
+    </div>
+  </div>
+  <div class="card">
+    <div>
+      <h3>New Modules 14–16 &amp; Top-Level Master</h3>
+      <p><strong>Module 14 (<code>BinaryDualParity</code>):</strong> universal 64 B Option 1B <code>Pack_2</code> (<code>gcd(31, N)=1</code>, single-child zero-nullity across <code>N ∈ {128,144,160}</code>, concrete <code>binFold_pack2_univ_collision_extract</code>).<br>
+      <strong>Module 15 (<code>ProfileAndRootBinding</code>):</strong> 21-bit profile key-derivation binding (<code>35 ≤ 64 B</code>, 64-bit counter untouched), deterministic unbound EO break, non-adaptive finite-oracle <code>PK.root</code>-in-<code>0x1</code> BUFF EO bound, keyed <code>0x1</code> block fit.<br>
+      <strong>Module 16 (<code>SetupBarrierAndTwoParam</code>):</strong> finite majority lemmas, unvisited-slot pigeonhole barrier, and non-adaptive finite-oracle <code>ω</code>-capped two-parameter <code>(p, q)</code> <code>SM-TCR</code> bound (<code>≤ q·ω·M^(q-1)</code>).</p>
+    </div>
+    <div class="links">
+      <a class="btn" href="lean/BinaryDualParity.lean">BinaryDualParity.lean</a>
+      <a class="btn" href="lean/ProfileAndRootBinding.lean">ProfileAndRootBinding.lean</a>
+      <a class="btn" href="lean/SetupBarrierAndTwoParam.lean">SetupBarrierAndTwoParam.lean</a>
+      <a class="btn" href="lean/VNextMaster.lean">VNextMaster.lean</a>
+    </div>
+  </div>
+</div>
+</section>
+
+<section>
+<h2>2 · SLINCS Security Reduction &amp; Comparison Drafts</h2>
+<div class="cards">
+  <div class="card">
+    <div>
+      <h3>Decluttered SLINCS Reduction (<code>draft/slincs-decluttered-v1</code> @ <code>8ca7e39</code>)</h3>
+      <p>Combines Round-2-verified PRs <code>#2, #3, #4, #6, #7</code> on <code>jasonhadler25/blincs-drafts</code>, adds uniform <code>Adv(t)</code> (<code>\cite{BL13}</code>, LNCS 8270), moves 6pt technical walls to Appendix C with zero lost facts, and separates Table 13 <code>r_0</code>/<code>bits</code> columns (zero vertical rules). Title, Author, Abstract, Intro, Conclusion &amp; Acknowledgments verified <strong>verbatim unchanged</strong>.</p>
+      <div class="meta">39 pages · Tectonic 0.17.0: 0 Overfull / 0 Undefined · PDF SHA-256 <code>084efb997517…</code> · Certifier SHA-256 <code>49c69dd7311b…</code> (<code>python3 -O</code> PASS: 66/66 1-ulp + 63/63 two-sided real least-<code>c</code> + 22/22 <code>q_max(H)</code>).</div>
+    </div>
+    <div class="links">
+      <a class="btn pri" href="papers/BLINCS_SECURITY_REDUCTION-decluttered-v1.pdf">39-page PDF</a>
+      <a class="btn" href="papers/slincs-decluttered-v1.patch">Unified .patch</a>
+      <a class="btn" href="papers/certify_prop41_66cases.py">certify_prop41_66cases.py</a>
+    </div>
+  </div>
+  <div class="card">
+    <div>
+      <h3>BLINCS Comparison Matched-<code>(N, q)</code> Draft (<code>draft/comparison-matched-nq</code> @ <code>5675342</code>)</h3>
+      <p>Purely additive 192-line patch against upstream <code>BLINCS_COMPARISON.tex</code> (<code>196261e6</code>), adding Subsection B.1 (Table 16 + Figure 3) comparing published rivals at matched <code>(N, q)</code> with high-contrast Okabe–Ito styling and visually inspected zero label overlap. Kept strictly out of <code>BLINCS_SECURITY_REDUCTION.tex</code>.</p>
+      <div class="meta">22 pages · Tectonic 0.17.0: 0 Overfull / 0 Undefined · PDF SHA-256 <code>d0480d8293bd…</code>.</div>
+    </div>
+    <div class="links">
+      <a class="btn pri" href="papers/BLINCS_COMPARISON-matched-nq.pdf">22-page PDF</a>
+      <a class="btn" href="papers/comparison-matched-nq.patch">Unified .patch</a>
+    </div>
+  </div>
+</div>
+</section>
+
+<section>
+<h2>3 · Independent Fresh-Context Referee &amp; Audit Reports</h2>
+<div class="tscroll"><table>
+<thead><tr><th>Scope</th><th>Reviewer</th><th>Verdict &amp; Post-Review Disposition</th><th>Report</th></tr></thead>
+<tbody>
+<tr><td><strong>Lean 4.36.0 vNext (16 modules)</strong></td><td>Gemini Neon (R2)</td><td><strong>Verdict: Yes</strong> — 16/16 modules, zero <code>sorryAx</code>, non-vacuous finite-oracle bounds verified.</td><td><a href="audits/lean16-r2-neon.md">lean16-r2-neon.md</a></td></tr>
+<tr><td><strong>Lean 4.36.0 vNext (16 modules)</strong></td><td>Claude Opus (R3)</td><td>Modules 14–16, <code>VNextMaster</code> &amp; all 141 axiom reports passed clean; 2 flagged harness items (stale docstring count + 3 legacy tactic controls) + 3 docstring notes closed in final <code>fa8b297c…</code> replay (44/44 controls, 22/22 refutations).</td><td><a href="audits/lean16-r3-opus.md">lean16-r3-opus.md</a></td></tr>
+<tr><td><strong>Decluttered Reduction v1</strong></td><td>DJB / Claude Opus (R5)</td><td>All reduction algebra, SLH-DSA cached-Sign recounts, quantum bounds, Table 13 &amp; certifier sound; sole factual fix (BH19/HK22 attribution in <code>def:mu_dspr</code>) + 2-decimal WOTS means closed in <code>8ca7e39</code>.</td><td><a href="audits/decluttered-r5-djb-opus.md">decluttered-r5-djb-opus.md</a></td></tr>
+<tr><td><strong>Decluttered Reduction v1</strong></td><td>E. B. White &amp; Tufte / Claude Fable (R5)</td><td>All tables, arithmetic &amp; relocated facts verified; sole required fix (<code>BL13</code> LNCS <code>8269</code> → <code>8270</code>) + indicator/cap polish closed in <code>8ca7e39</code>.</td><td><a href="audits/decluttered-r5-white-fable.md">decluttered-r5-white-fable.md</a></td></tr>
+<tr><td><strong>Surgical PRs <code>#2, #3, #4, #6, #7</code></strong></td><td>4-Model DJB Panel (R2)</td><td>0 Rejects across Opus, Astra, Neon, and Fable; all Round-2 minor fixes applied and pushed to <code>jasonhadler25/blincs-drafts</code> PR branches.</td><td><a href="audits/djb-prs-r2-opus.md">Opus</a> · <a href="audits/djb-prs-r2-astra.md">Astra</a> · <a href="audits/djb-prs-r2-neon.md">Neon</a> · <a href="audits/djb-prs-r2-fable.md">Fable</a></td></tr>
+</tbody></table></div>
+</section>
+
+<footer>
+  <a href="../">&larr; Back to blincs-drafts root hub</a> · Private signed-out review mirror on <code>jasonhadler25/blincs-drafts</code> · Zero changes made to upstream repositories.
+</footer>
+</main></body></html>

@@ -1,0 +1,192 @@
+--- BLINCS_COMPARISON.base.tex	2026-12-20 06:38:11
++++ BLINCS_COMPARISON.tex	2026-12-20 06:39:52
+@@ -1245,6 +1245,189 @@
+ \textsuperscript{\P}Pairwise \tg{PK.seed} collision bound $\binom{U}{2}/2^{|P|}$ (triple-collision bound for 128-bit seeds $\approx 2^{-109.10}$) and heuristic multi-user preprocessing scale $|P| - \log_2 U$ at $U{=}10^{15}$.}
+ \end{table}
+ 
++\subsection{Published Rivals vs.\ SLINCS Tuned to Each Rival's Own $(N, q)$}
++\label{app:matched_nq}
++
++Table~\ref{tab:matched} evaluates each published scheme at its own design cap; to separate the cost of node width $N$ and signing budget $q$ from pure architectural trade-offs without inventing hypothetical competitor parameter sets, Table~\ref{tab:matched_pairs} and Figure~\ref{fig:matched_nq} keep every rival strictly as published and pair it against SLINCS-$N$ tuned via its own profile rules to that exact $(N, q)$. Read down the shaded SLINCS rows to isolate the cost of $N$ and $q$; compare each shaded SLINCS row directly against the rival beneath it to isolate the architectural trade-off (such as fixed-type $w{=}5$ single-block folding vs.\ WOTS+C grinding, pruned top trees, or multi-block $T_{\mathrm{len}}$).
++
++\begin{table}[!htbp]
++\centering
++\caption{Published rivals paired against SLINCS-$N$ tuned via its own parameter formulas to each rival's exact $(N, q)$ (zero invented competitor parameter sets; all counts are logical primitive calls at $\beta{=}1$ on short messages; bold marks the smaller / fewer-call scheme in each matched pair).}
++\label{tab:matched_pairs}
++\fontsize{7.0}{8.2}\selectfont
++\setlength{\tabcolsep}{3.0pt}
++\begin{tabularx}{\textwidth}{l l c r r r r Y}
++\toprule
++\bfseries\sffamily Matched $(N,q)$ & \bfseries\sffamily Scheme & \bfseries\sffamily Cache & \bfseries\sffamily Sig (B) & \bfseries\sffamily Verify & \bfseries\sffamily Sign (cached) & \bfseries\sffamily KeyGen & \bfseries\sffamily Design difference at this $(N,q)$ \\
++\midrule
++\rowcolor{accenttint}
++$N{=}128,\; q{=}10^9$ & \textbf{SLINCS-128} ($[8,8,14]$, ref.) & 512\,KiB & 6,656 & 560 & 241\,k & 5.08\,M & Reference BLINCS-128 anchor (no rival at $10^9$) \\
++\addlinespace[2pt]
++\rowcolor{accenttint}
++$N{=}128,\; q{=}2^{24}$ & \textbf{SLINCS-128} ($[4,8,14]$) & 512\,KiB & 6,592 & 556 & \textbf{166\,k} & \textbf{5.08\,M} & Balanced Sign/KeyGen; 1-block calls \\
++ & NIST SP~800-230 IPD ($[22]$) & 128\,MiB & \textbf{3,856} & \textbf{278}\textsuperscript{*} & 302\,M & 1.15\,B & $d{=}1, a{=}24$ saves 2.7\,KiB; $1{,}815\times$ slower Sign \\
++\addlinespace[2pt]
++\rowcolor{accenttint}
++$N{=}128,\; q{=}2^{64}$ & \textbf{SLINCS-128}\textsuperscript{\dag} ($[9]^7$) & 16\,KiB & 11,280 & \textbf{1,033} & \textbf{1.03\,M} & \textbf{159\,k} & $w{=}5$ costs $+3.4$\,KiB; $1.8$--$2.1\times$ fewer calls \\
++ & SLH-DSA-128s ($[9]^7$) & 16\,KiB & \textbf{7,856} & 2,124 & 1.90\,M & 288\,k & FIPS~205 baseline ($w{=}16$, multi-block $T_{\mathrm{len}}$) \\
++\midrule
++\rowcolor{accenttint}
++$N{=}144,\; q{=}32.6\text{M}$ & \textbf{SLINCS-144} ($[4,8,14]$) & 576\,KiB & 8,276 & \textbf{659} & 219\,k & \textbf{6.50\,M} & Arbitrary msg; no grind; $22\times$ less KeyGen \\
++ & leanSPHINCS Auto.\ ($18{+}5{+}5$) & 9.0\,MiB & \textbf{5,646} & 812 & \textbf{86\,k} & 144.7\,M & WOTS+C grind; 36\,B msg; $16\times$ larger cache \\
++\addlinespace[2pt]
++\rowcolor{accenttint}
++$N{=}144,\; q{=}340\text{k}$ & \textbf{SLINCS-144} ($[6,14]$) & 576\,KiB & 6,872 & \textbf{518} & 136\,k & 6.50\,M & 2 layers; $1.57\times$ less Ver; smooth overuse \\
++ & leanSPHINCS Std.\ (pruned) & 36\,KiB & \textbf{5,646} & 812 & \textbf{86\,k} & \textbf{565\,k} & Pruned top tree; overuse cliff; 36\,B msg \\
++\midrule
++\rowcolor{accenttint}
++$N{=}160,\; q{=}2^{28}$ & \textbf{SLINCS-160} ($[6,8,14]$) & 640\,KiB & 10,132 & 709 & 364\,k & \textbf{7.31\,M} & 1-block calls; no grind; $3.9\times$ less KeyGen \\
++ & Bonsai Custody & 1.25\,MiB & \textbf{7,812} & \textbf{685} & \textbf{314\,k} & 28.4\,M & WOTS+C grind; multi-block BLAKE2b \\
++\addlinespace[2pt]
++\rowcolor{accenttint}
++$N{=}160,\; q{=}2^{21}$ & \textbf{SLINCS-160} ($[8,14]$) & 640\,KiB & 8,392 & \textbf{558} & 336\,k & 7.31\,M & 2 layers; $1.23\times$ less Ver; no overuse cliff \\
++ & Bonsai Regular (pruned) & 10\,KiB & \textbf{7,812} & 685 & \textbf{205\,k} & \textbf{222\,k} & Pruned top tree; 512-trial filter; overuse cliff \\
++\bottomrule
++\end{tabularx}
++\tblnote{\textsuperscript{\dag}SLINCS-128 at $q{=}2^{64}$ assumes a $>82$-bit address encoding (wider than the 54-bit packed counter of~\cite{blincs_sec}). \textsuperscript{*}SP~800-230 uses $277.5$ mean logical calls ($319$ p99 SHA-256 compressions); leanSPHINCS uses $812$ calls ($829$ Keccak permutations). Compare raw call counts strictly within each primitive family.}
++\end{table}
++
++\begin{figure}[!htbp]
++\centering
++\begin{tikzpicture}[font=\scriptsize, >=Stealth, scale=1.18, transform shape]
++\definecolor{c128}{RGB}{0,114,206}
++\definecolor{c144}{RGB}{0,158,115}
++\definecolor{c160}{RGB}{148,55,180}
++\definecolor{riv}{RGB}{213,94,0}
++
++% ================= LEFT PANEL: SIGNATURE SIZE VS BUDGET =================
++\begin{scope}[xshift=0.0cm]
++  \node[anchor=west, font=\sffamily\bfseries\fontsize{7.4}{8.4}\selectfont, text=ink] at (0.0, 5.15) {(a) Signature Size: Cost of $N$ and $q$ vs.\ Rivals};
++  \node[anchor=west, font=\sffamily\fontsize{5.8}{6.8}\selectfont, text=muted] at (0.0, 4.86) {Solid dots = \textbf{SLINCS} curves; open circles = rivals at same $(N,q)$};
++
++  \draw[ink!35] (0,0) -- (5.35,0);
++  \draw[ink!35] (0,0) -- (0,4.55);
++  \foreach \k/\y in {4/0.5, 6/1.5, 8/2.5, 10/3.5, 12/4.5} {
++    \draw[ink!10] (0,\y) -- (5.35,\y);
++    \node[anchor=east, font=\sffamily\fontsize{5.5}{6.3}\selectfont, text=muted] at (-0.08,\y) {\k\,KiB};
++  }
++  \foreach \lbl/\xx in {$340\text{k}$/0.20, $2^{21}$/0.90, $2^{24}$/1.69, $2^{28}$/2.75, $10^9$/3.26, $2^{64}$/5.00} {
++    \draw[ink!40] (\xx,0) -- (\xx,-0.08);
++    \node[anchor=north, font=\sffamily\fontsize{5.4}{6.2}\selectfont, text=muted] at (\xx,-0.10) {\lbl};
++  }
++  \node[fill=white, inner sep=1pt, font=\sffamily\fontsize{6.5}{7.5}\selectfont, text=muted] at (4.20,0.0) {//};
++  \node[anchor=north, font=\sffamily\fontsize{5.8}{6.8}\selectfont, text=ink] at (2.55,-0.40) {Signing budget $q$ (log scale)};
++
++  \draw[c160, line width=1.5pt] (0.20,2.58) -- (0.90,2.60) -- (1.30,3.43) -- (3.26,3.47) -- (3.75,3.50);
++  \node[anchor=south, font=\sffamily\bfseries\fontsize{5.8}{6.6}\selectfont, text=c160] at (2.10,3.54) {SLINCS-160};
++
++  \draw[c144, line width=1.5pt] (0.20,1.86) -- (0.90,1.88) -- (1.30,2.54) -- (3.26,2.58) -- (3.75,2.60);
++  \node[anchor=south, font=\sffamily\bfseries\fontsize{5.8}{6.6}\selectfont, text=c144] at (2.10,2.64) {SLINCS-144};
++
++  \draw[c128, line width=1.5pt] (0.20,1.17) -- (0.90,1.19) -- (1.30,1.72) -- (3.26,1.75) -- (3.75,1.77);
++  \draw[c128, line width=1.2pt, dotted] (3.75,1.77) -- (5.00,4.01);
++  \node[anchor=south, font=\sffamily\bfseries\fontsize{5.8}{6.6}\selectfont, text=c128] at (2.52,1.82) {SLINCS-128};
++
++  \draw[riv, line width=0.9pt] (5.00,4.01) -- (5.00,2.34);
++  \fill[c128] (5.00,4.01) circle (2.2pt);
++  \draw[riv, fill=white, line width=1.0pt] (5.00,2.34) circle (2.2pt);
++  \node[anchor=north, font=\sffamily\fontsize{5.3}{6.1}\selectfont, text=ink] at (5.00,2.18) {SLH-128s};
++
++  \fill[c128] (3.26,1.75) circle (2.4pt);
++  \node[anchor=north, font=\sffamily\bfseries\fontsize{5.2}{6.0}\selectfont, text=c128] at (3.26,1.62) {Ref.\ $10^9$};
++
++  \draw[riv, line width=0.9pt] (1.69,1.72) -- (1.69,0.38);
++  \fill[c128] (1.69,1.72) circle (2.2pt);
++  \draw[riv, fill=white, line width=1.0pt] (1.69,0.38) circle (2.2pt);
++  \node[anchor=west, font=\sffamily\fontsize{5.3}{6.1}\selectfont, text=ink] at (1.78,0.36) {SP~800-230};
++
++  \draw[riv, line width=0.9pt] (1.95,2.54) -- (1.95,1.26);
++  \fill[c144] (1.95,2.54) circle (2.2pt);
++  \draw[riv, fill=white, line width=1.0pt] (1.95,1.26) circle (2.2pt);
++  \node[anchor=west, font=\sffamily\fontsize{5.3}{6.1}\selectfont, text=ink] at (2.03,1.28) {leanS.\ Auto.};
++
++  \draw[riv, line width=0.9pt] (0.20,1.86) -- (0.20,1.26);
++  \fill[c144] (0.20,1.86) circle (2.2pt);
++  \draw[riv, fill=white, line width=1.0pt] (0.20,1.26) circle (2.2pt);
++  \node[anchor=north west, font=\sffamily\fontsize{5.3}{6.1}\selectfont, text=ink] at (0.14,1.00) {leanS.\ Std.};
++  \draw[ink!35, thin] (0.22,1.20) -- (0.30,1.00);
++
++  \draw[riv, line width=0.9pt] (2.75,3.45) -- (2.75,2.31);
++  \fill[c160] (2.75,3.45) circle (2.2pt);
++  \draw[riv, fill=white, line width=1.0pt] (2.75,2.31) circle (2.2pt);
++  \node[anchor=west, font=\sffamily\fontsize{5.3}{6.1}\selectfont, text=ink] at (2.86,2.30) {Bonsai Cust.};
++
++  \draw[riv, line width=0.9pt] (0.90,2.60) -- (0.90,2.31);
++  \fill[c160] (0.90,2.60) circle (2.2pt);
++  \draw[riv, fill=white, line width=1.0pt] (0.90,2.31) circle (2.2pt);
++  \node[anchor=south, font=\sffamily\fontsize{5.3}{6.1}\selectfont, text=ink] at (0.48,2.92) {Bonsai Reg.};
++  \draw[ink!35, thin] (0.86,2.37) -- (0.55,2.90);
++\end{scope}
++
++% ================= RIGHT PANEL: SPEED TRADE-OFF =================
++\begin{scope}[xshift=6.25cm]
++  \node[anchor=west, font=\sffamily\bfseries\fontsize{7.4}{8.4}\selectfont, text=ink] at (0.0, 5.15) {(b) Speed Trade-Off: Cached Sign vs.\ Verify Calls};
++  \node[anchor=west, font=\sffamily\fontsize{5.8}{6.8}\selectfont, text=muted] at (0.0, 4.86) {Bottom-left = faster; arrows point \textbf{SLINCS $\bullet \to$ rival $\circ$} at same $(N,q)$};
++
++  \draw[ink!35] (0,0) -- (5.25,0);
++  \draw[ink!35] (0,0) -- (0,4.55);
++  \foreach \lbl/\lg in {300/2.477, 500/2.699, 1000/3.000, 2000/3.301} {
++    \pgfmathsetmacro{\yy}{(\lg-2.35)*4.09}
++    \draw[ink!10] (0,\yy) -- (5.25,\yy);
++    \node[anchor=east, font=\sffamily\fontsize{5.5}{6.3}\selectfont, text=muted] at (-0.08,\yy) {\lbl};
++  }
++  \foreach \lbl/\lg in {100k/5.0, 1M/6.0, 10M/7.0, 100M/8.0} {
++    \pgfmathsetmacro{\xx}{(\lg-4.75)*1.333}
++    \draw[ink!10] (\xx,0) -- (\xx,4.55);
++    \draw[ink!40] (\xx,0) -- (\xx,-0.08);
++    \node[anchor=north, font=\sffamily\fontsize{5.4}{6.2}\selectfont, text=muted] at (\xx,-0.10) {\lbl};
++  }
++  \node[anchor=north, font=\sffamily\fontsize{5.8}{6.8}\selectfont, text=ink] at (2.60,-0.40) {Cached signing calls (log scale)};
++
++  \draw[->, c128, line width=1.0pt] (1.69,2.72) -- (2.02,3.94);
++  \fill[c128] (1.69,2.72) circle (2.3pt);
++  \draw[riv, fill=white, line width=1.0pt] (2.04,4.00) circle (2.3pt);
++  \node[anchor=west, font=\sffamily\fontsize{5.3}{6.1}\selectfont, text=ink] at (2.14,4.02) {\textbf{SLH-128s} ($2^{64}$)};
++  \node[anchor=west, font=\sffamily\bfseries\fontsize{5.2}{6.0}\selectfont, text=c128] at (1.78,2.62) {SLINCS-128 ($2^{64}$)};
++
++  \fill[c128] (0.84,1.63) circle (2.5pt);
++  \node[anchor=north, font=\sffamily\bfseries\fontsize{5.3}{6.1}\selectfont, text=c128] at (1.05,1.08) {SLINCS-128 ($10^9$, ref.)};
++  \draw[ink!35, thin] (0.86,1.56) -- (0.98,1.15);
++
++  \draw[->, c128, line width=1.1pt] (0.63,1.62) -- (4.92,0.40);
++  \fill[c128] (0.63,1.62) circle (2.3pt);
++  \draw[riv, fill=white, line width=1.0pt] (4.97,0.38) circle (2.3pt);
++  \node[anchor=south east, align=right, font=\sffamily\fontsize{5.4}{6.2}\selectfont, text=ink] at (5.15,0.52) {\textbf{SP~800-230}\\(302\,M Sign!)};
++
++  \draw[->, c144, line width=1.0pt] (0.79,1.92) -- (0.28,2.26);
++  \fill[c144] (0.79,1.92) circle (2.3pt);
++  \draw[riv, fill=white, line width=1.0pt] (0.24,2.29) circle (2.3pt);
++  \node[anchor=south west, font=\sffamily\fontsize{5.3}{6.1}\selectfont, text=ink] at (-0.02,2.56) {leanSPHINCS};
++  \draw[ink!35, thin] (0.24,2.34) -- (0.24,2.55);
++
++  \draw[->, c144, line width=0.9pt, dashed] (0.51,1.49) -- (0.26,2.23);
++  \fill[c144] (0.51,1.49) circle (2.2pt);
++
++  \draw[->, c160, line width=1.0pt] (1.03,1.62) -- (0.79,1.95);
++  \fill[c160] (1.03,1.62) circle (2.2pt);
++  \fill[c160] (1.08,2.05) circle (2.2pt);
++  \draw[riv, fill=white, line width=1.0pt] (0.75,1.99) circle (2.2pt);
++  \draw[riv, fill=white, line width=1.0pt] (1.00,1.99) circle (2.2pt);
++  \node[anchor=west, font=\sffamily\fontsize{5.3}{6.1}\selectfont, text=ink] at (1.55,1.92) {Bonsai Reg./Cust.};
++  \draw[ink!35, thin] (1.05,1.99) -- (1.52,1.92);
++  \node[anchor=west, font=\sffamily\bfseries\fontsize{5.2}{6.0}\selectfont, text=c160] at (1.55,1.60) {SLINCS-160};
++  \draw[ink!35, thin] (1.08,1.62) -- (1.52,1.60);
++\end{scope}
++
++\node[anchor=north, font=\sffamily\fontsize{5.8}{6.6}\selectfont, text=muted] at (5.9, -0.82)
++  {\textcolor{c128}{\textbf{$\bullet$ SLINCS-128}} \quad
++   \textcolor{c144}{\textbf{$\bullet$ SLINCS-144}} \quad
++   \textcolor{c160}{\textbf{$\bullet$ SLINCS-160}} \qquad
++   \textcolor{riv}{\textbf{$\circ$ Rival at exact same $(N, q)$}}};
++\end{tikzpicture}
++\caption{Matched-$(N, q)$ trade-off landscape separating node size $N$ and signing budget $q$ from pure architectural differences (Table~\ref{tab:matched_pairs}; high-contrast Okabe--Ito palette, zero invented competitor parameter sets).}
++\label{fig:matched_nq}
++\end{figure}
++
+ \FloatBarrier
+ % ====================================================================
+ \section{Complete Seven-Host Native Silicon Summary}
