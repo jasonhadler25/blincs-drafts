@@ -855,6 +855,405 @@ theorem option1B_exact_counts_and_widths :
      kCalls 2 18 < 2 ^ 5 ∧ kCalls 2 81 < 2 ^ 7 ∧ 2 ^ 6 ≤ kCalls 2 72) := by
   decide
 
+/-! ### 6. Unified 1-child specialization via `Pack(x, rotl_bits(x, 64))` (`block_len = 64` everywhere) -/
+
+/-- Collapsing `Pack_1` into universal 64-byte `Pack_2`: `Pack(x, rotl_bits(x, 64))` for `0x5` / `0x9`. -/
+def pack1_via_pack2 {n P : Nat} (x : BitVec (8 * n)) :
+    BitVec (8 * P) × BitVec (8 * n) × BitVec (8 * n) :=
+  pack2_univ (n := n) (P := P) x (rotl (8 * n) x 64)
+
+theorem pack1_via_pack2_injective {n P : Nat} {x y : BitVec (8 * n)}
+    (h : pack1_via_pack2 (n := n) (P := P) x = pack1_via_pack2 (n := n) (P := P) y) : x = y :=
+  (pack2_univ_injective h).1
+
+private theorem foldPrefix_allOnes_self {n P : Nat} (hn : 0 < n) :
+    foldPrefix (n := n) (P := P) (allOnes (8 * n)) (rotl (8 * n) (allOnes (8 * n)) 64) = 0 := by
+  have hN : 0 < 8 * n := by omega
+  have hrot64 : rotl (8 * n) (allOnes (8 * n)) 64 = allOnes (8 * n) := by
+    ext i hi; rw [rotl_getElem hN]; simp [allOnes]
+  have hrot32 : rotl (8 * n) (allOnes (8 * n)) 32 = allOnes (8 * n) := by
+    ext i hi; rw [rotl_getElem hN]; simp [allOnes]
+  have hrotr1 : rotr (8 * n) (allOnes (8 * n)) 1 = allOnes (8 * n) := by
+    rw [rotr_eq_rotl hN]; ext i hi; rw [rotl_getElem hN]; simp [allOnes]
+  have hp0 : parity0 (allOnes (8 * n)) (rotl (8 * n) (allOnes (8 * n)) 64) = 0 := by
+    unfold parity0; rw [hrot64, hrot32]; exact (bv_xor_eq_zero_iff _ _).mpr rfl
+  have hq0 : parityQ (allOnes (8 * n)) (rotl (8 * n) (allOnes (8 * n)) 64) = 0 := by
+    unfold parityQ; rw [hrot64, hrotr1]; exact (bv_xor_eq_zero_iff _ _).mpr rfl
+  unfold foldPrefix; rw [hp0, hq0]
+  ext i hi
+  simp only [getElem_bvOfFn, foldPrefixBit]
+  split <;> simp
+
+private theorem foldPrefix_zero_self {n P : Nat} (hn : 0 < n) :
+    foldPrefix (n := n) (P := P) (0 : BitVec (8 * n)) (rotl (8 * n) 0 64) = 0 := by
+  have hN : 0 < 8 * n := by omega
+  have h0 : rotl (8 * n) (0 : BitVec (8 * n)) 64 = 0 := rotl_zero_eq hN 64
+  rw [h0]
+  unfold foldPrefix
+  have hp0 : parity0 (0 : BitVec (8 * n)) 0 = 0 := by
+    unfold parity0; rw [rotl_zero_eq hN]; simp
+  have hq0 : parityQ (0 : BitVec (8 * n)) 0 = 0 := by
+    unfold parityQ; rw [rotr_eq_rotl hN, rotl_zero_eq hN]; simp
+  rw [hp0, hq0]
+  ext i hi
+  simp only [getElem_bvOfFn, foldPrefixBit]
+  split <;> simp
+
+private theorem const_bits_eq_zero_or_allOnes {N : Nat} (hN : 0 < N) (x : BitVec N)
+    (hconst : ∀ i (hi : i < N), x[i]'hi = x[0]'hN) : x = 0 ∨ x = allOnes N := by
+  cases hx0 : x[0]'hN with
+  | false => left; ext i hi; rw [hconst i hi, hx0]; simp
+  | true  => right; ext i hi; rw [hconst i hi, hx0]; simp [allOnes]
+
+/-- Exact prefix kernel of `Pack(x, rotl_bits(x, 64))` at `N = 128` (`P = 32`): `{0, 1^128}`. -/
+theorem pack1_via_pack2_prefix_kernel_iff_128 (x : BitVec 128) :
+    foldPrefix (n := 16) (P := 32) x (rotl 128 x 64) = 0 ↔ x = 0 ∨ x = allOnes 128 := by
+  constructor
+  · intro hz
+    have hpq : parity0 x (rotl 128 x 64) = 0 ∧ parityQ x (rotl 128 x 64) = 0 := by
+      constructor
+      · ext i hi
+        have hb := congrArg (fun v : BitVec 256 => v[i]'(by omega)) hz
+        unfold foldPrefix at hb; simp only [getElem_bvOfFn, foldPrefixBit] at hb
+        have h1 : 8 * (i / 8) + i % 8 = i := by omega
+        have h2 : i < 128 := hi
+        have h3 : ¬ (i / 8 + 32 < 32) := by omega
+        simp only [h1, h2, h3, ↓reduceDIte, ↓reduceIte, Bool.bne_false] at hb
+        simpa using hb
+      · ext i hi
+        have hb := congrArg (fun v : BitVec 256 => v[128 + i]'(by omega)) hz
+        unfold foldPrefix at hb; simp only [getElem_bvOfFn, foldPrefixBit] at hb
+        have h1 : 8 * ((128 + i) / 8) + (128 + i) % 8 = 128 + i := by omega
+        have h2 : ¬ (128 + i < 128) := by omega
+        have h3 : 128 + i - 128 = i := by omega
+        have h4 : ¬ ((128 + i) / 8 + 32 < 32) := by omega
+        simp only [h1, h2, h3, hi, h4, ↓reduceDIte, ↓reduceIte, Bool.bne_false] at hb
+        simpa using hb
+    have h0p : parity0 (0 : BitVec 128) 0 = 0 := by
+      unfold parity0; rw [rotl_zero_eq (by decide)]; simp
+    have h0q : parityQ (0 : BitVec 128) 0 = 0 := by
+      unfold parityQ; rw [rotr_eq_rotl (by decide), rotl_zero_eq (by decide)]; simp
+    have hker := (pack2_universal_pq_kernel_iff (N := 128) (by decide) gcd_31_canonical.1 0 0 x (rotl 128 x 64)).mp
+      ⟨by rw [hpq.1, h0p], by rw [hpq.2, h0q]⟩
+    rcases hker with ⟨hx, _⟩ | ⟨hx, _⟩
+    · exact Or.inl hx
+    · exact Or.inr (by simpa using hx)
+  · rintro (rfl | rfl)
+    · exact foldPrefix_zero_self (n := 16) (P := 32) (by decide)
+    · exact foldPrefix_allOnes_self (n := 16) (P := 32) (by decide)
+
+/-- Exact prefix kernel of `Pack(x, rotl_bits(x, 64))` at `N = 144` (`P = 28`): `{0, 1^144}`. -/
+theorem pack1_via_pack2_prefix_kernel_iff_144 (x : BitVec 144) :
+    foldPrefix (n := 18) (P := 28) x (rotl 144 x 64) = 0 ↔ x = 0 ∨ x = allOnes 144 := by
+  constructor
+  · intro hz
+    have hp0_eq : ∀ i (hi : i < 144), 64 ≤ i → x[i]'hi = x[(i + 48) % 144]'(by omega) := by
+      intro i hi h64
+      have hb := congrArg (fun v : BitVec 224 => v[i]'(by omega)) hz
+      unfold foldPrefix at hb; simp only [getElem_bvOfFn, foldPrefixBit] at hb
+      have h1 : 8 * (i / 8) + i % 8 = i := by omega
+      have h2 : ¬ (i / 8 + 28 < 36) := by omega
+      simp only [h1, hi, h2, ↓reduceDIte, ↓reduceIte, Bool.bne_false] at hb
+      unfold parity0 at hb
+      rw [BitVec.getElem_xor, rotl_add (by decide), rotl_getElem (by decide)] at hb
+      have hidx := bv_getElem_congr x (by omega : (i + 144 - (64 + 32) % 144) % 144 < 144)
+        (by omega : (i + 48) % 144 < 144) (by omega)
+      rw [hidx] at hb
+      have hz0 : (0 : BitVec 224)[i]'(by omega) = false := by simp
+      rw [hz0] at hb
+      cases ha : x[i]'hi <;> cases hbx : x[(i + 48) % 144]'(by omega) <;> simp [ha, hbx] at hb ⊢
+    have hq0_eq : ∀ j (hj : j < 80), x[(j + 80) % 144]'(by omega) = x[j + 1]'(by omega) := by
+      intro j hj
+      have hb := congrArg (fun v : BitVec 224 => v[144 + j]'(by omega)) hz
+      unfold foldPrefix at hb; simp only [getElem_bvOfFn, foldPrefixBit] at hb
+      have h1 : 8 * ((144 + j) / 8) + (144 + j) % 8 = 144 + j := by omega
+      have h2 : ¬ (144 + j < 144) := by omega
+      have h3 : 144 + j - 144 = j := by omega
+      have h4 : ¬ ((144 + j) / 8 + 28 < 36) := by omega
+      simp only [h1, h2, h3, (by omega : j < 144), h4, ↓reduceDIte, ↓reduceIte, Bool.bne_false] at hb
+      unfold parityQ at hb
+      rw [BitVec.getElem_xor, rotr_eq_rotl (by decide), rotl_getElem (by decide), rotl_getElem (by decide)] at hb
+      have hi1 := bv_getElem_congr x (by omega : (j + 144 - 64 % 144) % 144 < 144)
+        (by omega : (j + 80) % 144 < 144) (by omega)
+      have hi2 := bv_getElem_congr x (by omega : (j + 144 - (144 - 1) % 144) % 144 < 144)
+        (by omega : j + 1 < 144) (by omega)
+      rw [hi1, hi2] at hb
+      have hz0 : (0 : BitVec 224)[144 + j]'(by omega) = false := by simp
+      rw [hz0] at hb
+      cases ha : x[(j + 80) % 144]'(by omega) <;> cases hbx : x[j + 1]'(by omega) <;> simp [ha, hbx] at hb ⊢
+    -- Step 1: x[96+t] = x[t] (t < 48), and x[64+s] = x[16+s] (s < 32)
+    have h96 : ∀ t (ht : t < 48), x[96 + t]'(by omega) = x[t]'(by omega) := by
+      intro t ht
+      have h := hp0_eq (96 + t) (by omega) (by omega)
+      have hi := bv_getElem_congr x (by omega : (96 + t + 48) % 144 < 144) (by omega : t < 144) (by omega)
+      exact h.trans hi
+    have h64 : ∀ s (hs : s < 32), x[64 + s]'(by omega) = x[16 + s]'(by omega) := by
+      intro s hs
+      have h1 := hp0_eq (64 + s) (by omega) (by omega)
+      have hi1 := bv_getElem_congr x (by omega : (64 + s + 48) % 144 < 144) (by omega : 96 + (16 + s) < 144) (by omega)
+      exact h1.trans (hi1.trans (h96 (16 + s) (by omega)))
+    -- Step 2: x[t] = x[t + 17] for t < 48, and x[t] = x[t + 31] for 1 <= t <= 16, and x[15] = x[1]
+    have hstep17 : ∀ t (ht : t < 48), x[t]'(by omega) = x[t + 17]'(by omega) := by
+      intro t ht
+      have h1 := (h96 t ht).symm
+      have hi1 := bv_getElem_congr x (by omega : 96 + t < 144) (by omega : (16 + t + 80) % 144 < 144) (by omega)
+      have h2 := hq0_eq (16 + t) (by omega)
+      have hi2 := bv_getElem_congr x (by omega : 16 + t + 1 < 144) (by omega : t + 17 < 144) (by omega)
+      exact h1.trans (hi1.trans (h2.trans hi2))
+    have hstep31 : ∀ t (h1 : 1 ≤ t) (h2 : t ≤ 16), x[t]'(by omega) = x[t + 31]'(by omega) := by
+      intro t h1 h2
+      have hi0 := bv_getElem_congr x (by omega : t < 144) (by omega : t - 1 + 1 < 144) (by omega)
+      have hq := (hq0_eq (t - 1) (by omega)).symm
+      have hi1 := bv_getElem_congr x (by omega : (t - 1 + 80) % 144 < 144) (by omega : 64 + (t + 15) < 144) (by omega)
+      have hp := h64 (t + 15) (by omega)
+      have hi2 := bv_getElem_congr x (by omega : 16 + (t + 15) < 144) (by omega : t + 31 < 144) (by omega)
+      exact hi0.trans (hq.trans (hi1.trans (hp.trans hi2)))
+    have hstep3 : ∀ t (h1 : 3 ≤ t) (h2 : t ≤ 16), x[t]'(by omega) = x[t - 3]'(by omega) := by
+      intro t h1 h2
+      have ha := hstep31 t (by omega) h2
+      have hi1 := bv_getElem_congr x (by omega : t + 31 < 144) (by omega : t + 14 + 17 < 144) (by omega)
+      have hb := (hstep17 (t + 14) (by omega)).symm
+      have hi2 := bv_getElem_congr x (by omega : t + 14 < 144) (by omega : t - 3 + 17 < 144) (by omega)
+      have hc := (hstep17 (t - 3) (by omega)).symm
+      exact ha.trans (hi1.trans (hb.trans (hi2.trans hc)))
+    have h15_1 : x[15]'(by decide) = x[1]'(by decide) := by
+      have hi0 := bv_getElem_congr x (by decide : 15 < 144) (by decide : (79 + 80) % 144 < 144) (by decide)
+      have ha := hq0_eq 79 (by decide)
+      have hi1 := bv_getElem_congr x (by decide : 79 + 1 < 144) (by decide : (0 + 80) % 144 < 144) (by decide)
+      have hb := hq0_eq 0 (by decide)
+      exact hi0.trans (ha.trans (hi1.trans hb))
+    have hmod3 : ∀ t (ht : t ≤ 16), x[t]'(by omega) = x[t % 3]'(by omega) := by
+      intro t ht
+      have aux : ∀ k (hk : k ≤ 16), x[k]'(by omega) = x[k % 3]'(by omega) := by
+        intro k
+        induction k using Nat.strongRecOn with
+        | ind k ih =>
+            intro hk
+            by_cases hlt : k < 3
+            · exact bv_getElem_congr x (by omega : k < 144) (by omega : k % 3 < 144) (Nat.mod_eq_of_lt hlt).symm
+            · have hs := hstep3 k (by omega) hk
+              have hrec := ih (k - 3) (by omega) (by omega)
+              have hm := bv_getElem_congr x (by omega : (k - 3) % 3 < 144) (by omega : k % 3 < 144) (by omega)
+              exact hs.trans (hrec.trans hm)
+      exact aux t ht
+    have h1_0 : x[1]'(by decide) = x[0]'(by decide) := by
+      have h15 := hmod3 15 (by decide)
+      exact h15_1.symm.trans h15
+    have h2_0 : x[2]'(by decide) = x[0]'(by decide) := by
+      have ha := hstep31 2 (by decide) (by decide)
+      have hi1 := bv_getElem_congr x (by decide : 2 + 31 < 144) (by decide : 16 + 17 < 144) (by decide)
+      have hb := (hstep17 16 (by decide)).symm
+      have hc := hmod3 16 (by decide)
+      exact ha.trans (hi1.trans (hb.trans (hc.trans h1_0)))
+    have h0_16 : ∀ t (ht : t ≤ 16), x[t]'(by omega) = x[0]'(by decide) := by
+      intro t ht
+      have hm := hmod3 t ht
+      have hlt : t % 3 = 0 ∨ t % 3 = 1 ∨ t % 3 = 2 := by omega
+      rcases hlt with h | h | h
+      · exact hm.trans (bv_getElem_congr x (by omega : t % 3 < 144) (by decide : 0 < 144) h)
+      · exact hm.trans ((bv_getElem_congr x (by omega : t % 3 < 144) (by decide : 1 < 144) h).trans h1_0)
+      · exact hm.trans ((bv_getElem_congr x (by omega : t % 3 < 144) (by decide : 2 < 144) h).trans h2_0)
+    have h0_64 : ∀ t (ht : t ≤ 64), x[t]'(by omega) = x[0]'(by decide) := by
+      intro t
+      induction t using Nat.strongRecOn with
+      | ind t ih =>
+          intro ht
+          by_cases h16 : t ≤ 16
+          · exact h0_16 t h16
+          · have hi := bv_getElem_congr x (by omega : t < 144) (by omega : t - 17 + 17 < 144) (by omega)
+            exact hi.trans ((hstep17 (t - 17) (by omega)).symm.trans (ih (t - 17) (by omega) (by omega)))
+    refine const_bits_eq_zero_or_allOnes (by decide) x fun i hi => ?_
+    by_cases c1 : i ≤ 64
+    · exact h0_64 i c1
+    · by_cases c2 : i < 96
+      · have hi1 := bv_getElem_congr x hi (by omega : 64 + (i - 64) < 144) (by omega)
+        exact hi1.trans ((h64 (i - 64) (by omega)).trans (h0_64 (16 + (i - 64)) (by omega)))
+      · have hi1 := bv_getElem_congr x hi (by omega : 96 + (i - 96) < 144) (by omega)
+        exact hi1.trans ((h96 (i - 96) (by omega)).trans (h0_64 (i - 96) (by omega)))
+  · rintro (rfl | rfl)
+    · exact foldPrefix_zero_self (n := 18) (P := 28) (by decide)
+    · exact foldPrefix_allOnes_self (n := 18) (P := 28) (by decide)
+
+/-- Exact prefix kernel of `Pack(x, rotl_bits(x, 64))` at `N = 160` (`P = 24`): `{0, 1^160}`. -/
+theorem pack1_via_pack2_prefix_kernel_iff_160 (x : BitVec 160) :
+    foldPrefix (n := 20) (P := 24) x (rotl 160 x 64) = 0 ↔ x = 0 ∨ x = allOnes 160 := by
+  constructor
+  · intro hz
+    have hU1 : ∀ t (ht : t < 32), x[128 + t]'(by omega) = x[32 + t]'(by omega) := by
+      intro t ht
+      have hb := congrArg (fun v : BitVec 192 => v[128 + t]'(by omega)) hz
+      unfold foldPrefix at hb; simp only [getElem_bvOfFn, foldPrefixBit] at hb
+      have h1 : 8 * ((128 + t) / 8) + (128 + t) % 8 = 128 + t := by omega
+      have h2 : 128 + t < 160 := by omega
+      have h3 : ¬ ((128 + t) / 8 + 24 < 40) := by omega
+      simp only [h1, h2, h3, ↓reduceDIte, ↓reduceIte, Bool.bne_false] at hb
+      unfold parity0 at hb
+      rw [BitVec.getElem_xor, rotl_add (by decide), rotl_getElem (by decide)] at hb
+      have hi1 := bv_getElem_congr x (by omega : (128 + t + 160 - (64 + 32) % 160) % 160 < 160)
+        (by omega : 32 + t < 160) (by omega)
+      rw [hi1] at hb
+      have hz0 : (0 : BitVec 192)[128 + t]'(by omega) = false := by simp
+      rw [hz0] at hb
+      cases ha : x[128 + t]'h2 <;> cases hbx : x[32 + t]'(by omega) <;> simp [ha, hbx] at hb ⊢
+    have hU2 : ∀ t (ht : t < 32), x[96 + t]'(by omega) = x[1 + t]'(by omega) := by
+      intro t ht
+      have hb := congrArg (fun v : BitVec 192 => v[160 + t]'(by omega)) hz
+      unfold foldPrefix at hb; simp only [getElem_bvOfFn, foldPrefixBit] at hb
+      have h1 : 8 * ((160 + t) / 8) + (160 + t) % 8 = 160 + t := by omega
+      have h2 : ¬ (160 + t < 160) := by omega
+      have h3 : 160 + t - 160 = t := by omega
+      have h4 : ¬ ((160 + t) / 8 + 24 < 40) := by omega
+      simp only [h1, h2, h3, (by omega : t < 160), h4, ↓reduceDIte, ↓reduceIte, Bool.bne_false] at hb
+      unfold parityQ at hb
+      rw [BitVec.getElem_xor, rotr_eq_rotl (by decide), rotl_getElem (by decide), rotl_getElem (by decide)] at hb
+      have hi1 := bv_getElem_congr x (by omega : (t + 160 - 64 % 160) % 160 < 160)
+        (by omega : 96 + t < 160) (by omega)
+      have hi2 := bv_getElem_congr x (by omega : (t + 160 - (160 - 1) % 160) % 160 < 160)
+        (by omega : 1 + t < 160) (by omega)
+      rw [hi1, hi2] at hb
+      have hz0 : (0 : BitVec 192)[160 + t]'(by omega) = false := by simp
+      rw [hz0] at hb
+      cases ha : x[96 + t]'(by omega) <;> cases hbx : x[1 + t]'(by omega) <;> simp [ha, hbx] at hb ⊢
+    have hFold : ∀ k (hk : k < 128),
+        (x[k]'(by omega) ^^ x[(k + 64) % 160]'(by omega)) ^^
+        (x[(k + 128) % 160]'(by omega) ^^ x[(k + 33) % 160]'(by omega)) = false := by
+      intro k hk
+      have hb := congrArg (fun v : BitVec 192 => v[k]'(by omega)) hz
+      unfold foldPrefix at hb; simp only [getElem_bvOfFn, foldPrefixBit] at hb
+      have h1 : 8 * (k / 8) + k % 8 = k := by omega
+      have h2 : k < 160 := by omega
+      have h3 : k / 8 + 24 < 40 := by omega
+      have h4 : 8 * (k / 8 + 24) + k % 8 = 192 + k := by omega
+      have h5 : ¬ (192 + k < 160) := by omega
+      have h6 : 192 + k - 160 = 32 + k := by omega
+      have h7 : 32 + k < 160 := by omega
+      simp only [h1, h2, h3, h4, h5, h6, h7, ↓reduceDIte, ↓reduceIte] at hb
+      unfold parity0 parityQ at hb
+      rw [BitVec.getElem_xor, BitVec.getElem_xor, rotl_add (by decide), rotr_eq_rotl (by decide),
+          rotl_getElem (by decide), rotl_getElem (by decide), rotl_getElem (by decide)] at hb
+      have hi1 := bv_getElem_congr x (by omega : (k + 160 - (64 + 32) % 160) % 160 < 160)
+        (by omega : (k + 64) % 160 < 160) (by omega)
+      have hi2 := bv_getElem_congr x (by omega : (32 + k + 160 - 64 % 160) % 160 < 160)
+        (by omega : (k + 128) % 160 < 160) (by omega)
+      have hi3 := bv_getElem_congr x (by omega : (32 + k + 160 - (160 - 1) % 160) % 160 < 160)
+        (by omega : (k + 33) % 160 < 160) (by omega)
+      rw [hi1, hi2, hi3] at hb
+      have hz0 : (0 : BitVec 192)[k]'(by omega) = false := by simp
+      rw [hz0] at hb
+      cases ha : x[k]'(by omega) <;> cases hb1 : x[(k + 64) % 160]'(by omega) <;>
+        cases hc1 : x[(k + 128) % 160]'(by omega) <;> cases hd1 : x[(k + 33) % 160]'(by omega) <;>
+        simp [ha, hb1, hc1, hd1] at hb ⊢
+    -- Block C (k = 64 + t, t < 32): x[128+t] == x[32+t] cancels => x[64+t] = x[97+t]
+    have hC : ∀ t (ht : t < 32), x[64 + t]'(by omega) = x[97 + t]'(by omega) := by
+      intro t ht
+      have hf := hFold (64 + t) (by omega)
+      have hi1 := bv_getElem_congr x (by omega : (64 + t + 64) % 160 < 160) (by omega : 128 + t < 160) (by omega)
+      have hi2 := bv_getElem_congr x (by omega : (64 + t + 128) % 160 < 160) (by omega : 32 + t < 160) (by omega)
+      have hi3 := bv_getElem_congr x (by omega : (64 + t + 33) % 160 < 160) (by omega : 97 + t < 160) (by omega)
+      rw [hi1, hi2, hi3, hU1 t ht] at hf
+      cases ha : x[64 + t]'(by omega) <;> cases hb : x[32 + t]'(by omega) <;>
+        cases hc : x[97 + t]'(by omega) <;> simp [ha, hb, hc] at hf ⊢
+    have h64_30 : ∀ t (ht : t < 31), x[64 + t]'(by omega) = x[2 + t]'(by omega) := by
+      intro t ht
+      have hc := hC t (by omega)
+      have hi1 := bv_getElem_congr x (by omega : 97 + t < 160) (by omega : 96 + (t + 1) < 160) (by omega)
+      have hu := hU2 (t + 1) (by omega)
+      have hi2 := bv_getElem_congr x (by omega : 1 + (t + 1) < 160) (by omega : 2 + t < 160) (by omega)
+      exact hc.trans (hi1.trans (hu.trans hi2))
+    have h95 : x[95]'(by decide) = x[32]'(by decide) := by
+      have hc := hC 31 (by decide)
+      exact hc.trans (hU1 0 (by decide))
+    -- Block A ^ Block D (t < 31): x[32 + t] = x[1 + t]
+    have h32_30 : ∀ t (ht : t < 31), x[32 + t]'(by omega) = x[1 + t]'(by omega) := by
+      intro t ht
+      have hA := hFold t (by omega)
+      have ha1 := bv_getElem_congr x (by omega : (t + 64) % 160 < 160) (by omega : 64 + t < 160) (by omega)
+      have ha2 := bv_getElem_congr x (by omega : (t + 128) % 160 < 160) (by omega : 128 + t < 160) (by omega)
+      have ha3 := bv_getElem_congr x (by omega : (t + 33) % 160 < 160) (by omega : 33 + t < 160) (by omega)
+      rw [ha1, ha2, ha3, hU1 t (by omega)] at hA
+      have hD := hFold (96 + t) (by omega)
+      have hd1 := bv_getElem_congr x (by omega : (96 + t + 64) % 160 < 160) (by omega : t < 160) (by omega)
+      have hd2 := bv_getElem_congr x (by omega : (96 + t + 128) % 160 < 160) (by omega : 64 + t < 160) (by omega)
+      have hd3 := bv_getElem_congr x (by omega : (96 + t + 33) % 160 < 160) (by omega : 128 + (t + 1) < 160) (by omega)
+      have hd4 := bv_getElem_congr x (by omega : 32 + (t + 1) < 160) (by omega : 33 + t < 160) (by omega)
+      rw [hd1, hd2, hd3, hU2 t (by omega), hU1 (t + 1) (by omega), hd4] at hD
+      cases ha : x[t]'(by omega) <;> cases hb : x[64 + t]'(by omega) <;>
+        cases hc : x[32 + t]'(by omega) <;> cases hd : x[33 + t]'(by omega) <;>
+        cases he : x[1 + t]'(by omega) <;> simp [ha, hb, hc, hd, he] at hA hD ⊢
+    -- Plug into Block A (t < 30): x[t] = x[1 + t]
+    have hstep : ∀ t (ht : t < 30), x[t]'(by omega) = x[t + 1]'(by omega) := by
+      intro t ht
+      have hA := hFold t (by omega)
+      have ha1 := bv_getElem_congr x (by omega : (t + 64) % 160 < 160) (by omega : 64 + t < 160) (by omega)
+      have ha2 := bv_getElem_congr x (by omega : (t + 128) % 160 < 160) (by omega : 128 + t < 160) (by omega)
+      have ha3 := bv_getElem_congr x (by omega : (t + 33) % 160 < 160) (by omega : 32 + (t + 1) < 160) (by omega)
+      have ha4 := bv_getElem_congr x (by omega : 1 + (t + 1) < 160) (by omega : 2 + t < 160) (by omega)
+      have ha5 := bv_getElem_congr x (by omega : 1 + t < 160) (by omega : t + 1 < 160) (by omega)
+      rw [ha1, ha2, ha3, hU1 t (by omega), h64_30 t (by omega), h32_30 t (by omega),
+          h32_30 (t + 1) (by omega), ha4, ha5] at hA
+      cases ha : x[t]'(by omega) <;> cases hb : x[2 + t]'(by omega) <;>
+        cases hc : x[t + 1]'(by omega) <;> simp [ha, hb, hc] at hA ⊢
+    have h0_30 : ∀ t (ht : t ≤ 30), x[t]'(by omega) = x[0]'(by decide) := by
+      intro t
+      induction t with
+      | zero => intro _; rfl
+      | succ t ih => intro ht; exact (hstep t (by omega)).symm.trans (ih (by omega))
+    -- Boundary bits 32, 31, 63
+    have hx32 : x[32]'(by decide) = x[0]'(by decide) := by
+      have hB30 := hFold 62 (by decide)
+      have hb1 := bv_getElem_congr x (by decide : (62 + 64) % 160 < 160) (by decide : 96 + 30 < 160) (by decide)
+      have hb2 := bv_getElem_congr x (by decide : (62 + 128) % 160 < 160) (by decide : 30 < 160) (by decide)
+      have hb3 := bv_getElem_congr x (by decide : (62 + 33) % 160 < 160) (by decide : 95 < 160) (by decide)
+      have hb4 := bv_getElem_congr x (by decide : 62 < 160) (by decide : 32 + 30 < 160) (by decide)
+      rw [hb1, hb2, hb3, hb4, h32_30 30 (by decide), hU2 30 (by decide), h95, h0_30 30 (by decide)] at hB30
+      cases ha : x[31]'(by decide) <;> cases hb : x[0]'(by decide) <;>
+        cases hc : x[32]'(by decide) <;> simp [ha, hb, hc] at hB30 ⊢
+    have hx31 : x[31]'(by decide) = x[0]'(by decide) := by
+      have hD31 := hFold 127 (by decide)
+      have hd0 := bv_getElem_congr x (by decide : 127 < 160) (by decide : 96 + 31 < 160) (by decide)
+      have hd1 := bv_getElem_congr x (by decide : (127 + 64) % 160 < 160) (by decide : 31 < 160) (by decide)
+      have hd2 := bv_getElem_congr x (by decide : (127 + 128) % 160 < 160) (by decide : 95 < 160) (by decide)
+      have hd3 := bv_getElem_congr x (by decide : (127 + 33) % 160 < 160) (by decide : 0 < 160) (by decide)
+      rw [hd0, hd1, hd2, hd3, hU2 31 (by decide), h95, hx32] at hD31
+      cases ha : x[0]'(by decide) <;> cases hb : x[31]'(by decide) <;> simp [ha, hb] at hD31 ⊢
+    have hx63 : x[63]'(by decide) = x[0]'(by decide) := by
+      have hA30 := hFold 30 (by decide)
+      have ha1 := bv_getElem_congr x (by decide : (30 + 64) % 160 < 160) (by decide : 64 + 30 < 160) (by decide)
+      have ha2 := bv_getElem_congr x (by decide : (30 + 128) % 160 < 160) (by decide : 128 + 30 < 160) (by decide)
+      have ha3 := bv_getElem_congr x (by decide : (30 + 33) % 160 < 160) (by decide : 63 < 160) (by decide)
+      rw [ha1, ha2, ha3, hU1 30 (by decide), h64_30 30 (by decide), h32_30 30 (by decide),
+          h0_30 30 (by decide), hx32, hx31] at hA30
+      cases ha : x[0]'(by decide) <;> cases hb : x[63]'(by decide) <;> simp [ha, hb] at hA30 ⊢
+    have h0_63 : ∀ t (ht : t < 64), x[t]'(by omega) = x[0]'(by decide) := by
+      intro t ht
+      by_cases c1 : t ≤ 30
+      · exact h0_30 t c1
+      · by_cases c2 : t = 31
+        · subst c2; exact hx31
+        · by_cases c3 : t = 63
+          · subst c3; exact hx63
+          · have hi0 := bv_getElem_congr x (by omega : t < 160) (by omega : 32 + (t - 32) < 160) (by omega)
+            have h := hi0.trans (h32_30 (t - 32) (by omega))
+            by_cases c4 : 1 + (t - 32) = 31
+            · exact h.trans ((bv_getElem_congr x (by omega : 1 + (t - 32) < 160) (by decide : 31 < 160) c4).trans hx31)
+            · exact h.trans (h0_30 (1 + (t - 32)) (by omega))
+    refine const_bits_eq_zero_or_allOnes (by decide) x fun i hi => ?_
+    by_cases c1 : i < 64
+    · exact h0_63 i c1
+    · by_cases c2 : i < 95
+      · have hi0 := bv_getElem_congr x hi (by omega : 64 + (i - 64) < 160) (by omega)
+        exact hi0.trans ((h64_30 (i - 64) (by omega)).trans (h0_63 (2 + (i - 64)) (by omega)))
+      · by_cases c3 : i = 95
+        · subst c3; exact h95.trans hx32
+        · by_cases c4 : i < 128
+          · have hi0 := bv_getElem_congr x hi (by omega : 96 + (i - 96) < 160) (by omega)
+            exact hi0.trans ((hU2 (i - 96) (by omega)).trans (h0_63 (1 + (i - 96)) (by omega)))
+          · have hi0 := bv_getElem_congr x hi (by omega : 128 + (i - 128) < 160) (by omega)
+            exact hi0.trans ((hU1 (i - 128) (by omega)).trans (h0_63 (32 + (i - 128)) (by omega)))
+  · rintro (rfl | rfl)
+    · exact foldPrefix_zero_self (n := 20) (P := 24) (by decide)
+    · exact foldPrefix_allOnes_self (n := 20) (P := 24) (by decide)
+
 #print axioms pack1_128_injective
 #print axioms pack1_128_all_four_active
 #print axioms pack1_narrow_both_active
@@ -869,5 +1268,9 @@ theorem option1B_exact_counts_and_widths :
 #print axioms binFold_pack2_collision_extract
 #print axioms binFold_pack2_univ_collision_extract
 #print axioms option1B_exact_counts_and_widths
+#print axioms pack1_via_pack2_injective
+#print axioms pack1_via_pack2_prefix_kernel_iff_128
+#print axioms pack1_via_pack2_prefix_kernel_iff_144
+#print axioms pack1_via_pack2_prefix_kernel_iff_160
 
 end SlincsVNext.BinaryDualParity

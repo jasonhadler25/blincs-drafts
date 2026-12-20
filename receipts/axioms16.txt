@@ -129,7 +129,7 @@
 'SlincsVNext.UD.terminal_root_factors' depends on axioms: [propext, Quot.sound]
 'SlincsVNext.UD.terminal_sign_factors' depends on axioms: [propext, Quot.sound]
 
-=== BinaryDualParity (14 reports, sha256=d60b144871ad) ===
+=== BinaryDualParity (18 reports, sha256=1e0474d57b8f) ===
 'SlincsVNext.BinaryDualParity.pack1_128_injective' depends on axioms: [propext, Quot.sound]
 'SlincsVNext.BinaryDualParity.pack1_128_all_four_active' depends on axioms: [propext, Quot.sound]
 'SlincsVNext.BinaryDualParity.pack1_narrow_both_active' depends on axioms: [propext, Quot.sound]
@@ -148,6 +148,16 @@
  Classical.choice,
  Quot.sound]
 'SlincsVNext.BinaryDualParity.option1B_exact_counts_and_widths' does not depend on any axioms
+'SlincsVNext.BinaryDualParity.pack1_via_pack2_injective' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.BinaryDualParity.pack1_via_pack2_prefix_kernel_iff_128' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'SlincsVNext.BinaryDualParity.pack1_via_pack2_prefix_kernel_iff_144' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'SlincsVNext.BinaryDualParity.pack1_via_pack2_prefix_kernel_iff_160' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
 
 === ProfileAndRootBinding (9 reports, sha256=610e80b77ddd) ===
 'SlincsVNext.ProfileAndRootBinding.packProfileHeader_lt' depends on axioms: [propext, Quot.sound]
@@ -179,7 +189,7 @@
  Classical.choice,
  Quot.sound]
 
-=== VNextMaster (9 reports, sha256=a7899a14d9ac) ===
+=== VNextMaster (9 reports, sha256=99ddb62548a7) ===
 'SlincsVNext.Master.vnext_canonical_profiles_and_tweaks' depends on axioms: [propext, Classical.choice, Quot.sound]
 'SlincsVNext.Master.vnext_folding_dichotomy' depends on axioms: [propext, Classical.choice, Quot.sound]
 'SlincsVNext.Master.vnext_process_hedged_salt' depends on axioms: [propext, Classical.choice, Quot.sound]
