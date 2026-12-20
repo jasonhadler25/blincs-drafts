@@ -78,9 +78,9 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font:13
 <div class="cards">
   <div class="card">
     <div>
-      <h3>Decluttered SLINCS Reduction (<code>draft/slincs-decluttered-v1</code> @ <code>63b97c5</code>)</h3>
+      <h3>Decluttered SLINCS Reduction (<code>draft/slincs-decluttered-v1</code> @ <code>7ae2383</code>)</h3>
       <p>Combines Round-2-verified PRs <code>#2, #3, #4, #6, #7</code> on <code>jasonhadler25/blincs-drafts</code>, adds uniform <code>Adv(t)</code> (<code>\cite{BL13}</code>, LNCS 8270), moves 6pt technical walls to Appendix C with zero lost facts, and separates Table 13 <code>r_0</code>/<code>bits</code> columns (zero vertical rules). Title, Author, Abstract, Intro, Conclusion &amp; Acknowledgments verified <strong>verbatim unchanged</strong>.</p>
-      <div class="meta">38 pages · Tectonic 0.17.0: 0 Overfull / 0 Undefined · PDF SHA-256 <code>c85fcb39c23d…</code> · Certifier SHA-256 <code>49c69dd7311b…</code> (<code>python3 -O</code> PASS: 66/66 1-ulp + 63/63 two-sided real least-<code>c</code> + 22/22 <code>q_max(H)</code>).</div>
+      <div class="meta">38 pages · Tectonic 0.17.0: 0 Overfull / 0 Undefined · PDF SHA-256 <code>92b417524165…</code> · Certifier SHA-256 <code>49c69dd7311b…</code> (<code>python3 -O</code> PASS: 66/66 1-ulp + 63/63 two-sided real least-<code>c</code> + 22/22 <code>q_max(H)</code>).</div>
     </div>
     <div class="links">
       <a class="btn pri" href="papers/BLINCS_SECURITY_REDUCTION-decluttered-v1.pdf">38-page PDF</a>
@@ -90,9 +90,9 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font:13
   </div>
   <div class="card">
     <div>
-      <h3>BLINCS Comparison Matched-<code>(N, q)</code> Draft (<code>draft/comparison-matched-nq</code> @ <code>67abc50</code>)</h3>
+      <h3>BLINCS Comparison Matched-<code>(N, q)</code> Draft (<code>draft/comparison-matched-nq</code> @ <code>8a9994f</code>)</h3>
       <p>Purely additive 235-line patch against upstream <code>BLINCS_COMPARISON.tex</code> (<code>196261e6</code>), adding Subsection B.1 (Table 16 + Figure 3) comparing published rivals at matched <code>(N, q)</code> with high-contrast Okabe–Ito styling and visually inspected zero label overlap. Kept strictly out of <code>BLINCS_SECURITY_REDUCTION.tex</code>.</p>
-      <div class="meta">22 pages · Tectonic 0.17.0: 0 Overfull / 0 Undefined · PDF SHA-256 <code>3cb8847f9fb5…</code>.</div>
+      <div class="meta">22 pages · Tectonic 0.17.0: 0 Overfull / 0 Undefined · PDF SHA-256 <code>a3d6f46d8fae…</code>.</div>
     </div>
     <div class="links">
       <a class="btn pri" href="papers/BLINCS_COMPARISON-matched-nq.pdf">22-page PDF</a>
@@ -109,8 +109,8 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font:13
 <tbody>
 <tr><td><strong>Lean 4.36.0 vNext (16 modules)</strong></td><td>Gemini Neon (R2)</td><td><strong>Verdict: Yes</strong> — 16/16 modules, zero <code>sorryAx</code>, non-vacuous finite-oracle bounds verified.</td><td><a href="audits/lean16-r2-neon.md">lean16-r2-neon.md</a></td></tr>
 <tr><td><strong>Lean 4.36.0 vNext (16 modules)</strong></td><td>Claude Opus (R3)</td><td>Modules 14–16, <code>VNextMaster</code> &amp; all 141 axiom reports passed clean; 2 flagged harness items (stale docstring count + 3 legacy tactic controls) + 3 docstring notes closed in final <code>fa8b297c…</code> replay (44/44 controls, 22/22 refutations).</td><td><a href="audits/lean16-r3-opus.md">lean16-r3-opus.md</a></td></tr>
-<tr><td><strong>Decluttered Reduction v1</strong></td><td>DJB / Claude Opus (R5)</td><td>All reduction algebra, SLH-DSA cached-Sign recounts, quantum bounds, Table 13 &amp; certifier sound; sole factual fix (BH19/HK22 attribution in <code>def:mu_dspr</code>) + 2-decimal WOTS means closed in <code>63b97c5</code>.</td><td><a href="audits/decluttered-r5-djb-opus.md">decluttered-r5-djb-opus.md</a></td></tr>
-<tr><td><strong>Decluttered Reduction v1</strong></td><td>E. B. White &amp; Tufte / Claude Fable (R5)</td><td>All tables, arithmetic &amp; relocated facts verified; sole required fix (<code>BL13</code> LNCS <code>8269</code> → <code>8270</code>) + indicator/cap polish closed in <code>63b97c5</code>.</td><td><a href="audits/decluttered-r5-white-fable.md">decluttered-r5-white-fable.md</a></td></tr>
+<tr><td><strong>Decluttered Reduction v1</strong></td><td>DJB / Claude Opus (R5)</td><td>All reduction algebra, SLH-DSA cached-Sign recounts, quantum bounds, Table 13 &amp; certifier sound; sole factual fix (BH19/HK22 attribution in <code>def:mu_dspr</code>) + 2-decimal WOTS means closed in <code>7ae2383</code>.</td><td><a href="audits/decluttered-r5-djb-opus.md">decluttered-r5-djb-opus.md</a></td></tr>
+<tr><td><strong>Decluttered Reduction v1</strong></td><td>E. B. White &amp; Tufte / Claude Fable (R5)</td><td>All tables, arithmetic &amp; relocated facts verified; sole required fix (<code>BL13</code> LNCS <code>8269</code> → <code>8270</code>) + indicator/cap polish closed in <code>7ae2383</code>.</td><td><a href="audits/decluttered-r5-white-fable.md">decluttered-r5-white-fable.md</a></td></tr>
 <tr><td><strong>Surgical PRs <code>#2, #3, #4, #6, #7</code></strong></td><td>4-Model DJB Panel (R2)</td><td>0 Rejects across Opus, Astra, Neon, and Fable; all Round-2 minor fixes applied and pushed to <code>jasonhadler25/blincs-drafts</code> PR branches.</td><td><a href="audits/djb-prs-r2-opus.md">Opus</a> · <a href="audits/djb-prs-r2-astra.md">Astra</a> · <a href="audits/djb-prs-r2-neon.md">Neon</a> · <a href="audits/djb-prs-r2-fable.md">Fable</a></td></tr>
 </tbody></table></div>
 </section>
