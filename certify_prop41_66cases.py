@@ -279,7 +279,7 @@ def main() -> None:
     tex = open(tex_path).read()
     tbl = tex.split(r"\label{tab:prop41_full}")[1].split(r"\end{tabular}")[0]
     entries = re.findall(
-        r'(\d+)\s*&\s*([0-9,]+)\s*&\s*(\\textbf\{)?(\d+),\\\s*([0-9.]+)\}?\s*&\s*(\\textbf\{)?(\d+),\\\s*([0-9.]+)\}?\s*&\s*(\\textbf\{)?(\d+),\\\s*([0-9.]+)\}?',
+        r'(\d+)\s*&\s*([0-9,]+)\s*&\s*(?:\\textbf\{)?(\d+)\}?\s*&\s*(\\textbf\{)?([0-9.]+)\}?\s*&\s*(?:\\textbf\{)?(\d+)\}?\s*&\s*(\\textbf\{)?([0-9.]+)\}?\s*&\s*(?:\\textbf\{)?(\d+)\}?\s*&\s*(\\textbf\{)?([0-9.]+)\}?',
         tbl,
     )
     require(len(entries) == 22, f"Expected 22 rows, got {len(entries)}")
@@ -291,7 +291,7 @@ def main() -> None:
     cert_hi = {1: {}, 10: {}, 100: {}}
     bold_H = {1: [], 10: [], 100: []}
 
-    for H_s, qm_s, bf1, r1, b1, bf10, r10, b10, bf100, r100, b100 in entries:
+    for H_s, qm_s, r1, bf1, b1, r10, bf10, b10, r100, bf100, b100 in entries:
         H = int(H_s)
         qm = int(qm_s.replace(",", ""))
         if H <= 30:
