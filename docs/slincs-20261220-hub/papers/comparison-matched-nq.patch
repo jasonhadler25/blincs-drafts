@@ -1,6 +1,77 @@
---- BLINCS_COMPARISON.base.tex	2026-12-20 06:38:11
-+++ BLINCS_COMPARISON.tex	2026-12-20 06:39:52
-@@ -1245,6 +1245,189 @@
+diff --git a/BLINCS_COMPARISON.tex b/BLINCS_COMPARISON.tex
+index b32e56a..a7186a9 100644
+--- a/BLINCS_COMPARISON.tex
++++ b/BLINCS_COMPARISON.tex
+@@ -213,43 +213,50 @@ By contrast, \textbf{Bonsai} uses a 160-bit seed (pairwise collision $2^{-61.34}
+ A pairwise seed collision costs SLH-DSA at most $\sim 1$\,bit under $\omega$-multiplicity accounting~\cite{blincs_sec}, where triple seed collisions ($\omega = 2$) sit at $2^{-109.10}$. BLINCS pays $+16$\,B on its verifying key (48\,B vs.\ 32\,B) to keep both pairwise collisions and precomputation scaling well beyond 128\,bits at $U = 10^{15}$ without extra hash calls.
+ For cross-protocol separation, BLINCS signs raw message bytes $M$ and advises multi-protocol deployments to prepend an explicit application tag to $M$~\cite[\S1]{blincs_spec}; SLH-DSA and Bonsai encode a $0$--$255$\,B context byte string in $M'$, while leanSPHINCS frames fixed 36\,B messages with a fixed 40\,B context tag.
+ 
+-\paragraph{5.\enspace Single-compression-call internal instantiation.}
++\paragraph{5.\enspace Single-compression-call instantiation and white-box hardening.}
+ Every internal BLINCS hash---across all twelve structured domains (Table~\ref{tab:payloads}, \cite[\S2]{blincs_spec})---is \textbf{one 64\,B BLAKE3 compression call} separated by a distinct 58-bit block counter, outputting BLAKE3's default 32-byte folded digest (XORing the two halves of the 64-byte state).
+ All internal tree and chain terms of Theorem~1 in~\cite{blincs_sec} (\tg{SM-TCR}, \tg{SM-UD}, \tg{SM-PRE}, \tg{SM-oPRE}) therefore reduce to games on single compression calls, removing the multi-block $T_{\mathrm{len}}$ endpoint surface ($582$--$2{,}166$\,B across Categories~1--5 in SPHINCS+).
+ Fixed 4-ary folding (\tg{0x7 FORS\_QUAD} and \tg{0xA WOTS\_QUAD}, packing four 16\,B children into a 64\,B block while carrying the address in $t$) preserves single-call \tg{SM-TCR} extraction without multi-block chaining.
+-Multi-block calls occur only in raw \tg{H\_SALT} (signer-only) and \tg{H\_MSG} when $|M| > 64$\,B (where chunk counters have bits $[57:54] = \mathtt{0x0}$, disjoint from all twelve structured domains), and Theorem~1 invokes no collision-resistance assumption on any hash. Table~\ref{tab:payloads} contrasts internal call payloads across all four stateless hash-based schemes.
++Multi-block calls occur only in raw \tg{H\_SALT} (signer-only) and \tg{H\_MSG} when $|M| > 64$\,B (where chunk counters have bits $[57:54] = \mathtt{0x0}$, disjoint from all twelve structured domains), and Theorem~1 invokes no collision-resistance assumption on any hash.
++Alongside single-block confinement, SLINCS enforces one uniform output-width rule across all $N \in \{128, 144, 160\}$: every internal call reveals at most $L_{\mathrm{out}} \le W - 2N$ bits of a $W$-bit internal state (hiding at least $2N$ state bits, with sponge capacity $c \ge 2N$ on sponges) and slices $g = \lfloor L_{\mathrm{out}}/N \rfloor$ whole $n$-byte secrets per secret-generation call~\cite{blincs_sec}.
++BLINCS therefore conceals 256--384 of BLAKE3's 512 state bits per internal call ($g = 2$ on \tg{0x4}/\tg{0x8}; 16\,B outputs elsewhere) and SHAKE256 ($c = 512$) satisfies the rule across all three $N$ ($g = 8, 7, 6$), whereas SHA-256's 256-bit state hides only $N = 128$ bits on truncated 16\,B calls in SLH-DSA-SHA2-128s (and 0 bits on 32\,B outputs).
++Full white-box cryptanalysis---SAT trail bounds, ARX hulls, neutral-bit/splice-and-cut resistance, and reversible quantum circuit costing---lives in the companion white-box study~\cite{blincs_whitebox}. Table~\ref{tab:payloads} contrasts internal call surfaces across all four stateless hash-based schemes.
+ 
+ \begin{table}[!htbp]
+ \centering
+ \footnotesize
+-\setlength{\tabcolsep}{2.8pt}
+-\renewcommand{\arraystretch}{1.09}
+-\caption{Internal tree, chain, and endpoint hash input sizes across stateless hash-based schemes (payload / raw bytes; midstate sizes noted where applicable; $T_k / T_\ell$ fold FORS roots and WOTS chain ends).}
++\setlength{\tabcolsep}{3.0pt}
++\renewcommand{\arraystretch}{1.10}
++\caption{Internal tree, chain, endpoint, and concealed-state surfaces across stateless hash-based schemes (payload / raw bytes; midstate sizes noted where applicable; $T_k / T_\ell$ fold FORS roots and WOTS chain ends).}
+ \label{tab:payloads}
+-\begin{tabularx}{\textwidth}{L{32mm} L{33mm} L{37mm} Y}
++\begin{tabularx}{\textwidth}{L{30mm} L{25mm} L{31mm} Y L{25mm}}
+ \toprule
+-\textbf{Scheme} & \textbf{Chain / Leaf Calls} & \textbf{Tree / Key / Digit Calls} & \textbf{Endpoint Hashing ($T_k / T_\ell$)} \\
++\textbf{Scheme} & \textbf{Chain / Leaf} & \textbf{Tree / Key / Digit} & \textbf{Endpoint ($T_k / T_\ell$)} & \textbf{Hidden State} \\
+ \midrule
+ \hlrow
+ \textbf{BLINCS} &
+   16\,B (\textbf{1 block}) &
+-  32\,B nodes, \tg{0x1}, \tg{0x2}, \tg{0x3}, \tg{0xC}; 0\,B Dual PRFs \tg{0x4}/\tg{0x8} (\textbf{1 block}, 32\,B out) &
+-  4-ary single-block \tg{QuadFold} (64\,B): 21 \tg{0xA} + 5 \tg{0x7} (\textbf{1 block}) \\
++  32\,B nodes, \tg{0x1}--\tg{0x3}, \tg{0xC}; 0\,B \tg{0x4}/\tg{0x8} (\textbf{1 block}, 32\,B out) &
++  4-ary single-block \tg{QuadFold} (64\,B): 21 \tg{0xA} + 5 \tg{0x7} (\textbf{1 block}) &
++  256--384 / 512\,b ($\ge 2N$, BLAKE3) \\
+ \textbf{SLH-DSA-SHA2-128s} &
+-  38\,B post-midstate (102\,B raw; 1 block midstate) &
+-  54\,B post-midstate (118\,B raw; 1 block midstate) &
+-  Multi-block $T_k$/$T_\ell$: 224/560\,B payload (310/646\,B raw; 246/582\,B midstate) \\
++  38\,B post-midstate (102\,B raw; 1 block) &
++  54\,B post-midstate (118\,B raw; 1 block) &
++  Multi-block $T_k$/$T_\ell$: 224/560\,B (310/646\,B raw; 246/582\,B midstate) &
++  128 / 256\,b ($N < 2N$; 0 on 32\,B) \\
+ \textbf{Bonsai} &
+-  42\,B post-midstate (106\,B raw BLAKE2s-256) &
+-  62\,B post-midstate (126\,B raw) $H$; 66\,B personalized \tg{[WOT]} $G$ (2 BLAKE2s blocks) &
+-  Multi-block BLAKE2b-512 $T$: 360/1,060\,B payload (510/1,210\,B raw, 4/10 blocks; 3/9 midstate) \\
++  42\,B post-midstate (106\,B raw B2s) &
++  62\,B post-midstate $H$; 66\,B \tg{[WOT]} $G$ (2 B2s blocks) &
++  Multi-block BLAKE2b-512 $T$: 360/1,060\,B (510/1,210\,B raw, 4/10 blocks) &
++  352 / 512\,b (B2s), 864 / 1024\,b (B2b) ($\ge 2N$) \\
+ \textbf{leanSPHINCS} &
+   58\,B raw Keccak-256 (1 perm, 136\,B rate) &
+-  76\,B raw $H$, 62\,B WOTS+C encoding (1 perm each) &
+-  Multi-block Keccak-256 $T_k$/$T_v$: 328\,B (3 perms) / 688\,B (6 perms) \\
++  76\,B raw $H$, 62\,B WOTS+C (1 perm each) &
++  Multi-block Keccak-256 $T_k$/$T_v$: 328\,B (3 perms); 688\,B (6 perms) &
++  $\ge 512$ / 1600\,b ($\ge 2N$, Keccak) \\
+ \bottomrule
+ \end{tabularx}
+-\tblnote{The endpoint step needs only keyed \tg{sm-tcr}, which no published multi-block collision~\cite{stevens2017shattered,leurent2020shambles,goldzweig2026sha256,wang2005md5,stevens2012md5} targets. Single-block tree calls eliminate multi-block chaining inside trees and simplify both formal proofs and white-box cryptanalysis.}
++\tblnote{The endpoint step needs only keyed \tg{sm-tcr}, which no published multi-block collision~\cite{stevens2017shattered,leurent2020shambles,goldzweig2026sha256,wang2005md5,stevens2012md5} targets. Single-block tree calls and $\ge 2N$-bit concealed internal state simplify both formal proofs and white-box cryptanalysis~\cite{blincs_whitebox}; SLH-DSA-SHAKE-128s uses SHAKE256 ($\ge 512$/1600\,b hidden) with multi-block $T_k$/$T_\ell$.}
+ \end{table}
+ 
+ Against 20\,B-node \textbf{Bonsai}, BLINCS eliminates multi-block 1,210\,B BLAKE2b-512 endpoints, WOTS+C counter grinding, and Regular mode's $\approx 512$-trial randomizer filter, supports a $10^{9}$ cap (vs.\ $2^{21}$/$2^{28}$) with smaller 6,656\,B signatures (reflecting 16\,B vs.\ 20\,B nodes), and supplies multi-user bounds at $U = 10^{15}$ checked in both Lean~4 and HOL~Light; Bonsai trades those properties for 20\,B (160-bit) nodes and a 10\,KiB pruned top-tree cache in Regular mode (1.25\,MiB in Custody).
+@@ -1245,6 +1252,189 @@ The occupancy experiment draws independent signing digests for each user and tes
  \textsuperscript{\P}Pairwise \tg{PK.seed} collision bound $\binom{U}{2}/2^{|P|}$ (triple-collision bound for 128-bit seeds $\approx 2^{-109.10}$) and heuristic multi-user preprocessing scale $|P| - \log_2 U$ at $U{=}10^{15}$.}
  \end{table}
  
