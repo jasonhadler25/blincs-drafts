@@ -1,0 +1,119 @@
+PASS UnifiedTweak              reports= 8  sha256=d6d3b84c7a02
+PASS ProfileCounts             reports= 6  sha256=196167b57f50
+PASS WholeSecrets              reports= 7  sha256=50849b641c54
+PASS TriFold                   reports= 5  sha256=cd231a26bee5
+PASS ParityLock                reports= 6  sha256=7b3a69037c38
+PASS FoldOptimality            reports= 9  sha256=20198c984bb4
+PASS KFold                     reports=16  sha256=802c223566e8
+PASS DoubleProcess             reports=12  sha256=f15bc9d81c76
+PASS DoubleIndiff              reports= 6  sha256=530441b1b557
+PASS GeneralTree               reports= 9  sha256=e8a63df375cf
+PASS GeneralExtract            reports= 4  sha256=9d8fda98c6da
+PASS GeneralUD                 reports=13  sha256=03b9bb5f1aa3
+PASS BinaryDualParity          reports=18  sha256=1e0474d57b8f
+PASS ProfileAndRootBinding     reports= 9  sha256=610e80b77ddd
+PASS SetupBarrierAndTwoParam   reports= 8  sha256=1e8bba8002aa
+PASS Mix64Prime                reports=14  sha256=f8554657bb11
+PASS VNextFreezeIntegration    reports=19  sha256=3a5b74b655b6
+PASS VNextByteLayouts          reports=16  sha256=04e42e1396f4
+PASS VNextDeepReviewBreakthroughs  reports=13  sha256=27cca6165db0
+PASS VNextSelfDescribingH40AndTripwire  reports=11  sha256=65cdaf83a197
+PASS VNextMaster               reports=14  sha256=a599142026cb
+CLEAN_REPLAY_OK modules=21 reports=223 manifest_sha256=143fbfc620d41f54a1e20f95d91b9da2d397a7b6bf641153afc50fabca2225ba
+REJECTED overflow-H36               (UnifiedTweak  ) -> UnifiedTweak.lean:167:67: error: Application type mismatch: The argument
+REJECTED heap-missing-msb           (UnifiedTweak  ) -> UnifiedTweak.lean:52:2: error: omega could not prove the goal:
+REJECTED wotsIdx-bad-shift          (UnifiedTweak  ) -> UnifiedTweak.lean:239:65: error: omega could not prove the goal:
+REJECTED wrong-trifold-formula      (ProfileCounts ) -> ProfileCounts.lean:22:9: error: unsolved goals
+REJECTED wrong-slincs144-verify     (ProfileCounts ) -> ProfileCounts.lean:121:2: error: Tactic `decide` proved that the proposition
+REJECTED wrong-slincs32e9-sig       (ProfileCounts ) -> ProfileCounts.lean:131:2: error: Tactic `decide` proved that the proposition
+REJECTED wrong-g3-ceil              (WholeSecrets  ) -> WholeSecrets.lean:76:2: error: Tactic `decide` proved that the proposition
+REJECTED slice-overflow             (WholeSecrets  ) -> WholeSecrets.lean:67:2: error: omega could not prove the goal:
+REJECTED trifold-tight-step         (TriFold       ) -> TriFold.lean:139:52: error: unsolved goals
+REJECTED trifold-wrong-arity        (TriFold       ) -> TriFold.lean:164:46: error: Application type mismatch: The argument
+REJECTED trifold-wrong-trace        (TriFold       ) -> TriFold.lean:137:23: error: unsolved goals
+REJECTED parity-distance-three      (ParityLock    ) -> ParityLock.lean:143:36: error: omega could not prove the goal:
+REJECTED parity-wrong-bypass-rot    (ParityLock    ) -> ParityLock.lean:178:4: error: Type mismatch
+REJECTED pigeonhole-strict-gt       (ParityLock    ) -> ParityLock.lean:244:30: error: Application type mismatch: The argument
+REJECTED wrong-verify-top           (GeneralTree   ) -> GeneralTree.lean:298:2: error: Type mismatch
+REJECTED drop-forsLeaf-col          (GeneralExtract) -> GeneralExtract.lean:320:31: error: Application type mismatch: The argument
+REJECTED bad-agree-cutoff           (GeneralUD     ) -> GeneralUD.lean:192:2: error: unsolved goals
+REJECTED double-drop-trailing-A     (DoubleProcess ) -> DoubleProcess.lean:84:35: error: Tactic `subst` failed: invalid equality proof, it is not of the form (x = t) 
+REJECTED double-same-pass-bit       (DoubleProcess ) -> DoubleProcess.lean:34:69: error: unsolved goals
+REJECTED double-claim-no-repeats    (DoubleProcess ) -> DoubleProcess.lean:524:59: error: Application type mismatch: The argument
+REJECTED double-bad-birthday-half   (DoubleProcess ) -> DoubleProcess.lean:524:59: error: Application type mismatch: The argument
+REJECTED double-zero-tv-error       (DoubleProcess ) -> DoubleProcess.lean:626:2: error: omega could not prove the goal:
+REJECTED fold-mds42-bad-branch4     (FoldOptimality) -> FoldOptimality.lean:254:42: error: omega could not prove the goal:
+REJECTED fold-mds42-bad-poly        (FoldOptimality) -> FoldOptimality.lean:158:78: error: Tactic `decide` proved that the proposition
+REJECTED fold-gf-bad-xplus1-subset  (FoldOptimality) -> FoldOptimality.lean:158:78: error: Tactic `decide` proved that the proposition
+REJECTED fold-wrong-fiber-coeff     (FoldOptimality) -> FoldOptimality.lean:423:25: error: Application type mismatch: The argument
+REJECTED master-wrong-verify-597    (VNextMaster   ) -> VNextMaster.lean:73:15: error: Application type mismatch: The argument
+REJECTED kfold-wrong-calls-m2       (KFold         ) -> KFold.lean:184:6: error: omega could not prove the goal:
+REJECTED kfold-bad-lower-bound      (KFold         ) -> KFold.lean:317:4: error: Type mismatch
+REJECTED kfold-horner-allow-k9      (KFold         ) -> KFold.lean:748:55: error: omega could not prove the goal:
+REJECTED kfold-step-too-narrow-6b   (KFold         ) -> KFold.lean:818:36: error: omega could not prove the goal:
+REJECTED kfold-slot-missing-msb     (KFold         ) -> KFold.lean:832:2: error: omega could not prove the goal:
+REJECTED kfold-rotl4-wrong-shift    (KFold         ) -> KFold.lean:908:6: error: Type mismatch: After simplification, term
+REJECTED doubleAB-zero-pass2-coll   (DoubleIndiff  ) -> DoubleIndiff.lean:253:12: error: `simp` made no progress
+REJECTED doubleAB-zero-tv-error     (DoubleIndiff  ) -> DoubleIndiff.lean:683:2: error: omega could not prove the goal:
+REJECTED opt1b-bad-gcd-32           (BinaryDualParity) -> BinaryDualParity.lean:378:2: error: Tactic `decide` proved that the proposition
+REJECTED opt1b-wrong-d3-verify-695  (BinaryDualParity) -> BinaryDualParity.lean:856:2: error: Tactic `decide` proved that the proposition
+REJECTED opt1b-step-6b-at-144       (BinaryDualParity) -> BinaryDualParity.lean:856:2: error: Tactic `decide` proved that the proposition
+REJECTED profile-header-bad-20b     (ProfileAndRootBinding) -> ProfileAndRootBinding.lean:59:28: error: omega could not prove the goal:
+REJECTED profile-drop-h0-pack       (ProfileAndRootBinding) -> ProfileAndRootBinding.lean:72:28: error: omega could not prove the goal:
+REJECTED bound-eo-zero-hits         (ProfileAndRootBinding) -> ProfileAndRootBinding.lean:245:81: error: Application type mismatch: The argument
+REJECTED bl12-claim-strict-even     (SetupBarrierAndTwoParam) -> SetupBarrierAndTwoParam.lean:54:36: error: omega could not prove the goal:
+REJECTED two-param-bad-omega-minus1 (SetupBarrierAndTwoParam) -> SetupBarrierAndTwoParam.lean:273:81: error: Application type mismatch: The argument
+REJECTED two-param-zero-hits        (SetupBarrierAndTwoParam) -> SetupBarrierAndTwoParam.lean:197:2: error: omega could not prove the goal:
+REJECTED mix64p-claim-even-poly-inv (Mix64Prime    ) -> Mix64Prime.lean:200:2: error: Type mismatch: After simplification, term
+REJECTED mix64p-wrong-det-parity    (Mix64Prime    ) -> Mix64Prime.lean:451:8: error: Tactic `decide` proved that the proposition
+REJECTED mix64p-bad-byte-shift      (Mix64Prime    ) -> Mix64Prime.lean:296:59: error: Tactic `decide` proved that the proposition
+REJECTED freeze-wrong-shake128-g11  (VNextFreezeIntegration) -> VNextFreezeIntegration.lean:145:74: error: Tactic `decide` proved that the proposition
+REJECTED freeze-header-overflow-19b (VNextFreezeIntegration) -> VNextFreezeIntegration.lean:116:2: error: omega could not prove the goal:
+REJECTED freeze-legacy-0x6-fits-160 (VNextFreezeIntegration) -> VNextFreezeIntegration.lean:186:83: error: Tactic `decide` proved that the proposition
+REJECTED byte-zeroPad64-no-collision (VNextByteLayouts) -> VNextByteLayouts.lean:105:48: error: Tactic `decide` proved that the proposition
+REJECTED byte-mix64p-includes-0x8   (VNextByteLayouts) -> VNextByteLayouts.lean:128:62: error: Tactic `decide` proved that the proposition
+REJECTED byte-digest-tightest-254   (VNextByteLayouts) -> VNextByteLayouts.lean:244:61: error: Tactic `decide` proved that the proposition
+REJECTED deep-mix64star-bad-det     (VNextDeepReviewBreakthroughs) -> VNextDeepReviewBreakthroughs.lean:186:8: error: Tactic `decide` proved that the proposition
+REJECTED deep-keccak-rot24-0nl      (VNextDeepReviewBreakthroughs) -> VNextDeepReviewBreakthroughs.lean:251:75: error: Tactic `decide` proved that the proposition
+REJECTED deep-door3-not-nodup       (VNextDeepReviewBreakthroughs) -> VNextDeepReviewBreakthroughs.lean:265:2: error: Tactic `decide` proved that the proposition
+REJECTED h40-shape-too-narrow-28b   (VNextSelfDescribingH40AndTripwire) -> VNextSelfDescribingH40AndTripwire.lean:73:2: error: omega could not prove the goal:
+REJECTED h40-tweak-overflow-57b     (VNextSelfDescribingH40AndTripwire) -> VNextSelfDescribingH40AndTripwire.lean:218:9: error: Application type mismatch: The argument
+REJECTED h40-twk-wrong-slice-split  (VNextSelfDescribingH40AndTripwire) -> VNextSelfDescribingH40AndTripwire.lean:300:4: error: `simp` made no progress
+REJECTED h40-rslot-const-not-bij    (VNextSelfDescribingH40AndTripwire) -> VNextSelfDescribingH40AndTripwire.lean:399:4: error: Type mismatch: After simplification, term
+CONTROLS_OK rejected=60/60
+REFUTED  refute-no-repeats          (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-birthday-div3       (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-zero-tv-error       (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-wrong-fiber-coeff   (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-verify-597          (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-horner-k9-no-cancel (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-rotl4-same-shift-bypass (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-parityRot4K-k5-nocancel (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-kfold-step-6b       (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-doubleAB-zero-pass2-coll (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-doubleAB-zero-tv-error (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-kfold-wrong-calls-m2 (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-kfold-bad-lower-bound (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-kfold-slot-missing-msb (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-pack1-rotl64-prefix-zero-kernel (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-opt1b-plain-p0-injective (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-unbound-eo-holds    (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-bound-eo-zero-hits  (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-profile-header-drop-h0 (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-even-list-strict-majority (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-bound-eo-needs-hbal (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-two-param-omega2-cap-1q (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-two-param-zero-hits-q1 (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-even-poly-zero-kernel (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-mix64p-4child-r0col-inj (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-n144-carry-eq-eager (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-shake128-144-valid  (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-zero-pad-injective  (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-mix64p-includes-0x8 (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-mix64pp-hi2child-zero-kernel (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-mix64pp-2child-a0-inj (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-160-H35-a9-k25-fits-256 (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-n160-H41-a12-valid  (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-twk-stateless-is-rollback (kernel proof ¬Mutant, reports=1)
+REFUTED  refute-rslot-const-hides-ctr (kernel proof ¬Mutant, reports=1)
+REFUTATIONS_OK proved=35/35

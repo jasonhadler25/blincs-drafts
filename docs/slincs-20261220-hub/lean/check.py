@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean isolated replay + 56 strict semantic controls + 32 kernel refutations for vnext-general (20 modules)."""
+"""Clean isolated replay + 60 strict semantic controls + 35 kernel refutations for vnext-general (21 modules)."""
 import hashlib, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -12,6 +12,7 @@ MODS = [
     "BinaryDualParity", "ProfileAndRootBinding", "SetupBarrierAndTwoParam",
     "Mix64Prime", "VNextFreezeIntegration", "VNextByteLayouts",
     "VNextDeepReviewBreakthroughs",
+    "VNextSelfDescribingH40AndTripwire",
     "VNextMaster",
 ]
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
@@ -225,6 +226,18 @@ CONTROLS = [
     ("deep-door3-not-nodup", "VNextDeepReviewBreakthroughs",
      "ys = [0, 3, 4, 2] ∧ ys.Nodup ∧ 64 + 64 = 128",
      "ys = [0, 3, 4, 2] ∧ ys.Nodup ∧ 64 + 64 = 129", 262, 272, "decide"),
+    ("h40-shape-too-narrow-28b", "VNextSelfDescribingH40AndTripwire",
+     "packShape32 s < 2 ^ 29 ∧ packShape32 s < 2 ^ 32 := by",
+     "packShape32 s < 2 ^ 28 ∧ packShape32 s < 2 ^ 32 := by", 68, 76, "omega could not prove"),
+    ("h40-tweak-overflow-57b", "VNextSelfDescribingH40AndTripwire",
+     "encodeH40 a logK s < 2 ^ 58 ∧ 64 * encodeH40 a logK s + 31 < 2 ^ 64 := by",
+     "encodeH40 a logK s < 2 ^ 57 ∧ 64 * encodeH40 a logK s + 31 < 2 ^ 64 := by", 214, 222, "Application type mismatch"),
+    ("h40-twk-wrong-slice-split", "VNextSelfDescribingH40AndTripwire",
+     "(pt.extractLsb' 40 24, pt.extractLsb' 0 40)",
+     "(pt.extractLsb' 39 24, pt.extractLsb' 0 40)", 296, 305, "`simp` made no progress"),
+    ("h40-rslot-const-not-bij", "VNextSelfDescribingH40AndTripwire",
+     "def rSlotMask (r0 ctr : BitVec 32) : BitVec 32 := r0 ^^^ ctr",
+     "def rSlotMask (r0 ctr : BitVec 32) : BitVec 32 := ctr", 395, 405, "Type mismatch"),
 ]
 
 def run_controls(clean_dir: Path):
@@ -691,6 +704,32 @@ import VNextByteLayouts
 open SlincsVNext.ByteLayouts
 theorem refute_160_H35_a9_k25_fits_256 : ¬ (35 + 25 * 9 ≤ 256) := by decide
 #print axioms refute_160_H35_a9_k25_fits_256
+"""),
+    ("refute-n160-H41-a12-valid", "VNextSelfDescribingH40AndTripwire", """
+import VNextSelfDescribingH40AndTripwire
+open SlincsVNext.SelfDescH40
+theorem refute_n160_H41_a12_valid :
+    ¬ (({ dMinus1 := 3, aMinus8 := 4, h0 := 11, h1 := 10, h2 := 10, h3 := 10 } : SelfDescVKShape32).Valid 2) := by
+  intro h
+  simp [SelfDescVKShape32.Valid, SelfDescVKShape32.H, SelfDescVKShape32.a, kOfSec] at h
+#print axioms refute_n160_H41_a12_valid
+"""),
+    ("refute-twk-stateless-is-rollback", "VNextSelfDescribingH40AndTripwire", """
+import VNextSelfDescribingH40AndTripwire
+open SlincsVNext.SelfDescH40
+theorem refute_twk_stateless_is_rollback :
+    ¬ (classifyTwk 1#24 5#40 0#24 3#40 = .localRollback) := by decide
+#print axioms refute_twk_stateless_is_rollback
+"""),
+    ("refute-rslot-const-hides-ctr", "VNextSelfDescribingH40AndTripwire", """
+import VNextSelfDescribingH40AndTripwire
+open SlincsVNext.SelfDescH40
+theorem refute_rslot_const_hides_ctr :
+    ¬ (∀ r0 r0' ctr : BitVec 32, (fun _ c => c) r0 ctr = (fun _ c => c) r0' ctr ↔ r0 = r0') := by
+  intro h
+  have h01 := (h 0#32 1#32 0#32).mp rfl
+  exact (by decide : (0#32 : BitVec 32) ≠ 1#32) h01
+#print axioms refute_rslot_const_hides_ctr
 """),
 ]
 
