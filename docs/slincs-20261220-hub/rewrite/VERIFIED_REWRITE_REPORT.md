@@ -31,7 +31,7 @@ Built and verified with Verus `0.2026.12.16.6e62e81` (`rustc 1.100.1`, `-C opt-l
 
 ### Proof & Correctness Results
 - **Source modules:** `src/{spec,kernels,simd4,neon4,neon2_xar,hybrid,tree,lib}.rs` (`#![no_std]`).
-- **Verification result:** **`111 verified, 0 errors` in `3.23 s`** (full pure-safe core `v1`: `81 verified, 0 errors` in `0.95 s`, `0 unsafe`, `0 asm!`, `0 assume`, `0 admit`, `0 external_body`).
+- **Verification result:** **`129 verified, 0 errors` in `4.10 s`** across all modules incl. `xar_hybrid.rs` (full pure-safe core `v1`: `81 verified, 0 errors` in `0.95 s`, `0 unsafe`, `0 asm!`, `0 assume`, `0 admit`, `0 external_body`).
 - **Official `BLAKE3/test_vectors/test_vectors.json`:** **`35/35` cases pass** across `hash`, `keyed_hash`, `derive_key`, and full `131 B` XOF output. Cross-check confirms `pure_safe == neon4 == neon2_xar == hybrid5` byte-for-byte.
 - **Note on formal spec catch:** Running official KATs immediately caught a missing `| ROOT` flag on the context hash in our initial `spec_derive_key_output` (our proof verified `derive_key == spec_derive_key`, proving internal consistency; KATs validated the spec itself against C2SP).
 - **Generated AArch64 NEON instructions (`objdump -d`):**
@@ -56,7 +56,7 @@ Baseline comparison isolates **both** `blake3-servil-core` `0.20.0` default (**5
 
 ### Why the Remaining Gap Exists (and What Closes It)
 1. **Pure safe Rust (`safe4`, `1.34 GB/s`) → `neon4` (`2.83 GB/s`, 2.1× faster):** LLVM refuses to SLP-vectorize `u32` rotate on AArch64; explicit `uint32x4_t` intrinsics close that immediately with 11 thin 1-line trusted wrappers.
-2. **`verus` `neon4` (`2.83 GB/s`) → `servil` NEON-hybrid (`4.64 GB/s`, 1.64× faster):** `blake3-servil-core`'s `.S` generator (`tools/gen_neon_hybrid.py`) schedules **2 NEON quads + 2 scalar integer chunks simultaneously** with zero spills inside one hand-scheduled loop. (Our `hybrid5` ran NEON and scalar calls sequentially across `compress` boundaries, letting LLVM spill vector registers.)
+2. **`verus` `neon4` (`2.83 GB/s`) → `servil` NEON-hybrid (`4.64 GB/s`, 1.64× faster):** `blake3-servil-core`'s `.S` generator (`tools/gen_neon_hybrid.py`) schedules **2 NEON quads + 2 scalar integer chunks simultaneously** with zero spills inside one hand-allocated loop. Attempting the same intra-round interleaving in Verus (`src/xar_hybrid.rs`: `hash_4chunks_xar2_2s`, `129 verified, 0 errors` in `4.10 s`, byte-exact vs `neon4`) **dropped throughput from `2.57 GB/s` (`xar2`) to `1.855 GB/s`** (`39.9%` of `servil` NEON-hybrid) because LLVM ran out of both GP registers (32 state + 32 message > 29) and vector registers across 7 unrolled rounds.
 3. **`servil` NEON-hybrid (`4.64 GB/s`) → `servil` SME2 (`7.60 GB/s`, 1.64× faster):** Apple M6 exposes 512-bit SME2 (`16` lanes of `u32`, ZA tile transpose), which Rust has no stable intrinsics for today — only `.S` / inline `asm!` reaches `7.60 GB/s`.
 
 ## Recommendation
