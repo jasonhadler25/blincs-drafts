@@ -33,7 +33,7 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font:13
 <header><div class="wrap">
 <div class="kicker">20 December 2026 &nbsp;/&nbsp; Signed-Out Private Review Hub &nbsp;/&nbsp; Zero Upstream Changes</div>
 <h1>SLINCS vNext · Proof Core, Reduction &amp; Comparison</h1>
-<p class="deck">Self-contained signed-out review bundle covering: (1) the 16-module Mathlib-free Lean 4.36.0 SLINCS vNext proof core, (2) the decluttered SLINCS Security Reduction + 5 surgical PRs + 66-case interval certifier, and (3) the separate BLINCS Comparison matched-<code>(N, q)</code> draft. Nothing has been pushed or edited on upstream repositories.</p>
+<p class="deck">Self-contained signed-out review bundle covering: (1) the 19-module Mathlib-free Lean 4.36.0 SLINCS vNext proof core, (2) the decluttered SLINCS Security Reduction + 5 surgical PRs + 66-case interval certifier, and (3) the separate BLINCS Comparison matched-<code>(N, q)</code> draft. Nothing has been pushed or edited on upstream repositories.</p>
 <p style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn pri" href="prefreeze.html">NEW: Pre-Freeze Audit &amp; Decision Packet (10 Fixes)</a><a class="btn pri" href="anneal-and-rewrite.html">NEW: Anneal &amp; Verified BLAKE3 Rewrite</a><a class="btn" href="pr11-to-pr12-diff.html">PR #12 Visual Diff (#11&rarr;#12)</a><a class="btn" href="chronological.html">Chronological PR Log</a></p>
 </div></header>
 <main class="wrap">
@@ -47,27 +47,28 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font:13
   <div class="card">
     <div>
       <h3>Portable Archive &amp; Replay Harness</h3>
-      <p>Full 16-module tree (<code>proof/*.lean</code>, <code>check.py</code>, <code>one.sh</code>, verbatim <code>axioms16.txt</code>, and <code>final16-r5-clean.log</code>). Replays offline with stock Lean 4.36.0 via <code>python3 -u check.py</code>.</p>
-      <div class="meta">Tarball SHA-256: <code>98d7f982abd0…</code></div>
+      <p>Full 19-module tree (<code>proof/*.lean</code>, <code>check.py</code>, <code>one.sh</code>, verbatim <code>axioms19.txt</code>, and <code>final19-clean.log</code>). Replays offline with stock Lean 4.36.0 via <code>python3 -u check.py</code>.</p>
+      <div class="meta">Tarball SHA-256: <code>d49b37129bad…</code></div>
     </div>
     <div class="links">
-      <a class="btn pri" href="lean/slincs-vnext-16mod-lean4.tar.gz">Download 16-mod .tar.gz</a>
-      <a class="btn" href="lean/final16-r5-clean.log">Replay log</a>
-      <a class="btn" href="lean/axioms16.txt">All 145 axioms</a>
+      <a class="btn pri" href="lean/slincs-vnext-19mod-lean4.tar.gz">Download 19-mod .tar.gz</a>
+      <a class="btn" href="lean/final19-clean.log">Replay log</a>
+      <a class="btn" href="lean/axioms19.txt">All 194 axioms</a>
       <a class="btn" href="lean/check.py">check.py</a>
     </div>
   </div>
   <div class="card">
     <div>
-      <h3>New Modules 14–16 &amp; Top-Level Master</h3>
-      <p><strong>Module 14 (<code>BinaryDualParity</code>):</strong> universal 64 B Option 1B <code>Pack_2</code> (<code>gcd(31, N)=1</code>, single-child zero-nullity across <code>N ∈ {128,144,160}</code>, concrete <code>binFold_pack2_univ_collision_extract</code>).<br>
-      <strong>Module 15 (<code>ProfileAndRootBinding</code>):</strong> 21-bit profile key-derivation binding (<code>35 ≤ 64 B</code>, 64-bit counter untouched), deterministic unbound EO break, non-adaptive finite-oracle <code>PK.root</code>-in-<code>0x1</code> BUFF EO bound, keyed <code>0x1</code> block fit.<br>
-      <strong>Module 16 (<code>SetupBarrierAndTwoParam</code>):</strong> finite majority lemmas, unvisited-slot pigeonhole barrier, and non-adaptive finite-oracle <code>ω</code>-capped two-parameter <code>(p, q)</code> <code>SM-TCR</code> bound (<code>≤ q·ω·M^(q-1)</code>).</p>
+      <h3>Modules 14–19 &amp; Top-Level Master</h3>
+      <p><strong>Modules 14–16:</strong> <code>BinaryDualParity</code> (Option 1B <code>Pack_2</code>), <code>ProfileAndRootBinding</code> (<code>PK.root</code>-in-<code>0x1</code>), <code>SetupBarrierAndTwoParam</code> (two-parameter <code>SM-TCR</code>).<br>
+      <strong>Module 17 (<code>Mix64Prime</code>):</strong> byte-aligned reversed-Feistel <code>Mix64'</code> (#150 P1), 14 theorems, <code>{propext, Quot.sound}</code> only.<br>
+      <strong>Module 18 (<code>VNextFreezeIntegration</code>):</strong> post-audit v2 integration, <code>carry72 ≠ eager72</code>, 32-bit header, internal-only heaps, 12/12 exact CNS binomial capacities.<br>
+      <strong>Module 19 (<code>VNextByteLayouts</code>):</strong> global fixed <code>≤52 b</code> tweaks, <code>SLINCS-s</code> anti-forgery, <code>Mix64'</code> scope excl. <code>0x8</code>, <code>rotl128</code> byte dir, Dual-pipe SHA-256, LE <code>X → (J, fidx)</code> round-trip, 128-bit BUFF-CEO cap.</p>
     </div>
     <div class="links">
-      <a class="btn" href="lean/BinaryDualParity.lean">BinaryDualParity.lean</a>
-      <a class="btn" href="lean/ProfileAndRootBinding.lean">ProfileAndRootBinding.lean</a>
-      <a class="btn" href="lean/SetupBarrierAndTwoParam.lean">SetupBarrierAndTwoParam.lean</a>
+      <a class="btn" href="lean/Mix64Prime.lean">Mix64Prime.lean</a>
+      <a class="btn" href="lean/VNextFreezeIntegration.lean">VNextFreezeIntegration.lean</a>
+      <a class="btn" href="lean/VNextByteLayouts.lean">VNextByteLayouts.lean</a>
       <a class="btn" href="lean/VNextMaster.lean">VNextMaster.lean</a>
     </div>
   </div>

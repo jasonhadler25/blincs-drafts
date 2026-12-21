@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean isolated replay + 44 strict semantic controls + 23 kernel refutations for vnext-general (16 modules)."""
+"""Clean isolated replay + 53 strict semantic controls + 29 kernel refutations for vnext-general (19 modules)."""
 import hashlib, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -10,6 +10,7 @@ MODS = [
     "FoldOptimality", "KFold", "DoubleProcess", "DoubleIndiff",
     "GeneralTree", "GeneralExtract", "GeneralUD",
     "BinaryDualParity", "ProfileAndRootBinding", "SetupBarrierAndTwoParam",
+    "Mix64Prime", "VNextFreezeIntegration", "VNextByteLayouts",
     "VNextMaster",
 ]
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
@@ -135,7 +136,7 @@ CONTROLS = [
      "gfLeadHalf c0' c1' c2' = gfLeadHalf c0 c1 c2 ↔\n    (c0' = c0 ∧ c1' = xorB c1 (xtimeB (xorB c2 c2'))) := by", 415, 432, "Application type mismatch"),
     ("master-wrong-verify-597", "VNextMaster",
      "verifyCalls slincs128_1e9 = 598 ∧ sigBytes slincs128_1e9 = 6656",
-     "verifyCalls slincs128_1e9 = 597 ∧ sigBytes slincs128_1e9 = 6656", 50, 68, "Application type mismatch"),
+     "verifyCalls slincs128_1e9 = 597 ∧ sigBytes slincs128_1e9 = 6656", 50, 75, "Application type mismatch"),
     ("kfold-wrong-calls-m2", "KFold",
      "if m ≤ 1 then 0 else (m + k - 3) / (k - 1)",
      "if m ≤ 1 then 0 else (m + k - 2) / (k - 1)", 178, 195, "omega could not prove"),
@@ -187,6 +188,33 @@ CONTROLS = [
     ("two-param-zero-hits", "SetupBarrierAndTwoParam",
      "(List.finRange M).countP (hitsRegisteredTarget targets t) ≤ ω := by",
      "(List.finRange M).countP (hitsRegisteredTarget targets t) ≤ 0 := by", 180, 205, "omega could not prove"),
+    ("mix64p-claim-even-poly-inv", "Mix64Prime",
+     "theorem evalPoly_odd_eq_zero (p : List Nat) (hodd : p.length % 2 = 1) (x : Lane)",
+     "theorem evalPoly_odd_eq_zero (p : List Nat) (hodd : p.length % 2 = 0) (x : Lane)", 184, 202, "simp"),
+    ("mix64p-wrong-det-parity", "Mix64Prime",
+     "exact evalPoly_2x2_zero_kernel\n    [0, 32, 72] [64, 40, 8] [8, 40, 96] [0, 40, 16, 72, 48, 32]\n    (by decide) c0 c1 he0 he1",
+     "exact evalPoly_2x2_zero_kernel\n    [0, 32, 72] [64, 40, 8] [8, 40, 96] [0, 40, 16, 72, 48]\n    (by decide) c0 c1 he0 he1", 448, 456, "decide"),
+    ("mix64p-bad-byte-shift", "Mix64Prime",
+     "8 % 8 = 0 ∧ 32 % 8 = 0 ∧ 40 % 8 = 0 ∧ 64 % 8 = 0 := by decide",
+     "8 % 8 = 0 ∧ 32 % 8 = 0 ∧ 40 % 8 = 0 ∧ 65 % 8 = 0 := by decide", 293, 300, "decide"),
+    ("freeze-wrong-shake128-g11", "VNextFreezeIntegration",
+     "(groupWidth 1600 1344 128 = 10 ∧ 256 < 2 * 144 ∧ 256 < 2 * 160) := by decide",
+     "(groupWidth 1600 1344 128 = 11 ∧ 256 < 2 * 144 ∧ 256 < 2 * 160) := by decide", 128, 138, "decide"),
+    ("freeze-header-overflow-19b", "VNextFreezeIntegration",
+     "packCanonHeader32 p < 2 ^ 20 ∧ packCanonHeader32 p < 2 ^ 32 := by",
+     "packCanonHeader32 p < 2 ^ 19 ∧ packCanonHeader32 p < 2 ^ 32 := by", 100, 108, "omega could not prove"),
+    ("freeze-legacy-0x6-fits-160", "VNextFreezeIntegration",
+     "(54 < 35 + 5 + 4 + 11) ∧ (54 < 34 + 5 + 4 + 12) ∧ (54 < 35 + 5 + 4 + 12) := by decide",
+     "(54 < 35 + 5 + 4 + 11) ∧ (54 < 34 + 5 + 4 + 12) ∧ (35 + 5 + 4 + 12 ≤ 54) := by decide", 168, 176, "decide"),
+    ("byte-zeroPad64-no-collision", "VNextByteLayouts",
+     "m1 ≠ m2 ∧ zeroPad64 m1 = zeroPad64 m2 := by decide",
+     "m1 ≠ m2 ∧ zeroPad64 m1 ≠ zeroPad64 m2 := by decide", 79, 86, "decide"),
+    ("byte-mix64p-includes-0x8", "VNextByteLayouts",
+     "theorem mix64p_excludes_0x8 : mix64pEligible 0x8 = false := by decide",
+     "theorem mix64p_excludes_0x8 : mix64pEligible 0x8 = true := by decide", 102, 108, "decide"),
+    ("byte-digest-tightest-250", "VNextByteLayouts",
+     "(35 - 9) + 25 * 9 = 251 := by decide",
+     "(35 - 9) + 25 * 9 = 250 := by decide", 220, 228, "decide"),
 ]
 
 def run_controls(clean_dir: Path):
@@ -567,6 +595,63 @@ theorem refute_two_param_zero_hits_q1 :
   have hv : (allFinTuples 2 1).countP (anyQueryHitsTarget ts [(true, 1)]) = 1 := by decide
   rw [hv] at h1; omega
 #print axioms refute_two_param_zero_hits_q1
+"""),
+    ("refute-even-poly-zero-kernel", "Mix64Prime", """
+import Mix64Prime
+open SlincsVNext.Mix64Prime
+theorem refute_even_poly_zero_kernel :
+    ¬ (∀ (p : List Nat), p.length % 2 = 0 → ∀ (x : Lane), evalPoly p x = 0 → x = 0) := by
+  intro h
+  have h1 := h [0, 0] (by decide) 1 (by simp [evalPoly, rotl128_r0, BitVec.xor_self])
+  exact (by decide : (1 : Lane) ≠ 0) h1
+#print axioms refute_even_poly_zero_kernel
+"""),
+    ("refute-mix64p-4child-r0col-inj", "Mix64Prime", """
+import Mix64Prime
+open SlincsVNext.Mix64Prime
+theorem refute_mix64p_4child_r0col_inj :
+    ¬ (∀ Δx : Block64, (mix64Prime Δx).1 = 0 ∧ (mix64Prime Δx).2.1 = 0 → Δx = (0, 0, 0, 0)) := by
+  intro h
+  obtain ⟨Δx, hne, h0, h1⟩ := mix64Prime_4child_r0col_cancel
+  exact hne (h Δx ⟨h0, h1⟩)
+#print axioms refute_mix64p_4child_r0col_inj
+"""),
+    ("refute-n144-carry-eq-eager", "VNextFreezeIntegration", """
+import VNextFreezeIntegration
+open SlincsVNext.FreezeIntegration
+theorem refute_n144_carry_eq_eager :
+    ¬ (carrySchedule72 = eagerSchedule72) :=
+  n144_carry_vs_eager_differ.2.2.2.2
+#print axioms refute_n144_carry_eq_eager
+"""),
+    ("refute-shake128-144-valid", "VNextFreezeIntegration", """
+import VNextFreezeIntegration
+open SlincsVNext.FreezeIntegration
+theorem refute_shake128_144_valid :
+    ¬ (∀ p : CanonProfileHeader32, p.ver < 16 → p.secCode ≤ 2 → p.hOff ≤ 21 →
+        p.primId ≤ 5 → p.mode ≤ 1 → p.Valid) := by
+  intro h
+  exact shake128_144_invalid (h ⟨1, 1, 16, 5, 0⟩ (by decide) (by decide) (by decide) (by decide) (by decide))
+#print axioms refute_shake128_144_valid
+"""),
+    ("refute-zero-pad-injective", "VNextByteLayouts", """
+import VNextByteLayouts
+open SlincsVNext.ByteLayouts
+theorem refute_zero_pad_injective :
+    ¬ (∀ m1 m2 : List (BitVec 8), m1.length ≤ 64 → m2.length ≤ 64 →
+        zeroPad64 m1 = zeroPad64 m2 → m1 = m2) := by
+  intro h
+  obtain ⟨hne, heq⟩ := zeroPad64_collision_witness
+  exact hne (h [0x42] [0x42, 0x00] (by decide) (by decide) heq)
+#print axioms refute_zero_pad_injective
+"""),
+    ("refute-mix64p-includes-0x8", "VNextByteLayouts", """
+import VNextByteLayouts
+open SlincsVNext.ByteLayouts
+theorem refute_mix64p_includes_0x8 :
+    ¬ (mix64pEligible 0x8 = true) := by
+  rw [mix64p_excludes_0x8]; decide
+#print axioms refute_mix64p_includes_0x8
 """),
 ]
 
