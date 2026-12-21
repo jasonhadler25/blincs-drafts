@@ -1,5 +1,4 @@
 import Mix64Prime
-import DoubleProcess
 
 /-!
 SLINCS vNext Module 20: Deep Pre-Freeze Cryptanalytic Breakthroughs (21 Dec 2026)
