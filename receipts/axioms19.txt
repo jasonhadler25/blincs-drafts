@@ -1,0 +1,260 @@
+=== UnifiedTweak (8 reports, sha256=f9c559cef065) ===
+'SlincsVNext.Tweak.heapNode_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.Tweak.heapNode_inj' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Tweak.cumBelow_step' depends on axioms: [propext]
+'SlincsVNext.Tweak.cumBelow_le_H' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Tweak.wotsIdx_lt' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Tweak.wotsIdx_inj' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Tweak.encode_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.Tweak.encode_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+=== ProfileCounts (6 reports, sha256=196167b57f50) ===
+'SlincsVNext.Counts.triCalls_eq_div2' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Counts.all_canonical_valid' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Counts.blincs_vnext_anchor' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Counts.low_budget_profiles' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Counts.higher_width_profiles' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Counts.high_budget_profiles' depends on axioms: [propext, Quot.sound]
+
+=== WholeSecrets (7 reports, sha256=50849b641c54) ===
+'SlincsVNext.Grouping.ceilDiv_pos_iff' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Grouping.ceilDiv_le_self' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Grouping.divmod_inj' depends on axioms: [propext]
+'SlincsVNext.Grouping.forsPrg_site_legal' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Grouping.wotsPrg_site_legal' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Grouping.slice_bounds' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Grouping.grouping_anchors' does not depend on any axioms
+
+=== TriFold (5 reports, sha256=cd231a26bee5) ===
+'SlincsVNext.Fold.triPass_length' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Fold.triPassTrace_none_of_lt' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Fold.triPassTrace_none_of_ge' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Fold.triPass_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.Fold.triFold_diff_col' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+=== ParityLock (6 reports, sha256=7b3a69037c38) ===
+'SlincsVNext.ParityLock.fullBlock_injective' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.ParityLock.single_child_activates_lead' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.ParityLock.min_slot_distance_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.ParityLock.coupled_bypass_exact' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.ParityLock.coupled_bypass_injective' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.ParityLock.pigeonhole_fiber' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+=== FoldOptimality (9 reports, sha256=20198c984bb4) ===
+'SlincsVNext.FoldOptimality.rotPoly_allOnes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.FoldOptimality.cyclic_poly_mds_impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.FoldOptimality.parityLock_equal_allOnes_cancel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.FoldOptimality.mds42_lead_injective' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.FoldOptimality.mds42_branch_number_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.FoldOptimality.mds42_branch_number_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.FoldOptimality.gf_trifold_no_equal_cancel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.FoldOptimality.gf_trifold_lead_kernel_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.FoldOptimality.gf_trifold_fiber_bijection' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+=== KFold (16 reports, sha256=802c223566e8) ===
+'SlincsVNext.KFold.kFoldCount_eq_kCalls' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.KFold.kTrace_isSome_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.KFold.kCalls_optimal_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.KFold.carry_greedy_beats_round_greedy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.KFold.kFold_collision_extract' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.KFold.gfMul8_ne_zero' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.KFold.gfHornerParity_equal_subset_activates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.KFold.gfHornerParity_sharp_k9' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.KFold.kFold_canonical_anchors' does not depend on any axioms
+'SlincsVNext.KFold.kFold_tweak_step_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.KFold.zeroIdxSlot_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.KFold.zeroIdxSlot_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.KFold.zeroIdxSlot_surjective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.KFold.rotlBytes4_bypass_forces_even_mx' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.KFold.rotlBytes4_wraparound_at_k5' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.KFold.parityRotBytes4K_k5_cancel' depends on axioms: [propext, Quot.sound]
+
+=== DoubleProcess (12 reports, sha256=f15bc9d81c76) ===
+'SlincsVNext.DoubleProcess.double_passes_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.DoubleProcess.double_disjoint_from_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.DoubleProcess.double_pass1_input_injective' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.DoubleProcess.xor_mask_bijective' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.DoubleProcess.process_pass1_eq_implies_Z_eq' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.DoubleProcess.process_fresh_opt_distinct_queries' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.DoubleProcess.process_stuck_opt_hedged' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.DoubleProcess.adaptive_process_exact_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.DoubleProcess.adaptive_process_uniform_from_empty' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'SlincsVNext.DoubleProcess.repeat_opts_birthday_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.DoubleProcess.totalCounts_const_true' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.DoubleProcess.adaptive_process_unconditional_tv_bound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+
+=== DoubleIndiff (6 reports, sha256=530441b1b557) ===
+'SlincsVNext.DoubleIndiff.doubleAB_pass2_collision_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.DoubleIndiff.doubleAB_distinct_A_zero_collisions' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'SlincsVNext.DoubleIndiff.totalABCounts_const_true' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.DoubleIndiff.adaptive_processAB_tv_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.DoubleIndiff.double_unique_B_recovery' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.DoubleIndiff.double_early_h1_hit_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+=== GeneralTree (9 reports, sha256=e8a63df375cf) ===
+'SlincsVNext.General.merkleEval_auth' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.General.merkleAuth_length' depends on axioms: [propext]
+'SlincsVNext.General.chainIter_add' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.General.htTree_lt' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.General.htLeaf_lt' depends on axioms: [propext]
+'SlincsVNext.General.ht_recombine' depends on axioms: [propext]
+'SlincsVNext.General.htTree_top_zero' depends on axioms: [propext]
+'SlincsVNext.General.htRoot_eq' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.General.sign_verify_true' depends on axioms: [propext, Quot.sound]
+
+=== GeneralExtract (4 reports, sha256=9d8fda98c6da) ===
+'SlincsVNext.Extract.merkle_diff_col' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.Extract.chain_diff_col' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.Extract.ColAt.legal' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Extract.general_early_exhaustion' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+=== GeneralUD (13 reports, sha256=03b9bb5f1aa3) ===
+'SlincsVNext.UD.hybridAnchorVal_zero' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.UD.htRootA_zero' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.UD.wotsCutHitA_zero' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.UD.step_val_congr' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.UD.step_htRoot_congr' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.UD.step_sign_and_hit_congr' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.UD.ud_noninterference_val' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.UD.ud_noninterference_root' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.UD.ud_noninterference_sign_and_hit' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.UD.terminal_owf_witness' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.UD.terminal_val_factors' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.UD.terminal_root_factors' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.UD.terminal_sign_factors' depends on axioms: [propext, Quot.sound]
+
+=== BinaryDualParity (18 reports, sha256=1e0474d57b8f) ===
+'SlincsVNext.BinaryDualParity.pack1_128_injective' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.BinaryDualParity.pack1_128_all_four_active' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.BinaryDualParity.pack1_narrow_both_active' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.BinaryDualParity.pack2_universal_pq_kernel_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.BinaryDualParity.gcd_31_canonical' does not depend on any axioms
+'SlincsVNext.BinaryDualParity.pack2_univ_injective' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.BinaryDualParity.pack2_128_single_child_activates_prefix' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.BinaryDualParity.pack2_144_single_child_activates_prefix' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.BinaryDualParity.pack2_160_single_child_activates_prefix' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.BinaryDualParity.plain_p0_bypass_exists' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.BinaryDualParity.binFold_calls_eq_pred' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.BinaryDualParity.binFold_pack2_collision_extract' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'SlincsVNext.BinaryDualParity.binFold_pack2_univ_collision_extract' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'SlincsVNext.BinaryDualParity.option1B_exact_counts_and_widths' does not depend on any axioms
+'SlincsVNext.BinaryDualParity.pack1_via_pack2_injective' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.BinaryDualParity.pack1_via_pack2_prefix_kernel_iff_128' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'SlincsVNext.BinaryDualParity.pack1_via_pack2_prefix_kernel_iff_144' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'SlincsVNext.BinaryDualParity.pack1_via_pack2_prefix_kernel_iff_160' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+
+=== ProfileAndRootBinding (9 reports, sha256=610e80b77ddd) ===
+'SlincsVNext.ProfileAndRootBinding.packProfileHeader_lt' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.ProfileAndRootBinding.packProfileHeader_injective' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.ProfileAndRootBinding.profileSeedInput_injective' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.ProfileAndRootBinding.canonical_profiles_derived_keys_disjoint' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.ProfileAndRootBinding.unbound_chain_advancement_lemma' depends on axioms: [propext]
+'SlincsVNext.ProfileAndRootBinding.unbound_hmsg_breaks_exclusive_ownership' does not depend on any axioms
+'SlincsVNext.ProfileAndRootBinding.allFinTuples_length' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.ProfileAndRootBinding.bound_hmsg_eo_oracle_count_bound' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.ProfileAndRootBinding.keyed_0x1_block_fit_vs_unkeyed_overflow' does not depend on any axioms
+
+=== SetupBarrierAndTwoParam (8 reports, sha256=1e8bba8002aa) ===
+'SlincsVNext.SetupBarrierAndTwoParam.two_choice_majority_pigeonhole' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.SetupBarrierAndTwoParam.odd_domain_strict_zero_query_bias' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.SetupBarrierAndTwoParam.imbalanced_zero_query_nonuniform_advantage' depends on axioms: [propext,
+ Quot.sound]
+'SlincsVNext.SetupBarrierAndTwoParam.visited_budget_strictly_below_full_tree' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.SetupBarrierAndTwoParam.direct_lazy_tcr_misses_unregistered_slot' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'SlincsVNext.SetupBarrierAndTwoParam.omega_capped_matching_outputs_le_omega' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'SlincsVNext.SetupBarrierAndTwoParam.two_param_omega_smtcr_oracle_count_bound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'SlincsVNext.SetupBarrierAndTwoParam.two_param_omega_independent_of_p_zero_at_q0' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+
+=== Mix64Prime (14 reports, sha256=f8554657bb11) ===
+'SlincsVNext.Mix64Prime.mix64Prime_rotations_byte_aligned' does not depend on any axioms
+'SlincsVNext.Mix64Prime.invMix64Prime_mix64Prime' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Mix64Prime.mix64Prime_invMix64Prime' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Mix64Prime.mix64Prime_bijective' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Mix64Prime.mix64Prime_xor' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Mix64Prime.evalPoly_odd_eq_zero' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Mix64Prime.mix64Prime_1child_each_lane_zero_kernel' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Mix64Prime.mix64Prime_2child_r0col_zero_kernel' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Mix64Prime.mix64Prime_2child_r0diag_zero_kernel' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Mix64Prime.mix64Prime_1child_144_160_zero_kernel' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Mix64Prime.bijection_4child_r0col_cancel' does not depend on any axioms
+'SlincsVNext.Mix64Prime.mix64Prime_4child_r0col_cancel' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Mix64Prime.origMix64_1child_lane1_silent' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Mix64Prime.origMix64_3child_r0col_kernel' depends on axioms: [propext, Quot.sound]
+
+=== VNextFreezeIntegration (17 reports, sha256=8631d75ad6c7) ===
+'SlincsVNext.FreezeIntegration.kFold_mix64Prime_collision_extract' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'SlincsVNext.FreezeIntegration.mix64Prime_tagged_arity_injective' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.FreezeIntegration.n144_carry_vs_eager_differ' does not depend on any axioms
+'SlincsVNext.FreezeIntegration.packCanonHeader32_lt_2p20_and_2p32' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'SlincsVNext.FreezeIntegration.packCanonHeader32_injective' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.FreezeIntegration.groupWidth_canonical_matrix' does not depend on any axioms
+'SlincsVNext.FreezeIntegration.shake128_144_invalid' does not depend on any axioms
+'SlincsVNext.FreezeIntegration.mkTweak58_disjoint' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.FreezeIntegration.mkDoubleTweak58_pass_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.FreezeIntegration.global_tweak_widths_le_52' does not depend on any axioms
+'SlincsVNext.FreezeIntegration.pack0x6_lt_2p52' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.FreezeIntegration.domain_0xD_0xE_disjoint' does not depend on any axioms
+'SlincsVNext.FreezeIntegration.pad32WithHdr_fits_all_N' does not depend on any axioms
+'SlincsVNext.FreezeIntegration.pad32WithHdr_length' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.FreezeIntegration.pad32WithHdr_injective' depends on axioms: [propext]
+'SlincsVNext.FreezeIntegration.chooseFast_matches_fact' does not depend on any axioms
+'SlincsVNext.FreezeIntegration.wots_cns_4slice_capacities_ge_2pN' does not depend on any axioms
+
+=== VNextByteLayouts (15 reports, sha256=c5a5d50b712c) ===
+'SlincsVNext.ByteLayouts.packDomainTweak_lt_2p58' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.ByteLayouts.packDomainTweak_injective' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.ByteLayouts.all_vnext_tweaks_fit_52b' does not depend on any axioms
+'SlincsVNext.ByteLayouts.packFixed52_lt_2p52' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.ByteLayouts.packFixed52_injective' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.ByteLayouts.zeroPad64_collision_witness' does not depend on any axioms
+'SlincsVNext.ByteLayouts.encodeShortBound_injective' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.ByteLayouts.mix64p_excludes_0x8' does not depend on any axioms
+'SlincsVNext.ByteLayouts.rotl128_byte_direction_matches' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.ByteLayouts.dualPipe_separated' does not depend on any axioms
+'SlincsVNext.ByteLayouts.hmac_ipad_opad_distinct' does not depend on any axioms
+'SlincsVNext.ByteLayouts.parseDigestX_roundtrip' depends on axioms: [propext]
+'SlincsVNext.ByteLayouts.all_12_profiles_digest_fit_256' does not depend on any axioms
+'SlincsVNext.ByteLayouts.buffCeo_capped_at_128_for_256b_out' does not depend on any axioms
+'SlincsVNext.ByteLayouts.verify_doubleAB_delta_reconciled' does not depend on any axioms
+
+=== VNextMaster (12 reports, sha256=064004decc8c) ===
+'SlincsVNext.Master.vnext_canonical_profiles_and_tweaks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.Master.vnext_folding_dichotomy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.Master.vnext_process_hedged_salt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.Master.vnext_general_reduction_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.Master.vnext_kfold_and_step2_choices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.Master.vnext_double_ab_and_indiff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.Master.vnext_option1B_universal_pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.Master.vnext_profile_and_root_binding' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Master.vnext_setup_barrier_and_two_param' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.Master.vnext_mix64_prime' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Master.vnext_freeze_integration' depends on axioms: [propext, Quot.sound]
+'SlincsVNext.Master.vnext_byte_layouts_and_codecs' depends on axioms: [propext, Quot.sound]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean isolated replay + 50 strict semantic controls + 27 kernel refutations for vnext-general (18 modules)."""
+"""Clean isolated replay + 53 strict semantic controls + 29 kernel refutations for vnext-general (19 modules)."""
 import hashlib, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -10,7 +10,7 @@ MODS = [
     "FoldOptimality", "KFold", "DoubleProcess", "DoubleIndiff",
     "GeneralTree", "GeneralExtract", "GeneralUD",
     "BinaryDualParity", "ProfileAndRootBinding", "SetupBarrierAndTwoParam",
-    "Mix64Prime", "VNextFreezeIntegration",
+    "Mix64Prime", "VNextFreezeIntegration", "VNextByteLayouts",
     "VNextMaster",
 ]
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
@@ -206,6 +206,15 @@ CONTROLS = [
     ("freeze-legacy-0x6-fits-160", "VNextFreezeIntegration",
      "(54 < 35 + 5 + 4 + 11) ∧ (54 < 34 + 5 + 4 + 12) ∧ (54 < 35 + 5 + 4 + 12) := by decide",
      "(54 < 35 + 5 + 4 + 11) ∧ (54 < 34 + 5 + 4 + 12) ∧ (35 + 5 + 4 + 12 ≤ 54) := by decide", 168, 176, "decide"),
+    ("byte-zeroPad64-no-collision", "VNextByteLayouts",
+     "m1 ≠ m2 ∧ zeroPad64 m1 = zeroPad64 m2 := by decide",
+     "m1 ≠ m2 ∧ zeroPad64 m1 ≠ zeroPad64 m2 := by decide", 79, 86, "decide"),
+    ("byte-mix64p-includes-0x8", "VNextByteLayouts",
+     "theorem mix64p_excludes_0x8 : mix64pEligible 0x8 = false := by decide",
+     "theorem mix64p_excludes_0x8 : mix64pEligible 0x8 = true := by decide", 102, 108, "decide"),
+    ("byte-digest-tightest-250", "VNextByteLayouts",
+     "(35 - 9) + 25 * 9 = 251 := by decide",
+     "(35 - 9) + 25 * 9 = 250 := by decide", 220, 228, "decide"),
 ]
 
 def run_controls(clean_dir: Path):
@@ -624,6 +633,25 @@ theorem refute_shake128_144_valid :
   intro h
   exact shake128_144_invalid (h ⟨1, 1, 16, 5, 0⟩ (by decide) (by decide) (by decide) (by decide) (by decide))
 #print axioms refute_shake128_144_valid
+"""),
+    ("refute-zero-pad-injective", "VNextByteLayouts", """
+import VNextByteLayouts
+open SlincsVNext.ByteLayouts
+theorem refute_zero_pad_injective :
+    ¬ (∀ m1 m2 : List (BitVec 8), m1.length ≤ 64 → m2.length ≤ 64 →
+        zeroPad64 m1 = zeroPad64 m2 → m1 = m2) := by
+  intro h
+  obtain ⟨hne, heq⟩ := zeroPad64_collision_witness
+  exact hne (h [0x42] [0x42, 0x00] (by decide) (by decide) heq)
+#print axioms refute_zero_pad_injective
+"""),
+    ("refute-mix64p-includes-0x8", "VNextByteLayouts", """
+import VNextByteLayouts
+open SlincsVNext.ByteLayouts
+theorem refute_mix64p_includes_0x8 :
+    ¬ (mix64pEligible 0x8 = true) := by
+  rw [mix64p_excludes_0x8]; decide
+#print axioms refute_mix64p_includes_0x8
 """),
 ]
 

@@ -15,6 +15,7 @@ import ProfileAndRootBinding
 import SetupBarrierAndTwoParam
 import Mix64Prime
 import VNextFreezeIntegration
+import VNextByteLayouts
 
 /-!
 Top-level composition certificates for SLINCS vNext (`#150, #152–#156` + DJB Panel B structural fixes),
@@ -418,6 +419,25 @@ theorem vnext_freeze_integration :
     SlincsVNext.FreezeIntegration.groupWidth_canonical_matrix.2.2.1⟩,
    SlincsVNext.FreezeIntegration.pad32WithHdr_injective⟩
 
+/-- Joint Byte-Layout, Anti-Forgery & Two-Stage Binding Certificate (Module 19). -/
+theorem vnext_byte_layouts_and_codecs :
+    (∀ d ∈ [0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xA, 0xB],
+      SlincsVNext.ByteLayouts.domainPayloadBits d ≤ 52 ∧ d < 64) ∧
+    (∀ m1 m2 : List (BitVec 8), m1.length ≤ 64 → m2.length ≤ 64 →
+      SlincsVNext.ByteLayouts.encodeShortBound m1 =
+      SlincsVNext.ByteLayouts.encodeShortBound m2 → m1 = m2) ∧
+    (SlincsVNext.ByteLayouts.mix64pEligible 0x8 = false) ∧
+    (∀ s ∈ [0, 1, 4, 5, 8], ∀ x : SlincsVNext.Mix64Prime.Lane,
+      SlincsVNext.ByteLayouts.laneToBytesLE (SlincsVNext.Mix64Prime.rotl128 x (8 * s)) =
+      SlincsVNext.ByteLayouts.rotlBytes (SlincsVNext.ByteLayouts.laneToBytesLE x) s) ∧
+    (SlincsVNext.ByteLayouts.canonicalDigestBits.all
+      (fun t => (t.2.1 - t.2.2.1) + t.2.2.2 * t.2.2.1 ≤ 256) = true) :=
+  ⟨SlincsVNext.ByteLayouts.all_vnext_tweaks_fit_52b,
+   SlincsVNext.ByteLayouts.encodeShortBound_injective,
+   SlincsVNext.ByteLayouts.mix64p_excludes_0x8,
+   SlincsVNext.ByteLayouts.rotl128_byte_direction_matches,
+   SlincsVNext.ByteLayouts.all_12_profiles_digest_fit_256.1⟩
+
 end SlincsVNext.Master
 
 open SlincsVNext.Master
@@ -432,3 +452,4 @@ open SlincsVNext.Master
 #print axioms vnext_setup_barrier_and_two_param
 #print axioms vnext_mix64_prime
 #print axioms vnext_freeze_integration
+#print axioms vnext_byte_layouts_and_codecs
