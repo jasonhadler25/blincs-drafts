@@ -17,6 +17,7 @@ import Mix64Prime
 import VNextFreezeIntegration
 import VNextByteLayouts
 import VNextDeepReviewBreakthroughs
+import VNextSelfDescribingH40AndTripwire
 
 /-!
 Top-level composition certificates for SLINCS vNext (`#150, #152–#156` + DJB Panel B structural fixes),
@@ -464,6 +465,32 @@ theorem vnext_deep_review_breakthroughs :
    SlincsVNext.DeepReview.keccak_rot_R0_linear_struct_unsat.1,
    fun F0 F1 X Z1 Z2 hne => SlincsVNext.DeepReview.doubleAB_fixedX_collision_barrier F0 F1 X Z1 Z2 hne⟩
 
+/-- Joint Self-Describing `VK`, `[57:56]` `H ≤ 40` Tweak, `TripwireKey` & `#158` Red-Team Hardening Certificate (Module 21). -/
+theorem vnext_self_describing_h40_and_tripwire :
+    (∀ sec1 sec2 p q, p.Valid sec1 → q.Valid sec2 →
+      SlincsVNext.SelfDescH40.packShape32 p = SlincsVNext.SelfDescH40.packShape32 q → p = q) ∧
+    (∀ {H a logK : Nat}, H + logK + a ≤ 56 → ∀ s : SlincsVNext.SelfDescH40.SiteH40, s.Legal H a logK →
+      SlincsVNext.SelfDescH40.encodeH40 a logK s < 2 ^ 58 ∧
+      64 * SlincsVNext.SelfDescH40.encodeH40 a logK s + 31 < 2 ^ 64) ∧
+    (∀ {H a logK : Nat}, H + logK + a ≤ 56 → ∀ {s1 s2 : SlincsVNext.SelfDescH40.SiteH40},
+      s1.Legal H a logK → s2.Legal H a logK →
+      SlincsVNext.SelfDescH40.encodeH40 a logK s1 = SlincsVNext.SelfDescH40.encodeH40 a logK s2 → s1 = s2) ∧
+    (∀ mask devId cnt,
+      SlincsVNext.SelfDescH40.twkDecrypt mask (SlincsVNext.SelfDescH40.twkEncrypt mask devId cnt) = (devId, cnt)) ∧
+    (∀ {meta1 meta2 ctx1 ctx2 m1 m2 : List (BitVec 8)},
+      meta1.length = 8 → meta2.length = 8 → ctx1.length < 256 → ctx2.length < 256 →
+      SlincsVNext.SelfDescH40.twkHedgedInput meta1 ctx1 m1 =
+      SlincsVNext.SelfDescH40.twkHedgedInput meta2 ctx2 m2 →
+      meta1 = meta2 ∧ ctx1 = ctx2 ∧ m1 = m2) ∧
+    (∀ r0 r0' ctr : BitVec 32,
+      SlincsVNext.SelfDescH40.rSlotMask r0 ctr = SlincsVNext.SelfDescH40.rSlotMask r0' ctr ↔ r0 = r0') :=
+  ⟨SlincsVNext.SelfDescH40.packShape32_injective,
+   fun {_ _ _} hfit s hs => SlincsVNext.SelfDescH40.encodeH40_lt_2p58_and_seek_safe hfit s hs,
+   fun {_ _ _} hfit {_ _} h1 h2 heq => SlincsVNext.SelfDescH40.encodeH40_injective hfit h1 h2 heq,
+   SlincsVNext.SelfDescH40.twk_encrypt_decrypt_roundtrip,
+   fun {_ _ _ _ _ _} hm1 hm2 hc1 hc2 heq => SlincsVNext.SelfDescH40.twkHedgedInput_injective hm1 hm2 hc1 hc2 heq,
+   SlincsVNext.SelfDescH40.rSlot_mask_bijective_and_disjoint.1⟩
+
 end SlincsVNext.Master
 
 open SlincsVNext.Master
@@ -480,3 +507,4 @@ open SlincsVNext.Master
 #print axioms vnext_freeze_integration
 #print axioms vnext_byte_layouts_and_codecs
 #print axioms vnext_deep_review_breakthroughs
+#print axioms vnext_self_describing_h40_and_tripwire
