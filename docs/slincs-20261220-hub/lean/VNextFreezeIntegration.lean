@@ -11,14 +11,15 @@ Incorporates all findings from the blind Opus + Neon adversarial pre-freeze audi
      carry-greedy (`72→24→8→4→2→1`, 5 passes) and eager-remainder (`72→24→8→3→1`,
      4 passes) BOTH take 36 calls yet produce distinct tree shapes.
   2. `CanonProfileHeader32`: non-redundant canonical 32-bit LE header
-     `(ver 4b, secCode 2b, hOff = H - 14 ∈ [0..21] 5b, primId 8b, mode 1b, reserved 12b = 0)`
-     with zero redundant `d / h_ℓ / g` fields (all derived normatively), rejecting
-     `(SHAKE128, N ≥ 144)`, plus `hdr` bound inside `0x1` `B = root || hdr || 0-pad`
-     (`20 + 4 = 24 B ≤ 32 B`) and `0xD` (`SK_PROFILE_KDF`) / `0xE` (`PK_PROFILE_KDF`).
+     `(ver 4b, secCode 2b, hOff = H - 8 ∈ [0..27] 5b, primId 8b, mode 1b, reserved 12b = 0)`
+     unlocking `H ∈ [8..35]` (incl. multisig `[10]`/`[8]` with ZERO reserved bits spent!),
+     zero redundant `d / h_ℓ / g` fields, rejecting `(SHAKE128, N ≥ 144)`, plus `hdr` bound
+     inside `0x1` `B = root || hdr || 0-pad` (`20 + 4 = 24 B ≤ 32 B`), keeping `0xD = H_SALT_FIN`
+     and assigning `0xE` to Profile/HD KDF (`bit 0 = 0/1` for `SK`/`PK`, `0xF` reserved).
   3. Exact global fixed-offset LSB-first 54-bit tweak layout (`0x4..0xB`) independent
-     of `(N, H, g)` — ALL fit strictly in `≤ 52` bits using internal-only 1-indexed
-     binary heaps (`0x6`: `[1, 2^a - 1]`, `0xB`: `[1, 2^h_ℓ - 1]`), plus `legacy 0x6`
-     overflow witness at `N = 144, H = 35` and `N = 160, H ∈ {34, 35}`.
+     of `(N, H, g)` — ALL fit strictly in `≤ 53` bits (`0x4..0x6` support `a ≤ 13` via
+     `J(35b) | i(5b) | heap(13b) = 53 b ≤ 54 b`; `0x8..0xB` use unified 35-bit
+     `pos = J >> cumBelow(ℓ)` with zero `tree(22b)` overflow for every `d ∈ {1..4}` and `H ∈ [8..35]`).
   4. `DoubleAB` `0x1` `pad32WithHdr` injectivity (`root` + `hdr` both uniquely recovered)
      and `g = ⌊min(L_prim, W - 2N) / N⌋` hidden-state rule across all 6 primitive bindings.
   5. Exact 4-slice CNS binomial capacities verified in the kernel (`≥ 2^N`) for all
@@ -81,19 +82,30 @@ theorem n144_carry_vs_eager_differ :
 /-! ### 2. Canonical Non-Redundant 32-Bit Profile Header (`d, h_ℓ, g` Derived Normatively) -/
 
 /-- Canonical non-redundant 32-bit LE profile header (all unused bits must be zero):
-`ver (4b) | secCode (2b) | hOff = H - 14 (5b) | primId (8b) | mode (1b) | reserved = 0 (12b)`. -/
+`ver (4b) | secCode (2b) | hOff = H - 8 (5b, covers H ∈ [8..35] with 0 reserved bits spent!) | primId (8b) | mode (1b) | reserved = 0 (12b)`. -/
 structure CanonProfileHeader32 where
   ver     : Nat  -- 4 bits: spec version (0..15)
   secCode : Nat  -- 2 bits: 0=128, 1=144, 2=160
-  hOff    : Nat  -- 5 bits: H - 14 ∈ [0..21]
+  hOff    : Nat  -- 5 bits: H - 8 ∈ [0..27] (covers H ∈ [8..35], incl. multisig [8],[10]!)
   primId  : Nat  -- 8 bits: 0=BLAKE3, 1=BLAKE2s, 2=SHA512/256, 3=DualSHA256, 4=SHAKE256, 5=SHAKE128
   mode    : Nat  -- 1 bit : 0=full, 1=SLINCS-s
   deriving DecidableEq
 
-/-- Normative validity rejects reserved `secCode = 3`, `H > 35`, and `(SHAKE128, N ≥ 144)`. -/
+/-- Normative validity rejects reserved `secCode = 3`, `H > 35` (`hOff > 27`), and `(SHAKE128, N ≥ 144)`. -/
 def CanonProfileHeader32.Valid (p : CanonProfileHeader32) : Prop :=
-  p.ver < 16 ∧ p.secCode ≤ 2 ∧ p.hOff ≤ 21 ∧ p.primId ≤ 5 ∧ p.mode ≤ 1 ∧
+  p.ver < 16 ∧ p.secCode ≤ 2 ∧ p.hOff ≤ 27 ∧ p.primId ≤ 5 ∧ p.mode ≤ 1 ∧
   ¬ (p.primId = 5 ∧ p.secCode ≥ 1)
+
+def CanonProfileHeader32.H (p : CanonProfileHeader32) : Nat := p.hOff + 8
+
+theorem multisig_H8_H10_fit_5bit_hOff :
+    (⟨1, 0, 0, 0, 0⟩ : CanonProfileHeader32).Valid ∧
+    (⟨1, 0, 0, 0, 0⟩ : CanonProfileHeader32).H = 8 ∧
+    (⟨1, 0, 2, 0, 0⟩ : CanonProfileHeader32).Valid ∧
+    (⟨1, 0, 2, 0, 0⟩ : CanonProfileHeader32).H = 10 ∧
+    (⟨1, 0, 27, 0, 0⟩ : CanonProfileHeader32).Valid ∧
+    (⟨1, 0, 27, 0, 0⟩ : CanonProfileHeader32).H = 35 := by
+  unfold CanonProfileHeader32.Valid CanonProfileHeader32.H; decide
 
 def packCanonHeader32 (p : CanonProfileHeader32) : Nat :=
   p.ver + 16 * (p.secCode + 4 * (p.hOff + 32 * (p.primId + 256 * p.mode)))
@@ -151,43 +163,65 @@ theorem mkDoubleTweak58_pass_disjoint (dom : Nat) :
     mkDoubleTweak58 dom false ≠ mkDoubleTweak58 dom true := by
   unfold mkDoubleTweak58 mkTweak58; simp
 
-/-- Fixed global LSB-first bit packing for `0x6` (`FORS_NODE`), internal nodes `[1, 2^a - 1]`. -/
-def pack0x6 (J i heap : Nat) : Nat := (J <<< 17) ||| (i <<< 12) ||| heap
+/-- Fixed global LSB-first bit packing for `0x6` (`FORS_NODE`), internal nodes `[1, 2^a - 1]` (`a ≤ 13`: `53 b ≤ 54 b`). -/
+def pack0x6 (J i heap : Nat) : Nat := (J <<< 18) ||| (i <<< 13) ||| heap
 
-/-- Fixed global LSB-first bit packing for `0x9` (`WOTS_CH`). -/
-def pack0x9 (l tree leaf c s : Nat) : Nat :=
-  (l <<< 45) ||| (tree <<< 23) ||| (leaf <<< 9) ||| (c <<< 2) ||| s
+/-- Fixed global LSB-first unified 35-bit `pos = J >> cumBelow(ℓ)` packing for `0x8..0xB`
+(zero `tree(22b)` overflow for EVERY `d ∈ {1..4}`, `h_ℓ ∈ [1..35]`, and `H ∈ [8..35]`). -/
+def pack0x8 (l pos grp : Nat) : Nat := (l <<< 42) ||| (pos <<< 7) ||| grp
+def pack0x9 (l pos c s : Nat) : Nat := (l <<< 44) ||| (pos <<< 9) ||| (c <<< 2) ||| s
+def pack0xA (l pos st : Nat)  : Nat := (l <<< 41) ||| (pos <<< 6) ||| st
+def pack0xB (l posHeap : Nat) : Nat := (l <<< 35) ||| posHeap
 
-/-- Every global fixed-offset layout `0x4..0xB` fits strictly in `≤ 52` bits (`< 2^54`),
-using internal-only 1-indexed binary heaps (`0x6: [1, 2^a - 1]`, `0xB: [1, 2^h_ℓ - 1]`). -/
-theorem global_tweak_widths_le_52 :
-    (35 + 5 + 12 = 52 ∧ 52 ≤ 54) ∧          -- 0x4, 0x5, 0x6 (internal-only heap)
+/-- Every global fixed-offset layout `0x4..0xB` fits strictly in `≤ 53` bits (`< 2^54`),
+supporting `a ≤ 13`, `k ≤ 32`, `H ∈ [8..35]`, and EVERY `d ∈ {1..4}` hypertree geometry. -/
+theorem global_tweak_widths_le_53 :
+    (35 + 5 + 13 = 53 ∧ 53 ≤ 54) ∧          -- 0x4, 0x5, 0x6 (a ≤ 13 internal-only heap)
     (35 + 4 = 39 ∧ 39 ≤ 54) ∧               -- 0x7
-    (2 + 22 + 14 + 7 = 45 ∧ 45 ≤ 54) ∧      -- 0x8
-    (2 + 22 + 14 + 7 + 2 = 47 ∧ 47 ≤ 54) ∧  -- 0x9
-    (2 + 22 + 14 + 6 = 44 ∧ 44 ≤ 54) ∧      -- 0xA
-    (2 + 22 + 14 = 38 ∧ 38 ≤ 54) ∧          -- 0xB (internal-only heap)
+    (2 + 35 + 7 = 44 ∧ 44 ≤ 54) ∧           -- 0x8 (unified 35-bit pos)
+    (2 + 35 + 7 + 2 = 46 ∧ 46 ≤ 54) ∧       -- 0x9 (unified 35-bit pos)
+    (2 + 35 + 6 = 43 ∧ 43 ≤ 54) ∧           -- 0xA (unified 35-bit pos)
+    (2 + 35 = 37 ∧ 37 ≤ 54) ∧               -- 0xB (unified 35-bit (tree<<h_ℓ)|heap)
     -- Legacy (h, u) overflows 54 b at SLINCS-144 H=35 and SLINCS-160 H=34,35
     (54 < 35 + 5 + 4 + 11) ∧ (54 < 34 + 5 + 4 + 12) ∧ (54 < 35 + 5 + 4 + 12) := by decide
 
-theorem pack0x6_lt_2p52 (J i heap : Nat)
-    (hJ : J < 2 ^ 35) (hi : i < 2 ^ 5) (hh : heap < 2 ^ 12) :
-    pack0x6 J i heap < 2 ^ 52 := by
+theorem pack0x6_lt_2p53 (J i heap : Nat)
+    (hJ : J < 2 ^ 35) (hi : i < 2 ^ 5) (hh : heap < 2 ^ 13) :
+    pack0x6 J i heap < 2 ^ 53 := by
   unfold pack0x6
   rw [Nat.shiftLeft_eq, Nat.shiftLeft_eq]
   apply Nat.or_lt_two_pow
   · apply Nat.or_lt_two_pow
-    · have : J * 2 ^ 17 < 2 ^ 35 * 2 ^ 17 := Nat.mul_lt_mul_of_pos_right hJ (by decide)
+    · have : J * 2 ^ 18 < 2 ^ 35 * 2 ^ 18 := Nat.mul_lt_mul_of_pos_right hJ (by decide)
       simpa [← Nat.pow_add] using this
-    · have : i * 2 ^ 12 < 2 ^ 5 * 2 ^ 12 := Nat.mul_lt_mul_of_pos_right hi (by decide)
-      have : i * 2 ^ 12 < 2 ^ 17 := by simpa [← Nat.pow_add] using this
+    · have : i * 2 ^ 13 < 2 ^ 5 * 2 ^ 13 := Nat.mul_lt_mul_of_pos_right hi (by decide)
+      have : i * 2 ^ 13 < 2 ^ 18 := by simpa [← Nat.pow_add] using this
       omega
   · omega
 
-/-- Domains `0x0..0xF` are strictly disjoint: `0xD` (`SK_PROFILE_KDF`) and `0xE`
-(`PK_PROFILE_KDF`) cannot collide with `0x0..0xC`, and `0xF` stays reserved. -/
+theorem pack0x9_lt_2p46 (l pos c s : Nat)
+    (hl : l < 4) (hpos : pos < 2 ^ 35) (hc : c < 128) (hs : s < 4) :
+    pack0x9 l pos c s < 2 ^ 46 := by
+  unfold pack0x9
+  rw [Nat.shiftLeft_eq, Nat.shiftLeft_eq, Nat.shiftLeft_eq]
+  apply Nat.or_lt_two_pow
+  · apply Nat.or_lt_two_pow
+    · apply Nat.or_lt_two_pow
+      · have : l * 2 ^ 44 < 4 * 2 ^ 44 := Nat.mul_lt_mul_of_pos_right hl (by decide)
+        omega
+      · have : pos * 2 ^ 9 < 2 ^ 35 * 2 ^ 9 := Nat.mul_lt_mul_of_pos_right hpos (by decide)
+        have : pos * 2 ^ 9 < 2 ^ 44 := by simpa [← Nat.pow_add] using this
+        omega
+    · have : c * 2 ^ 2 < 128 * 2 ^ 2 := Nat.mul_lt_mul_of_pos_right hc (by decide)
+      omega
+  · omega
+
+/-- Domains `0x0..0xF` are strictly disjoint: `0xD` remains `H_SALT_FIN`, `0xE` is
+Profile/HD KDF (`bit 0 = 0` for `SK`, `bit 0 = 1` for `PK`), and `0xF` stays reserved. -/
 theorem domain_0xD_0xE_disjoint :
-    0xD ≠ 0xE ∧ 0xD < 16 ∧ 0xE < 16 ∧ 0xC < 0xD ∧ 0xE < 0xF := by decide
+    0xD ≠ 0xE ∧ 0xD < 16 ∧ 0xE < 16 ∧ 0xC < 0xD ∧ 0xE < 0xF ∧
+    mkTweak58 0xE 0 ≠ mkTweak58 0xE 1 ∧
+    mkTweak58 0xD 0 ≠ mkTweak58 0xE 0 := by decide
 
 /-! ### 4. `0x1` (`PK.root || hdr || 0-pad`) Injectivity & Single-Block Fit -/
 
@@ -271,12 +305,14 @@ open SlincsVNext.FreezeIntegration
 #print axioms n144_carry_vs_eager_differ
 #print axioms packCanonHeader32_lt_2p20_and_2p32
 #print axioms packCanonHeader32_injective
+#print axioms multisig_H8_H10_fit_5bit_hOff
 #print axioms groupWidth_canonical_matrix
 #print axioms shake128_144_invalid
 #print axioms mkTweak58_disjoint
 #print axioms mkDoubleTweak58_pass_disjoint
-#print axioms global_tweak_widths_le_52
-#print axioms pack0x6_lt_2p52
+#print axioms global_tweak_widths_le_53
+#print axioms pack0x6_lt_2p53
+#print axioms pack0x9_lt_2p46
 #print axioms domain_0xD_0xE_disjoint
 #print axioms pad32WithHdr_fits_all_N
 #print axioms pad32WithHdr_length

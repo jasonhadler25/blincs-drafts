@@ -33,42 +33,42 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font:13
 <header><div class="wrap">
 <div class="kicker">20 December 2026 &nbsp;/&nbsp; Signed-Out Private Review Hub &nbsp;/&nbsp; Zero Upstream Changes</div>
 <h1>SLINCS vNext · Proof Core, Reduction &amp; Comparison</h1>
-<p class="deck">Self-contained signed-out review bundle covering: (1) the 19-module Mathlib-free Lean 4.36.0 SLINCS vNext proof core, (2) the decluttered SLINCS Security Reduction + 5 surgical PRs + 66-case interval certifier, and (3) the separate BLINCS Comparison matched-<code>(N, q)</code> draft. Nothing has been pushed or edited on upstream repositories.</p>
-<p style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn pri" href="prefreeze.html">NEW: Pre-Freeze Audit &amp; Decision Packet (10 Fixes)</a><a class="btn pri" href="anneal-and-rewrite.html">NEW: Anneal &amp; Verified BLAKE3 Rewrite</a><a class="btn" href="pr11-to-pr12-diff.html">PR #12 Visual Diff (#11&rarr;#12)</a><a class="btn" href="chronological.html">Chronological PR Log</a></p>
+<p class="deck">Self-contained signed-out review bundle covering: (1) the 20-module Mathlib-free Lean 4.36.0 SLINCS vNext proof core, (2) our 21 Dec 2026 deep cryptanalytic breakthroughs (<code>Mix64*</code>, Keccak rotated Row-0 + Door 3, 4-call <code>Hedged-2-NMAC</code>), (3) the decluttered SLINCS Security Reduction + 5 surgical PRs + 66-case interval certifier, and (4) the separate BLINCS Comparison matched-<code>(N, q)</code> draft. Nothing has been pushed or edited on upstream repositories.</p>
+<p style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn pri" href="deep-review-20261221.html">NEW: Deep Cryptanalytic Review (21 Dec)</a><a class="btn pri" href="prefreeze.html">Pre-Freeze Audit Packet (10 Fixes)</a><a class="btn" href="anneal-and-rewrite.html">Anneal &amp; Verified BLAKE3 Rewrite</a><a class="btn" href="pr11-to-pr12-diff.html">PR #12 Visual Diff</a><a class="btn" href="chronological.html">Chronological PR Log</a></p>
 </div></header>
 <main class="wrap">
 
 <section>
-<h2>1 · SLINCS vNext Lean 4.36.0 Proof Core (19 Modules · Mathlib-Free)</h2>
+<h2>1 · SLINCS vNext Lean 4.36.0 Proof Core (20 Modules · Mathlib-Free)</h2>
 <div class="spine">
-  <strong>Clean replay receipt:</strong> <code>19/19</code> modules compiled from source with <code>-DwarningAsError=true</code> · <code>194</code> verbatim <code>#print axioms</code> reports (strictly <code>⊆ {propext, Classical.choice, Quot.sound}</code>, <code>0 sorryAx</code>) · <code>53/53</code> semantic controls rejected · <code>29/29</code> kernel <code>¬Mutant</code> refutations proved · manifest SHA-256 <code>e38262a0dfc64f4d…</code>.
+  <strong>Clean replay receipt (PR <code>#10</code> @ <code>afa23fd</code>):</strong> <code>20/20</code> modules compiled from source with <code>-DwarningAsError=true</code> · <code>211</code> verbatim <code>#print axioms</code> reports (strictly <code>⊆ {propext, Classical.choice, Quot.sound}</code>, <code>0 sorryAx</code>) · <code>56/56</code> semantic controls rejected · <code>32/32</code> kernel <code>¬Mutant</code> refutations proved · manifest SHA-256 <code>0abf07f6c4ef0cda…</code>.
 </div>
 <div class="cards" style="margin-top:14px">
   <div class="card">
     <div>
       <h3>Portable Archive &amp; Replay Harness</h3>
-      <p>Full 19-module tree (<code>proof/*.lean</code>, <code>check.py</code>, <code>one.sh</code>, verbatim <code>axioms19.txt</code>, and <code>final19-clean.log</code>). Replays offline with stock Lean 4.36.0 via <code>python3 -u check.py</code>.</p>
-      <div class="meta">Tarball SHA-256: <code>d49b37129bad…</code></div>
+      <p>Full 20-module tree (<code>proof/*.lean</code>, <code>check.py</code>, <code>one.sh</code>, verbatim <code>axioms20.txt</code>, and <code>final20-clean.log</code>). Replays offline with stock Lean 4.36.0 via <code>python3 -u check.py</code>.</p>
+      <div class="meta">Tarball SHA-256: <code>d70d219b82dd…</code></div>
     </div>
     <div class="links">
-      <a class="btn pri" href="lean/slincs-vnext-19mod-lean4.tar.gz">Download 19-mod .tar.gz</a>
-      <a class="btn" href="lean/final19-clean.log">Replay log</a>
-      <a class="btn" href="lean/axioms19.txt">All 194 axioms</a>
+      <a class="btn pri" href="lean/slincs-vnext-20mod-lean4.tar.gz">Download 20-mod .tar.gz</a>
+      <a class="btn" href="lean/final20-clean.log">Replay log</a>
+      <a class="btn" href="lean/axioms20.txt">All 211 axioms</a>
       <a class="btn" href="lean/check.py">check.py</a>
     </div>
   </div>
   <div class="card">
     <div>
-      <h3>Modules 14–19 &amp; Top-Level Master</h3>
-      <p><strong>Modules 14–16:</strong> <code>BinaryDualParity</code> (Option 1B <code>Pack_2</code>), <code>ProfileAndRootBinding</code> (<code>PK.root</code>-in-<code>0x1</code>), <code>SetupBarrierAndTwoParam</code> (two-parameter <code>SM-TCR</code>).<br>
-      <strong>Module 17 (<code>Mix64Prime</code>):</strong> byte-aligned reversed-Feistel <code>Mix64'</code> (#150 P1), 14 theorems, <code>{propext, Quot.sound}</code> only.<br>
-      <strong>Module 18 (<code>VNextFreezeIntegration</code>):</strong> post-audit v2 integration, <code>carry72 ≠ eager72</code>, 32-bit header, internal-only heaps, 12/12 exact CNS binomial capacities.<br>
-      <strong>Module 19 (<code>VNextByteLayouts</code>):</strong> global fixed <code>≤52 b</code> tweaks, <code>SLINCS-s</code> anti-forgery, <code>Mix64'</code> scope excl. <code>0x8</code>, <code>rotl128</code> byte dir, Dual-pipe SHA-256, LE <code>X → (J, fidx)</code> round-trip, 128-bit BUFF-CEO cap.</p>
+      <h3>Modules 17–20 &amp; Top-Level Master</h3>
+      <p><strong>Module 17 (<code>Mix64Prime</code>):</strong> byte-aligned reversed-Feistel <code>Mix64'</code> (#150 P1), 14 theorems.<br>
+      <strong>Module 18 (<code>VNextFreezeIntegration</code>):</strong> post-audit integration + PR <code>#10</code> fixes (<code>hOff = H - 8</code> for <code>H &isin; [8..35]</code>, unified 35-bit <code>pos</code>, <code>a &le; 13</code>, <code>0xD/0xE</code> split, 12/12 CNS capacities).<br>
+      <strong>Module 19 (<code>VNextByteLayouts</code>):</strong> unified <code>dom*2<sup>54</sup></code>, <code>ctxFrame</code> injectivity, true <code>H + ka &le; 256</code> (<code>fidx</code>-low/<code>J</code>-high), <code>(160,35,10,22)</code> fix.<br>
+      <strong>Module 20 (<code>VNextDeepReviewBreakthroughs</code>):</strong> <code>Mix64++</code> 64-bit fixed-point counterexample, 16-XOR unit-det <code>Mix64*</code> bijection &amp; zero-kernel proofs, Keccak <code>rot=24</code> R0 LS impossibility &amp; Door 3, 4-call <code>Hedged-2-NMAC</code> &amp; <code>Double</code> combiner/collision-barrier.</p>
     </div>
     <div class="links">
-      <a class="btn" href="lean/Mix64Prime.lean">Mix64Prime.lean</a>
-      <a class="btn" href="lean/VNextFreezeIntegration.lean">VNextFreezeIntegration.lean</a>
-      <a class="btn" href="lean/VNextByteLayouts.lean">VNextByteLayouts.lean</a>
+      <a class="btn" href="lean/VNextDeepReviewBreakthroughs.lean">Module 20</a>
+      <a class="btn" href="lean/VNextFreezeIntegration.lean">Module 18</a>
+      <a class="btn" href="lean/VNextByteLayouts.lean">Module 19</a>
       <a class="btn" href="lean/VNextMaster.lean">VNextMaster.lean</a>
     </div>
   </div>

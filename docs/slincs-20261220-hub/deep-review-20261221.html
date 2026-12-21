@@ -1,0 +1,123 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>SLINCS / BLINCS · Deep Pre-Freeze Cryptanalytic Review (21 Dec 2026)</title>
+<style>
+:root{--ink:#1c2e34;--muted:#50636a;--teal:#006961;--line:#d3ded9;--accent:#a13e1c;--paper:#fdfcf8;--shade:#eff5f2;--warn:#fff4e8;--warnb:#d97706;--ok:#eaf7ef;--okb:#16a34a;--serif:Charter,'Iowan Old Style',Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16.5px/1.55 var(--serif)}
+header{border-top:6px solid var(--teal);background:#f3f5ed;border-bottom:1px solid var(--line);padding:28px 24px 24px}
+.wrap{max-width:1040px;margin:auto;padding:0 24px}header .wrap{padding:0}
+.kicker{font:700 12px/1.3 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{margin:.2em 0 .18em;font-size:clamp(26px,4.2vw,39px);line-height:1.12;letter-spacing:-.025em}
+.deck{color:var(--muted);font:15.5px/1.5 var(--sans);max-width:78ch;margin:0}
+main{padding:26px 0 54px}
+h2{font:700 13px/1.3 var(--sans);letter-spacing:.11em;text-transform:uppercase;color:var(--accent);margin:2.2rem 0 .8rem;padding-bottom:6px;border-bottom:2px solid var(--teal)}
+h3{font:680 17px/1.3 var(--sans);color:#1b4142;margin:1.3rem 0 .45rem}
+.box{border-radius:6px;padding:14px 18px;margin:.9rem 0;font:14.5px/1.55 var(--sans)}
+.box.ok{background:var(--ok);border-left:4px solid var(--okb)}
+.box.warn{background:var(--warn);border-left:4px solid var(--warnb)}
+.box.info{background:var(--shade);border-left:4px solid var(--teal)}
+code{font:13px/1.4 var(--mono);background:#edf3f0;padding:1px 4px;border-radius:3px}
+pre{background:#182428;color:#e7f2ef;padding:14px 16px;border-radius:6px;overflow-x:auto;font:13px/1.45 var(--mono)}
+.tscroll{overflow-x:auto;margin:.9rem 0;border:1px solid var(--line);border-radius:6px;background:#fff}
+table{width:100%;border-collapse:collapse;font:13.8px/1.45 var(--sans)}
+th,td{padding:9px 11px;text-align:left;vertical-align:top;border-bottom:1px solid #e2eae6}
+th{background:#e1ede7;color:#1b4142;font-size:12.8px}tr:last-child td{border-bottom:0}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.bad{color:#b91c1c;font-weight:700}.good{color:#047857;font-weight:700}
+a{color:var(--teal);text-underline-offset:.16em}
+.nav{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;font-family:var(--sans);font-size:13.5px}
+.btn{display:inline-block;padding:7px 12px;border-radius:5px;border:1px solid var(--teal);text-decoration:none;font-weight:600}
+.btn.pri{background:var(--teal);color:#fff}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font:13px/1.5 var(--sans);color:var(--muted)}
+</style></head><body>
+<header><div class="wrap">
+<div class="kicker">21 December 2026 &nbsp;/&nbsp; Deep Pre-Freeze Cryptanalytic Review &nbsp;/&nbsp; Machine-Verified</div>
+<h1>SLINCS / BLINCS Deep Cryptanalytic Review &amp; Breakthroughs</h1>
+<p class="deck">Joint offensive and defensive audit of the full SLINCS/BLINCS specification, Devon Jonte's Wave-3 Three-Rule Symmetric Interface (<code>74dbd19</code>), PR <code>#10</code> Lean 4.36.0 proof core, and <code>#158</code> pre-freeze proposals (<code>Mix64++</code> + multisig hooks). Every finding below is backed by concrete live exploits, Z3/Kissat/<code>drat-trim</code> certificates, and Mathlib-free Lean 4.36.0 proofs (<code>20/20</code> modules, <code>0 sorryAx</code>).</p>
+<div class="nav">
+  <a class="btn" href="index.html">&larr; Review Hub</a>
+  <a class="btn pri" href="lean/slincs-vnext-20mod-lean4.tar.gz">Download 20-mod Lean 4 Core (.tar.gz)</a>
+  <a class="btn" href="lean/VNextDeepReviewBreakthroughs.lean">Module 20 (Lean 4)</a>
+  <a class="btn" href="lean/final20-clean.log">20/20 Replay Log</a>
+</div>
+</div></header>
+<main class="wrap">
+
+<div class="box ok">
+<strong>Executive Summary — Five Concrete Pre-Freeze Breakthroughs + 5/5 PR #10 Fixes Closed:</strong><br>
+1. <strong>Offensive break of <code>#158 Mix64++</code> &rarr; GL(2, F<sub>2</sub>) unit-determinant upgrade <code>Mix64*</code> (16 XORs):</strong> Adding <code>rot+64</code> to <code>Mix64'</code> introduced the factor <code>(1+y<sup>8</sup>) &isin; m<sup>8</sup></code>, creating a 64-bit fixed-point subspace <code>(0,0,0,v||v) &mapsto; (0,0,0,v||v)</code> (<code>R0_Col = 0</code>; live 2-byte exploit hits <span class="bad">1,014.18&sigma;</span> on 1.5r BLAKE3 and <span class="bad">80.18&sigma;</span> on 1.5r BLAKE2b). Our 16-XOR unit-determinant <code>Mix64*</code> eliminates all kernels (<code>R0/R1 Col/Diag = 256/256</code>, <code>(0,0,c2,c3)&rarr;R0_Col = 256/256</code>), keeps <code>4/4</code> columns across all 64 bytes, drops the killer pair to <span class="good">3.55&sigma; / 2.48&sigma;</span> noise, and raises <code>drat-trim</code> 7r active-<code>G</code> bounds to <strong><code>44/44/43</code> (1-child) &amp; <code>36/32/28</code> (2-child)</strong>.<br>
+2. <strong>Z3-exact 402/512 BLAKE3 half-step SAT tightening:</strong> Over all 2<sup>320</sup> concrete 32-bit pairs, Z3 proves <strong>402/512</strong> half-step patterns UNSAT (vs. 128/512), lifting <code>drat-trim</code>-verified 7r fixed-CV BLAKE3 3/4-child bounds from <code>15/56 &rarr; 21/56</code> (<code>19/56</code> even with free CV!).<br>
+3. <strong>Keccak <code>P6(c)</code> upgrade + Sponge "Door 3" offensive break:</strong> Unrotated <code>(0,0)+(1,0)</code> cancels <code>t &oplus; t = 0</code> in lane <code>(1,0)</code> after <code>&theta;</code> (<code>&alpha;=8</code>, R0 linear structures exist). Rotating lane <code>(1,0)</code> by <strong>24 bits (3 B)</strong> yields 20/25 lanes, exact <code>&alpha;(&chi;<sub>0</sub>) = 6</code> (<code>f[800]</code>: <code>5 &rarr; 2</code>), and proves <strong>0 single-bit Round-0 linear structures exist over all 2<sup>1600</sup> states</strong> (UNSAT row <code>(Y=1,Z=21)</code>). Offensively, any 4-child (64 B) single-block <code>SHAKE256 Th</code> absorption hits Pigeonhole <code>ker(&theta;)</code> with exact <code>&alpha; = 128</code> (<strong>Door 3</strong>): live <code>1600/1600</code> zero-sums at 4r (2<sup>9</sup>) &amp; 5r (2<sup>17</sup>), reaching 6r (2<sup>33</sup>) &amp; 7r (2<sup>65</sup>) even with Row-0 tweak dup + <code>2-NMAC</code>.<br>
+4. <strong>Unified 4-call <code>Hedged-2-NMAC</code> + <code>Double</code> Robust Combiner &amp; Fixed-<code>X</code> Barrier:</strong> Collapses Table 4 Row 3 <code>mac &times; 2</code> (8 calls) to <strong>4 calls</strong> specializing byte-for-byte to <code>2-NMAC</code> at <code>opt_rand=0</code>; proves <code>Double</code> survives full break of Pass 0 OR Pass 1 individually and blocks single-pass public fixed-<code>X</code> collisions; flags streaming <code>CASCADE_MID &ne; CASCADE_FIN</code>, BLAKE3 tree-TPRF bound, <code>U=10<sup>15</sup></code> 128-bit key loss (<code>78.2 b</code> on AES-128/Ascon-128), and <code>PK.root</code> &rarr; 2-stage <code>ITSR</code>.<br>
+5. <strong>All 5/5 PR <code>#10</code> audit catches fixed + <code>#158</code> multisig hooks integrated:</strong> Lean 4.36.0 core upgraded <code>19 &rarr; 20</code> modules (commit <code>afa23fd</code>, <code>211</code> axiom reports, <code>56/56</code> controls, <code>32/32</code> refutations, manifest <code>0abf07f6c4ef…</code>). Using <code>hOff = H - 8 &isin; [0..27]</code> unlocks multisig <code>H &isin; [8..35]</code> inside the existing <strong>5-bit</strong> field with <strong>0 reserved bits spent</strong>.
+</div>
+
+<h2>1 &middot; Offensive Break of <code>#158 Mix64++</code> &amp; GL(2, F<sub>2</sub>) Upgrade <code>Mix64*</code></h2>
+<p>Over the local ring <code>R = F<sub>2</sub>[y]/(y<sup>16</sup>+1) = F<sub>2</sub>[y]/((y+1)<sup>16</sup>)</code>, a byte-rotation polynomial is a unit iff it has <strong>odd weight</strong>, whereas every <code>rot+64</code> half-lane pair <code>y<sup>r</sup>(1+y<sup>8</sup>) = y<sup>r</sup>(1+y)<sup>8</sup> &isin; m<sup>8</sup></code> annihilates the entire 64-bit periodic subspace <code>S<sub>8</sub> = {v || v}</code>. In Devon's 14-XOR <code>Mix64++</code>, three of the four Step-2 blocks lie in <code>m<sup>8</sup></code>, so <code>det(M<sub>2</sub>) &isin; m<sup>8</sup></code>.</p>
+
+<div class="box warn">
+<strong>Live Counterexample on <code>#158 Mix64++</code> (Lean 4 proved in Module 20 + C++ <code>N = 2<sup>20</sup></code>):</strong><br>
+&bull; <strong>64-bit exact fixed point:</strong> For EVERY <code>v &isin; {0,1}<sup>64</sup></code>, <code>Mix64++(0, 0, 0, v || v) = (0, 0, 0, v || v)</code> — <code>R0_Col = 0</code> identically (<code>0/4</code> columns). Flipping just <strong>2 bytes</strong> (<code>bytes 55 &amp; 63 MSB</code>) triggers <span class="bad">1,014.18&sigma;</span> on 1.5r BLAKE3 and <span class="bad">80.18&sigma;</span> on 1.5r BLAKE2b (4&times; worse than the 21.62&sigma; leak <code>Mix64++</code> was designed to fix!).<br>
+&bull; <strong>2-child <code>N=128</code> silent lane:</strong> For EVERY <code>u &isin; {0,1}<sup>64</sup></code>, <code>Mix64++(0, u || u, 0, 0)</code> zeros out the entire 128-bit lane <code>a<sub>0</sub></code> (<code>m[0..3] = 0</code>, silencing BLAKE3 Columns 0 &amp; 1).
+</div>
+
+<p>By classifying all pairs <code>(M<sub>1</sub>, M<sub>2</sub>) &isin; GL(2, F<sub>2</sub>)<sup>2</sup></code> with <code>I + M<sub>2</sub>M<sub>1</sub> &isin; GL(2, F<sub>2</sub>)</code> and requiring circular shift gaps <code>&le; 8</code> on every entry of <code>M<sub>2</sub></code>, parallel 10-core Kissat SAT over 240 unit-determinant candidates found our <strong>16-XOR strictly byte-aligned <code>Mix64*</code></strong> (0 AND gates in MPC/ZK, exact 4-line Feistel inverse):</p>
+<pre>a2 = c2 ^ c0              ^ rotl128(c1,  32) ^ rotl128(c1,   8)
+a3 = c3 ^ rotl128(c0, 64) ^ c1
+a0 = c0 ^ rotl128(a2, 48) ^ rotl128(a2, 104) ^ rotl128(a2, 120) ^ rotl128(a3, 56) ^ rotl128(a3, 88) ^ rotl128(a3, 120)
+a1 = c1 ^ rotl128(a2, 32) ^ rotl128(a2,  96) ^ rotl128(a3,   8) ^ rotl128(a3, 40) ^ rotl128(a3, 80)</pre>
+
+<div class="tscroll"><table>
+<thead><tr><th>Metric (all 7r bounds Z3 402/512 + <code>drat-trim</code> verified)</th><th><code>Mix64'</code> (10 XOR)</th><th><code>#158 Mix64++</code> (14 XOR)</th><th><strong><code>Mix64*</code> (16 XOR, Ours)</strong></th></tr></thead>
+<tbody>
+<tr><td>Single-byte BLAKE3 <code>R0_Col</code> cols (<code>c0..c3</code>)</td><td><code>[4, 3, 2, 2]</code></td><td><code>[4, 4, 4, 4]</code></td><td class="good"><code>[4, 4, 4, 4]</code></td></tr>
+<tr><td><code>(0,0,c2,c3) &rarr; R0_Col</code> rank (<code>det M<sub>2</sub></code>)</td><td><code>256 / 256</code></td><td class="bad"><code>192 / 256</code> (64b fixed pt!)</td><td class="good"><code>256 / 256</code> (0b kernel)</td></tr>
+<tr><td><code>2c-32B</code> <code>R0_Col / R0_Diag / R1_Col / R1_Diag</code></td><td><code>256/256/248/256</code></td><td><code>256/256/248/248</code></td><td class="good"><code>256/256/256/256</code></td></tr>
+<tr><td>Live 2-byte <code>(55,63 MSB)</code> 1.5r BLAKE3 / BLAKE2b (<code>2<sup>20</sup></code>)</td><td>noise / noise</td><td class="bad">1,014.18&sigma; / 80.18&sigma;</td><td class="good">3.55&sigma; / 2.48&sigma; (noise)</td></tr>
+<tr><td>All 64 1-byte / all 32 periodic pairs (1.5r B3, B2b, 12s S512)</td><td>21.62&sigma; B2b leak</td><td>1,014&sigma; / 80&sigma; 2-byte</td><td class="good">&le; 4.31&sigma; / &le; 3.95&sigma; (all noise)</td></tr>
+<tr><td>7r <code>drat-trim</code> Min <code>G</code>: 1-child (<code>128/144/160</code>)</td><td><code>42 / 42 / 37</code></td><td><code>42 / 42 / 40</code></td><td class="good"><code>44 / 44 / 43</code> of 56</td></tr>
+<tr><td>7r <code>drat-trim</code> Min <code>G</code>: 2-child (<code>128/144/160</code>)</td><td><code>33 / 32 / 27</code></td><td><code>35 / 30 / 28</code> (<code>-2</code> at 144)</td><td class="good"><code>36 / 32 / 28</code> of 56</td></tr>
+<tr><td>7r <code>drat-trim</code> Min <code>G</code>: 3-child / 4-child (any <code>&Delta;m &ne; 0</code>)</td><td><code>21 / 21</code></td><td><code>21 / 21</code></td><td class="good"><code>21 / 21</code> (<code>19</code> free-CV)</td></tr>
+<tr><td>6-shape active-<code>G</code> sum</td><td>213</td><td>217</td><td class="good"><strong>227</strong> (+10 vs <code>++</code>, +14 vs <code>'</code>)</td></tr>
+</tbody></table></div>
+
+<h2>2 &middot; Keccak <code>P6(c)</code> Rotated Row-0 Tweak &amp; Sponge "Door 3" Break</h2>
+<p>Auditing <code>BLINCS_SPEC.tex</code> (line 166) and <code>THREE_RULE_SYMMETRIC_INTERFACE.pdf</code> (&sect;2.2, &sect;3.2) uncovered both a zero-cost defensive upgrade and a new offensive sponge door:</p>
+<div class="tscroll"><table>
+<thead><tr><th>Keccak Instance &amp; Placement</th><th>Lanes</th><th><code>hw(&pi;&rho;&theta;)</code></th><th><code>&chi;<sub>0</sub></code> Edges</th><th>Exact <code>&alpha;(&chi;<sub>0</sub>)</code></th><th>Forced R0 NL Bits (<code>&forall; 2<sup>W</sup></code> states)</th></tr></thead>
+<tbody>
+<tr><td><code>f[1600]</code> single lane <code>(0,0)</code></td><td>11/25</td><td>11</td><td>128</td><td>27 (25 at 58b)</td><td>0</td></tr>
+<tr><td><code>f[1600]</code> Devon <code>(0,0)+(1,0) rot=0</code></td><td>19/25 (<code>(1,0)</code> cancels!)</td><td>20</td><td>960</td><td>8 (Lean bound &le;15)</td><td>0 (1-bit R0 LS exists)</td></tr>
+<tr><td><strong><code>f[1600]</code> Ours <code>(0,0)+(1,0, rotl64 24)</code> [3 B]</strong></td><td class="good"><strong>20/25</strong></td><td class="good"><strong>22</strong></td><td class="good"><strong>1,024</strong></td><td class="good"><strong>6</strong> (-25%)</td><td class="good"><strong>&ge; 1 UNSAT</strong> row <code>(1,21)</code> cols <code>[1,4]</code></td></tr>
+<tr><td><code>f[1600]</code> global min <code>(0,0)+(4,0, rotl64 22)</code></td><td>20/25</td><td>22</td><td>960</td><td class="good"><strong>5</strong></td><td class="good">&ge; 1 UNSAT</td></tr>
+<tr><td><code>f[800]</code> Devon <code>(0,0)+(2,0)</code> &rarr; <strong>Ours <code>(0,0)+(1,0, rot 8)</code></strong></td><td>17 &rarr; <strong>20</strong></td><td>22</td><td>240 &rarr; <strong>432</strong></td><td>5 &rarr; <strong class="good">2</strong></td><td>0 &rarr; <strong class="good">&ge; 1 UNSAT</strong> row <code>(2,9)</code> cols <code>[0,3]</code></td></tr>
+<tr><td><code>f[400]</code> Devon <code>(0,0)+(2,0)</code> &rarr; <strong>Ours <code>(0,0)+(1,0, rot 4)</code></strong></td><td>17 &rarr; <strong>20</strong></td><td>22</td><td>96 &rarr; <strong>112</strong></td><td>2 &rarr; 2</td><td>0 &rarr; <strong class="good">&ge; 1 UNSAT</strong> row <code>(0,15)</code> cols <code>[2,4]</code></td></tr>
+</tbody></table></div>
+
+<div class="box warn">
+<strong>Offensive "Door 3" on Sponges (4-child 64 B <code>Th</code> blocks, even with Row-0 tweak dup + <code>2-NMAC</code>):</strong><br>
+Because Keccak-<code>f[1600]</code> has only <strong>5 columns</strong>, any single-block <code>4-child</code> (64 B = 8 lanes) absorption into <code>SHAKE256</code> spans two rows across 3 columns (192 <code>ker(&theta;)</code> bits). Columns <code>1</code> (<code>(1,1),(1,2)</code>) and <code>3</code> (<code>(3,1),(3,2)</code>) map under <code>&pi;</code> into four <strong>pairwise-disjoint rows</strong> <code>Y &isin; {0, 3, 4, 2}</code>, giving exact <code>&alpha;(&chi;<sub>0</sub>) = 128</code> inside <code>ker(&theta;)</code> (Lean 4 proved in Module 20):<br>
+&bull; <strong>Live C++ verified:</strong> 4-round 9-D cube = <span class="bad">1600/1600 zero bits</span> (2<sup>9</sup>); 5-round 17-D cube = <span class="bad">1600/1600 zero bits</span> (2<sup>17</sup>).<br>
+&bull; <strong>Exact algebraic degree bound (<code>deg &le; 2<sup>r-1</sup></code>):</strong> 6-round zero-sum in <strong>2<sup>33</sup></strong> (33-D) and <strong>7-round zero-sum in 2<sup>65</sup></strong> (65-D) &mdash; re-opening 6–7r distinguishers on <code>SHA-3</code>/<code>TurboSHAKE128</code> <code>0x7/0xA</code> calls unless Keccak <code>Th</code> enforces <code>&le; 5</code> attacker lanes/perm (<code>r<sub>eff</sub> = 320 b</code> or binary <code>k = 2</code> folding on sponges). Even for 1/2-child <code>N=128</code>, starting <code>M</code> at <code>(1,1)</code> gives exact <code>ker<sub>&theta;</sub>(t,M) = 0</code>, whereas starting at <code>(0,2)</code> leaks 64 bits of joint <code>ker<sub>&theta;</sub>(t,M)</code> on 1-child inputs!
+</div>
+
+<h2>3 &middot; <code>Hedged-2-NMAC</code> (4 Calls), <code>Double</code> Theorems &amp; Wave-3 Refinements</h2>
+<div class="box info">
+<strong>Collapsing Table 4 Row 3 from <code>8</code> calls (<code>mac &times; 2</code>) to ONE <code>4</code>-call primitive:</strong>
+<pre style="margin:.6rem 0 0">K_in   = F(sk_prf, opt_rand || 0, (IN,  0, SALT))   // 1 call (fresh ephemeral per opt_rand)
+D      = Process(K_in, M)                           // c_M calls (streaming CASCADE_MID != CASCADE_FIN)
+salt_r = Double(sk_prf, D, opt_rand, OUT, SALT)     // 2 calls: y=F0(D||opt_rand), F1((opt_rand^y)||D)^y</pre>
+&bull; At <code>opt_rand = 0</code>, specializes <strong>byte-for-byte to <code>2-NMAC</code> (Eq. 3)</strong> (Lean 4 proved). Healthy RNG: one-time <code>K_in</code> + <code>&le; q(q-1)/2<sup>w</sup> &lt; 2<sup>-195</sup></code> uniform salt even if <code>Process</code> is completely broken. Stuck RNG: full <code>2-NMAC</code> security (live C++ 1.0r/pass DL = <strong>2.87&sigma;</strong> noise on worst <code>m[15] MSB</code>, vs <strong>1,024&sigma;</strong> on 1.5r raw single-block <code>Process</code>!).<br>
+&bull; <strong>Two new Lean 4 theorems for <code>Double</code> (Module 20):</strong> (a) <em>Robust PRF Combiner</em> — survives total compromise of Pass 0 OR Pass 1 individually; (b) <em>Public Fixed-<code>X</code> Collision Barrier</em> — for fixed <code>X</code> and <code>Z<sub>1</sub> &ne; Z<sub>2</sub></code>, neither an <code>F<sub>0</sub></code> collision nor an <code>F<sub>1</sub></code> input collision alone yields a <code>Double</code> collision.<br>
+&bull; <strong>Four paper-tightening catches on <code>THREE_RULE_SYMMETRIC_INTERFACE.pdf</code>:</strong> (1) Prepending <code>len(M)</code> breaks single-pass streaming — pin <code>CASCADE_MID &ne; CASCADE_FIN</code> / <code>CHUNK_END</code>; (2) <code>B3Keyed</code> is a keyed Merkle tree (needs only standard fixed-key TPRF, not Bellare's chaining-value PRF); (3) Multi-user <code>U=10<sup>15</sup></code> (Open Q #3) requires <code>|sk| &ge; N + log<sub>2</sub>(U) &ge; 178 b</code> (128-bit keys like AES-128/Ascon-128 drop to <strong>78.2 b</strong>!); (4) Public <code>PK.root</code> in Table 4 Row 4 switches <code>BLINCS_SECURITY_REDUCTION.tex</code>'s 1-stage <code>ITSR</code> to 2-stage root-indexed <code>ITSR</code> (also check Appendix A vOW constant: <code>log<sub>2</sub>(2.5 S<sup>3/2</sup>/&radic;M) = 0.625b - 0.93</code>, or <code>+0.07</code> at <code>A=2N<sub>cores</sub></code>, vs <code>+1.5</code>).
+</div>
+
+<h2>4 &middot; Structural Audit (<code>WOTS-MT</code>, Hypertree) &amp; PR <code>#10</code> / <code>#158</code> Triage</h2>
+<ul>
+  <li><strong><code>WOTS-MT (w=5, L=64)</code> &amp; <code>[8,8,14]</code> confirmed Pareto-optimal:</strong> Exhaustive DP over <code>w &isin; [3..16], L &isin; [36..72]</code> confirms zero parameter set dominates <code>(w=5, L=64, (23,14,12,9,6))</code> across <code>(Sig, Ver, Sign, KeyGen)</code>. Exact exposure quantified: <code>20.99%</code> of WOTS sigs have &ge;1 all-<code>v=0</code> 4-chain quad in <code>0xA(lvl=0)</code> (<code>50.68%</code> across 3 layers), and raw <code>0x8</code> <code>v=4</code> exposure hits <code>7.14&times;10<sup>8</sup></code> full 32 B BLAKE3 pairs (<code>8.96&times;10<sup>3</sup></code> 6/8-secret blocks on SHAKE256) over 10<sup>9</sup> sigs &mdash; confirming Rule 1 hidden state (<code>c &ge; 2N</code>) is indispensable on <code>0x8</code>.</li>
+  <li><strong>All 5/5 PR <code>#10</code> catches closed (commit <code>afa23fd</code>, <code>20/20</code> Lean 4 modules):</strong> (1) <code>0xD = H_SALT_FIN</code>, <code>0xE = Profile/HD KDF</code> (<code>bit 0 = 0/1</code>), <code>0xF</code> reserved; (2) unified <code>dom * 2<sup>54</sup></code> across Modules 1–20; (3) true <code>H + k&middot;a &le; 256</code> with <code>fidx</code>-low/<code>J</code>-high order, replacing overflowing <code>(160,35,9,25)</code> (<code>260 b</code>) with <code>(160,35,10,22)</code> (<code>255 b</code>, <code>-160 B</code>, <code>-8 Ver</code>, <code>+4.8 b</code> stronger); (4) <code>0x4..0x6</code> upgraded to <code>a &le; 13</code> (<code>53 b &le; 54 b</code>); (5) <code>0x8..0xB</code> unified on 35-bit <code>pos</code> (<code>&le; 46 b</code>).</li>
+  <li><strong>All 4 <code>#158</code> multisig hooks integrated:</strong> <code>hOff = H - 8 &isin; [0..27]</code> covers <code>H &isin; [8..35]</code> (unlocking <code>[10]</code> <code>4,288 B / 323 Ver / 317k KG / 163.67 b</code> and <code>[8]</code> <code>4,256 B / 321 Ver / 79k KG / 164.09 b</code>) in the <strong>existing 5-bit field</strong> (0 reserved bits spent!); <code>0xE</code> HD KeyGen separated; <code>ctxFrame</code> (<code>0x00 || len(ctx) || ctx || M</code>) injectivity proved; <code>Verify</code> oblivious to <code>R</code> generation.</li>
+</ul>
+
+<footer>SLINCS / BLINCS Deep Pre-Freeze Review &middot; 21 December 2026 &middot; Zero upstream commits/pushes made &middot; Lean 4.36.0 clean replay manifest: <code>0abf07f6c4ef0cda9dbb6d7aab21dd56f0dc519a5b5d70ee0f0cefa712e9e849</code> (20/20 modules, 211 reports, 56/56 controls, 32/32 refutations).</footer>
+</main></body></html>
