@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean isolated replay + 47 strict semantic controls + 25 kernel refutations for vnext-general (17 modules)."""
+"""Clean isolated replay + 50 strict semantic controls + 27 kernel refutations for vnext-general (18 modules)."""
 import hashlib, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -9,7 +9,8 @@ MODS = [
     "UnifiedTweak", "ProfileCounts", "WholeSecrets", "TriFold", "ParityLock",
     "FoldOptimality", "KFold", "DoubleProcess", "DoubleIndiff",
     "GeneralTree", "GeneralExtract", "GeneralUD",
-    "BinaryDualParity", "ProfileAndRootBinding", "SetupBarrierAndTwoParam", "Mix64Prime",
+    "BinaryDualParity", "ProfileAndRootBinding", "SetupBarrierAndTwoParam",
+    "Mix64Prime", "VNextFreezeIntegration",
     "VNextMaster",
 ]
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
@@ -135,7 +136,7 @@ CONTROLS = [
      "gfLeadHalf c0' c1' c2' = gfLeadHalf c0 c1 c2 ↔\n    (c0' = c0 ∧ c1' = xorB c1 (xtimeB (xorB c2 c2'))) := by", 415, 432, "Application type mismatch"),
     ("master-wrong-verify-597", "VNextMaster",
      "verifyCalls slincs128_1e9 = 598 ∧ sigBytes slincs128_1e9 = 6656",
-     "verifyCalls slincs128_1e9 = 597 ∧ sigBytes slincs128_1e9 = 6656", 50, 68, "Application type mismatch"),
+     "verifyCalls slincs128_1e9 = 597 ∧ sigBytes slincs128_1e9 = 6656", 50, 75, "Application type mismatch"),
     ("kfold-wrong-calls-m2", "KFold",
      "if m ≤ 1 then 0 else (m + k - 3) / (k - 1)",
      "if m ≤ 1 then 0 else (m + k - 2) / (k - 1)", 178, 195, "omega could not prove"),
@@ -196,6 +197,15 @@ CONTROLS = [
     ("mix64p-bad-byte-shift", "Mix64Prime",
      "8 % 8 = 0 ∧ 32 % 8 = 0 ∧ 40 % 8 = 0 ∧ 64 % 8 = 0 := by decide",
      "8 % 8 = 0 ∧ 32 % 8 = 0 ∧ 40 % 8 = 0 ∧ 65 % 8 = 0 := by decide", 293, 300, "decide"),
+    ("freeze-wrong-shake128-g11", "VNextFreezeIntegration",
+     "(groupWidth 1600 1344 128 = 10 ∧ 256 < 2 * 144 ∧ 256 < 2 * 160) := by decide",
+     "(groupWidth 1600 1344 128 = 11 ∧ 256 < 2 * 144 ∧ 256 < 2 * 160) := by decide", 128, 138, "decide"),
+    ("freeze-header-overflow-19b", "VNextFreezeIntegration",
+     "packCanonHeader32 p < 2 ^ 20 ∧ packCanonHeader32 p < 2 ^ 32 := by",
+     "packCanonHeader32 p < 2 ^ 19 ∧ packCanonHeader32 p < 2 ^ 32 := by", 100, 108, "omega could not prove"),
+    ("freeze-legacy-0x6-fits-160", "VNextFreezeIntegration",
+     "(54 < 35 + 5 + 4 + 11) ∧ (54 < 34 + 5 + 4 + 12) ∧ (54 < 35 + 5 + 4 + 12) := by decide",
+     "(54 < 35 + 5 + 4 + 11) ∧ (54 < 34 + 5 + 4 + 12) ∧ (35 + 5 + 4 + 12 ≤ 54) := by decide", 168, 176, "decide"),
 ]
 
 def run_controls(clean_dir: Path):
@@ -596,6 +606,24 @@ theorem refute_mix64p_4child_r0col_inj :
   obtain ⟨Δx, hne, h0, h1⟩ := mix64Prime_4child_r0col_cancel
   exact hne (h Δx ⟨h0, h1⟩)
 #print axioms refute_mix64p_4child_r0col_inj
+"""),
+    ("refute-n144-carry-eq-eager", "VNextFreezeIntegration", """
+import VNextFreezeIntegration
+open SlincsVNext.FreezeIntegration
+theorem refute_n144_carry_eq_eager :
+    ¬ (carrySchedule72 = eagerSchedule72) :=
+  n144_carry_vs_eager_differ.2.2.2.2
+#print axioms refute_n144_carry_eq_eager
+"""),
+    ("refute-shake128-144-valid", "VNextFreezeIntegration", """
+import VNextFreezeIntegration
+open SlincsVNext.FreezeIntegration
+theorem refute_shake128_144_valid :
+    ¬ (∀ p : CanonProfileHeader32, p.ver < 16 → p.secCode ≤ 2 → p.hOff ≤ 21 →
+        p.primId ≤ 5 → p.mode ≤ 1 → p.Valid) := by
+  intro h
+  exact shake128_144_invalid (h ⟨1, 1, 16, 5, 0⟩ (by decide) (by decide) (by decide) (by decide) (by decide))
+#print axioms refute_shake128_144_valid
 """),
 ]
 

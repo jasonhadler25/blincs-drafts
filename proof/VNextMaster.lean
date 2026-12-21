@@ -14,6 +14,7 @@ import BinaryDualParity
 import ProfileAndRootBinding
 import SetupBarrierAndTwoParam
 import Mix64Prime
+import VNextFreezeIntegration
 
 /-!
 Top-level composition certificates for SLINCS vNext (`#150, #152–#156` + DJB Panel B structural fixes),
@@ -39,6 +40,7 @@ uniting all 15 standalone modules (16 modules including `VNextMaster`) in one cl
   • `ProfileAndRootBinding` : 21-bit profile key-derivation binding (`profileSeedInput`, `35 ≤ 64 B`), deterministic unbound EO break, non-adaptive finite-oracle `PK.root`-in-`0x1` EO counting bound, keyed `0x1` fit (`≤ 64 B`)
   • `SetupBarrierAndTwoParam` : finite majority bounds, unregistered-slot lazy-`SM-TCR` barrier, and non-adaptive finite random-oracle `ω`-capped two-parameter `(p, q)` `SM-TCR` bound (`≤ q·ω·M^(q-1)`, independent of `p`, `0` at `q=0`)
   • `Mix64Prime`     : `#150` P1 byte-aligned reversed-Feistel 64 B bijection (`8/32/40/64`-bit shifts), Freshman's-Dream odd-weight invertibility over `F_2[x]/(x^128+1)`, exact zero-kernel on every 1-child lane and both 2-child `R0_Col`/`R0_Diag` halves (subsuming `N ∈ {144,160}`), `k=4` bijection-invariance ceiling, and earlier `Mix64` comparison witnesses
+  • `VNextFreezeIntegration` : post-audit integration (`kFold` + `Mix64'` collision extraction, `m=72, k=3` carry-vs-eager distinction, canonical non-redundant 32-bit header, fixed global `≤ 52 b` tweak offsets, internal-only heaps, `0xD/0xE` domain disjointness, `pad32WithHdr` `0x1` injectivity, and 12/12 exact CNS binomial capacities verified via factorial ratio)
 -/
 namespace SlincsVNext.Master
 open SlincsVNext.Tweak SlincsVNext.Counts SlincsVNext.Grouping
@@ -393,6 +395,29 @@ theorem vnext_mix64_prime :
    SlincsVNext.Mix64Prime.mix64Prime_2child_r0diag_zero_kernel,
    SlincsVNext.Mix64Prime.mix64Prime_4child_r0col_cancel⟩
 
+/-- Joint Pre-Freeze Integration Certificate (post-audit v2). -/
+theorem vnext_freeze_integration :
+    (SlincsVNext.FreezeIntegration.carrySchedule72 ≠
+     SlincsVNext.FreezeIntegration.eagerSchedule72) ∧
+    (∀ p q : SlincsVNext.FreezeIntegration.CanonProfileHeader32,
+      p.Valid → q.Valid →
+      SlincsVNext.FreezeIntegration.packCanonHeader32 p =
+      SlincsVNext.FreezeIntegration.packCanonHeader32 q → p = q) ∧
+    (¬ (⟨1, 1, 16, 5, 0⟩ : SlincsVNext.FreezeIntegration.CanonProfileHeader32).Valid) ∧
+    (SlincsVNext.FreezeIntegration.groupWidth 512 256 128 = 2 ∧
+     SlincsVNext.FreezeIntegration.groupWidth 1600 1088 128 = 8 ∧
+     SlincsVNext.FreezeIntegration.groupWidth 1600 1344 128 = 10) ∧
+    (∀ n r1 r2 h1 h2, r1.length = n → r2.length = n → h1.length = 4 → h2.length = 4 →
+      SlincsVNext.FreezeIntegration.pad32WithHdr r1 h1 =
+      SlincsVNext.FreezeIntegration.pad32WithHdr r2 h2 → r1 = r2 ∧ h1 = h2) :=
+  ⟨SlincsVNext.FreezeIntegration.n144_carry_vs_eager_differ.2.2.2.2,
+   SlincsVNext.FreezeIntegration.packCanonHeader32_injective,
+   SlincsVNext.FreezeIntegration.shake128_144_invalid,
+   ⟨SlincsVNext.FreezeIntegration.groupWidth_canonical_matrix.1.1,
+    SlincsVNext.FreezeIntegration.groupWidth_canonical_matrix.2.1.1,
+    SlincsVNext.FreezeIntegration.groupWidth_canonical_matrix.2.2.1⟩,
+   SlincsVNext.FreezeIntegration.pad32WithHdr_injective⟩
+
 end SlincsVNext.Master
 
 open SlincsVNext.Master
@@ -406,3 +431,4 @@ open SlincsVNext.Master
 #print axioms vnext_profile_and_root_binding
 #print axioms vnext_setup_barrier_and_two_param
 #print axioms vnext_mix64_prime
+#print axioms vnext_freeze_integration
