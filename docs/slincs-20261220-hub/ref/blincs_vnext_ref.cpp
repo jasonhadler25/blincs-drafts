@@ -423,17 +423,29 @@ struct SubtreeCache {
     std::vector<std::vector<Node16>> epoch_levels;
 };
 
-static std::pair<Bytes, SubtreeCache> keygen(const Key32& sk_seed, const Key32& P, const VKShape& sh) {
+struct ShapeKeys { Key32 P, sk_tree, sk_prf; };
+
+static ShapeKeys derive_shape_keys(const Key32& master_seed, const VKShape& sh) {
+    auto s4 = sh.pack_bytes();
+    Key32 P = thash_block32(master_seed, s4.data(), 4, t_kdf(0xE, 4));
+    uint8_t ps4[36]; memcpy(ps4, P.data(), 32); memcpy(ps4 + 32, s4.data(), 4);
+    Key32 sk_tree = thash_block32(master_seed, ps4, 36, t_kdf(0xE, 1));
+    Key32 sk_prf  = thash_block32(master_seed, ps4, 36, t_kdf(0xE, 0));
+    return {P, sk_tree, sk_prf};
+}
+
+static std::pair<Bytes, SubtreeCache> keygen(const Key32& master_seed, const VKShape& sh) {
+    auto ks = derive_shape_keys(master_seed, sh);
     int top_l = sh.d() - 1, h_top = sh.heights[top_l];
     size_t n = 1ULL << h_top;
     std::vector<Node16> leaves(n);
-    for (size_t i = 0; i < n; ++i) leaves[i] = wots_pk(sk_seed, P, (uint64_t)top_l, (uint64_t)i);
+    for (size_t i = 0; i < n; ++i) leaves[i] = wots_pk(ks.sk_tree, ks.P, (uint64_t)top_l, (uint64_t)i);
     auto lvls = build_merkle(std::move(leaves), [&](int h, uint64_t u, const Node16& l, const Node16& r) {
         uint8_t blk[32]; memcpy(blk, l.data(), 16); memcpy(blk + 16, r.data(), 16);
-        return thash_block16(P, blk, 32, t_ht_node((uint64_t)top_l, 0, h_top, h, u));
+        return thash_block16(ks.P, blk, 32, t_ht_node((uint64_t)top_l, 0, h_top, h, u));
     });
     Bytes vk(52);
-    memcpy(vk.data(), P.data(), 32);
+    memcpy(vk.data(), ks.P.data(), 32);
     memcpy(vk.data() + 32, lvls.back()[0].data(), 16);
     auto s4 = sh.pack_bytes();
     memcpy(vk.data() + 48, s4.data(), 4);
@@ -441,21 +453,24 @@ static std::pair<Bytes, SubtreeCache> keygen(const Key32& sk_seed, const Key32& 
 }
 
 static std::pair<Bytes, uint32_t> sign(
-    const Key32& sk_seed, const Bytes& vk, const VKShape& sh,
+    const Key32& master_seed, const Bytes& vk, const VKShape& sh,
     const Key32& opt_rand, const Bytes& ctx, const Bytes& msg,
     SubtreeCache* cache, std::vector<uint8_t>* slot_bitmap,
     uint32_t device_id, uint64_t count
 ) {
-    Key32 P; memcpy(P.data(), vk.data(), 32);
+    auto ks = derive_shape_keys(master_seed, sh);
+    const Key32& P = ks.P;
+    const Key32& sk_tree = ks.sk_tree;
+    const Key32& sk_prf = ks.sk_prf;
+    assert(memcmp(vk.data(), P.data(), 32) == 0);
     Node16 root; memcpy(root.data(), vk.data() + 32, 16);
     auto s4 = sh.pack_bytes();
 
-    uint8_t skprf_in[36]; memcpy(skprf_in, P.data(), 32); memcpy(skprf_in + 32, s4.data(), 4);
-    Key32 sk_prf = thash_block32(sk_seed, skprf_in, 36, t_kdf(0xE, 0));
-    Key32 ak = thash_block32(sk_prf, nullptr, 0, t_kdf(0xE, 2));
-
     uint8_t meta8[8] = {0};
-    if (device_id != 0) store_le64(meta8, (((uint64_t)device_id) << 40) | (count & ((1ULL << 40) - 1)));
+    if (device_id != 0) {
+        assert(device_id < (1u << 24) && count < ((1ULL << 40) - 1));
+        store_le64(meta8, (((uint64_t)device_id) << 40) | count);
+    }
 
     Bytes cf = ctx_frame(ctx, msg);
     Bytes salt_payload(8 + cf.size());
@@ -467,12 +482,16 @@ static std::pair<Bytes, uint32_t> sign(
     uint8_t out_in[64]; memcpy(out_in, d_salt.data(), 32); memcpy(out_in + 32, opt_rand.data(), 32);
     Key32 out32 = thash_block32(sk_prf, out_in, 64, t_kdf(0x2, 0));
 
-    uint8_t nonce20[20]; memcpy(nonce20, out32.data(), 20);
-    uint32_t r0 = load_le32(out32.data() + 20);
-    Key32 mask32 = thash_block32(ak, nonce20, 20, t_kdf(0xE, 3));
+    uint32_t r0 = load_le32(out32.data() + 28);
     uint8_t r_msg[28];
-    memcpy(r_msg, nonce20, 20);
-    for (int i = 0; i < 8; ++i) r_msg[20 + i] = meta8[i] ^ mask32[i];
+    if (device_id != 0) {
+        Key32 ak = thash_block32(sk_prf, nullptr, 0, t_kdf(0xE, 2));
+        Key32 mask32 = thash_block32(ak, out32.data(), 20, t_kdf(0xE, 3));
+        memcpy(r_msg, out32.data(), 20);
+        for (int i = 0; i < 8; ++i) r_msg[20 + i] = meta8[i] ^ mask32[i];
+    } else {
+        memcpy(r_msg, out32.data(), 28);
+    }
 
     uint8_t kmsg_in[48];
     memcpy(kmsg_in, r_msg, 28); memcpy(kmsg_in + 28, s4.data(), 4); memcpy(kmsg_in + 32, root.data(), 16);
@@ -513,7 +532,7 @@ static std::pair<Bytes, uint32_t> sign(
     for (int i = 0; i < 16; ++i) {
         std::vector<Node16> secs(n_fl), leaves(n_fl);
         for (size_t pair = 0; pair < n_fl / 2; ++pair) {
-            Key32 q = thash_block_raw32(sk_seed, nullptr, 0, t_fors_prf(sh.a, J, (uint64_t)i, (uint64_t)pair));
+            Key32 q = thash_block_raw32(sk_tree, nullptr, 0, t_fors_prf(sh.a, J, (uint64_t)i, (uint64_t)pair));
             memcpy(secs[2 * pair].data(), q.data(), 16);
             memcpy(secs[2 * pair + 1].data(), q.data() + 16, 16);
         }
@@ -536,14 +555,14 @@ static std::pair<Bytes, uint32_t> sign(
         int hl = sh.heights[l];
         uint64_t leaf = rem & ((1ULL << hl) - 1), tree = rem >> hl, pos = (tree << hl) | leaf;
         if (l == sh.d() - 1 && cache && !cache->top_levels.empty()) {
-            auto [wpk, wsig] = wots_sign_capture(sk_seed, P, cur, (uint64_t)l, pos);
+            auto [wpk, wsig] = wots_sign_capture(sk_tree, P, cur, (uint64_t)l, pos);
             assert(wpk == cache->top_levels[0][leaf]);
             sig.insert(sig.end(), wsig.begin(), wsig.end());
             Bytes ap = auth_path(cache->top_levels, leaf);
             sig.insert(sig.end(), ap.begin(), ap.end());
             cur = cache->top_levels.back()[0];
         } else if (l == 0 && sh.d() == 2 && cache && cache->active_epoch == (int)tree && !cache->epoch_levels.empty()) {
-            auto [wpk, wsig] = wots_sign_capture(sk_seed, P, cur, (uint64_t)l, pos);
+            auto [wpk, wsig] = wots_sign_capture(sk_tree, P, cur, (uint64_t)l, pos);
             assert(wpk == cache->epoch_levels[0][leaf]);
             sig.insert(sig.end(), wsig.begin(), wsig.end());
             Bytes ap = auth_path(cache->epoch_levels, leaf);
@@ -556,10 +575,10 @@ static std::pair<Bytes, uint32_t> sign(
             for (size_t idx = 0; idx < nl; ++idx) {
                 uint64_t pidx = (tree << hl) | idx;
                 if (idx == leaf) {
-                    auto p = wots_sign_capture(sk_seed, P, cur, (uint64_t)l, pidx);
+                    auto p = wots_sign_capture(sk_tree, P, cur, (uint64_t)l, pidx);
                     leaves[idx] = p.first; wsig = std::move(p.second);
                 } else {
-                    leaves[idx] = wots_pk(sk_seed, P, (uint64_t)l, pidx);
+                    leaves[idx] = wots_pk(sk_tree, P, (uint64_t)l, pidx);
                 }
             }
             auto lvls = build_merkle(std::move(leaves), [&](int h, uint64_t u, const Node16& a, const Node16& b) {
@@ -641,45 +660,52 @@ static std::string to_hex(const uint8_t* p, size_t n) {
 
 int main() {
     using namespace blincs;
-    Key32 sk_seed, P, opt_rand;
-    for (int i = 0; i < 32; ++i) { sk_seed[i] = (uint8_t)i; P[i] = (uint8_t)(32 + i); opt_rand[i] = (uint8_t)(0xA0 + i); }
-    std::string ctx_s = "blincs-vnext-kat-v1";
-    std::string msg_s = "hello locked zero-Double BLINCS vNext";
-    Bytes ctx(ctx_s.begin(), ctx_s.end()), msg(msg_s.begin(), msg_s.end());
+    Key32 master_seed, opt_rand;
+    for (int i = 0; i < 32; ++i) { master_seed[i] = (uint8_t)i; opt_rand[i] = (uint8_t)(0xA0 + i); }
+    uint8_t mix_in[64], mix_out[64];
+    for (int i = 0; i < 64; ++i) mix_in[i] = (uint8_t)i;
+    mix64_star(mix_in, mix_out);
 
-    struct Case { const char* name; VKShape sh; bool full_sign; int active_epoch; };
+    std::string msg_s = "hello locked zero-Double BLINCS vNext";
+    Bytes msg(msg_s.begin(), msg_s.end());
+
+    struct Case { const char* name; VKShape sh; std::string ctx_s; bool full_sign; int active_epoch; uint32_t dev_id; uint64_t cnt; };
     std::vector<Case> cases = {
-        {"utxo-d1-h8-a8",   {{8}, 8},         true, -1},
-        {"utxo-d1-h8-a9",   {{8}, 9},         true, -1},
-        {"epoch-d2-h6-4-a8",{{6, 4}, 8},      true,  5},
-        {"stateless-safe-d2-19-11-a8", {{19, 11}, 8}, false, 42},
-        {"baseline-d3-8-8-14-a11",     {{8, 8, 14}, 11}, true, -1},
-        {"h40-d4-8-8-10-14-a11",       {{8, 8, 10, 14}, 11}, true, -1},
+        {"default-blincs128-core",      {{8, 8, 14}, 11},    "",                    true,  -1, 0u,        0ULL},
+        {"annexA-utxo-d1-h8-a8",        {{8}, 8},            "",                    true,  -1, 0u,        0ULL},
+        {"annexA-utxo-d1-h8-a9",        {{8}, 9},            "",                    true,  -1, 0u,        0ULL},
+        {"annexB-epoch-d2-h6-4-a8",     {{6, 4}, 8},         "blincs-vnext-kat-v1", true,   5, 0u,        0ULL},
+        {"annexB-epoch-d2-19-11-a8",    {{19, 11}, 8},       "blincs-vnext-kat-v1", false, 42, 0u,        0ULL},
+        {"annexC-audited-d3-8-8-14",    {{8, 8, 14}, 11},    "blincs-vnext-kat-v1", true,  -1, 0x123456u, 7ULL},
+        {"annexA-h40-d4-8-8-10-14",     {{8, 8, 10, 14}, 11},"",                    true,  -1, 0u,        0ULL},
     };
 
-    std::cout << "{\n  \"suite\": \"blincs-128-vnext-2026-12-21-zero-double\",\n";
-    std::cout << "  \"seed64\": \"" << to_hex(sk_seed.data(), 32) << to_hex(P.data(), 32) << "\",\n";
+    std::cout << "{\n  \"suite\": \"blincs-128-vnext-2026-12-21-final\",\n";
+    std::cout << "  \"master_seed32\": \"" << to_hex(master_seed.data(), 32) << "\",\n";
     std::cout << "  \"opt_rand32\": \"" << to_hex(opt_rand.data(), 32) << "\",\n";
-    std::cout << "  \"ctx_ascii\": \"" << ctx_s << "\",\n";
     std::cout << "  \"msg_ascii\": \"" << msg_s << "\",\n";
+    std::cout << "  \"mix64_star_kat\": {\"in64\": \"" << to_hex(mix_in, 64) << "\", \"out64\": \"" << to_hex(mix_out, 64) << "\"},\n";
     std::cout << "  \"vectors\": [\n";
 
     for (size_t ci = 0; ci < cases.size(); ++ci) {
         auto& c = cases[ci];
-        auto [vk, cache] = keygen(sk_seed, P, c.sh);
+        Bytes ctx(c.ctx_s.begin(), c.ctx_s.end());
+        auto ks = derive_shape_keys(master_seed, c.sh);
+        auto [vk, cache] = keygen(master_seed, c.sh);
         auto s4 = c.sh.pack_bytes();
-        uint8_t skprf_in[36]; memcpy(skprf_in, P.data(), 32); memcpy(skprf_in + 32, s4.data(), 4);
-        Key32 sk_prf = thash_block32(sk_seed, skprf_in, 36, t_kdf(0xE, 0));
-        Key32 ak = thash_block32(sk_prf, nullptr, 0, t_kdf(0xE, 2));
 
         std::cout << "    {\n";
         std::cout << "      \"name\": \"" << c.name << "\",\n";
         std::cout << "      \"heights\": [";
         for (size_t i = 0; i < c.sh.heights.size(); ++i) std::cout << (i ? "," : "") << c.sh.heights[i];
         std::cout << "], \"a\": " << c.sh.a << ", \"H\": " << c.sh.H() << ", \"sig_bytes\": " << c.sh.sig_bytes() << ",\n";
-        std::cout << "      \"shape4_hex\": \"" << to_hex(s4.data(), 4) << "\",\n";
-        std::cout << "      \"vk_hex\": \"" << to_hex(vk.data(), vk.size()) << "\",\n";
-        std::cout << "      \"ak_hex\": \"" << to_hex(ak.data(), ak.size()) << "\"";
+        std::cout << "      \"ctx_ascii\": \"" << c.ctx_s << "\", \"shape4_hex\": \"" << to_hex(s4.data(), 4) << "\",\n";
+        std::cout << "      \"vk_hex\": \"" << to_hex(vk.data(), vk.size()) << "\"";
+
+        if (c.dev_id != 0) {
+            Key32 ak = thash_block32(ks.sk_prf, nullptr, 0, t_kdf(0xE, 2));
+            std::cout << ",\n      \"ak_hex\": \"" << to_hex(ak.data(), 32) << "\", \"device_id\": " << c.dev_id << ", \"count\": " << c.cnt;
+        }
 
         if (c.full_sign) {
             std::vector<uint8_t> bm;
@@ -687,43 +713,40 @@ int main() {
                 cache.active_epoch = c.active_epoch;
                 bm.assign((1ULL << c.sh.heights[0]) / 8, 0);
             }
-            auto [sig, ctr] = sign(sk_seed, vk, c.sh, opt_rand, ctx, msg, &cache,
-                                   c.active_epoch >= 0 ? &bm : nullptr, 0x123456u, 7ULL);
+            auto [sig, ctr] = sign(master_seed, vk, c.sh, opt_rand, ctx, msg, &cache,
+                                   c.active_epoch >= 0 ? &bm : nullptr, c.dev_id, c.cnt);
             bool ok = verify(vk, c.sh, ctx, msg, sig);
             assert(ok);
-            Key32 sig_b3 = keyed_hash(P, sig.data(), sig.size());
-            std::cout << ",\n      \"device_id\": 1193046, \"count\": 7, \"grind_ctr\": " << ctr << ",\n";
-            std::cout << "      \"R_hex\": \"" << to_hex(sig.data(), 32) << "\",\n";
+            Key32 sig_b3 = keyed_hash(ks.P, sig.data(), sig.size());
+            std::cout << ",\n      \"grind_ctr\": " << ctr;
+            if (c.active_epoch >= 0) std::cout << ", \"active_epoch\": " << c.active_epoch;
+            std::cout << ",\n      \"R_hex\": \"" << to_hex(sig.data(), 32) << "\",\n";
             std::cout << "      \"sig_b3_under_P\": \"" << to_hex(sig_b3.data(), 32) << "\",\n";
             std::cout << "      \"verify_ok\": true\n";
         } else {
-            // For [19, 11] a=8, KeyGen already proved exact 2048-leaf top tree & VK; also emit exact
-            // R_slot grind vector for active_epoch = 42!
-            uint8_t meta8[8]; store_le64(meta8, (0x123456ULL << 40) | 7ULL);
+            uint8_t meta8[8] = {0};
             Bytes cf = ctx_frame(ctx, msg);
             Bytes sp(8 + cf.size()); memcpy(sp.data(), meta8, 8); memcpy(sp.data() + 8, cf.data(), cf.size());
-            Key32 k_in = thash_block32(sk_prf, opt_rand.data(), 32, t_kdf(0x3, 0));
+            Key32 k_in = thash_block32(ks.sk_prf, opt_rand.data(), 32, t_kdf(0x3, 0));
             Key32 d_salt = keyed_hash(k_in, sp.data(), sp.size());
             uint8_t oi[64]; memcpy(oi, d_salt.data(), 32); memcpy(oi + 32, opt_rand.data(), 32);
-            Key32 out32 = thash_block32(sk_prf, oi, 64, t_kdf(0x2, 0));
-            uint8_t n20[20]; memcpy(n20, out32.data(), 20);
-            uint32_t r0 = load_le32(out32.data() + 20);
-            Key32 m32 = thash_block32(ak, n20, 20, t_kdf(0xE, 3));
-            uint8_t r_msg[28]; memcpy(r_msg, n20, 20); for (int i = 0; i < 8; ++i) r_msg[20 + i] = meta8[i] ^ m32[i];
+            Key32 out32 = thash_block32(ks.sk_prf, oi, 64, t_kdf(0x2, 0));
+            uint32_t r0 = load_le32(out32.data() + 28);
+            uint8_t r_msg[28]; memcpy(r_msg, out32.data(), 28);
             uint8_t ki[48]; memcpy(ki, r_msg, 28); memcpy(ki + 28, s4.data(), 4); memcpy(ki + 32, vk.data() + 32, 16);
-            Key32 k_msg = thash_block32(P, ki, 48, t_kdf(0xC, 0));
+            Key32 k_msg = thash_block32(ks.P, ki, 48, t_kdf(0xC, 0));
             Key32 D = keyed_hash(k_msg, cf.data(), cf.size());
             uint32_t ctr = 0; Key32 R, X; std::array<uint32_t, 16> fidx; uint64_t J = 0;
             uint8_t xi[64]; memcpy(xi, D.data(), 32);
             while (true) {
                 memcpy(R.data(), r_msg, 28); store_le32(R.data() + 28, r0 ^ ctr);
                 memcpy(xi + 32, R.data(), 32);
-                X = thash_block32(P, xi, 64, t_kdf(0x1, 0));
+                X = thash_block32(ks.P, xi, 64, t_kdf(0x1, 0));
                 parse_digest(c.sh, X, fidx, J);
                 if ((int)(J >> 19) == c.active_epoch) break;
                 ++ctr;
             }
-            std::cout << ",\n      \"active_epoch\": " << c.active_epoch << ", \"device_id\": 1193046, \"count\": 7, \"grind_ctr\": " << ctr << ",\n";
+            std::cout << ",\n      \"active_epoch\": " << c.active_epoch << ", \"grind_ctr\": " << ctr << ",\n";
             std::cout << "      \"R_hex\": \"" << to_hex(R.data(), 32) << "\",\n";
             std::cout << "      \"X_hex\": \"" << to_hex(X.data(), 32) << "\",\n";
             std::cout << "      \"J\": " << J << "\n";

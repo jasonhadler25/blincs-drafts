@@ -39,35 +39,35 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font:13
 <main class="wrap">
 
 <section>
-<h2>1 · SLINCS vNext Lean 4.36.0 Proof Core (21 Modules · Mathlib-Free)</h2>
+<h2>1 · SLINCS vNext Lean 4.36.0 Proof Core (22 Modules · Mathlib-Free)</h2>
 <div class="spine">
-  <strong>Clean replay receipt (PR <code>#10</code> · zero-<code>Double</code> / <code>AuditKey</code> lock):</strong> <code>21/21</code> modules compiled from source with <code>-DwarningAsError=true</code> · <code>223</code> verbatim <code>#print axioms</code> reports (strictly <code>⊆ {propext, Classical.choice, Quot.sound}</code>, <code>0 sorryAx</code>) · <code>60/60</code> semantic controls rejected · <code>35/35</code> kernel <code>¬Mutant</code> refutations proved · manifest SHA-256 <code>20df8f192ce669b2…</code>.
+  <strong>Clean replay receipt (PR <code>#10</code> · Default-First Zero-<code>Double</code> Final Lock):</strong> <code>22/22</code> modules compiled from source with <code>-DwarningAsError=true</code> · <code>232</code> verbatim <code>#print axioms</code> reports (strictly <code>⊆ {propext, Classical.choice, Quot.sound}</code>, <code>0 sorryAx</code>) · <code>63/63</code> semantic controls rejected · <code>38/38</code> kernel <code>¬Mutant</code> refutations proved · manifest SHA-256 <code>f89a17f8c4d24b5b…</code>.
 </div>
 <div class="cards" style="margin-top:14px">
   <div class="card">
     <div>
       <h3>Portable Archive &amp; Replay Harness</h3>
-      <p>Full 21-module tree (<code>proof/*.lean</code>, <code>check.py</code>, <code>one.sh</code>, verbatim <code>axioms21.txt</code>, and <code>final21-clean.log</code>). Replays offline with stock Lean 4.36.0 via <code>python3 -u check.py</code>.</p>
-      <div class="meta">Tarball SHA-256: <code>46e42c1f8d42…</code></div>
+      <p>Full 22-module tree (<code>proof/*.lean</code>, <code>check.py</code>, <code>one.sh</code>, verbatim <code>axioms22.txt</code>, and <code>final22-clean.log</code>). Replays offline with stock Lean 4.36.0 via <code>python3 -u check.py</code>.</p>
+      <div class="meta">Tarball SHA-256: <code>33c30de3b7e0…</code></div>
     </div>
     <div class="links">
-      <a class="btn pri" href="lean/slincs-vnext-21mod-lean4.tar.gz">Download 21-mod .tar.gz</a>
-      <a class="btn" href="lean/final21-clean.log">Replay log</a>
-      <a class="btn" href="lean/axioms21.txt">All 223 axioms</a>
+      <a class="btn pri" href="lean/slincs-vnext-22mod-lean4.tar.gz">Download 22-mod .tar.gz</a>
+      <a class="btn" href="lean/final22-clean.log">Replay log</a>
+      <a class="btn" href="lean/axioms22.txt">All 232 axioms</a>
       <a class="btn" href="lean/check.py">check.py</a>
     </div>
   </div>
   <div class="card">
     <div>
-      <h3>Modules 18–21 &amp; Top-Level Master</h3>
-      <p><strong>Module 18–19 (<code>VNextFreezeIntegration</code>, <code>VNextByteLayouts</code>):</strong> PR <code>#10</code> fixes (<code>0xD/0xE</code> split, unified <code>dom*2<sup>54</sup></code>, <code>ctxFrame</code> injectivity, true <code>H + ka &le; 256</code>, 12/12 CNS capacities).<br>
-      <strong>Module 20 (<code>VNextDeepReviewBreakthroughs</code>):</strong> <code>Mix64++</code> 64-bit fixed-point counterexample, 16-XOR unit-det <code>Mix64*</code> bijection &amp; zero-kernel proofs, Keccak <code>rot=24</code> R0 LS impossibility &amp; Door 3, 4-call <code>Hedged-2-NMAC</code> &amp; <code>Double</code> combiner/collision-barrier.<br>
-      <strong>Module 21 (<code>VNextSelfDescribingH40AndTripwire</code>):</strong> 4-byte self-describing <code>VK</code> (<code>d-1|a-8|h0..h3</code>, exact wire lengths), <code>[57:56]</code> 2-bit-prefix <code>t &lt; 2<sup>58</sup></code> tweaks for <code>H &le; 40</code> (stock <code>blake3::seek</code> safe), <code>20 B||8 B||4 B</code> <code>R</code> split &amp; <code>TripwireKey</code> (<code>TWK</code>) round-trip + clone/rollback disjointness, plus <code>#158</code> red-team hardening (<code>meta8 || ctxFrame</code> injectivity &amp; bijective <code>R_slot = r0 &oplus; ctr</code>).</p>
+      <h3>Modules 20–22 &amp; Top-Level Master</h3>
+      <p><strong>Module 20 (<code>VNextDeepReviewBreakthroughs</code>):</strong> <code>Mix64++</code> 64-bit fixed-point break, 16-XOR unit-det <code>Mix64*</code> bijection &amp; zero-kernel proofs, Keccak <code>rot=24</code> R0 LS impossibility &amp; Door 3.<br>
+      <strong>Module 21 (<code>VNextSelfDescribingH40AndTripwire</code>):</strong> 4-byte <code>shape4</code> codec, <code>[57:56]</code> <code>t &lt; 2<sup>58</sup></code> <code>H &le; 40</code> zero-<code>Double</code> tweaks, cross-shape <code>0xE:4/1/0</code> isolation, <code>out32[28:32)</code> Core default, and Annex C <code>AuditKey</code> <code>Option</code> classification.<br>
+      <strong>Module 22 (<code>VNextZeroDoubleHMsgAndSlotGrind</code>):</strong> <code>0xC &rarr; D &rarr; 0x1</code> BUFF/<code>eTCR</code> dichotomy, exact FORS uniformity under ANY <code>Epoch-Pinned</code> grinding predicate, exact fiber-1 <code>R_slot = r0 &oplus; ctr</code> zero-leakage, and exact <code>r &le; 1</code> <code>SlotFilter</code> cover count.</p>
     </div>
     <div class="links">
-      <a class="btn pri" href="lean/VNextSelfDescribingH40AndTripwire.lean">Module 21</a>
+      <a class="btn pri" href="lean/VNextZeroDoubleHMsgAndSlotGrind.lean">Module 22</a>
+      <a class="btn" href="lean/VNextSelfDescribingH40AndTripwire.lean">Module 21</a>
       <a class="btn" href="lean/VNextDeepReviewBreakthroughs.lean">Module 20</a>
-      <a class="btn" href="lean/VNextByteLayouts.lean">Module 19</a>
       <a class="btn" href="lean/VNextMaster.lean">VNextMaster.lean</a>
     </div>
   </div>

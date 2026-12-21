@@ -464,12 +464,19 @@ def ctx_frame(ctx: bytes, msg: bytes) -> bytes:
     return bytes([0x00, len(ctx)]) + ctx + msg
 
 
-def derive_sk_prf(sk_seed: bytes, P: bytes, shape: VKShape) -> bytes:
-    return thash_block(sk_seed, P + shape.pack_bytes(), t_kdf(0xE, 0), 32)
+def derive_shape_keys(master_seed32: bytes, shape: VKShape) -> Tuple[bytes, bytes, bytes]:
+    """Derive shape-bound `(P, sk_tree, sk_prf)` from 32 B `master_seed` via `0xE:4`, `0xE:1`, `0xE:0`.
+    Guarantees distinct public seed `P`, tree seed `sk_tree`, and salt key `sk_prf` per `shape4`."""
+    assert len(master_seed32) == 32
+    s4 = shape.pack_bytes()
+    P = thash_block(master_seed32, s4, t_kdf(0xE, 4), 32)
+    sk_tree = thash_block(master_seed32, P + s4, t_kdf(0xE, 1), 32)
+    sk_prf = thash_block(master_seed32, P + s4, t_kdf(0xE, 0), 32)
+    return P, sk_tree, sk_prf
 
 
 def derive_audit_key(sk_prf: bytes) -> bytes:
-    """Read-only, non-signing `AuditKey` (`AK`, `0xE:2`)."""
+    """Annex C optional read-only viewing key `AuditKey` (`AK`, `0xE:2`, `block_len=64`)."""
     return thash_block(sk_prf, b"", t_kdf(0xE, 2), 32)
 
 
@@ -479,7 +486,10 @@ def ak_mask8(ak: bytes, nonce20: bytes) -> bytes:
 
 
 def pack_audit_meta(device_id: int, count: int) -> bytes:
-    assert 0 <= device_id < (1 << 24) and 0 <= count < (1 << 40)
+    if not (1 <= device_id < (1 << 24)):
+        raise ValueError("audited device_id must be in [1, 2^24 - 1]")
+    if not (0 <= count < (1 << 40) - 1):
+        raise ValueError("audited count exhausted or out of range (must be < 2^40 - 1)")
     return struct.pack("<Q", (device_id << 40) | count)
 
 
@@ -497,11 +507,17 @@ def audit_decrypt_r(ak: bytes, r32: bytes) -> Tuple[int, int]:
     return unpack_audit_meta(pt)
 
 
-def classify_audit(prev_dev: int, prev_cnt: int, cur_dev: int, cur_cnt: int) -> str:
+def classify_audit(
+    prev: Optional[Tuple[int, int]], cur_dev: int, cur_cnt: int
+) -> str:
+    """Ordered Annex C auditor classification relative to optional prior `(prev_dev, prev_cnt)`."""
     if cur_dev == 0:
         return "noAudit"
+    if prev is None:
+        return "firstObserved"
+    prev_dev, prev_cnt = prev
     if cur_dev != prev_dev:
-        return "clonedDevice"
+        return "otherDevice"
     if cur_cnt <= prev_cnt:
         return "localRollback"
     if cur_cnt == prev_cnt + 1:
@@ -606,13 +622,13 @@ class SlotFilter:
         self.bits[slot >> 3] |= 1 << (slot & 7)
 
 
-def keygen(keypair_seed64: bytes, shape: VKShape) -> Tuple[bytes, SubtreeCache]:
-    assert len(keypair_seed64) == 64
+def keygen(master_seed32: bytes, shape: VKShape) -> Tuple[bytes, SubtreeCache]:
+    assert len(master_seed32) == 32
     shape.validate()
-    sk_seed, P = keypair_seed64[:32], keypair_seed64[32:]
+    P, sk_tree, _ = derive_shape_keys(master_seed32, shape)
     top_l = shape.d - 1
     h_top = shape.heights[top_l]
-    leaves = [wots_pk(sk_seed, P, top_l, leaf) for leaf in range(1 << h_top)]
+    leaves = [wots_pk(sk_tree, P, top_l, leaf) for leaf in range(1 << h_top)]
     levels = _build_merkle(
         leaves, lambda h, u, l, r: thash_block(P, l + r, t_ht_node(top_l, 0, h_top, h, u), 16)
     )
@@ -621,7 +637,7 @@ def keygen(keypair_seed64: bytes, shape: VKShape) -> Tuple[bytes, SubtreeCache]:
 
 
 def sign(
-    keypair_seed64: bytes,
+    master_seed32: bytes,
     vk: bytes,
     opt_rand32: bytes,
     ctx: bytes,
@@ -630,29 +646,36 @@ def sign(
     slot_filter: Optional[SlotFilter] = None,
     device_id: int = 0,
     count: int = 0,
+    max_tries: int = 1 << 20,
 ) -> Tuple[bytes, int]:
     """Deterministic `Sign_internal` returning `(sig_bytes, grind_ctr)`.
-    When `cache.active_epoch` is set on a 2-layer `[h0, h1]` shape, grinds `R_slot = r0 ^ ctr`
-    for `epoch == active_epoch` and unused `slot` in `slot_filter` (strictly 1 call/try!)."""
-    assert len(keypair_seed64) == 64 and len(opt_rand32) == 32 and len(vk) == 52
-    sk_seed, P = keypair_seed64[:32], keypair_seed64[32:]
+    - Default Core (`device_id=0`, no `active_epoch`): ZERO `AuditKey` calls (`0xE:2`/`0xE:3` skipped!),
+      `R = out32` verbatim (`r0 = u32le(out32[28:32))`, `ctr = 0`).
+    - Annex B (`Epoch-Pinned`): grinds `R[28:32) = u32le(r0 ^ ctr)` up to `max_tries`.
+    - Annex C (`AuditKey`, `device_id != 0`): replaces `R[20:28)` with `meta8 ^ ak_mask8(AK, out32[0:20))`."""
+    assert len(master_seed32) == 32 and len(opt_rand32) == 32 and len(vk) == 52
+    shape = VKShape.unpack_bytes(vk[48:52])
+    P, sk_tree, sk_prf = derive_shape_keys(master_seed32, shape)
     assert vk[:32] == P
     root16 = vk[32:48]
-    shape = VKShape.unpack_bytes(vk[48:52])
 
-    sk_prf = derive_sk_prf(sk_seed, P, shape)
-    ak = derive_audit_key(sk_prf)
-    meta8 = pack_audit_meta(device_id, count) if device_id != 0 else b"\x00" * 8
+    if device_id != 0:
+        meta8 = pack_audit_meta(device_id, count)
+    else:
+        meta8 = b"\x00" * 8
     out32 = hedged_1_nmac(sk_prf, opt_rand32, meta8 + ctx_frame(ctx, msg))
-    nonce20 = out32[0:20]
-    r0 = struct.unpack("<I", out32[20:24])[0]
-    mask = ak_mask8(ak, nonce20)
-    enc_meta = bytes(a ^ b for a, b in zip(meta8, mask))
-    r_msg28 = nonce20 + enc_meta
+    r0 = struct.unpack("<I", out32[28:32])[0]
+    if device_id != 0:
+        ak = derive_audit_key(sk_prf)
+        mask = ak_mask8(ak, out32[0:20])
+        enc_meta = bytes(a ^ b for a, b in zip(meta8, mask))
+        r_msg28 = out32[0:20] + enc_meta
+    else:
+        r_msg28 = out32[0:28]
 
     d32 = h_msg_prepare(P, root16, shape, r_msg28, ctx, msg)
 
-    # R_slot grinding (1 compression per try!)
+    # R_slot grinding (1 compression per try; Core default stops immediately at ctr = 0!)
     ctr = 0
     while True:
         r_slot = struct.pack("<I", r0 ^ ctr)
@@ -668,13 +691,15 @@ def sign(
                     slot_filter.mark_used(slot)
                 break
             ctr += 1
+            if ctr >= max_tries:
+                raise RuntimeError("EpochExhausted: max_tries reached")
         else:
             break
 
     sig_parts: List[bytes] = [r32]
     fors_roots: List[bytes] = []
     for i in range(shape.k):
-        rt, rec = _fors_sign_tree(sk_seed, P, shape, J, i, fidx[i])
+        rt, rec = _fors_sign_tree(sk_tree, P, shape, J, i, fidx[i])
         fors_roots.append(rt)
         sig_parts.append(rec)
     cur = quad_fold16(P, fors_roots, J)
@@ -686,13 +711,13 @@ def sign(
         tree = rem >> hl
         pos = (tree << hl) | leaf
         if l == shape.d - 1 and cache is not None and cache.top_levels is not None:
-            wpk, wsig = wots_sign_capture(sk_seed, P, cur, l, pos)
+            wpk, wsig = wots_sign_capture(sk_tree, P, cur, l, pos)
             assert wpk == cache.top_levels[0][leaf]
             auth = _auth_path(cache.top_levels, leaf)
             sig_parts.append(wsig + auth)
             cur = cache.top_levels[-1][0]
         elif l == 0 and shape.d == 2 and cache is not None and cache.active_epoch == tree and cache.epoch_levels is not None:
-            wpk, wsig = wots_sign_capture(sk_seed, P, cur, l, pos)
+            wpk, wsig = wots_sign_capture(sk_tree, P, cur, l, pos)
             assert wpk == cache.epoch_levels[0][leaf]
             auth = _auth_path(cache.epoch_levels, leaf)
             sig_parts.append(wsig + auth)
@@ -703,10 +728,10 @@ def sign(
             for idx in range(1 << hl):
                 p_idx = (tree << hl) | idx
                 if idx == leaf:
-                    wpk, wsig = wots_sign_capture(sk_seed, P, cur, l, p_idx)
+                    wpk, wsig = wots_sign_capture(sk_tree, P, cur, l, p_idx)
                     leaves.append(wpk)
                 else:
-                    leaves.append(wots_pk(sk_seed, P, l, p_idx))
+                    leaves.append(wots_pk(sk_tree, P, l, p_idx))
             levels = _build_merkle(
                 leaves, lambda h, u, a, b, _l=l, _t=tree, _hl=hl: thash_block(P, a + b, t_ht_node(_l, _t, _hl, h, u), 16)
             )
