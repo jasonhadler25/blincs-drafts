@@ -263,7 +263,7 @@
 'SlincsVNext.DeepReview.doubleAB_robust_combiner' depends on axioms: [propext, Quot.sound]
 'SlincsVNext.DeepReview.doubleAB_fixedX_collision_barrier' depends on axioms: [propext, Quot.sound]
 
-=== VNextSelfDescribingH40AndTripwire (11 reports, sha256=65cdaf83a197) ===
+=== VNextSelfDescribingH40AndTripwire (11 reports, sha256=ccc6dd564d42) ===
 'SlincsVNext.SelfDescH40.packShape32_lt_2p29_and_2p32' depends on axioms: [propext, Classical.choice, Quot.sound]
 'SlincsVNext.SelfDescH40.packShape32_injective' depends on axioms: [propext, Quot.sound]
 'SlincsVNext.SelfDescH40.flagship_shapes_valid_and_sizes' depends on axioms: [propext, Quot.sound]
@@ -271,8 +271,8 @@
 'SlincsVNext.SelfDescH40.encodeH40_lt_2p58_and_seek_safe' depends on axioms: [propext, Quot.sound]
 'SlincsVNext.SelfDescH40.encodeH40_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
 'SlincsVNext.SelfDescH40.twk_encrypt_decrypt_roundtrip' depends on axioms: [propext, Quot.sound]
-'SlincsVNext.SelfDescH40.twk_split_and_r1_fors_exact' does not depend on any axioms
-'SlincsVNext.SelfDescH40.twk_rollback_vs_clone_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SlincsVNext.SelfDescH40.ak_split_kmsg_and_r1_fors_exact' does not depend on any axioms
+'SlincsVNext.SelfDescH40.ak_audit_classification_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
 'SlincsVNext.SelfDescH40.twkHedgedInput_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
 'SlincsVNext.SelfDescH40.rSlot_mask_bijective_and_disjoint' depends on axioms: [propext, Quot.sound]
 

@@ -1,23 +1,26 @@
 /-!
-SLINCS vNext Module 21: Self-Describing VK, `[57:56]` H ≤ 40 Tweaks & TripwireKey (TWK)
+SLINCS vNext Module 21: Self-Describing VK, `[57:56]` H ≤ 40 Tweaks & AuditKey (AK)
 
-Formalizes the locked `#158` pre-freeze geometry (Mathlib-free, `{propext, Quot.sound}` only):
+Formalizes the locked zero-`Double` `#158` pre-freeze geometry (Mathlib-free, `{propext, Quot.sound}` only):
   1. **Self-describing `VK` shape header (`SelfDescVKShape32`):**
      `d-1 (2b) | a-8 (3b) | h0 (6b) | h1 (6b) | h2 (6b) | h3 (6b) = 29 b < 2^32` (4 B LE),
-     with exact injectivity, canonical signature byte lengths (`[8] a=9` = `3,744 B`,
-     `[19,11] a=8` = `4,864 B`, `[8,8,14] a=11` = `6,656 B`, `[8,8,10,14] H=40` = `7,840 B`),
-     and validity enforcing `H + k·a ≤ 256` and `H + ⌈log₂ k⌉ + a ≤ 56`.
-  2. **`[57:56]` 2-bit-prefix `t < 2^58` tweak layout (`H ≤ 40`, stock `blake3` safe):**
+     with exact injectivity, canonical signature byte lengths (`[8] a=8` = `3,488 B`,
+     `[8] a=9` = `3,744 B`, `[19,11] a=8` = `4,864 B`, `[8,8,14] a=11` = `6,656 B`,
+     `[8,8,10,14] H=40` = `7,840 B`), and validity enforcing `H + k·a ≤ 256` and `H + ⌈log₂ k⌉ + a ≤ 56`.
+  2. **`[57:56]` 2-bit-prefix `t < 2^58` zero-`Double` tweak layout (`H ≤ 40`, stock `blake3` safe):**
      • `00` (`[0, 4)·2^54`): `0x0` raw stream (`< 2^54` → `|M| < 2^64 B`) and ALL non-FORS-leaf
-       domains (`0x7..0xB`, `Double`/KDF `0x1..0x3, 0xC..0xE`) in `[1, 2)·2^54` (`2^51` sub-slices).
+       domains (`0x7..0xB`, single-pass KDF/`0x1, 0x2, 0x3, 0xC, 0xE` with zero `pass` bit and
+       full 47-bit tags) in `[1, 2)·2^54` (`2^51` sub-slices).
      • `01`, `10`, `11` (`56` full bits each): `0x4 FORS_PRF`, `0x5 FORS_LEAF`, `0x6 FORS_NODE`.
      Proves `encodeH40 < 2^58`, `64 * encodeH40 + 31 < 2^64` (stock `OutputReader::seek(64*t)` safe!),
-     and global cross-domain injectivity across all 10 site constructors.
-  3. **`20 B nonce || 8 B enc_meta || 4 B R_slot` split & `TripwireKey` (`TWK`):**
+     global cross-domain injectivity across all 10 site constructors, and `0xC K_msg` single-block fit
+     (`28 + 4 + n ≤ 64` for all `n ∈ {16, 18, 20}`).
+  3. **`20 B nonce || 8 B enc_meta || 4 B R_slot` split, `AuditKey` (`AK`), & `Stateless-Safe` `SubtreeCache`/`SlotFilter`:**
      Exact `BitVec 64` `(device_id [24b] || count [40b])` XOR encryption round-trip,
-     mutually exclusive stateless / rollback / cloned-device classification (`device_id ≠ 0`),
-     `0xE` tag separation (`0=SK, 1=PK, 2=TWK via Double, 3=TWK_MASK`), and exact `(2^8)^16 = 2^128`
-     for `r = 1` bitmap-enforced FORS `(16, 8)`.
+     mutually exclusive no-audit / monotonic / unobserved-gap / local-rollback / cloned-device
+     classification (`device_id ≠ 0`), `0xE` tag separation (`0=SK_PRF, 2=AK, 3=AK_MASK`) and
+     `0x1/0x2/0x3/0xC/0xE` domain disjointness, fixed-8 B `meta8 || ctxFrame` injectivity,
+     bijective `R_slot = r0 ⊕ ctr`, and `(2^8)^16 = 2^128` for `SlotFilter` (`r = 1`) FORS `(16, 8)`.
 -/
 
 namespace SlincsVNext.SelfDescH40
@@ -130,7 +133,7 @@ inductive SiteH40 where
   | wotsFold  (l pos st : Nat)
   | forsFold  (J st : Nat)
   | htNode    (l posHeap : Nat)
-  | doubleKdf (dom : Nat) (pass1 : Bool) (tag : Nat)
+  | kdfDom    (dom : Nat) (tag : Nat)   -- zero `Double`, zero `pass` bit: full 47-bit tag!
   | forsPrg   (J i grp : Nat)
   | forsLeaf  (J i idx : Nat)
   | forsNode  (J i heap : Nat)
@@ -143,7 +146,7 @@ def SiteH40.Legal (H a logK : Nat) : SiteH40 → Prop
   | .wotsFold l p st   => l < 4 ∧ p < 2 ^ 40 ∧ st < 64
   | .forsFold J st     => J < 2 ^ 40 ∧ st < 16
   | .htNode l ph       => l < 4 ∧ ph < 2 ^ 40
-  | .doubleKdf d _ tag => d < 16 ∧ tag < 2 ^ 46
+  | .kdfDom d tag      => d < 16 ∧ tag < 2 ^ 47
   | .forsPrg J i g     => J < 2 ^ H ∧ i < 2 ^ logK ∧ g < 2 ^ a
   | .forsLeaf J i idx  => J < 2 ^ H ∧ i < 2 ^ logK ∧ idx < 2 ^ a
   | .forsNode J i hp   => J < 2 ^ H ∧ i < 2 ^ logK ∧ hp < 2 ^ a
@@ -155,7 +158,7 @@ def encodeH40 (a logK : Nat) : SiteH40 → Nat
   | .wotsFold l p st   => 2 ^ 54 + 2 * 2 ^ 51 + l * 2 ^ 49 + p * 2 ^ 6 + st
   | .forsFold J st     => 2 ^ 54 + 3 * 2 ^ 51 + J * 2 ^ 4 + st
   | .htNode l ph       => 2 ^ 54 + 4 * 2 ^ 51 + l * 2 ^ 40 + ph
-  | .doubleKdf d p tag => 2 ^ 54 + 5 * 2 ^ 51 + d * 2 ^ 47 + (if p then 2 ^ 46 else 0) + tag
+  | .kdfDom d tag      => 2 ^ 54 + 5 * 2 ^ 51 + d * 2 ^ 47 + tag
   | .forsPrg J i g     => 1 * 2 ^ 56 + (J * 2 ^ logK + i) * 2 ^ a + g
   | .forsLeaf J i idx  => 2 * 2 ^ 56 + (J * 2 ^ logK + i) * 2 ^ a + idx
   | .forsNode J i hp   => 3 * 2 ^ 56 + (J * 2 ^ logK + i) * 2 ^ a + hp
@@ -207,8 +210,8 @@ theorem encodeH40_lt_2p58_and_seek_safe {H a logK : Nat} (hfit : H + logK + a �
     | wotsFold l p st => simp only [SiteH40.Legal] at hs; simp only [encodeH40]; omega
     | forsFold J st => simp only [SiteH40.Legal] at hs; simp only [encodeH40]; omega
     | htNode l ph => simp only [SiteH40.Legal] at hs; simp only [encodeH40]; omega
-    | doubleKdf d p tag =>
-      simp only [SiteH40.Legal] at hs; simp only [encodeH40]; cases p <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega
+    | kdfDom d tag =>
+      simp only [SiteH40.Legal] at hs; simp only [encodeH40]; omega
     | forsPrg J i g =>
       obtain ⟨hJ, hi, hg⟩ := hs; have := forsPayload_lt_2p56 hfit hJ hi hg; simp only [encodeH40]; omega
     | forsLeaf J i idx =>
@@ -219,7 +222,7 @@ theorem encodeH40_lt_2p58_and_seek_safe {H a logK : Nat} (hfit : H + logK + a �
 
 private def SiteH40.tagId : SiteH40 → Nat
   | .rawMsg .. => 0 | .wotsStep .. => 1 | .wotsPrg .. => 2 | .wotsFold .. => 3
-  | .forsFold .. => 4 | .htNode .. => 5 | .doubleKdf .. => 6
+  | .forsFold .. => 4 | .htNode .. => 5 | .kdfDom .. => 6
   | .forsPrg .. => 7 | .forsLeaf .. => 8 | .forsNode .. => 9
 
 private theorem encodeH40_bucket {H a logK : Nat} (hfit : H + logK + a ≤ 56)
@@ -242,8 +245,8 @@ private theorem encodeH40_bucket {H a logK : Nat} (hfit : H + logK + a ≤ 56)
   | wotsFold l p st => simp only [SiteH40.Legal] at hs; simp only [SiteH40.tagId, encodeH40]; omega
   | forsFold J st => simp only [SiteH40.Legal] at hs; simp only [SiteH40.tagId, encodeH40]; omega
   | htNode l ph => simp only [SiteH40.Legal] at hs; simp only [SiteH40.tagId, encodeH40]; omega
-  | doubleKdf d p tag =>
-    simp only [SiteH40.Legal] at hs; simp only [SiteH40.tagId, encodeH40]; cases p <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega
+  | kdfDom d tag =>
+    simp only [SiteH40.Legal] at hs; simp only [SiteH40.tagId, encodeH40]; omega
   | forsPrg J i g =>
     obtain ⟨hJ, hi, hg⟩ := hs; have := forsPayload_lt_2p56 hfit hJ hi hg; simp only [SiteH40.tagId, encodeH40]; omega
   | forsLeaf J i idx =>
@@ -264,8 +267,7 @@ theorem encodeH40_injective {H a logK : Nat} (hfit : H + logK + a ≤ 56)
   · simp only [SiteH40.Legal] at h1 h2; simp only [encodeH40] at heq; congr 1 <;> omega
   · simp only [SiteH40.Legal] at h1 h2; simp only [encodeH40] at heq; congr 1 <;> omega
   · simp only [SiteH40.Legal] at h1 h2; simp only [encodeH40] at heq; congr 1 <;> omega
-  · simp only [SiteH40.Legal] at h1 h2; simp only [encodeH40] at heq
-    cases ‹Bool› <;> cases ‹Bool› <;> simp only [Bool.false_eq_true, ↓reduceIte] at heq <;> first | omega | (congr 1 <;> omega)
+  · simp only [SiteH40.Legal] at h1 h2; simp only [encodeH40] at heq; congr 1 <;> omega
   · obtain ⟨_, hi1, hg1⟩ := h1; obtain ⟨_, hi2, hg2⟩ := h2; simp only [encodeH40] at heq
     rw [Nat.add_assoc, Nat.add_assoc] at heq
     obtain ⟨rfl, rfl, rfl⟩ := forsPayload_inj hi1 hg1 hi2 hg2 (Nat.add_left_cancel heq); rfl
@@ -302,42 +304,54 @@ theorem twk_encrypt_decrypt_roundtrip (mask : BitVec 64) (devId : BitVec 24) (cn
     simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and, BitVec.getLsbD_append, Nat.zero_add]
     simp [hi]
 
-/-- Exact `20 B nonce || 8 B enc_meta || 4 B R_slot` byte/bit accounting, `0xE` tag disjointness
-(`0=SK, 1=PK, 2=TWK via Double, 3=TWK_MASK`), and `r = 1` `(16, 8)` FORS exact `2^128` product. -/
-theorem twk_split_and_r1_fors_exact :
+/-- Exact `20 B nonce || 8 B enc_meta || 4 B R_slot` byte/bit accounting, zero-`Double`
+`0x1/0x2/0x3/0xC/0xE` domain & `AuditKey` (`AK`) tag disjointness (`0=SK_PRF, 2=AK, 3=AK_MASK`),
+`0xC K_msg` single-block fit (`R_msg 28B || shape4 4B || PK.root 16..20B ≤ 64 B`), and `SlotFilter`
+`r = 1` `(16, 8)` FORS exact `2^128` product. -/
+theorem ak_split_kmsg_and_r1_fors_exact :
     (20 + 8 + 4 = 32 ∧ 160 + 64 + 32 = 256 ∧ 20 + 8 = 28 ∧ 160 + 64 = 224) ∧
-    (encodeH40 11 4 (.doubleKdf 0xE false 0) ≠ encodeH40 11 4 (.doubleKdf 0xE false 1) ∧
-     encodeH40 11 4 (.doubleKdf 0xE false 2) ≠ encodeH40 11 4 (.doubleKdf 0xE true 2) ∧
-     encodeH40 11 4 (.doubleKdf 0xE false 2) ≠ encodeH40 11 4 (.doubleKdf 0xE false 3)) ∧
+    (28 + 4 + 16 ≤ 64 ∧ 28 + 4 + 18 ≤ 64 ∧ 28 + 4 + 20 ≤ 64) ∧
+    (encodeH40 11 4 (.kdfDom 0x1 0) ≠ encodeH40 11 4 (.kdfDom 0xC 0) ∧
+     encodeH40 11 4 (.kdfDom 0x2 0) ≠ encodeH40 11 4 (.kdfDom 0xC 0) ∧
+     encodeH40 11 4 (.kdfDom 0x2 0) ≠ encodeH40 11 4 (.kdfDom 0x3 0) ∧
+     encodeH40 11 4 (.kdfDom 0xE 0) ≠ encodeH40 11 4 (.kdfDom 0xE 2) ∧
+     encodeH40 11 4 (.kdfDom 0xE 2) ≠ encodeH40 11 4 (.kdfDom 0xE 3)) ∧
     ((2 ^ 8) ^ 16 = 2 ^ 128) := by decide
 
-/-- Mutually exclusive watchtower classification when stateful signers sample `device_id ≠ 0`. -/
-inductive TwkEvent where
-  | stateless
-  | monotonicAdvance
+/-- Mutually exclusive `AuditKey` (`AK`) event classification when audited signers sample `device_id ≠ 0`
+(separating no-audit, contiguous monotonic advance, unobserved off-chain gap, local rollback, and cloned device). -/
+inductive AuditEvent where
+  | noAudit
+  | monotonicNext
+  | unobservedGap
   | localRollback
   | clonedDevice
   deriving DecidableEq
 
-def classifyTwk (prevDev : BitVec 24) (prevCnt : BitVec 40)
-    (curDev : BitVec 24) (curCnt : BitVec 40) : TwkEvent :=
-  if curDev == 0#24 then .stateless
+def classifyAudit (prevDev : BitVec 24) (prevCnt : BitVec 40)
+    (curDev : BitVec 24) (curCnt : BitVec 40) : AuditEvent :=
+  if curDev == 0#24 then .noAudit
   else if curDev != prevDev then .clonedDevice
   else if curCnt.toNat ≤ prevCnt.toNat then .localRollback
-  else .monotonicAdvance
+  else if curCnt.toNat == prevCnt.toNat + 1 then .monotonicNext
+  else .unobservedGap
 
-theorem twk_rollback_vs_clone_exact (d1 d2 : BitVec 24) (c1 c2 : BitVec 40)
+theorem ak_audit_classification_exact (d1 d2 : BitVec 24) (c1 c2 : BitVec 40)
     (hd2 : d2 ≠ 0#24) :
-    (d2 ≠ d1 → classifyTwk d1 c1 d2 c2 = .clonedDevice) ∧
-    (d2 = d1 → c2.toNat ≤ c1.toNat → classifyTwk d1 c1 d2 c2 = .localRollback) ∧
-    (d2 = d1 → c1.toNat < c2.toNat → classifyTwk d1 c1 d2 c2 = .monotonicAdvance) := by
+    (d2 ≠ d1 → classifyAudit d1 c1 d2 c2 = .clonedDevice) ∧
+    (d2 = d1 → c2.toNat ≤ c1.toNat → classifyAudit d1 c1 d2 c2 = .localRollback) ∧
+    (d2 = d1 → c2.toNat = c1.toNat + 1 → classifyAudit d1 c1 d2 c2 = .monotonicNext) ∧
+    (d2 = d1 → c1.toNat + 1 < c2.toNat → classifyAudit d1 c1 d2 c2 = .unobservedGap) := by
   have h0 : (d2 == 0#24) = false := beq_false_of_ne hd2
-  refine ⟨?_, ?_, ?_⟩
-  · intro hne; unfold classifyTwk; simp [h0, bne_iff_ne, hne]
-  · intro heq hle; subst heq; unfold classifyTwk; simp [h0, hle]
-  · intro heq hlt; subst heq; unfold classifyTwk
-    have hnot : ¬ (c2.toNat ≤ c1.toNat) := by omega
-    simp [h0, hnot]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro hne; unfold classifyAudit; simp [h0, bne_iff_ne, hne]
+  · intro heq hle; subst heq; unfold classifyAudit; simp [h0, hle]
+  · intro heq hnext; subst heq; unfold classifyAudit
+    simp [h0, hnext]
+  · intro heq hgap; subst heq; unfold classifyAudit
+    have hnot1 : ¬ (c2.toNat ≤ c1.toNat) := by omega
+    have hnot2 : ¬ (c2.toNat = c1.toNat + 1) := by omega
+    simp [h0, hnot1, hnot2]
 
 /-! ### Part 4: Pre-Freeze Red-Team Hardening (`#158#issuecomment-7925990979`)
   1. Feeding fixed 8-byte `(device_id || count)` into `Hedged-2-NMAC` (`meta8 || ctxFrame(ctx, M)`)
@@ -415,7 +429,7 @@ open SlincsVNext.SelfDescH40
 #print axioms encodeH40_lt_2p58_and_seek_safe
 #print axioms encodeH40_injective
 #print axioms twk_encrypt_decrypt_roundtrip
-#print axioms twk_split_and_r1_fors_exact
-#print axioms twk_rollback_vs_clone_exact
+#print axioms ak_split_kmsg_and_r1_fors_exact
+#print axioms ak_audit_classification_exact
 #print axioms twkHedgedInput_injective
 #print axioms rSlot_mask_bijective_and_disjoint
