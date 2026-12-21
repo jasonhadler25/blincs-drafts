@@ -172,8 +172,15 @@ theorem sep3_poly1305_nonce_reuse_total_break (r s m3 : Nat) (hr : r < 17) :
     rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
   exact hm
 
-/-- Contrast: when `opt_rand` repeats (`opt_rand = c` stuck), `Hedged-1-NMAC` and `Hedged-2-NMAC`
-    degrade deterministically to `1-NMAC` / `2-NMAC` with distinct outer inputs whenever `D1 ≠ D2`! -/
+/-- Contrast: when `opt_rand` repeats (`opt_rand = c` stuck), BOTH `Hedged-1-NMAC` (under any
+    bijection `phi` on `(D, c)`) and `Hedged-2-NMAC` produce distinct outer inputs whenever `D1 ≠ D2`! -/
+theorem sep3_hedged1_stuck_nonce_distinct_out {w : Nat}
+    (phi : BitVec w × BitVec w → BitVec w × BitVec w)
+    (hphi : ∀ x y, phi x = phi y → x = y)
+    (c d1 d2 : BitVec w) (hne : d1 ≠ d2) :
+    phi (d1, c) ≠ phi (d2, c) := by
+  intro h; exact hne (Prod.mk.inj (hphi _ _ h)).1
+
 theorem sep3_hedged2_stuck_nonce_distinct_pass1 {w : Nat}
     (F0 : BitVec w → BitVec w → BitVec w) (c d1 d2 : BitVec w) (hne : d1 ≠ d2) :
     (c ^^^ F0 d1 c, d1) ≠ (c ^^^ F0 d2 c, d2) := by
@@ -257,6 +264,7 @@ open HedgedNmac.Separations
 #print axioms sep2_hedged1_survives_broken_inner_zero_loss
 #print axioms sep2_ablation_double_pass1_can_collide_on_broken_inner
 #print axioms sep3_poly1305_nonce_reuse_total_break
+#print axioms sep3_hedged1_stuck_nonce_distinct_out
 #print axioms sep3_hedged2_stuck_nonce_distinct_pass1
 #print axioms sep4_double_echo_F1_cancels_y
 #print axioms keyedBinTree_collision_extract

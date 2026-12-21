@@ -2,26 +2,22 @@
 <meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
 <title>Evaluating Hedged-2-NMAC · Black-Box Separations, Ablation &amp; Comparison</title>
 <style>
-:root{--ink:#1c2e34;--muted:#50636a;--teal:#006961;--line:#d3ded9;--accent:#a13e1c;--paper:#fdfcf8;--shade:#eff5f2;--warn:#fff4e8;--warnb:#d97706;--ok:#eaf7ef;--okb:#16a34a;--serif:Charter,'Iowan Old Style',Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+:root{--ink:#1c2e34;--muted:#50636a;--teal:#006961;--line:#d3ded9;--paper:#fdfcf8;--shade:#eff5f2;--serif:Charter,'Iowan Old Style',Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16.5px/1.55 var(--serif)}
 header{border-top:6px solid var(--teal);background:#f3f5ed;border-bottom:1px solid var(--line);padding:28px 24px 24px}
 .wrap{max-width:1040px;margin:auto;padding:0 24px}header .wrap{padding:0}
-.kicker{font:700 12px/1.3 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.kicker{font:700 12px/1.3 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 h1{margin:.2em 0 .18em;font-size:clamp(26px,4.2vw,39px);line-height:1.12;letter-spacing:-.025em}
 .deck{color:var(--muted);font:15.5px/1.5 var(--sans);max-width:78ch;margin:0}
 main{padding:26px 0 54px}
-h2{font:700 13px/1.3 var(--sans);letter-spacing:.11em;text-transform:uppercase;color:var(--accent);margin:2.1rem 0 .8rem;padding-bottom:6px;border-bottom:2px solid var(--teal)}
-.box{border-radius:6px;padding:14px 18px;margin:.9rem 0;font:14.5px/1.55 var(--sans)}
-.box.ok{background:var(--ok);border-left:4px solid var(--okb)}
-.box.warn{background:var(--warn);border-left:4px solid var(--warnb)}
-.box.info{background:var(--shade);border-left:4px solid var(--teal)}
+h2{font:700 13px/1.3 var(--sans);letter-spacing:.11em;text-transform:uppercase;color:var(--teal);margin:2.1rem 0 .8rem;padding-bottom:6px;border-bottom:2px solid var(--teal)}
+.box{border-radius:6px;padding:14px 18px;margin:.9rem 0;font:14.5px/1.55 var(--sans);background:var(--shade);border-left:4px solid var(--teal)}
 code{font:13px/1.4 var(--mono);background:#edf3f0;padding:1px 4px;border-radius:3px}
 pre{background:#182428;color:#e7f2ef;padding:14px 16px;border-radius:6px;overflow-x:auto;font:13px/1.45 var(--mono)}
 .tscroll{overflow-x:auto;margin:.9rem 0;border:1px solid var(--line);border-radius:6px;background:#fff}
 table{width:100%;border-collapse:collapse;font:13.8px/1.45 var(--sans)}
 th,td{padding:9px 11px;text-align:left;vertical-align:top;border-bottom:1px solid #e2eae6}
 th{background:#e1ede7;color:#1b4142;font-size:12.8px}tr:last-child td{border-bottom:0}
-.bad{color:#b91c1c;font-weight:700}.good{color:#047857;font-weight:700}
 a{color:var(--teal);text-underline-offset:.16em}
 .nav{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;font-family:var(--sans);font-size:13.5px}
 .btn{display:inline-block;padding:7px 12px;border-radius:5px;border:1px solid var(--teal);text-decoration:none;font-weight:600}
@@ -29,64 +25,57 @@ a{color:var(--teal);text-underline-offset:.16em}
 footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font:13px/1.5 var(--sans);color:var(--muted)}
 </style></head><body>
 <header><div class="wrap">
-<div class="kicker">21 December 2026 &nbsp;/&nbsp; Standalone Technical Evaluation &nbsp;/&nbsp; 5-Page PDF + Lean 4 Separations</div>
+<div class="kicker">21 December 2026 &nbsp;/&nbsp; Technical Evaluation &nbsp;/&nbsp; 6-Page PDF + 11 Lean 4 Lemmas</div>
 <h1>Evaluating <code>Hedged-2-NMAC</code></h1>
-<p class="deck">Is <code>Hedged-2-NMAC</code> genuinely novel and useful—or overkill? A standalone analysis using clear primitives (<code>thash_block</code> and <code>keyed_hash</code>), an exact ablation against 3-call <code>Hedged-1-NMAC + Mix64*</code>, machine-checked Lean 4.36.0 oracle separations against NMAC, HMAC, BLAKE3, KMAC, and Poly1305, and live Apple M6 BLAKE3 benchmarks.</p>
+<p class="deck">Standalone evaluation of <code>Hedged-2-NMAC</code> using <code>thash_block</code> and <code>keyed_hash</code>, with an ablation against 3-call <code>Hedged-1-NMAC + Mix64*</code>, one-directional Lean 4.36.0 oracle separations from NMAC, HMAC, BLAKE3, KMAC, and Poly1305, and 11-run Apple M6 BLAKE3 measurements.</p>
 <div class="nav">
   <a class="btn" href="index.html">&larr; Review Hub</a>
-  <a class="btn pri" href="papers/HEDGED_2_NMAC_ANALYSIS.pdf">Read 5-Page Science Paper (PDF)</a>
-  <a class="btn" href="lean/HedgedNmacSeparations.lean">Lean 4 Separations (10 Theorems)</a>
-  <a class="btn" href="papers/hedged_ablation_bench.cpp">C++ Ablation &amp; Bench</a>
+  <a class="btn pri" href="papers/HEDGED_2_NMAC_ANALYSIS.pdf">Read 6-Page Technical Note (PDF)</a>
+  <a class="btn" href="lean/HedgedNmacSeparations.lean">Lean 4 Lemmas (11 Theorems)</a>
+  <a class="btn" href="papers/bench_v2.cpp">C++ Ablation &amp; Bench</a>
 </div>
 </div></header>
 <main class="wrap">
 
-<div class="box ok">
-<strong>Honest Scientific Verdict Up Front:</strong><br>
-&bull; <strong>What is folklore:</strong> Domain-separated single-key NMAC (<code>IN/OUT</code>) and hedged randomness (<code>opt_rand</code>) are well known.<br>
-&bull; <strong>What IS genuinely novel &amp; useful (already achieved at 3 calls in <code>Hedged-1-NMAC + Mix64*</code>):</strong> Using <code>opt_rand</code> to derive a <em>one-time ephemeral inner key</em> <code>K_in</code> (so no reused secret ever sees attacker bytes <code>M</code> under healthy RNG) while injecting <code>opt_rand</code> directly into the outer wrap (surviving <em>total</em> break of <code>keyed_hash</code> with <code>&le; q<sup>2</sup>/2<sup>w+1</sup></code> error, yet degrading smoothly to deterministic collision-free NMAC if RNG freezes).<br>
-&bull; <strong>What the 4th call (<code>Double</code> in <code>Hedged-2-NMAC</code>) actually buys—and does NOT buy:</strong> It gives <em>no</em> standard single-primitive black-box improvement over <code>Hedged-1-NMAC</code> (and is <em>not</em> immune to a maliciously echoing <code>F<sub>1</sub>(u, D) = u</code>, proved in Lean 4!). What it genuinely buys is <strong>+1 full outer round pass</strong> under stuck RNG (<code>3r</code> vs <code>2r</code>: clears <code>1.0r/call</code> BLAKE3 from <code>51.32&sigma; &rarr; 3.21&sigma;</code> noise), <strong>Pass-0-failure immunity</strong>, and a <strong>public fixed-<code>X</code> collision barrier</strong>.
+<div class="box">
+<strong>Summary of Findings (Fable + Blind Opus Audited):</strong><br>
+&bull; <strong>Prior work vs. synthesis:</strong> Single-key domain separation and hedged randomness are standard. Combining per-call inner key derivation (<code>K_in = thash_block(sk, &rho; || 0, IN)</code>) with direct outer injection of <code>&rho;</code> is already present in 3-call <code>Hedged-1-NMAC + Mix64*</code>: with fresh uniform <code>&rho;</code>, no reused secret key touches <code>M</code> and outputs remain pseudorandom even if <code>keyed_hash &equiv; 0</code> (message binding is not preserved in that regime); with stuck <code>&rho; = c</code>, it reduces to deterministic NMAC without HMAC's related-key assumption.<br>
+&bull; <strong>Role of the 4th call (<code>Double</code>):</strong> In the black-box model it doubles the fresh-<code>&rho;</code> birthday term (<code>2&middot;binom(q,2)/2<sup>w</sup></code> vs. <code>binom(q,2)/2<sup>w</sup></code>) and is not robust to an echoing <code>F<sub>1</sub>(u, D) = u</code> (proved in Lean 4). It adds an extra outer round pass (<code>3R</code> vs. <code>2R</code>), Pass-1 injectivity in <code>D</code> for each fixed <code>&rho;</code> under arbitrary <code>F<sub>0</sub></code>, and a public fixed-<code>X</code> single-pass collision property.
 </div>
 
-<h2>1 &middot; Clean Specification (<code>thash_block</code> &amp; <code>keyed_hash</code>)</h2>
-<pre>K_in = thash_block(sk, opt_rand || 0, (IN,  0, t))          // 1 call (one-time if RNG fresh)
-D    = keyed_hash(K_in, M)                                  // c_M calls (streaming prefix-free)
+<h2>1 &middot; Specification (<code>thash_block</code> &amp; <code>keyed_hash</code>)</h2>
+<pre>K_in = thash_block(sk, &rho; || 0, (IN,  0, t))          // 1 call (per-call if &rho; fresh)
+D    = keyed_hash(K_in, M)                           // c_M calls (streaming prefix-free)
 
 // 3-call Hedged-1-NMAC + Mix64*:
-out1 = thash_block(sk, Mix64*(D || opt_rand), (OUT, 0, t))  // 1 call
+out1 = thash_block(sk, Mix64*(D || &rho;), (OUT, 0, t))  // 1 call
 
 // 4-call Hedged-2-NMAC (Double):
-y    = thash_block(sk, D || opt_rand,         (OUT, 0, t))  // 1 call
-out2 = thash_block(sk, (opt_rand ^ y) || D,   (OUT, 1, t)) ^ y  // 1 call</pre>
+y    = thash_block(sk, D || &rho;,         (OUT, 0, t))  // 1 call
+out2 = thash_block(sk, (&rho; ^ y) || D,   (OUT, 1, t)) ^ y  // 1 call</pre>
 
-<h2>2 &middot; Live BLAKE3 Ablation &amp; Apple M6 Latency</h2>
+<h2>2 &middot; Reduced-Round BLAKE3 Ablation (<code>N = 2<sup>20</sup></code>) &amp; 11-Run Apple M6 Latency</h2>
 <div class="tscroll"><table>
-<thead><tr><th>Construction</th><th>64 B Calls</th><th>1.0r/call</th><th>1.5r/call</th><th>2.0r/call</th><th>M6 64 B / 1 KiB / 64 KiB</th></tr></thead>
+<thead><tr><th>Construction</th><th>64 B Calls</th><th>1.0R/call</th><th>1.5R/call</th><th>2.0R/call</th><th>M6 Median (IQR): 64 B / 1 KiB / 64 KiB</th></tr></thead>
 <tbody>
-<tr><td>Native <code>BLAKE3::keyed_hash</code> (<code>M[15]</code>)</td><td><strong>1</strong></td><td class="bad">1,024&sigma;</td><td class="bad">1,024&sigma;</td><td class="bad">15.69&sigma;</td><td><strong>44.8 ns</strong> / 717 ns / 45.9 &mu;s</td></tr>
-<tr><td><code>Hedged-1-NMAC</code> raw (fixed <code>D</code>, vary <code>r</code>)</td><td>3</td><td class="bad">1,024&sigma;</td><td class="bad">1,024&sigma;</td><td class="bad">15.36&sigma;</td><td>134.8 ns (3.01&times;) / 809 ns / 46.1 &mu;s</td></tr>
-<tr><td><strong><code>Hedged-1-NMAC + Mix64*</code></strong> (fixed <code>D</code>)</td><td><strong>3</strong></td><td>27.72&sigma;</td><td class="good">2.92&sigma;</td><td class="good">2.53&sigma;</td><td><strong>133.3 ns (2.98&times;)</strong> / 816 ns (1.14&times;) / 46.1 &mu;s (1.00&times;)</td></tr>
-<tr><td><code>Hedged-2-NMAC</code> (fixed <code>D</code>, vary <code>r</code>)</td><td>4</td><td>35.34&sigma;</td><td class="good">2.65&sigma;</td><td class="good">3.09&sigma;</td><td>180.3 ns (4.03&times;) / 854 ns (1.19&times;) / 46.1 &mu;s (1.00&times;)</td></tr>
-<tr><td><code>Hedged-1-NMAC</code> raw (stuck <code>r=0, M[15]</code>)</td><td>3</td><td class="bad">51.32&sigma;</td><td class="good">3.19&sigma;</td><td class="good">2.83&sigma;</td><td><code>2r</code> total depth</td></tr>
-<tr><td><strong><code>Hedged-2-NMAC</code></strong> (stuck <code>r=0, M[15]</code>)</td><td>4</td><td class="good"><strong>3.21&sigma;</strong></td><td class="good">3.62&sigma;</td><td class="good">2.76&sigma;</td><td><strong><code>3r</code> total depth</strong> (+45 ns at 64 B)</td></tr>
+<tr><td>Native <code>BLAKE3::keyed_hash</code> (<code>M[15]</code>)</td><td>1</td><td>1,024.00&sigma;</td><td>1,024.00&sigma;</td><td>15.69&sigma;</td><td>44.8 (0.4) ns / 717.3 (0.9) ns / 45,973 (23) ns</td></tr>
+<tr><td><code>Hedged-1-NMAC</code> raw (fixed <code>D</code>, vary <code>&rho;</code>)</td><td>3</td><td>1,024.00&sigma;</td><td>1,024.00&sigma;</td><td>15.36&sigma;</td><td>134.5 (0.1) ns (3.00&times;) / 807.1 ns (1.13&times;) / 46,020 ns</td></tr>
+<tr><td><code>Hedged-1-NMAC + Mix64*</code> (fixed <code>D</code>)</td><td>3</td><td>27.72&sigma;</td><td>2.92&sigma;</td><td>2.53&sigma;</td><td>132.2 (0.0) ns (2.95&times;) / 810.3 ns (1.13&times;) / 46,022 ns</td></tr>
+<tr><td><code>Hedged-2-NMAC</code> (fixed <code>D</code>, vary <code>&rho;</code>)</td><td>4</td><td>35.34&sigma;</td><td>2.65&sigma;</td><td>3.09&sigma;</td><td>179.4 (0.1) ns (4.00&times;) / 851.9 ns (1.19&times;) / 46,068 ns</td></tr>
+<tr><td><code>Hedged-1-NMAC</code> raw (stuck <code>&rho;=0, M[15]</code>)</td><td>3</td><td>51.32&sigma;</td><td>3.19&sigma;</td><td>2.83&sigma;</td><td>2R total</td></tr>
+<tr><td><code>Hedged-1-NMAC + Mix64*</code> (stuck <code>&rho;=0, M[15]</code>)</td><td>3</td><td>3.72&sigma;</td><td>2.79&sigma;</td><td>2.94&sigma;</td><td>2R total; no signal at &ge;1.0R/call</td></tr>
+<tr><td><code>Hedged-2-NMAC</code> (stuck <code>&rho;=0, M[15]</code>)</td><td>4</td><td>3.21&sigma;</td><td>3.62&sigma;</td><td>2.76&sigma;</td><td>3R total; no signal at &ge;1.0R/call</td></tr>
 </tbody></table></div>
 
-<h2>3 &middot; Machine-Checked Lean 4.36.0 Separations (<code>HedgedNmacSeparations.lean</code>)</h2>
-<div class="box info">
-All 10 theorems compile standalone with <code>lean -DwarningAsError=true</code> (zero <code>sorryAx</code>, Mathlib-free):<br>
-1. <strong>vs. HMAC (<code>sep1_hedged2Nmac_unaffected_by_rka</code>):</strong> Explicit oracle <code>F_rka</code> leaks <code>sk</code> on <code>sk ^ opad</code> (breaking HMAC with adv 1) while fixed-key <code>Hedged-1/2-NMAC</code> is identically equal to ideal.<br>
-2. <strong>vs. NMAC / HMAC / BLAKE3-keyed / KMAC (<code>sep2_*</code>):</strong> Under broken <code>keyed_hash &equiv; 0</code>, all four collide with adv 1, while <code>Hedged-1-NMAC</code> has 0 outer cross-collisions on fresh <code>opt_rand</code> (and <code>Hedged-2-NMAC</code> has <code>&le; 2&middot;binom(q,2)/2<sup>w</sup></code>).<br>
-3. <strong>vs. Poly1305 / Carter–Wegman (<code>sep3_*</code>):</strong> One repeated nonce recovers secret <code>r</code> uniquely and forges any third message with adv 1; <code>Hedged-1/2-NMAC</code> degrades cleanly to deterministic NMAC.<br>
-4. <strong>Honest <code>Double</code> Combiner Caveat (<code>sep4_double_echo_F1_cancels_y</code>):</strong> Proves <code>doubleOut F0 (fun u _ =&gt; u) d r = r</code> — an echoing <code>F1</code> cancels <code>y</code> completely (asymmetric / non-echoing combiner, not malicious-<code>F1</code>).<br>
-5. <strong>BLAKE3 Tree-Hash Bound (<code>keyedBinTree_collision_extract</code>):</strong> Keyed Merkle trees need only fixed-key TPRF security for <code>thash_block(K_in, &middot;, &middot;)</code>, eliminating Bellare's chaining-value PRF assumption <code>F_cas</code>.
+<h2>3 &middot; Lean 4.36.0 Structural Lemmas (<code>HedgedNmacSeparations.lean</code>)</h2>
+<div class="box">
+11 standalone lemmas verified with <code>lean -DwarningAsError=true</code> (zero <code>sorryAx</code>, Mathlib-free; SHA-256 <code>4c1896ca1513964f…</code>; Theorem 1's probabilistic game-hopping bounds are analyzed on paper):<br>
+1. <strong>Separation from HMAC:</strong> <code>sep1_rka_fixed_key_identical</code>, <code>sep1_rka_breaks_hmac_verbatim</code>, <code>sep1_hedged2Nmac_unaffected_by_rka</code>.<br>
+2. <strong>Separation from NMAC/HMAC/native under <code>keyed_hash &equiv; 0</code> (output pseudorandomness only; message binding lost):</strong> <code>sep2_broken_inner_breaks_classic_nmac</code>, <code>sep2_hedged1_survives_broken_inner_zero_loss</code>, <code>sep2_ablation_double_pass1_can_collide_on_broken_inner</code>.<br>
+3. <strong>Separation from Poly1305 under nonce reuse:</strong> <code>sep3_poly1305_nonce_reuse_total_break</code>, <code>sep3_hedged1_stuck_nonce_distinct_out</code>, <code>sep3_hedged2_stuck_nonce_distinct_pass1</code>.<br>
+4. <strong>Echoing-<code>F<sub>1</sub></code> limitation on <code>Double</code>:</strong> <code>sep4_double_echo_F1_cancels_y</code>.<br>
+5. <strong>Keyed Merkle-tree collision extraction (fixed-key TPRF without <code>F<sub>cas</sub></code>):</strong> <code>keyedBinTree_collision_extract</code>.
 </div>
 
-<h2>4 &middot; Engineering Verdict: When to Use vs. When Not to Use</h2>
-<ul>
-  <li><strong>Do NOT use for short-packet AEAD / wire MACs</strong> (TLS, WireGuard, disk sectors, 64–1,500 B with counter nonces): native <code>BLAKE3::keyed_hash</code> (44.8 ns) or <code>Poly1305</code> is 3–4&times; faster.</li>
-  <li><strong>USE <code>Hedged-1-NMAC + Mix64*</code> (3 calls)</strong> for general nonce-misuse-resistant streaming MACs (&ge; 1 KiB, &le; 14% overhead; 0.3% at 64 KiB).</li>
-  <li><strong>USE <code>Hedged-2-NMAC</code> (4 calls)</strong> for low-frequency, high-leverage derivations — hedged signature salts/nonces (SLINCS/BLINCS, EdDSA, ML-DSA), long-term KDFs over untrusted transcripts, and legacy-hash migration wrappers — where +45 ns buys an extra full outer round pass (<code>3r</code> vs <code>2r</code>) and Pass-0 immunity essentially for free.</li>
-</ul>
-
-<footer>Standalone Technical Evaluation &middot; 21 December 2026 &middot; <a href="papers/HEDGED_2_NMAC_ANALYSIS.pdf">Full 5-page PDF</a> &middot; <a href="lean/HedgedNmacSeparations.lean">HedgedNmacSeparations.lean</a></footer>
+<footer>Technical Evaluation &middot; 21 December 2026 &middot; <a href="papers/HEDGED_2_NMAC_ANALYSIS.pdf">6-Page PDF (SHA-256 <code>5128a7747781…</code>)</a> &middot; <a href="lean/HedgedNmacSeparations.lean">HedgedNmacSeparations.lean</a></footer>
 </main></body></html>

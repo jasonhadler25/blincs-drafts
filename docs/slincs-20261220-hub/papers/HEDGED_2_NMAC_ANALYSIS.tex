@@ -4,17 +4,12 @@
 \usepackage{lmodern}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs,tabularx,array}
-\usepackage[table]{xcolor}
+\usepackage{xcolor}
 \usepackage{hyperref}
 \usepackage{enumitem}
 \usepackage{microtype}
 
 \definecolor{tealink}{RGB}{0,105,97}
-\definecolor{accent}{RGB}{161,62,28}
-\definecolor{shade}{RGB}{239,245,242}
-\definecolor{warnbg}{RGB}{255,244,232}
-\definecolor{okink}{RGB}{4,120,87}
-\definecolor{badink}{RGB}{185,28,28}
 
 \hypersetup{colorlinks=true,linkcolor=tealink,urlcolor=tealink,citecolor=tealink,
   pdftitle={Evaluating Hedged-2-NMAC: Black-Box Separations, Ablation, and Comparison Against NMAC, HMAC, BLAKE3, KMAC, and Poly1305}}
@@ -30,7 +25,7 @@
 \newcommand{\Adv}{\mathrm{Adv}}
 
 \title{\vspace{-1.1em}\textbf{Evaluating \texttt{Hedged-2-NMAC}:}\\
-\large Exact Black-Box Separations, the \texttt{Hedged-1-NMAC} Ablation, and Comparison Against NMAC, HMAC, BLAKE3, KMAC, and Poly1305}
+\large Black-Box Separations, the \texttt{Hedged-1-NMAC} Ablation, and Comparison Against NMAC, HMAC, BLAKE3, KMAC, and Poly1305}
 \author{Working Technical Evaluation \quad\textperiodcentered\quad December 21, 2026}
 \date{}
 
@@ -40,84 +35,84 @@
 
 \begin{abstract}
 \noindent
-Recent symmetric-interface proposals introduce \texttt{Hedged-2-NMAC}, a 4-call tweaked MAC and hedged PRF combining an ephemeral inner key, a streaming keyed hash, and a two-pass outer wrapper (\texttt{Double}). This paper strips away surrounding signature-scheme scaffolding and evaluates \texttt{Hedged-2-NMAC} on its own merits against classic NMAC, HMAC, native \texttt{BLAKE3::keyed\_hash}, KMAC, and Poly1305. We ask two blunt questions: \emph{what parts are genuinely novel}, and \emph{when is it actually worth its cost?}
+Recent symmetric-interface proposals define \texttt{Hedged-2-NMAC}, a 4-call tweaked MAC and hedged PRF combining an ephemeral inner key, a streaming keyed hash, and a two-pass outer wrapper (\texttt{Double}). This paper evaluates \texttt{Hedged-2-NMAC} independently of its motivating signature-scheme context, comparing it with classic NMAC, HMAC, native \texttt{BLAKE3::keyed\_hash}, KMAC, and Poly1305. It identifies which components are new relative to prior work, the conditions under which its additional properties apply, and their measured cost.
 
-Using transparent primitive names---$\tb(K,\mathrm{blk},\mathrm{tag})$ for a tweaked fixed-input, fixed-output compression call and $\kh(K_{\mathrm{in}},M)$ for an arbitrary-length streaming keyed hash---we perform an exact ablation separating \textbf{3-call \texttt{Hedged-1-NMAC}} from \textbf{4-call \texttt{Hedged-2-NMAC}}. We prove three strict black-box oracle separations (against HMAC's related-key assumption, against NMAC/HMAC/native keyed hashes under a broken inner hash with fresh entropy, and against Poly1305 under single nonce reuse), prove a fixed-key TPRF-to-collision theorem for keyed Merkle trees (\texttt{BLAKE3}) eliminating Bellare's chaining-value PRF assumption, and exhibit an explicit limitation counterexample showing that \texttt{Double} is an \emph{asymmetric/non-echoing} combiner rather than a malicious-$F_1$ robust PRF combiner. All ten theorems are machine-checked in standalone Mathlib-free Lean~4.36.0 (zero \texttt{sorryAx}). Combined with live Apple~M6 reduced-round BLAKE3 sweeps and latency measurements, our findings yield a clear engineering verdict: \texttt{Hedged-1/2-NMAC} is \emph{overkill} for high-rate short-packet AEAD (where native BLAKE3 or Poly1305 is $3$--$4\times$ faster), but is a \emph{strict win} for hedged signature nonces, long-term KDFs over untrusted transcripts, and nonce-misuse-resistant streaming MACs ($\ge 1$\,KiB).
+Using the primitive names $\tb(K,\mathrm{blk},\mathrm{tag})$ for a tweaked fixed-input, fixed-output compression call and $\kh(K_{\mathrm{in}},M)$ for an arbitrary-length streaming keyed hash, we perform an ablation separating 3-call \texttt{Hedged-1-NMAC} from 4-call \texttt{Hedged-2-NMAC}. We prove three one-directional black-box oracle separations (from HMAC's related-key assumption, from NMAC/HMAC/native keyed hashes regarding output pseudorandomness under a broken inner hash with fresh randomness, and from Poly1305 under single nonce reuse), prove a fixed-key TPRF-to-collision theorem for keyed Merkle trees (\texttt{BLAKE3}) that removes Bellare's chaining-value PRF assumption, and exhibit a counterexample showing that \texttt{Double} is an asymmetric/non-echoing combiner rather than a malicious-$F_1$ robust PRF combiner. Eleven structural separation and extraction lemmas are machine-checked in standalone Mathlib-free Lean~4.36.0 (zero \texttt{sorryAx}); Theorem~1's probabilistic game-hopping bounds are analyzed on paper. Together with Apple~M6 reduced-round BLAKE3 sweeps and scalar latency measurements, the data show that at 64\,B native BLAKE3 is $2.95$--$4.00\times$ faster than \texttt{Hedged-1/2-NMAC}, while at 1\,KiB and 64\,KiB the ratios narrow to $1.13$--$1.19\times$ and $1.00\times$. The additional properties of \texttt{Hedged-1/2-NMAC} apply primarily to hedged signature nonces, long-term KDFs over untrusted transcripts, and nonce-misuse-resistant streaming MACs ($\ge 1$\,KiB).
 \end{abstract}
 
-\section{Introduction: Separating Genuine Novelty from Folklore}
+\section{Introduction: Prior Work and New Components}
 \label{sec:intro}
 
-When evaluating any new symmetric construction, the first discipline is to separate what is genuinely new from what is already textbook. \texttt{Hedged-2-NMAC} arose inside the \texttt{SLINCS}/\texttt{BLINCS} stateless hash-based signature effort and the Three-Rule Symmetric Interface~\cite{jonte2026three} as a drop-in primitive for the dangerous $(Secret = \mathrm{Yes},\; Attacker = \mathrm{Yes})$ boundary: combining a confidential key with attacker-controlled bytes $M$ (and optional per-call randomness $\mathsf{opt\_rand}$).
+This section separates the components of \texttt{Hedged-2-NMAC} that are new from those present in prior work. \texttt{Hedged-2-NMAC} originated in the \texttt{SLINCS}/\texttt{BLINCS} stateless hash-based signature effort~\cite{blincs2026spec} and a non-peer-reviewed working paper on a three-rule symmetric interface~\cite{jonte2026three} as a primitive for the $(Secret = \mathrm{Yes},\; Attacker = \mathrm{Yes})$ boundary, combining a confidential key with attacker-controlled bytes $M$ and an optional per-call randomizer $\rho = \mathsf{opt\_rand}$.
 
-Honest attribution splits the construction into three pieces:
+The construction consists of three pieces:
 \begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=2pt]
-  \item \textbf{Textbook / Folklore:} Replacing HMAC's $K \oplus \mathsf{ipad} / K \oplus \mathsf{opad}$ keys with domain-separated subkeys derived from one secret key $\mathsf{sk}$ has been standard since Bellare's NMAC proof~\cite{bellare2006nmac}, HKDF~\cite{krawczyk2010hkdf}, and AMAC~\cite{bbt2016amac}. Likewise, hedging deterministic signing nonces with optional randomness $\mathsf{opt\_rand}$ is standard~\cite{bellare2009hedged,aotz2020hedged,fips205}.
-  \item \textbf{Genuinely Valuable Black-Box Synthesis (3 calls, \texttt{Hedged-1-NMAC}):} Rather than hashing $\mathsf{opt\_rand} \parallel M$ under a \emph{reused} secret inner key (as in FIPS~205 \texttt{SLH-DSA}'s $\mathrm{HMAC}(\mathsf{SK.prf},\,\mathsf{opt\_rand}\parallel M)$), \texttt{Hedged-1-NMAC} uses $\mathsf{opt\_rand}$ to derive a \textbf{one-time ephemeral inner key} $K_{\mathrm{in}}$ \emph{and} feeds $\mathsf{opt\_rand}$ directly into the outer call. Under healthy randomness, no reused secret key ever touches attacker bytes $M$, and the construction remains provably uniform even if $\kh$ is completely broken (colliding on every message). Under a stuck RNG ($\mathsf{opt\_rand}$ fixed), it degrades seamlessly to deterministic collision-free NMAC---giving Poly1305-like ephemeral inner isolation without Poly1305's catastrophic nonce-reuse cliff.
-  \item \textbf{What the 4th Call (\texttt{Double}) Actually Buys---and Does Not Buy:} Adding a second outer pass turns \texttt{Hedged-1-NMAC} (3 calls) into \texttt{Hedged-2-NMAC} (4 calls). \emph{Black-box}, this 4th call does \emph{not} improve standard single-primitive PRF bounds---in fact, at fresh $\mathsf{opt\_rand}$ it doubles the tiny birthday term from $\binom{q}{2}/2^w$ to $2\binom{q}{2}/2^w$, and as we prove in Section~\ref{sec:seps}, \texttt{Double} is \emph{not} immune to a maliciously echoing second pass $F_1(u, D) = u$. What the 4th call genuinely buys is strictly \textbf{white-box outer round depth} ($3r$ total rounds under stuck RNG vs.\ $2r$ for \texttt{Hedged-1-NMAC} and $1r$ for native keyed hashes), \textbf{Pass-0-failure immunity}, and (when reused publicly) a \textbf{fixed-$X$ single-pass collision barrier}.
+  \item \textbf{Prior work:} Two-key NMAC and single-key HMAC date from Bellare, Canetti, and Krawczyk~\cite{bck1996hmac,rfc2104}, with collision-resistance-free PRF proofs by Bellare~\cite{bellare2006nmac} and tight bounds by Ga\v{z}i, Pietrzak, and Ryb\'ar~\cite{gpr2014exact}. Deriving domain-separated subkeys from a single secret key without $K \oplus \mathsf{ipad} / K \oplus \mathsf{opad}$ related-key offsets is standard in HKDF~\cite{krawczyk2010hkdf} and AMAC~\cite{bbt2016amac}. Hedging deterministic signing nonces with optional randomness $\rho$ is standard~\cite{bellare2009hedged,aotz2020hedged,fips205}.
+  \item \textbf{Black-box synthesis (3 calls, \texttt{Hedged-1-NMAC}):} Rather than hashing $\rho \parallel M$ under a reused secret inner key (as in FIPS~205 \texttt{SLH-DSA}'s $\mathrm{HMAC}(\mathsf{SK.prf},\,\rho \parallel M)$), \texttt{Hedged-1-NMAC} uses $\rho$ to derive a per-call inner key $K_{\mathrm{in}}$ and also feeds $\rho$ into the outer call. With fresh uniform $\rho$, no reused secret key is applied to $M$, and the outputs remain indistinguishable from uniform (Theorem~\ref{thm:dual}) even if $\kh$ collides on every message (note that message binding is not preserved in that broken-$\kh$ regime). With stuck $\rho = c$, the construction reduces to deterministic NMAC, whose security then relies on collision resistance of $\kh$ under $K_{\mathrm{in}}$. Like Poly1305~\cite{bernstein2005poly1305}, it uses a per-call inner key; unlike Poly1305, repeating $\rho$ does not expose key material (Proposition~\ref{prop:seps}.3). Poly1305 retains an information-theoretic bound and lower computational cost.
+  \item \textbf{The 4th call (\texttt{Double}):} Adding a second outer pass turns \texttt{Hedged-1-NMAC} (3 calls) into \texttt{Hedged-2-NMAC} (4 calls). In the black-box model, this 4th call does not improve standard single-primitive PRF bounds: with fresh uniform $\rho$ it doubles the birthday term from $\binom{q}{2}/2^w$ to $2\binom{q}{2}/2^w$, and as shown in Section~\ref{sec:seps}, \texttt{Double} is not robust to an adversarially echoing second pass $F_1(u, D) = u$. The 4th call adds white-box outer round depth ($3R$ total rounds under stuck $\rho$ vs.\ $2R$ for \texttt{Hedged-1-NMAC} and $1R$ for native keyed hashes), Pass-1 input injectivity in $D$ for each fixed $\rho$ when $F_0$ is arbitrary, and (when reused publicly with fixed first word $X$) the property that no single-pass collision alone yields a \texttt{Double} collision.
 \end{enumerate}
 
-\section{Clean Specification in Terms of \texttt{thash\_block} and \texttt{keyed\_hash}}
+\section{Specification in Terms of \texttt{thash\_block} and \texttt{keyed\_hash}}
 \label{sec:spec}
 
-To make the dataflow transparent across ARX hashes, SHA-2, and sponges, we fix two minimal interfaces over a $w$-bit output width ($w = 256$ bits = 32\,B):
+To describe the dataflow uniformly across ARX hashes, SHA-2, and sponges, we fix two interfaces over a $w$-bit output width ($w = 256$ bits = 32\,B):
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
   \item $\tb(K, \mathrm{blk}, \mathrm{tag}) \to \{0,1\}^w$: a tweaked, single-block, fixed-input ($2w$-bit = 64\,B block), fixed-output ($w$-bit) compression function or permutation wrapper taking a $w$-bit key $K$ and an injectively encoded tag $(\mathrm{dom}, \mathrm{pass}, t)$ with disjoint domain selectors $\mathrm{dom} \in \{\mathsf{IN}, \mathsf{OUT}\}$ and public tweak $t \in \{0,1\}^{64}$.
-  \item $\kh(K_{\mathrm{in}}, M) \to \{0,1\}^w$: any arbitrary-length, single-pass streaming keyed hash under a $w$-bit key $K_{\mathrm{in}}$ whose message framing maps distinct byte strings injectively into block sequences. Examples include \texttt{blake3::keyed\_hash} (keyed binary Merkle tree with \texttt{CHUNK\_END}/\texttt{ROOT} flags), SHA-512/256 with $IV = K_{\mathrm{in}}$ and standard length padding (or explicit $\mathsf{CASCADE\_MID} \neq \mathsf{CASCADE\_FIN}$ tags), and keyed SHAKE256 with $10^*1$ padding. No upfront length prefix is needed, preserving \texttt{io::Read} streaming.
+  \item $\kh(K_{\mathrm{in}}, M) \to \{0,1\}^w$: any arbitrary-length, single-pass streaming keyed hash under a $w$-bit key $K_{\mathrm{in}}$ whose message framing maps distinct byte strings injectively into block sequences. Examples include \texttt{blake3::keyed\_hash} (keyed binary Merkle tree with \texttt{CHUNK\_END}/\texttt{ROOT} flags), SHA-512/256 initialized with the 512-bit chaining value $(K_{\mathrm{in}} \parallel \mathrm{IV}_{\mathrm{hi}})$ (or two derived 256-bit halves) and standard length padding (or explicit $\mathsf{CASCADE\_MID} \neq \mathsf{CASCADE\_FIN}$ tags), and keyed SHAKE256 with $10^*1$ padding. No upfront length prefix is needed, preserving \texttt{io::Read} streaming.
 \end{itemize}
 
 \paragraph{Three-call \texttt{Hedged-1-NMAC} vs.\ four-call \texttt{Hedged-2-NMAC}.}
-Given secret key $\mathsf{sk} \in \{0,1\}^w$, public tweak $t$, optional 32-byte randomizer $r = \mathsf{opt\_rand} \in \{0,1\}^w$ (set $r = 0^w$ for deterministic MAC mode), and message $M$:
+Given secret key $\mathsf{sk} \in \{0,1\}^w$, public tweak $t$, optional 32-byte randomizer $\rho \in \{0,1\}^w$ (set $\rho = 0^w$ for deterministic mode), and message $M$:
 \begin{align}
-  K_{\mathrm{in}} &= \tb\bigl(\mathsf{sk},\; r \parallel 0^w,\; (\mathsf{IN}, 0, t)\bigr), \qquad
+  K_{\mathrm{in}} &= \tb\bigl(\mathsf{sk},\; \rho \parallel 0^w,\; (\mathsf{IN}, 0, t)\bigr), \qquad
   D = \kh(K_{\mathrm{in}},\, M), \label{eq:inner}
 \end{align}
 followed by one of two outer wraps:
 \begin{align}
-  \mathsf{Hedged\text{-}1\text{-}NMAC}(\mathsf{sk}, t, r, M)
-    &= \tb\bigl(\mathsf{sk},\; \Phi(D \parallel r),\; (\mathsf{OUT}, 0, t)\bigr)
+  \mathsf{Hedged\text{-}1\text{-}NMAC}(\mathsf{sk}, t, \rho, M)
+    &= \tb\bigl(\mathsf{sk},\; \Phi(D \parallel \rho),\; (\mathsf{OUT}, 0, t)\bigr)
     \qquad\text{(3 calls for 1-block $M$)}, \label{eq:h1} \\
-  \mathsf{Hedged\text{-}2\text{-}NMAC}(\mathsf{sk}, t, r, M)
-    &= \tb\bigl(\mathsf{sk},\; (r \oplus y) \parallel D,\; (\mathsf{OUT}, 1, t)\bigr) \oplus y
+  \mathsf{Hedged\text{-}2\text{-}NMAC}(\mathsf{sk}, t, \rho, M)
+    &= \tb\bigl(\mathsf{sk},\; (\rho \oplus y) \parallel D,\; (\mathsf{OUT}, 1, t)\bigr) \oplus y
     \qquad\text{(4 calls for 1-block $M$)}, \label{eq:h2}
 \end{align}
-where $y = \tb(\mathsf{sk},\, D \parallel r,\, (\mathsf{OUT}, 0, t))$ in~\eqref{eq:h2}, and $\Phi$ in~\eqref{eq:h1} is either the identity (raw) or a zero-call 64-byte bijection such as $\mathsf{Mix64}^*$ (Section~\ref{sec:ablation}). Setting $r = 0^w$ specializes~\eqref{eq:h2} byte-for-byte to deterministic \texttt{2-NMAC}~\cite{jonte2026three} and~\eqref{eq:h1} to domain-separated single-key NMAC (\texttt{1-NMAC}).
+where $y = \tb(\mathsf{sk},\, D \parallel \rho,\, (\mathsf{OUT}, 0, t))$ in~\eqref{eq:h2}, and $\Phi$ in~\eqref{eq:h1} is either the identity (raw) or the 64-byte bijection $\mathsf{Mix64}^*$ defined in Section~\ref{sec:ablation}. Setting $\rho = 0^w$ specializes~\eqref{eq:h2} byte-for-byte to deterministic \texttt{2-NMAC}~\cite{jonte2026three} and~\eqref{eq:h1} to domain-separated single-key NMAC (\texttt{1-NMAC}).
 
-\section{Black-Box Security, Four Formal Separations, and an Honest Caveat}
+\section{Black-Box Security, Three Formal Separations, and a Limitation}
 \label{sec:seps}
 
-We establish exact black-box bounds and formal oracle separations comparing \texttt{Hedged-1-NMAC} and \texttt{Hedged-2-NMAC} against NMAC, HMAC, native keyed hashes, and Poly1305. Every structural separation and extraction theorem in this section is machine-checked in standalone Mathlib-free Lean~4.36.0 (\texttt{HedgedNmacSeparations.lean}, 10 theorems, zero \texttt{sorryAx}).
+We state black-box PRF bounds (Theorem~\ref{thm:dual}, proved on paper via standard game-hopping) and eleven structural separation and extraction lemmas machine-checked in standalone Mathlib-free Lean~4.36.0 (\texttt{HedgedNmacSeparations.lean}, zero \texttt{sorryAx}).
 
-\begin{theorem}[Dual-Regime Black-Box Security of \texttt{Hedged-1/2-NMAC}]
+\begin{theorem}[Dual-Regime Black-Box PRF Security of \texttt{Hedged-1/2-NMAC}]
 \label{thm:dual}
-Let $\mathcal{A}$ make at most $q$ adaptive queries $(t_i, M_i)$ (each $\le \ell$ framed blocks in $\kh$) across $u \le q$ distinct tweaks under a single key $\mathsf{sk}$. Suppose $\tb(\mathsf{sk}, \cdot, \cdot)$ is a joint tweakable PRF over disjoint domains $\{\mathsf{IN}, \mathsf{OUT}_0, \mathsf{OUT}_1\}$.
+Let $\mathcal{A}$ make at most $q$ adaptive queries $(t_i, M_i)$ (each $\le \ell$ framed blocks in $\kh$) across $u \le q$ distinct tweaks $t_1, \ldots, t_u$ under a single key $\mathsf{sk}$, with $q_j$ queries under tweak $t_j$ ($\sum_{j=1}^{u} q_j = q$). Suppose $\tb(\mathsf{sk}, \cdot, \cdot)$ is a joint tweakable PRF over disjoint domains $\{\mathsf{IN}, \mathsf{OUT}_0, \mathsf{OUT}_1\}$.
 \begin{enumerate}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
-  \item \textbf{Healthy RNG (fresh uniform $r_i \leftarrow \{0,1\}^w$ per query; arbitrary/broken $\kh$):} Even if $\kh$ is an arbitrary, adversarially chosen or identically colliding function, the $q$ outputs are indistinguishable from independent uniform strings within
+  \item \textbf{Fresh-randomness regime (independent uniform $\rho_i \leftarrow \{0,1\}^w$ per query; arbitrary $\kh$):} For any function $\kh$, including an adversarially chosen or identically colliding one, the $q$ outputs are indistinguishable from independent uniform strings within
   \[
     \Adv_{\mathsf{H1}} \le \Adv^{\mathrm{tprf}}_{\tb}(B_1) + \frac{\binom{q}{2}}{2^w},
     \qquad
     \Adv_{\mathsf{H2}} \le \Adv^{\mathrm{tprf}}_{\tb}(B_2) + \frac{2\binom{q}{2}}{2^w},
   \]
-  where $B_1$ makes $2q$ calls and $B_2$ makes $3q$ calls to $\tb(\mathsf{sk}, \cdot, \cdot)$. At $w = 256, q = 10^9$, both statistical terms are below $2^{-195}$.
-  \item \textbf{Stuck/adversarial RNG ($r_i = c$ constant, e.g., deterministic MAC at $r = 0^w$):} Both \texttt{Hedged-1-NMAC} and \texttt{Hedged-2-NMAC} achieve the exact same deterministic collision-free TPRF bound:
+  where $B_1$ makes $2q$ calls and $B_2$ makes $3q$ calls to $\tb(\mathsf{sk}, \cdot, \cdot)$. At $w = 256, q = 10^9$, both statistical terms are below $2^{-195}$. (Output pseudorandomness does not imply MAC integrity when $\kh$ fails to bind $M$: under $\kh \equiv 0$, the output is independent of $M$.)
+  \item \textbf{Stuck-randomness regime ($\rho_i = c$ constant across queries, e.g., deterministic MAC at $\rho = 0^w$):} Both \texttt{Hedged-1-NMAC} and \texttt{Hedged-2-NMAC} achieve the deterministic NMAC TPRF bound
   \[
     \Adv^{\mathrm{tprf}} \le \Adv^{\mathrm{tprf}}_{\tb}(B) + \sum_{j=1}^{u} \Adv^{\mathrm{coll}}_{\kh}(q_j, \ell),
   \]
-  with \emph{zero} outer-pass birthday loss (because distinct $D_i$ sit verbatim in the trailing 32\,B of Pass~1 in~\eqref{eq:h2} and in $\Phi(D_i \parallel c)$ in~\eqref{eq:h1}).
+  where $B$ makes at most $u + q$ calls for \texttt{Hedged-1-NMAC} or $u + 2q$ calls for \texttt{Hedged-2-NMAC}, with zero outer-pass birthday loss (distinct $D_i$ appear verbatim in the trailing 32\,B of Pass~1 in~\eqref{eq:h2} and in $\Phi(D_i \parallel c)$ in~\eqref{eq:h1}).
 \end{enumerate}
 \end{theorem}
 
-\paragraph{Eliminating Bellare's chaining-value PRF assumption on keyed Merkle trees.}
-When $\kh$ is a sequential Merkle--Damg\aa rd cascade $h_i = F(h_{i-1}, M_i)$, bounding $\Adv^{\mathrm{coll}}_{\kh}$ requires Bellare's extra assumption that $F$ is a PRF keyed by its chaining value $h_{i-1}$~\cite{bellare2006nmac,gpr2014exact}. On a keyed Merkle tree such as \texttt{blake3::keyed\_hash}, every leaf chunk and internal parent node is keyed by the \emph{same} fixed key $K_{\mathrm{in}}$ rather than a chaining value. Our mechanized descent lemma (\texttt{keyedBinTree\_}\allowbreak\texttt{collision\_extract}) proves that any root collision between distinct $2^h$-leaf messages yields an explicit collision between two distinct inputs to $\tb(K_{\mathrm{in}}, \cdot, \cdot)$---so $\Adv^{\mathrm{coll}}_{\kh}$ reduces directly to standard \textbf{fixed-key TPRF} security of $\tb(K_{\mathrm{in}}, \cdot, \cdot)$ alone, with no chaining-value PRF assumption.
+\paragraph{Removing Bellare's chaining-value PRF assumption on keyed Merkle trees.}
+When $\kh$ is a sequential Merkle--Damg\aa rd cascade $h_i = F(h_{i-1}, M_i)$, bounding $\Adv^{\mathrm{coll}}_{\kh}$ requires Bellare's assumption that $F$ is a PRF keyed by its chaining value $h_{i-1}$~\cite{bellare2006nmac,gpr2014exact}. On a keyed Merkle tree such as \texttt{blake3::keyed\_hash}, every leaf chunk and internal parent node is keyed by the same fixed key $K_{\mathrm{in}}$ rather than a chaining value. The mechanized descent lemma (\texttt{keyedBinTree\_}\allowbreak\texttt{collision\_extract}) proves that any root collision between distinct $2^h$-leaf messages yields an explicit collision between two distinct inputs to $\tb(K_{\mathrm{in}}, \cdot, \cdot)$. Hence $\Adv^{\mathrm{coll}}_{\kh}$ reduces directly to fixed-key TPRF security of $\tb(K_{\mathrm{in}}, \cdot, \cdot)$ alone, without a chaining-value PRF assumption.
 
-\begin{proposition}[Four Formal Oracle Separations \& the Echo-$F_1$ Limitation (Lean~4)]
+\begin{proposition}[Three Formal Oracle Separations and the Echo-$F_1$ Limitation (Lean~4)]
 \label{prop:seps}
-The following strict black-box separations hold (all verified in \texttt{HedgedNmacSeparations.lean}):
+The following three one-directional black-box separations and one limitation hold (all eleven lemmas are verified in \texttt{HedgedNmacSeparations.lean}, which covers these structural statements and does not mechanize Theorem~\ref{thm:dual}'s probabilistic bounds). Reverse oracle separations also exist (e.g., an oracle leaking $\mathsf{sk}$ on queries under key $\mathsf{sk}$ breaks \texttt{Hedged-1/2-NMAC} but not HMAC), so these separations show assumption incomparability rather than dominance:
 \begin{enumerate}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
-  \item \textbf{\texttt{Hedged-1/2-NMAC} $\succ$ \texttt{HMAC} (related-key oracle \texttt{F\_rka}):} For any ideal PRF $R$, define $F_{\mathrm{rka}}(K,\mathrm{blk},\mathrm{dom}) = \mathsf{sk}$ if $K = \mathsf{sk} \oplus \mathsf{opad}$ else $R(K,\mathrm{blk},\mathrm{dom})$. Then $\mathrm{HMAC}[F_{\mathrm{rka}}]$ leaks $\mathsf{sk}$ verbatim on every query ($\Adv = 1$), whereas \texttt{Hedged-1/2-NMAC}$[F_{\mathrm{rka}}]$ evaluates $F_{\mathrm{rka}}$ strictly at fixed key $\mathsf{sk}$ and is identically equal to \texttt{Hedged-1/2-NMAC}$[R]$ (\texttt{sep1\_hedged2Nmac\_}\allowbreak\texttt{unaffected\_by\_rka}).
-  \item \textbf{\texttt{Hedged-1/2-NMAC} $\succ$ \texttt{NMAC}, \texttt{HMAC}, native \texttt{BLAKE3}/\texttt{KMAC} (broken inner hash):} Under $\kh \equiv 0$, classic NMAC, HMAC, and native keyed hashes collide on every pair $M_1 \neq M_2$ ($\Adv = 1$). Under fresh $r_1 \neq r_2$, \texttt{Hedged-1-NMAC} passes strictly distinct outer inputs $(0, r_1) \neq (0, r_2)$ with zero cross-collisions (\texttt{sep2\_hedged1\_survives\_}\allowbreak\texttt{broken\_inner\_zero\_loss}), whereas \texttt{Hedged-2-NMAC}'s Pass~1 can cross-collide when $r_1 \oplus F_0(0,r_1) = r_2 \oplus F_0(0,r_2)$ (\texttt{sep2\_ablation\_double\_}\allowbreak\texttt{pass1\_can\_collide\_on\_broken\_inner}, accounting for the factor-2 term in Theorem~\ref{thm:dual}).
-  \item \textbf{\texttt{Hedged-1/2-NMAC} $\succ$ \texttt{Poly1305} / Carter--Wegman (stuck nonce):} In a one-time polynomial MAC $\mathrm{tag}(r,s,m) = r \cdot m + s \pmod p$, repeating nonce pad $s$ once across $m_1 = 0, m_2 = 1$ recovers secret $r$ uniquely and forges any $m_3$ with probability $1$ (\texttt{sep3\_poly1305\_nonce\_}\allowbreak\texttt{reuse\_total\_break}). Repeating $r = c$ in \texttt{Hedged-1/2-NMAC} leaves Pass-1 inputs $(c \oplus F_0(D_i, c), D_i)$ strictly distinct whenever $D_1 \neq D_2$ (\texttt{sep3\_hedged2\_stuck\_}\allowbreak\texttt{nonce\_distinct\_pass1}).
-  \item \textbf{Honest limitation on \texttt{Double} as a PRF combiner:} If Pass~0 ($F_0$) is arbitrarily broken, $(D,r) \mapsto ((r \oplus F_0(D,r)), D)$ stays unconditionally injective, preserving full PRF security from $F_1$; and if $F_1 \equiv c$ is constant or $y$-independent, $\mathsf{Double} = c \oplus F_0(D,r)$ preserves full PRF security from $F_0$. \emph{However}, an adversarially echoing $F_1(u, D) := u$ satisfies $\mathsf{Double}(D, r) = (r \oplus y) \oplus y = r$ identically (\texttt{sep4\_double\_echo\_}\allowbreak\texttt{F1\_cancels\_y})---completely cancelling $y$! Thus \texttt{Double} is an \textbf{asymmetric / non-echoing combiner}, not a malicious-$F_1$ black-box PRF combiner (which would require parallel $F_0 \oplus F_1$ at the cost of sequential depth).
+  \item \textbf{Separation from HMAC (related-key oracle \texttt{F\_rka}):} For any ideal PRF $R$, define $F_{\mathrm{rka}}(K,\mathrm{blk},\mathrm{dom}) = \mathsf{sk}$ if $K = \mathsf{sk} \oplus \mathsf{opad}$ else $R(K,\mathrm{blk},\mathrm{dom})$. Then $\mathrm{HMAC}[F_{\mathrm{rka}}]$ leaks $\mathsf{sk}$ verbatim on every query ($\Adv = 1$; \texttt{sep1\_rka\_breaks\_}\allowbreak\texttt{hmac\_verbatim}). When $\kh$ does not query $F_{\mathrm{rka}}$, \texttt{Hedged-1/2-NMAC}$[F_{\mathrm{rka}}]$ evaluates $F_{\mathrm{rka}}$ only at fixed key $\mathsf{sk}$ and is identically equal to \texttt{Hedged-1/2-NMAC}$[R]$ (\texttt{sep1\_rka\_fixed\_key\_identical}, \texttt{sep1\_hedged2Nmac\_}\allowbreak\texttt{unaffected\_by\_rka}); if $\kh$ shares $F_{\mathrm{rka}}$ under $K_{\mathrm{in}}$, equality holds except with probability at most $q/2^w$ (when $K_{\mathrm{in}} = \mathsf{sk} \oplus \mathsf{opad}$).
+  \item \textbf{Separation from NMAC, HMAC, and native keyed hashes (broken inner hash $\kh \equiv 0$):} Under $\kh \equiv 0$, classic NMAC, HMAC, and native keyed hashes produce equal outputs on every pair $M_1 \neq M_2$ ($\Adv = 1$; \texttt{sep2\_broken\_inner\_breaks\_}\allowbreak\texttt{classic\_nmac}). With fresh distinct $\rho_1 \neq \rho_2$, \texttt{Hedged-1-NMAC} passes distinct outer inputs $(0, \rho_1) \neq (0, \rho_2)$ with zero cross-collisions (\texttt{sep2\_hedged1\_survives\_}\allowbreak\texttt{broken\_inner\_zero\_loss}), whereas \texttt{Hedged-2-NMAC}'s Pass~1 can cross-collide when $\rho_1 \oplus F_0(0,\rho_1) = \rho_2 \oplus F_0(0,\rho_2)$ (\texttt{sep2\_ablation\_double\_}\allowbreak\texttt{pass1\_can\_collide\_on\_broken\_inner}, accounting for the factor-2 term in Theorem~\ref{thm:dual}). This separation concerns output pseudorandomness (as used in hedged signing salts); message binding is lost when $\kh \equiv 0$.
+  \item \textbf{Separation from Poly1305 / Carter--Wegman (stuck nonce):} In a one-time polynomial MAC $\mathrm{tag}(k,s,m) = k \cdot m + s \pmod p$, repeating nonce pad $s$ once across $m_1 = 0, m_2 = 1$ recovers secret key $k$ uniquely and forges any $m_3$ with probability $1$ (\texttt{sep3\_poly1305\_nonce\_}\allowbreak\texttt{reuse\_total\_break}). Repeating $\rho = c$ leaves outer inputs distinct whenever $D_1 \neq D_2$ for both \texttt{Hedged-1-NMAC} under any bijection $\Phi$ (\texttt{sep3\_hedged1\_stuck\_}\allowbreak\texttt{nonce\_distinct\_out}) and \texttt{Hedged-2-NMAC}'s Pass~1 (\texttt{sep3\_hedged2\_stuck\_}\allowbreak\texttt{nonce\_distinct\_pass1}).
+  \item \textbf{Limitation of \texttt{Double} as a PRF combiner:} For any fixed $\rho$ and arbitrary Pass~0 ($F_0$), the Pass-1 input map $D \mapsto (\rho \oplus F_0(D,\rho),\, D)$ is injective in $D$ (inputs with $D_1 \neq D_2$ never collide, whereas inputs with $D_1 = D_2$ and $\rho_1 \neq \rho_2$ can collide, e.g., when $F_0(D,\rho) = \rho$). If $F_1 \equiv c$ is constant or $y$-independent, $\mathsf{Double}(D,\rho) = c \oplus F_0(D,\rho)$ retains PRF security from $F_0$. However, an adversarially echoing $F_1(u, D) := u$ satisfies $\mathsf{Double}(D, \rho) = (\rho \oplus y) \oplus y = \rho$ identically (\texttt{sep4\_double\_echo\_}\allowbreak\texttt{F1\_cancels\_y}), so that $y$ cancels. Thus \texttt{Double} is an asymmetric / non-echoing combiner, not a malicious-$F_1$ black-box PRF combiner (which requires parallel $F_0 \oplus F_1$ at the cost of sequential depth).
 \end{enumerate}
 \end{proposition}
 
@@ -128,110 +123,125 @@ Across $U$ independent users sharing public tweak $t$, generic multi-target key 
 \section{Ablation: 3-Call \texttt{Hedged-1-NMAC} vs.\ 4-Call \texttt{Hedged-2-NMAC}}
 \label{sec:ablation}
 
-Section~\ref{sec:seps} showed that \emph{every} major black-box advantage over NMAC, HMAC, native keyed hashes, and Poly1305 is already achieved by 3-call \texttt{Hedged-1-NMAC}~\eqref{eq:h1}. To see what the 4th call (\texttt{Double}) actually buys in white-box cryptanalysis and costs in real latency, we ran a direct reduced-round BLAKE3 differential-linear (DL) ablation ($N = 2^{20}$ pairs per test, max $z$-score across 256 output bits; pure noise $\lesssim 4.5\sigma$) alongside single-thread scalar BLAKE3-7r latency measurements on Apple~M6 (Tables~\ref{tab:ablation} and~\ref{tab:bench}).
+Section~\ref{sec:seps} showed that all three black-box separations (from HMAC, NMAC/native keyed hashes, and Poly1305) are achieved by 3-call \texttt{Hedged-1-NMAC}~\eqref{eq:h1}. To measure what the 4th call (\texttt{Double}) adds in reduced-round BLAKE3 cryptanalysis and costs in latency, we ran a differential-linear (DL) ablation ($N = 2^{20}$ pairs per test, max $z$-score across 256 output bits; noise threshold $\lesssim 4.5\sigma$) and an 11-run single-thread scalar BLAKE3-7R latency benchmark on Apple~M6 (Tables~\ref{tab:ablation} and~\ref{tab:bench}).
+
+For $\Phi = \mathsf{Mix64}^*$ in~\eqref{eq:h1}, split a 64-byte block into four 128-bit little-endian lanes $(c_0, c_1, c_2, c_3)$ and apply the 16-XOR byte-aligned two-step Feistel bijection (whose exact inverse recovers $c_0, c_1$ from $a_0, a_1, a_2, a_3$ and then $c_2, c_3$ from $a_2, a_3, c_0, c_1$):
+\begin{align*}
+  a_2 &= c_2 \oplus c_0 \oplus \mathrm{rotl}_{128}(c_1,32) \oplus \mathrm{rotl}_{128}(c_1,8), \qquad
+  a_3 = c_3 \oplus \mathrm{rotl}_{128}(c_0,64) \oplus c_1, \\
+  a_0 &= c_0 \oplus \mathrm{rotl}_{128}(a_2,48) \oplus \mathrm{rotl}_{128}(a_2,104) \oplus \mathrm{rotl}_{128}(a_2,120) \\
+      &\qquad \oplus \mathrm{rotl}_{128}(a_3,56) \oplus \mathrm{rotl}_{128}(a_3,88) \oplus \mathrm{rotl}_{128}(a_3,120), \\
+  a_1 &= c_1 \oplus \mathrm{rotl}_{128}(a_2,32) \oplus \mathrm{rotl}_{128}(a_2,96)
+         \oplus \mathrm{rotl}_{128}(a_3,8) \oplus \mathrm{rotl}_{128}(a_3,40) \oplus \mathrm{rotl}_{128}(a_3,80).
+\end{align*}
 
 \begin{table}[htbp]
 \centering
-\caption{Live reduced-round BLAKE3 DL ablation ($N = 2^{20}$ pairs; $\le 4.5\sigma$ = no signal detected). Mode ``fixed $D$'' flips $r[7]$ MSB under a broken/colliding inner hash; mode ``stuck $r=0$'' flips message word $M[15]$ MSB.}
+\caption{Reduced-round BLAKE3 DL ablation ($N = 2^{20}$ pairs; $\le 4.5\sigma$ = no signal detected). Mode ``fixed $D$'' flips $\rho[7]$ MSB under a constant inner digest; mode ``stuck $\rho=0$'' flips message word $M[15]$ MSB.}
 \label{tab:ablation}
 \footnotesize
 \begin{tabularx}{\textwidth}{>{\bfseries}l c r r r Y}
 \toprule
-Construction & Calls (64\,B) & $1.0\text{r}$/call & $1.5\text{r}$/call & $2.0\text{r}$/call & Exact Takeaway \\
+Construction & Calls (64\,B) & $1.0\text{R}$/call & $1.5\text{R}$/call & $2.0\text{R}$/call & Observation \\
 \midrule
-Native \texttt{keyed\_hash}$(\mathsf{sk}, M)$ & 1 & \textcolor{badink}{1,024.00$\sigma$} & \textcolor{badink}{1,024.00$\sigma$} & \textcolor{badink}{15.69$\sigma$} & $M[15]$ skips Round-0 columns ($1r$ total) \\
-\texttt{Hedged-1-NMAC} raw $(D \parallel r)$, fixed $D$ & 3 & \textcolor{badink}{1,024.00$\sigma$} & \textcolor{badink}{1,024.00$\sigma$} & \textcolor{badink}{15.36$\sigma$} & $r$ in $m[8..15]$ skips Round-0 columns! \\
-\textbf{\texttt{Hedged-1-NMAC} + $\mathsf{Mix64}^*$}, fixed $D$ & \textbf{3} & 27.72$\sigma$ & \textcolor{okink}{\textbf{2.92$\sigma$}} & \textcolor{okink}{\textbf{2.53$\sigma$}} & \textbf{Kills fixed-$D$ leak at 3 calls (0 extra calls!)} \\
-\texttt{Hedged-2-NMAC} (\texttt{Double}), fixed $D$ & 4 & 35.34$\sigma$ & \textcolor{okink}{2.65$\sigma$} & \textcolor{okink}{3.09$\sigma$} & Matches \texttt{H1+Mix64$^*$} at $\ge 1.5\text{r}$ \\
+Native \texttt{keyed\_hash}$(\mathsf{sk}, M)$, $M[15]$ & 1 & 1,024.00$\sigma$ & 1,024.00$\sigma$ & 15.69$\sigma$ & $1R$ total; $M[15]$ bypasses Round-0 columns \\
 \midrule
-\texttt{Hedged-1-NMAC} raw, stuck $r=0$ & 3 & \textcolor{badink}{51.32$\sigma$} & \textcolor{okink}{3.19$\sigma$} & \textcolor{okink}{2.83$\sigma$} & $2r$ total ($1.0\text{r} + 1.0\text{r}$ still leaks!) \\
-\textbf{\texttt{Hedged-2-NMAC} (\texttt{Double})}, stuck $r=0$ & \textbf{4} & \textcolor{okink}{\textbf{3.21$\sigma$}} & \textcolor{okink}{\textbf{3.62$\sigma$}} & \textcolor{okink}{\textbf{2.76$\sigma$}} & \textbf{$3r$ total ($1.0\text{r}\times 3$ clears to noise!)} \\
+\texttt{Hedged-1-NMAC} raw $(D \parallel \rho)$, fixed $D$ & 3 & 1,024.00$\sigma$ & 1,024.00$\sigma$ & 15.36$\sigma$ & $\rho$ in $m[8..15]$ bypasses Round-0 columns \\
+\texttt{Hedged-1-NMAC} + $\mathsf{Mix64}^*$, fixed $D$ & 3 & 27.72$\sigma$ & 2.92$\sigma$ & 2.53$\sigma$ & No signal at $\ge 1.5\text{R}$; 0 extra calls \\
+\texttt{Hedged-2-NMAC} (\texttt{Double}), fixed $D$ & 4 & 35.34$\sigma$ & 2.65$\sigma$ & 3.09$\sigma$ & No signal at $\ge 1.5\text{R}$ \\
+\midrule
+\texttt{Hedged-1-NMAC} raw, stuck $\rho=0$ & 3 & 51.32$\sigma$ & 3.19$\sigma$ & 2.83$\sigma$ & $2R$ total; $m[8..15]=0$ in outer call \\
+\texttt{Hedged-1-NMAC} + $\mathsf{Mix64}^*$, stuck $\rho=0$ & 3 & 3.72$\sigma$ & 2.79$\sigma$ & 2.94$\sigma$ & $2R$ total; no signal at $\ge 1.0\text{R}$/call \\
+\texttt{Hedged-2-NMAC} (\texttt{Double}), stuck $\rho=0$ & 4 & 3.21$\sigma$ & 3.62$\sigma$ & 2.76$\sigma$ & $3R$ total; no signal at $\ge 1.0\text{R}$/call \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{table}[htbp]
 \centering
-\caption{Measured single-thread scalar full-7r BLAKE3 latency on Apple~M6 (nanoseconds per MAC call and ratio vs.\ native \texttt{BLAKE3::keyed\_hash}).}
+\caption{Single-thread scalar full-7R BLAKE3 latency on Apple~M6: median (IQR) in nanoseconds across 11 runs ($200\text{k}/20\text{k}/1\text{k}$ iterations per run at $64\,\text{B}/1\,\text{KiB}/64\,\text{KiB}$) and ratio to native \texttt{BLAKE3::keyed\_hash}.}
 \label{tab:bench}
 \footnotesize
 \begin{tabular}{r r r r r}
 \toprule
 Message Size & Native (1 call) & \texttt{Hedged-1} (3 calls) & \texttt{Hedged-1+Mix64$^*$} (3 calls) & \texttt{Hedged-2} (4 calls) \\
 \midrule
-64\,B (1 block)      & 44.8\,ns (1.00$\times$) & 134.8\,ns (3.01$\times$) & 133.3\,ns (2.98$\times$) & 180.3\,ns (4.03$\times$) \\
-1,024\,B (16 blocks) & 717.0\,ns (1.00$\times$) & 809.1\,ns (1.13$\times$) & 816.4\,ns (1.14$\times$) & 853.8\,ns (1.19$\times$) \\
-65,536\,B (1024 blks)& 45,939\,ns (1.00$\times$) & 46,057\,ns (1.00$\times$) & 46,077\,ns (1.00$\times$) & 46,082\,ns (1.00$\times$) \\
+64\,B (1 block)      & 44.8 (0.4)\,ns (1.00$\times$) & 134.5 (0.1)\,ns (3.00$\times$) & 132.2 (0.0)\,ns (2.95$\times$) & 179.4 (0.1)\,ns (4.00$\times$) \\
+1,024\,B (16 blocks) & 717.3 (0.9)\,ns (1.00$\times$) & 807.1 (0.6)\,ns (1.13$\times$) & 810.3 (0.8)\,ns (1.13$\times$) & 851.9 (1.1)\,ns (1.19$\times$) \\
+65,536\,B (1024 blks)& 45,973 (23)\,ns (1.00$\times$) & 46,020 (25)\,ns (1.00$\times$) & 46,022 (29)\,ns (1.00$\times$) & 46,068 (26)\,ns (1.00$\times$) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \noindent
-\textbf{What the ablation proves:}
+The ablation results are as follows:
 \begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=2pt]
-  \item \emph{Raw \texttt{Hedged-1-NMAC} has a real half-round hole:} placing $r$ in bytes $[32..64)$ lets $\Delta r$ bypass BLAKE3's Round-0 columns ($15.36\sigma$ at $2.0\text{r}$). Applying our byte-aligned 16-XOR bijection $\mathsf{Mix64}^*$ (0 extra compressions, $< 1$\,ns) plugs that hole completely ($2.92\sigma$ noise at $1.5\text{r}$, even outperforming \texttt{Double} $27.72\sigma$ vs.\ $35.34\sigma$ at $1.0\text{r}$) while preserving \texttt{Hedged-1-NMAC}'s tighter $\binom{q}{2}/2^w$ black-box bound and $25\%$ lower 64\,B latency.
-  \item \emph{The 4th call (\texttt{Double}) buys exactly three concrete properties:} (a) \textbf{extra full outer round depth} under stuck RNG ($3r$ vs.\ $2r$, eliminating the $51.32\sigma$ leak at $1.0\text{r}$/call in Table~\ref{tab:ablation}), (b) \textbf{Pass-0 failure immunity} (any broken $F_{\mathsf{OUT},0}$ leaves $F_{\mathsf{OUT},1}$ with injective inputs), and (c) when the same \texttt{Double} primitive is reused publicly (e.g., $K_{\mathrm{msg}} = \mathsf{Double}(P, R, \mathsf{PK.root})$), a \textbf{fixed-$X$ single-pass collision barrier} (neither an $F_0$ collision alone nor an $F_1$ input collision alone can collide \texttt{Double}).
+  \item Raw \texttt{Hedged-1-NMAC} under fixed $D$ shows $15.36\sigma$ at $2.0\text{R}$ (native: $15.69\sigma$), consistent with $\Delta \rho$ bypassing the Round-0 column step, and $51.32\sigma$ at $1.0\text{R}$/call under stuck $\rho = 0$. Applying $\mathsf{Mix64}^*$ removes the detected signal at $\ge 1.5\text{R}$ under fixed $D$ ($2.92\sigma$; $27.72\sigma$ at $1.0\text{R}$ vs.\ $35.34\sigma$ for \texttt{Double}) and at $\ge 1.0\text{R}$/call under stuck $\rho = 0$ ($3.72\sigma$ vs.\ $3.21\sigma$ for \texttt{Double}). It preserves \texttt{Hedged-1-NMAC}'s $\binom{q}{2}/2^w$ birthday term and reduces 64\,B latency by $26\%$ relative to \texttt{Hedged-2-NMAC} ($132.2$\,ns vs.\ $179.4$\,ns; scalar instruction scheduling accounts for the $-2.3$\,ns difference vs.\ raw \texttt{Hedged-1} at 64\,B).
+  \item In this $N = 2^{20}$ reduced-round sweep, 3-call \texttt{Hedged-1-NMAC + $\mathsf{Mix64}^*$} matches 4-call \texttt{Hedged-2-NMAC} across all tested round counts. The 4th call (\texttt{Double}) adds three properties outside the sweep: (a) an additional full outer round pass under stuck $\rho$ ($3R$ total rounds vs.\ $2R$, e.g., 21 vs.\ 14 BLAKE3 rounds), (b) Pass-1 input injectivity in $D$ for each fixed $\rho$ even when Pass~0 ($F_0$) is arbitrary, and (c) when $\mathsf{Double}(X, Z) = F_1((Z \oplus y) \parallel X) \oplus y$ with $y = F_0(X \parallel Z)$ is reused publicly for fixed $X$ and $Z_1 \neq Z_2$, neither an $F_0$ collision alone nor an $F_1$ input collision alone yields a \texttt{Double} output collision.
 \end{enumerate}
 
-\section{Head-to-Head Comparison Against Deployed MACs and PRFs}
+\section{Comparison Against Deployed MACs and PRFs}
 \label{sec:compare}
 
-Table~\ref{tab:matrix} places \texttt{Hedged-1-NMAC+Mix64$^*$} and \texttt{Hedged-2-NMAC} directly alongside six widely deployed MAC and PRF designs across assumptions, nonce misuse, white-box depth, and cost.
+Table~\ref{tab:matrix} compares \texttt{Hedged-1-NMAC+Mix64$^*$} and \texttt{Hedged-2-NMAC} with six deployed MAC and PRF designs across assumptions, failure modes, nonce misuse, white-box depth, and 64\,B compression-call cost.
 
 \begin{table}[htbp]
 \centering
-\caption{Head-to-head comparison of eight MAC/PRF constructions (calls for a 64\,B message; ``1-Use'' = no reused secret key touches $M$ under fresh RNG; ``Brk.\ In.'' = survives $\kh \equiv 0$ under fresh randomness).}
+\caption{Comparison of eight MAC/PRF constructions. ``64\,B'': primitive calls for a 64\,B message (`2k' = two independent keys, `3c' = 3 calls with cached $K\oplus\mathsf{ipad}/\mathsf{opad}$, `0.1+1' = polynomial evaluation plus one block cipher). ``Misuse'': nonce-misuse resistant. ``No RKA'': requires no related-key PRF assumption (`S:Y/2:N' = Yes for SHAKE, No for SHA-2). ``1-Use'': no reused secret key touches $M$ under fresh uniform $\rho$. ``$\kh{\equiv}0$ PRF'': outputs remain pseudorandom (not message-binding) under $\kh \equiv 0$ and fresh $\rho$. ``Depth'': sequential primitive passes under stuck $\rho$ (`$7/24$R cubes' = best-known keyed Keccak-$f[1600]$ cube distinguisher).}
 \label{tab:matrix}
 \scriptsize
-\setlength{\tabcolsep}{2.6pt}
+\setlength{\tabcolsep}{2.3pt}
 \begin{tabularx}{\textwidth}{>{\bfseries}l c c c c c c Y}
 \toprule
-Construction & 64\,B & Misuse & No RKA & 1-Use & Brk.\ In. & Depth & Primary Assumption / Failure Mode \\
+Construction & 64\,B & Misuse & No RKA & 1-Use & $\kh{\equiv}0$ PRF & Depth & Primary Assumptions and Failure Modes \\
 \midrule
-Classic NMAC~\cite{bellare2006nmac} & 3 (2k) & Yes & Yes & No & No & $2r$ & Two independent keys; chaining-value PRF $F_{\mathrm{cas}}$ \\
-HMAC-SHA-256~\cite{bellare2006nmac} & 5 (3c) & Yes & \textcolor{badink}{No} & No & No & $2r$ & Related-key PRF on $K\oplus\mathsf{ipad}/\mathsf{opad}$ \\
-Native BLAKE3~\cite{blake3spec} & \textbf{1} & Yes & Yes & No & No & $1r$ & Fixed-key 7r BLAKE3 TPRF (fastest short MAC) \\
-KMAC128/256~\cite{sp800185} & 1--2 & Yes & Yes & No & No & $1r$ & Single-pass keyed sponge ($7/24$r cubes) \\
-Poly1305 / GMAC & 0.1+1 & \textcolor{badink}{\textbf{No}} & Yes & Yes & N/A & N/A & \textcolor{badink}{Catastrophic key recovery on 1 reused nonce} \\
-SLH-DSA \texttt{PRF\_msg}~\cite{fips205} & 1--5 & Yes & S:Y/2:N & \textcolor{badink}{No} & \textcolor{badink}{No} & $1r$--$2r$ & Reused \texttt{SK.prf} touches $M$ even with fresh RNG \\
-\rowcolor{shade}
-\texttt{Hedged-1+Mix64$^*$} & 3 & Yes & Yes & \textcolor{okink}{\textbf{Yes}} & \textcolor{okink}{\textbf{Yes}} & $2r$ & Fixed-key TPRF (tree) or $F_{\mathrm{cas}}$ (MD); $\frac{q^2}{2^{w+1}}$ \\
-\rowcolor{shade}
-\texttt{Hedged-2-NMAC} & 4 & Yes & Yes & \textcolor{okink}{\textbf{Yes}} & \textcolor{okink}{\textbf{Yes}} & \textcolor{okink}{\textbf{$3r$}} & Same + Pass-0 immunity + $+1r$ outer; $\frac{q^2}{2^w}$ \\
+Classic NMAC~\cite{bck1996hmac,bellare2006nmac} & 3 (2k) & Yes & Yes & No & No & $2R$ & Two independent keys; chaining-value PRF $F_{\mathrm{cas}}$; fails if $\kh \equiv 0$ \\
+HMAC-SHA-256~\cite{rfc2104,bellare2006nmac} & 5 (3c) & Yes & No & No & No & $2R$ & Related-key PRF on $K\oplus\mathsf{ipad}/\mathsf{opad}$; $F_{\mathrm{cas}}$; fails if $\kh \equiv 0$ \\
+Native BLAKE3~\cite{blake3spec} & 1 & Yes & Yes & No & No & $1R$ & Fixed-key 7R BLAKE3 TPRF; single-pass exposure of $\mathsf{sk}$ to $M$ \\
+KMAC128/256~\cite{sp800185} & 1--2 & Yes & Yes & No & No & $1R$ & Keyed sponge; $7/24$R cubes on rate beside $\mathsf{sk}$ \\
+Poly1305 / GMAC~\cite{bernstein2005poly1305,sp80038d} & 0.1+1 & No & Yes & Yes & N/A & N/A & Info-theoretic AU + PRP on nonce; key recovery on 1 reused nonce \\
+SLH-DSA \texttt{PRF\_msg}~\cite{fips205} & 1--5 & Yes & S:Y/2:N & No & No & $1R$--$2R$ & Reused \texttt{SK.prf} touches $M$ even with fresh $\rho$; fails if inner $\equiv 0$ \\
+\midrule
+\texttt{Hedged-1+Mix64$^*$} & 3 & Yes & Yes & Yes & Yes & $2R$ & Fixed-key TPRF (tree) or $F_{\mathrm{cas}}$ (MD); stuck $\rho$ relies on $\kh$ CR; broken $\kh$ loses $M$-binding \\
+\texttt{Hedged-2-NMAC} & 4 & Yes & Yes & Yes & Yes & $3R$ & Same; $2\times$ fresh-$\rho$ birthday term; not robust to echoing $F_1$ (Prop.~\ref{prop:seps}.4) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\section{Honest Engineering Verdict: Where It Shines---and Where Not to Use It}
+\section{Applicability}
 \label{sec:verdict}
 
-Evaluating \texttt{Hedged-2-NMAC} stripped of hype yields three clear rules of thumb for protocol designers:
-
+The results of Sections~\ref{sec:seps}--\ref{sec:compare} separate three deployment regimes:
 \begin{enumerate}[leftmargin=1.6em,itemsep=3pt,topsep=3pt]
-  \item \textbf{Where \emph{not} to use \texttt{Hedged-1/2-NMAC}:} Do \emph{not} put a 3- or 4-call NMAC wrapper on high-rate short-packet AEAD or wire protocols (TLS records, WireGuard, QUIC, disk sectors) where messages are $64$--$1{,}500$\,B and nonce uniqueness is already strictly enforced by a counter. There, \texttt{Poly1305}, \texttt{GHASH}, or single-call native \texttt{BLAKE3::keyed\_hash} ($44.8$\,ns vs.\ $180.3$\,ns) is $3$--$4\times$ faster and completely appropriate.
-  \item \textbf{Where 3-call \texttt{Hedged-1-NMAC + Mix64$^*$} is the sweet spot:} General-purpose \textbf{nonce-misuse-resistant streaming MACs} on messages $\ge 1$\,KiB ($1.14\times$ at 1\,KiB; $1.00\times$ at 64\,KiB). It gives \texttt{Poly1305}-like ephemeral inner-key isolation under a healthy RNG, survives total failure of $\kh$, eliminates HMAC's related-key assumption, drops Bellare's chaining-value PRF assumption on keyed Merkle trees, and degrades gracefully to deterministic NMAC if randomness ever freezes.
-  \item \textbf{Where 4-call \texttt{Hedged-2-NMAC} clearly earns its 4th call:} Low-frequency, high-leverage secret derivations where a single $+45$\,ns compression call is unmeasurable yet decades-long cryptanalytic margin matters:
+  \item \textbf{High-rate short-packet AEAD and wire protocols:} At 64\,B, native \texttt{BLAKE3::keyed\_hash} is $2.95$--$4.00\times$ faster than \texttt{Hedged-1/2-NMAC} ($44.8$\,ns vs.\ $132.2$--$179.4$\,ns; Table~\ref{tab:bench}), narrowing to $1.13$--$1.19\times$ at 1\,KiB. When nonce uniqueness is already enforced by a protocol counter (TLS records, WireGuard, QUIC, disk sectors), the nonce-misuse properties of \texttt{Hedged-1/2-NMAC} are not exercised.
+  \item \textbf{3-call \texttt{Hedged-1-NMAC + $\mathsf{Mix64}^*$}:} Nonce-misuse-resistant streaming MACs on messages $\ge 1$\,KiB ($1.13\times$ at 1\,KiB; $1.00\times$ at 64\,KiB). With fresh uniform $\rho$, it derives a per-call inner key $K_{\mathrm{in}}$ and keeps outputs pseudorandom even if $\kh$ fails (without preserving message binding); with stuck $\rho$, it reduces to deterministic NMAC without HMAC's related-key assumption or (on keyed Merkle trees) Bellare's chaining-value PRF assumption.
+  \item \textbf{4-call \texttt{Hedged-2-NMAC}:} Low-frequency derivations of long-lived secrets where one extra compression call ($+47$\,ns scalar on M6) is small relative to the enclosing operation:
   \begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=1pt]
-    \item \emph{Hedged signature salt / nonce generation} (e.g., stateless hash-based signatures like SLINCS/BLINCS---$+0.0004\%$ of signing---or hedged EdDSA/Schnorr/ML-DSA), where RNG failure is historically fatal and signing keys outlive individual hash rounds;
-    \item \emph{Long-term master-key KDFs and handshake transcript combiners} mixing untrusted peer inputs with long-lived secrets;
-    \item \emph{Defense-in-depth migration wrappers} over shorter-round or legacy hash families where doubling the outer barrier ($3r$ vs.\ $2r$) buys concrete round margin at $0$ extra protocol complexity.
+    \item hedged signature salt / nonce generation: in SLINCS/BLINCS~\cite{blincs2026spec} (`[8,8,14]`, cached signing = $240{,}832$ compressions), the 4th call adds $1 / 240{,}832 \approx 0.0004\%$ compression work (motivating fault-attack hedging~\cite{aotz2020hedged}); in ECDSA/Schnorr schemes, hedging additionally mitigates nonce-reuse key recovery~\cite{bellare2009hedged};
+    \item long-term master-key KDFs and handshake transcript combiners mixing untrusted peer inputs with long-lived secrets;
+    \item wrappers over reduced-round or legacy hash families, where the second outer pass adds $1R$ outer depth at $+1$ compression call with no interface change.
   \end{itemize}
 \end{enumerate}
 
 \paragraph{Artifact provenance.}
-All ten Lean~4.36.0 theorems (\texttt{HedgedNmacSeparations.lean}, zero \texttt{sorryAx}, no Mathlib) and the C++ reduced-round ablation + M6 latency benchmark (\texttt{hedged\_ablation\_bench.cpp}) are published alongside this report for independent replay.
+The eleven standalone Lean~4.36.0 theorems (\texttt{HedgedNmacSeparations.lean}, SHA-256 \texttt{4c1896ca1513964f\ldots}, zero \texttt{sorryAx}, no Mathlib) and the C++ reduced-round ablation and M6 latency benchmark (\texttt{bench\_v2.cpp}) are hosted at \url{https://jasonhadler25.github.io/blincs-drafts/slincs-20261220-hub/hedged-2-nmac.html}.
 
-\begin{thebibliography}{9}\small\setlength{\itemsep}{1pt}
+\begin{thebibliography}{12}\small\setlength{\itemsep}{1pt}
+\bibitem{bck1996hmac} M.~Bellare, R.~Canetti, and H.~Krawczyk, ``Keying Hash Functions for Message Authentication,'' CRYPTO 1996.
+\bibitem{rfc2104} H.~Krawczyk, M.~Bellare, and R.~Canetti, \emph{HMAC: Keyed-Hashing for Message Authentication}, IETF RFC 2104, 1997 (NIST FIPS 198-1).
 \bibitem{bellare2006nmac} M.~Bellare, ``New Proofs for NMAC and HMAC: Security without Collision-Resistance,'' CRYPTO 2006 / J.\ Cryptol.\ 2015.
 \bibitem{gpr2014exact} P.~Ga\v{z}i, K.~Pietrzak, and M.~Ryb\'ar, ``The Exact PRF-Security of NMAC and HMAC,'' CRYPTO 2014.
 \bibitem{krawczyk2010hkdf} H.~Krawczyk, ``Cryptographic Extraction and Key Derivation: The HKDF Scheme,'' CRYPTO 2010.
 \bibitem{bbt2016amac} M.~Bellare, D.~J.~Bernstein, and S.~Tessaro, ``Hash-Function Based PRFs: AMAC and Its Multi-User Security,'' EUROCRYPT 2016.
+\bibitem{bernstein2005poly1305} D.~J.~Bernstein, ``The Poly1305-AES Message-Authentication Code,'' FSE 2005.
+\bibitem{sp80038d} NIST, \emph{Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC}, NIST SP 800-38D, 2007.
 \bibitem{bellare2009hedged} M.~Bellare et al., ``Hedged Public-Key Encryption,'' ASIACRYPT 2009.
 \bibitem{aotz2020hedged} D.~F.~Aranha, C.~Orlandi, A.~Takahashi, and G.~Zaverucha, ``Security of Hedged Fiat--Shamir Signatures under Fault Attacks,'' EUROCRYPT 2020.
 \bibitem{fips205} NIST, \emph{Stateless Hash-Based Digital Signature Standard (SLH-DSA)}, FIPS PUB 205, 2024.
 \bibitem{sp800185} J.~Kelsey, S.~Chang, and R.~Perlner, \emph{SHA-3 Derived Functions: cSHAKE, KMAC, TupleHash and ParallelHash}, NIST SP 800-185, 2016.
 \bibitem{blake3spec} J.~O'Connor, J.-P.~Aumasson, S.~Neves, and Z.~Wilcox-O'Hearn, \emph{BLAKE3: One Function, Fast Everywhere}, 2020.
-\bibitem{jonte2026three} D.~Jonte, \emph{A Three-Rule Interface for Symmetric Cryptography}, Working Paper (\texttt{a51ed21}), Dec.\ 21, 2026.
+\bibitem{blincs2026spec} Z.~Wilcox et al., \emph{BLINCS Specification} (SLINCS-128[BLAKE3]), working specification, Dec.\ 2026.
+\bibitem{jonte2026three} D.~Jonte, \emph{A Three-Rule Interface for Symmetric Cryptography}, non-peer-reviewed working paper (\texttt{f4a4425}), Dec.\ 21, 2026.
 \end{thebibliography}
 
 \end{document}
