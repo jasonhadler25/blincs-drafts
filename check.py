@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean isolated replay + 60 strict semantic controls + 35 kernel refutations for vnext-general (21 modules)."""
+"""Clean isolated replay + 63 strict semantic controls + 38 kernel refutations for vnext-general (22 modules)."""
 import hashlib, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -13,6 +13,7 @@ MODS = [
     "Mix64Prime", "VNextFreezeIntegration", "VNextByteLayouts",
     "VNextDeepReviewBreakthroughs",
     "VNextSelfDescribingH40AndTripwire",
+    "VNextZeroDoubleHMsgAndSlotGrind",
     "VNextMaster",
 ]
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
@@ -237,7 +238,16 @@ CONTROLS = [
      "(pt.extractLsb' 39 24, pt.extractLsb' 0 40)", 294, 312, "`simp` made no progress"),
     ("h40-rslot-const-not-bij", "VNextSelfDescribingH40AndTripwire",
      "def rSlotMask (r0 ctr : BitVec 32) : BitVec 32 := r0 ^^^ ctr",
-     "def rSlotMask (r0 ctr : BitVec 32) : BitVec 32 := ctr", 400, 425, "Type mismatch"),
+     "def rSlotMask (r0 ctr : BitVec 32) : BitVec 32 := ctr", 405, 435, "Type mismatch"),
+    ("zdouble-kmsg-overflow", "VNextZeroDoubleHMsgAndSlotGrind",
+     "28 + 4 + 16 ≤ 64 ∧ 28 + 4 + 18 ≤ 64 ∧ 28 + 4 + 20 ≤ 64 := by decide",
+     "28 + 4 + 16 ≤ 64 ∧ 28 + 4 + 18 ≤ 64 ∧ 28 + 4 + 33 ≤ 64 := by decide", 50, 58, "decide"),
+    ("zdouble-grind-bad-count", "VNextZeroDoubleHMsgAndSlotGrind",
+     "(List.finRange Jtot).countP A := by",
+     "(List.finRange Jtot).countP A + 1 := by", 215, 226, "Type mismatch"),
+    ("zdouble-rslot-fiber-two", "VNextZeroDoubleHMsgAndSlotGrind",
+     "(allBV w).countP (fun r0 => decide (r0 ^^^ ctr = y)) = 1 := by",
+     "(allBV w).countP (fun r0 => decide (r0 ^^^ ctr = y)) = 2 := by", 268, 280, "Type mismatch"),
 ]
 
 def run_controls(clean_dir: Path):
@@ -718,7 +728,7 @@ theorem refute_n160_H41_a12_valid :
 import VNextSelfDescribingH40AndTripwire
 open SlincsVNext.SelfDescH40
 theorem refute_ak_noaudit_is_rollback :
-    ¬ (classifyAudit 1#24 5#40 0#24 3#40 = .localRollback) := by decide
+    ¬ (classifyAudit (some (1#24, 5#40)) 0#24 3#40 = .localRollback) := by decide
 #print axioms refute_ak_noaudit_is_rollback
 """),
     ("refute-rslot-const-hides-ctr", "VNextSelfDescribingH40AndTripwire", """
@@ -730,6 +740,34 @@ theorem refute_rslot_const_hides_ctr :
   have h01 := (h 0#32 1#32 0#32).mp rfl
   exact (by decide : (0#32 : BitVec 32) ≠ 1#32) h01
 #print axioms refute_rslot_const_hides_ctr
+"""),
+    ("refute-static-D-resists-CR", "VNextZeroDoubleHMsgAndSlotGrind", """
+import VNextZeroDoubleHMsgAndSlotGrind
+open SlincsVNext.ZeroDoubleHMsg
+theorem refute_static_D_resists_CR :
+    ¬ (∀ (hS : Unit → Bool → Unit) (hF : Unit → Unit → Bool → Bool),
+        (∃ m1 m2, m1 ≠ m2 ∧ hS () m1 = hS () m2) →
+        ∃ R, hF () (hS () false) R ≠ hF () (hS () true) R) := by
+  intro h
+  obtain ⟨R, hne⟩ := h (fun _ _ => ()) (fun _ _ r => r) ⟨false, true, by decide, rfl⟩
+  exact hne (static_D_breaks_eTCR_via_offline_CR (fun _ _ => ()) (fun _ _ r => r) () false true rfl R)
+#print axioms refute_static_D_resists_CR
+"""),
+    ("refute-rslot-fiber-two", "VNextZeroDoubleHMsgAndSlotGrind", """
+import VNextZeroDoubleHMsgAndSlotGrind
+open SlincsVNext.ZeroDoubleHMsg
+theorem refute_rslot_fiber_two :
+    ¬ ((allBV 2).countP (fun r0 => decide (r0 ^^^ 1#2 = 3#2)) = 2) := by
+  rw [rSlot_xor_mask_uniform 1#2 3#2]; decide
+#print axioms refute_rslot_fiber_two
+"""),
+    ("refute-slotfilter-cover-two", "VNextZeroDoubleHMsgAndSlotGrind", """
+import VNextZeroDoubleHMsgAndSlotGrind
+open SlincsVNext.ZeroDoubleHMsg
+theorem refute_slotfilter_cover_two :
+    ¬ ((List.finRange 4).countP (fun f => decide (f = ⟨0, by decide⟩)) = 2) := by
+  rw [(slotFilter_r1_exact_cover (⟨0, by decide⟩ : Fin 4)).1]; decide
+#print axioms refute_slotfilter_cover_two
 """),
 ]
 

@@ -304,8 +304,9 @@ theorem twk_encrypt_decrypt_roundtrip (mask : BitVec 64) (devId : BitVec 24) (cn
     simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and, BitVec.getLsbD_append, Nat.zero_add]
     simp [hi]
 
-/-- Exact `20 B nonce || 8 B enc_meta || 4 B R_slot` byte/bit accounting, zero-`Double`
-`0x1/0x2/0x3/0xC/0xE` domain & `AuditKey` (`AK`) tag disjointness (`0=SK_PRF, 2=AK, 3=AK_MASK`),
+/-- Exact `20 B nonce || 8 B enc_meta || 4 B R_slot` byte/bit accounting (`r0 = out32[28..32)`
+so Core default sets `R = out32` verbatim with zero `AuditKey` code!), zero-`Double`
+`0x1/0x2/0x3/0xC/0xE` domain & `0xE` tag disjointness (`0=SK_PRF, 1=SK_TREE, 2=AK, 3=AK_MASK, 4=P`),
 `0xC K_msg` single-block fit (`R_msg 28B || shape4 4B || PK.root 16..20B ≤ 64 B`), and `SlotFilter`
 `r = 1` `(16, 8)` FORS exact `2^128` product. -/
 theorem ak_split_kmsg_and_r1_fors_exact :
@@ -314,40 +315,48 @@ theorem ak_split_kmsg_and_r1_fors_exact :
     (encodeH40 11 4 (.kdfDom 0x1 0) ≠ encodeH40 11 4 (.kdfDom 0xC 0) ∧
      encodeH40 11 4 (.kdfDom 0x2 0) ≠ encodeH40 11 4 (.kdfDom 0xC 0) ∧
      encodeH40 11 4 (.kdfDom 0x2 0) ≠ encodeH40 11 4 (.kdfDom 0x3 0) ∧
+     encodeH40 11 4 (.kdfDom 0xE 0) ≠ encodeH40 11 4 (.kdfDom 0xE 1) ∧
+     encodeH40 11 4 (.kdfDom 0xE 1) ≠ encodeH40 11 4 (.kdfDom 0xE 4) ∧
+     encodeH40 11 4 (.kdfDom 0xE 0) ≠ encodeH40 11 4 (.kdfDom 0xE 4) ∧
      encodeH40 11 4 (.kdfDom 0xE 0) ≠ encodeH40 11 4 (.kdfDom 0xE 2) ∧
      encodeH40 11 4 (.kdfDom 0xE 2) ≠ encodeH40 11 4 (.kdfDom 0xE 3)) ∧
     ((2 ^ 8) ^ 16 = 2 ^ 128) := by decide
 
-/-- Mutually exclusive `AuditKey` (`AK`) event classification when audited signers sample `device_id ≠ 0`
-(separating no-audit, contiguous monotonic advance, unobserved off-chain gap, local rollback, and cloned device). -/
+/-- Ordered Annex C `AuditKey` (`AK`) event classification relative to optional prior record
+`prev : Option (BitVec 24 × BitVec 40)` (distinguishing `noAudit`, `firstObserved`, `otherDevice`,
+`localRollback`, `monotonicNext`, and `unobservedGap`). -/
 inductive AuditEvent where
   | noAudit
+  | firstObserved
   | monotonicNext
   | unobservedGap
   | localRollback
-  | clonedDevice
+  | otherDevice
   deriving DecidableEq
 
-def classifyAudit (prevDev : BitVec 24) (prevCnt : BitVec 40)
+def classifyAudit (prev : Option (BitVec 24 × BitVec 40))
     (curDev : BitVec 24) (curCnt : BitVec 40) : AuditEvent :=
   if curDev == 0#24 then .noAudit
-  else if curDev != prevDev then .clonedDevice
-  else if curCnt.toNat ≤ prevCnt.toNat then .localRollback
-  else if curCnt.toNat == prevCnt.toNat + 1 then .monotonicNext
-  else .unobservedGap
+  else match prev with
+    | none => .firstObserved
+    | some (prevDev, prevCnt) =>
+      if curDev != prevDev then .otherDevice
+      else if curCnt.toNat ≤ prevCnt.toNat then .localRollback
+      else if curCnt.toNat == prevCnt.toNat + 1 then .monotonicNext
+      else .unobservedGap
 
 theorem ak_audit_classification_exact (d1 d2 : BitVec 24) (c1 c2 : BitVec 40)
     (hd2 : d2 ≠ 0#24) :
-    (d2 ≠ d1 → classifyAudit d1 c1 d2 c2 = .clonedDevice) ∧
-    (d2 = d1 → c2.toNat ≤ c1.toNat → classifyAudit d1 c1 d2 c2 = .localRollback) ∧
-    (d2 = d1 → c2.toNat = c1.toNat + 1 → classifyAudit d1 c1 d2 c2 = .monotonicNext) ∧
-    (d2 = d1 → c1.toNat + 1 < c2.toNat → classifyAudit d1 c1 d2 c2 = .unobservedGap) := by
+    (classifyAudit none d2 c2 = .firstObserved) ∧
+    (d2 ≠ d1 → classifyAudit (some (d1, c1)) d2 c2 = .otherDevice) ∧
+    (d2 = d1 → c2.toNat ≤ c1.toNat → classifyAudit (some (d1, c1)) d2 c2 = .localRollback) ∧
+    (d2 = d1 → c2.toNat = c1.toNat + 1 → classifyAudit (some (d1, c1)) d2 c2 = .monotonicNext) ∧
+    (d2 = d1 → c1.toNat + 1 < c2.toNat → classifyAudit (some (d1, c1)) d2 c2 = .unobservedGap) := by
   have h0 : (d2 == 0#24) = false := beq_false_of_ne hd2
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨by unfold classifyAudit; simp [h0], ?_, ?_, ?_, ?_⟩
   · intro hne; unfold classifyAudit; simp [h0, bne_iff_ne, hne]
   · intro heq hle; subst heq; unfold classifyAudit; simp [h0, hle]
-  · intro heq hnext; subst heq; unfold classifyAudit
-    simp [h0, hnext]
+  · intro heq hnext; subst heq; unfold classifyAudit; simp [h0, hnext]
   · intro heq hgap; subst heq; unfold classifyAudit
     have hnot1 : ¬ (c2.toNat ≤ c1.toNat) := by omega
     have hnot2 : ¬ (c2.toNat = c1.toNat + 1) := by omega
@@ -399,12 +408,12 @@ theorem twkHedgedInput_injective {meta1 meta2 ctx1 ctx2 m1 m2 : List (BitVec 8)}
 def rSlotMask (r0 ctr : BitVec 32) : BitVec 32 := r0 ^^^ ctr
 
 /-- `R_slot = r0 ⊕ ctr` is bijective in both `r0` (uniform mask hides `ctr` perfectly) and `ctr`
-(distinct counters hit distinct slots), and `r0 = out[20..24)` is disjoint from `nonce = out[0..20)`
-inside the single 32-byte `Hedged-2-NMAC` output (`20 + 4 = 24 ≤ 32`). -/
+(distinct counters hit distinct slots), and `r0 = out[28..32)` is disjoint from `R_msg = out[0..28)`
+(`nonce = out[0..20)`, `enc_meta = out[20..28)`) inside the 32-byte `Hedged-1-NMAC` output (`20 + 8 + 4 = 32`). -/
 theorem rSlot_mask_bijective_and_disjoint :
     (∀ r0 r0' ctr : BitVec 32, rSlotMask r0 ctr = rSlotMask r0' ctr ↔ r0 = r0') ∧
     (∀ r0 ctr ctr' : BitVec 32, rSlotMask r0 ctr = rSlotMask r0 ctr' ↔ ctr = ctr') ∧
-    (20 + 4 ≤ 32 ∧ 20 ≤ 20) := by
+    (20 + 8 + 4 = 32 ∧ 28 + 4 = 32) := by
   refine ⟨?_, ?_, by decide⟩
   · intro r0 r0' ctr
     refine ⟨fun h => ?_, fun h => h ▸ rfl⟩

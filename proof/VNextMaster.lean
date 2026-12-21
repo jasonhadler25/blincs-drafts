@@ -18,6 +18,7 @@ import VNextFreezeIntegration
 import VNextByteLayouts
 import VNextDeepReviewBreakthroughs
 import VNextSelfDescribingH40AndTripwire
+import VNextZeroDoubleHMsgAndSlotGrind
 
 /-!
 Top-level composition certificates for SLINCS vNext (`#150, #152–#156` + DJB Panel B structural fixes),
@@ -491,6 +492,21 @@ theorem vnext_self_describing_h40_and_tripwire :
    fun {_ _ _ _ _ _} hm1 hm2 hc1 hc2 heq => SlincsVNext.SelfDescH40.twkHedgedInput_injective hm1 hm2 hc1 hc2 heq,
    SlincsVNext.SelfDescH40.rSlot_mask_bijective_and_disjoint.1⟩
 
+/-- Joint Zero-`Double` 3-Step `H_msg` & Conditioned `R_slot` Epoch-Grinding Certificate (Module 22). -/
+theorem vnext_zero_double_hmsg_and_slot_grind :
+    (28 + 4 + 16 ≤ 64 ∧ 28 + 4 + 18 ≤ 64 ∧ 28 + 4 + 20 ≤ 64) ∧
+    (∀ {F Jtot : Nat} (A : Fin Jtot → Bool) (f : Fin F),
+      (SlincsVNext.ZeroDoubleHMsg.allDigests F Jtot).countP (fun p => A p.2 && decide (p.1 = f)) =
+      (List.finRange Jtot).countP A) ∧
+    (∀ {w : Nat} (ctr y : BitVec w),
+      (SlincsVNext.ZeroDoubleHMsg.allBV w).countP (fun r0 => decide (r0 ^^^ ctr = y)) = 1) ∧
+    (∀ {F : Nat} (target : Fin F),
+      (List.finRange F).countP (fun f => decide (f = target)) = 1 ∧ (2 ^ 8) ^ 16 = 2 ^ 128) :=
+  ⟨SlincsVNext.ZeroDoubleHMsg.kMsgBlock_fits_64B,
+   fun A f => SlincsVNext.ZeroDoubleHMsg.grind_preserves_fors_uniformity A f,
+   fun ctr y => SlincsVNext.ZeroDoubleHMsg.rSlot_xor_mask_uniform ctr y,
+   fun target => SlincsVNext.ZeroDoubleHMsg.slotFilter_r1_exact_cover target⟩
+
 end SlincsVNext.Master
 
 open SlincsVNext.Master
@@ -508,3 +524,4 @@ open SlincsVNext.Master
 #print axioms vnext_byte_layouts_and_codecs
 #print axioms vnext_deep_review_breakthroughs
 #print axioms vnext_self_describing_h40_and_tripwire
+#print axioms vnext_zero_double_hmsg_and_slot_grind
