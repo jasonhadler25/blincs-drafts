@@ -34,14 +34,14 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font:13
 <div class="kicker">20 December 2026 &nbsp;/&nbsp; Signed-Out Private Review Hub &nbsp;/&nbsp; Zero Upstream Changes</div>
 <h1>SLINCS vNext · Proof Core, Reduction &amp; Comparison</h1>
 <p class="deck">Self-contained signed-out review bundle covering: (1) the 16-module Mathlib-free Lean 4.36.0 SLINCS vNext proof core, (2) the decluttered SLINCS Security Reduction + 5 surgical PRs + 66-case interval certifier, and (3) the separate BLINCS Comparison matched-<code>(N, q)</code> draft. Nothing has been pushed or edited on upstream repositories.</p>
-<p style="margin-top:12px"><a class="btn pri" href="chronological.html">Browse Strictly Chronological Log of All Patches &amp; Comments (PRs #2–#11)</a></p>
+<p style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn pri" href="prefreeze.html">NEW: Pre-Freeze Audit &amp; Decision Packet (10 Fixes)</a><a class="btn" href="pr11-to-pr12-diff.html">PR #12 Visual Diff (#11&rarr;#12)</a><a class="btn" href="chronological.html">Chronological PR Log</a></p>
 </div></header>
 <main class="wrap">
 
 <section>
 <h2>1 · SLINCS vNext Lean 4.36.0 Proof Core (16 Modules · Mathlib-Free)</h2>
 <div class="spine">
-  <strong>Clean replay receipt:</strong> <code>16/16</code> modules compiled from source with <code>-DwarningAsError=true</code> · <code>145</code> verbatim <code>#print axioms</code> reports (strictly <code>⊆ {propext, Classical.choice, Quot.sound}</code>, <code>0 sorryAx</code>) · <code>44/44</code> semantic controls rejected · <code>23/23</code> kernel <code>¬Mutant</code> refutations proved · manifest SHA-256 <code>71c3f1feae0247af…</code>.
+  <strong>Clean replay receipt:</strong> <code>18/18</code> modules compiled from source with <code>-DwarningAsError=true</code> · <code>178</code> verbatim <code>#print axioms</code> reports (strictly <code>⊆ {propext, Classical.choice, Quot.sound}</code>, <code>0 sorryAx</code>) · <code>50/50</code> semantic controls rejected · <code>27/27</code> kernel <code>¬Mutant</code> refutations proved · manifest SHA-256 <code>a4c9227a66e67858…</code>.
 </div>
 <div class="cards" style="margin-top:14px">
   <div class="card">

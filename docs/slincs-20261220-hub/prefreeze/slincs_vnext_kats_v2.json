@@ -1,0 +1,86 @@
+{
+  "spec_version": "vnext-prefreeze-v2",
+  "canon_headers_hex": {
+    "b3_128_h30": "01040000",
+    "shake256_128_h30": "01240000",
+    "b3_160_h35": "61050000"
+  },
+  "n144_wots_72_fold_kats": {
+    "carry_greedy": {
+      "calls": 36,
+      "passes": 5,
+      "schedule": [
+        [
+          72,
+          24,
+          0
+        ],
+        [
+          24,
+          8,
+          0
+        ],
+        [
+          8,
+          2,
+          2
+        ],
+        [
+          4,
+          1,
+          1
+        ],
+        [
+          2,
+          1,
+          0
+        ]
+      ],
+      "root_hex": "45bb25eb23c34a5d04c5a0dd481b7a41f973"
+    },
+    "eager_rem": {
+      "calls": 36,
+      "passes": 4,
+      "schedule": [
+        [
+          72,
+          24,
+          0
+        ],
+        [
+          24,
+          8,
+          0
+        ],
+        [
+          8,
+          3,
+          0
+        ],
+        [
+          3,
+          1,
+          0
+        ]
+      ],
+      "root_hex": "36980f0ba7333ab5a77ae350fd412210b257"
+    }
+  },
+  "tweak_examples_hex": {
+    "0x6_max_128_h35": "0x18ffffffffef7ff",
+    "0x6_max_160_h35": "0x18fffffffff1fff",
+    "0x9_max": "0x2405fffffffff43",
+    "0xB_max": "0x2c0002fffffffff"
+  },
+  "dom0x1_B_hex": "505152535455565758595a5b5c5d5e5f01040000000000000000000000000000",
+  "parse_X_160_h35": {
+    "J": 5035201029,
+    "fidx_first4": [
+      2247,
+      166,
+      3500,
+      3828
+    ],
+    "bits_used": 251
+  }
+}

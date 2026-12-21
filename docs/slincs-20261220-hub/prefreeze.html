@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>SLINCS vNext · Pre-Freeze Audit &amp; Decision Packet</title>
+<style>
+:root{--ink:#1c2e34;--muted:#50636a;--teal:#006961;--line:#d3ded9;--accent:#a13e1c;--paper:#fdfcf8;--shade:#eff5f2;--serif:Charter,'Iowan Old Style',Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16.5px/1.58 var(--serif)}
+header{border-top:6px solid var(--accent);background:#f3f5ed;border-bottom:1px solid var(--line);padding:26px 24px}
+.wrap{max-width:1100px;margin:auto;padding:0 22px}header .wrap{padding:0}
+.kicker{font:700 12px/1.3 var(--sans);letter-spacing:.11em;text-transform:uppercase;color:var(--accent)}
+h1{margin:.2em 0 .18em;font-size:clamp(26px,4vw,38px);line-height:1.12}
+.deck{color:var(--muted);font:15px/1.5 var(--sans);max-width:74ch;margin:0}
+.nav{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px;font-family:var(--sans)}
+.btn{display:inline-block;padding:7px 12px;border-radius:5px;border:1px solid var(--teal);color:var(--teal);text-decoration:none;font-weight:600;font-size:13.5px}
+.btn.pri{background:var(--teal);color:#fff}
+main{padding:24px 0 56px}
+h2{font:700 13px/1.3 var(--sans);letter-spacing:.11em;text-transform:uppercase;color:var(--accent);margin:2rem 0 .8rem;padding-bottom:6px;border-bottom:2px solid var(--teal)}
+.banner{background:#fff3ec;border-left:4px solid var(--accent);padding:14px 18px;border-radius:5px;font:15px/1.5 var(--sans)}
+.tscroll{overflow-x:auto;border:1px solid var(--line);border-radius:7px;background:#fff}
+table{width:100%;border-collapse:collapse;font:14px/1.45 var(--sans)}
+th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #e2eae6}
+th{background:#e1ede7;color:#1b4142;font-size:12.5px}tr:last-child td{border-bottom:0}
+code{font:12.8px/1.38 var(--mono);background:#edf3f0;padding:1px 4px;border-radius:3px}
+.tag-b{display:inline-block;background:#fde2e1;color:#8a1c1c;font:700 11.5px var(--sans);padding:2px 6px;border-radius:3px}
+.tag-p{display:inline-block;background:#fef3c7;color:#92400e;font:700 11.5px var(--sans);padding:2px 6px;border-radius:3px}
+ul.dec{background:var(--shade);border-radius:7px;padding:16px 20px 16px 36px;font:15px/1.55 var(--sans)}
+footer{margin-top:38px;padding-top:14px;border-top:1px solid var(--line);font:13px/1.5 var(--sans);color:var(--muted)}
+</style></head><body>
+<header><div class="wrap">
+<div class="kicker">21 December 2026 &nbsp;/&nbsp; Autonomous Pre-Freeze Audit &nbsp;/&nbsp; Zero Upstream Changes</div>
+<h1>SLINCS vNext · Pre-Freeze Audit &amp; Decision Packet</h1>
+<p class="deck">Two independent fresh-context adversarial audits (<strong>Claude Opus</strong> &amp; <strong>Gemini Neon</strong>) tried to break the unified SLINCS vNext spec before freeze, backed by <strong>18 Mathlib-free Lean 4.36.0 modules</strong> and an executable Python reference with deterministic KATs.</p>
+<div class="nav">
+  <a class="btn pri" href="prefreeze/PREFREEZE_AUDIT_SUMMARY.md">Summary (.md)</a>
+  <a class="btn" href="prefreeze/adv-opus.md">Full Opus Audit</a>
+  <a class="btn" href="prefreeze/adv-neon.md">Full Neon Audit</a>
+  <a class="btn" href="prefreeze/slincs_vnext_ref_v2.py">Python Ref v2</a>
+  <a class="btn" href="prefreeze/slincs_vnext_kats_v2.json">KATs v2 (.json)</a>
+  <a class="btn" href="index.html">&larr; Review Hub</a>
+</div>
+</div></header>
+<main class="wrap">
+
+<div class="banner">
+  <strong>Verdict: Hold freeze until the 10 consensus fixes below are locked in.</strong>
+  All core arithmetic checked out (<code>6,656 B</code>, <code>5,079,039 KG</code>, <code>21/5/36/9/40/9</code> folds, <code>251/256 b</code> digest parse at <code>N=160, H=35</code>, and <strong>12/12 exact CNS binomial capacities</strong> verified inside Lean 4.36.0 via factorial ratios). Both auditors independently caught subtle, irreversible encoding &amp; reduction traps.
+</div>
+
+<section>
+<h2>1 · 10 Consensus Pre-Freeze Fixes (Opus + Neon)</h2>
+<div class="tscroll"><table>
+<thead><tr><th>#</th><th>Severity</th><th>Issue</th><th>Exact Fix</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><span class="tag-b">Blocker</span></td><td><strong><code>N=144</code> WOTS <code>m=72, k=3</code> fold ambiguity</strong> — carry-greedy (5 passes) vs. eager-remainder (4 passes) both cost 36 calls yet produce different roots (proved in Lean &amp; Python KATs).</td><td>Pin one rule + remainder placement (<code>hashed || carried</code>) + 72-leaf KAT.</td></tr>
+<tr><td>2</td><td><span class="tag-b">Blocker</span></td><td><strong><code>0x6</code> legacy overflow &amp; heap leaf inclusion</strong> — legacy <code>(h, u)</code> overflows 54 b at <code>N=144, H=35</code> (55 b) &amp; <code>N=160, H=34..35</code> (55–56 b); draft heap range included leaves.</td><td>Use <strong>internal-only 1-indexed heaps</strong>: <code>0x6 ∈ [1, 2<sup>a</sup>−1]</code>, <code>0xB ∈ [1, 2<sup>hℓ</sup>−1]</code>; <code>0</code> invalid, root = 1.</td></tr>
+<tr><td>3</td><td><span class="tag-b">Blocker</span></td><td><strong>Unspecified global tweak bit offsets</strong> (and <code>d=4</code> overflows if <code>tree</code> + <code>leaf</code> are separate).</td><td>Freeze fixed LSB-first <code>u64 LE</code> layout independent of <code>(N, H, g)</code> — <strong>all ≤ 52 b</strong>; bits <code>[63:58]=0</code> MUST-reject.</td></tr>
+<tr><td>4</td><td><span class="tag-b">Blocker</span></td><td><strong><code>SLINCS-s</code> zero-padding forgery trap</strong> on non-BLAKE3 primitives (<code>M</code>, <code>M||0x00</code> collide without <code>|M|</code>).</td><td>Define <code>SLINCS-s</code> strictly as an identical-output fast-path of <code>Π_msg</code> for <code>|M| ≤ 64 B</code>. Cap <code>|M| &lt; 2<sup>61</sup> B</code> globally.</td></tr>
+<tr><td>5</td><td><span class="tag-b">Blocker</span></td><td><strong>21-bit header cannot hold <code>g ∈ {1,2,6,7,8,10}</code></strong>; redundant fields allow aliases; cross-profile <code>P</code>-reuse aliases layers 1–2.</td><td>Canonical <strong>32-bit LE header</strong> <code>ver(4)|sec(2)|H−14(5)|primId(8)|mode(1)|0(12)</code>; derive <code>d, hℓ, g</code>; reject <code>(SHAKE128, N≥144)</code>; define <code>0xD</code> (SK) &amp; <code>0xE</code> (PK); pack <code>hdr</code> in <code>0x1</code>.</td></tr>
+<tr><td>6</td><td><span class="tag-b">Blocker</span></td><td><strong><code>0x8</code> included in <code>Mix64'</code> range</strong> &amp; ambiguous <code>rotl128</code> byte order.</td><td>Restrict <code>Mix64'</code> to <code>0x5–0x7, 0x9–0xB</code> (exclude <code>0x8</code>); specify <code>out[j] = in[(j−s) mod 16]</code> + KATs.</td></tr>
+<tr><td>7</td><td><span class="tag-b">Blocker</span></td><td><strong>Per-primitive byte layouts missing</strong> (esp. Dual-pipe SHA-256 CV/IV separation &amp; HMAC-style <code>Π_msg</code>).</td><td>Add normative byte-exact binding table + KATs for every claimed primitive (or defer SHA-256).</td></tr>
+<tr><td>8</td><td><span class="tag-b">Blocker</span></td><td><strong>Hidden-state wording</strong> (<code>L_out ≤ W−2N</code> vs. <code>L_prim=256</code> at <code>N=144,160</code>).</td><td>Restate normatively as <code>g = ⌊min(L_prim, W−2N) / N⌋ ≥ 1</code> (plus sponge <code>c ≥ 2N</code>).</td></tr>
+<tr><td>9</td><td><span class="tag-b">Blocker</span></td><td><strong>Missing <code>X → (J, fidx)</code> bit order</strong>, domain→key table, <code>Π_PRF |X| ∈ {0,32,64}</code>, and <code>VK</code> format.</td><td>Pin LE bit-stream (<code>J</code> first, then <code>fidx<sub>0..k−1</sub></code>, high bits ignored) + explicit domain→key table.</td></tr>
+<tr><td>10</td><td><span class="tag-p">Proof</span></td><td><strong><code>PK.root</code>-in-<code>0x1</code> vs. 1-stage <code>ITSR</code></strong>, 128-b classical BUFF-CEO cap at <code>N&gt;128</code>, and <code>+2</code> vs. <code>+3</code> Verify delta.</td><td>Use 2-stage <code>ITSR-ctx</code> (committed <code>root||hdr</code>); state 128-b BUFF-CEO cap explicitly; reconcile <code>562</code> vs <code>563</code>.</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>2 · Five Quick Decisions Needed Before Freeze</h2>
+<ul class="dec">
+  <li><strong><code>m=72, k=3</code> fold rule:</strong> Eager-remainder (4 passes, matches paper) vs. carry-greedy (5 passes, matches <code>KFold.lean</code>)?</li>
+  <li><strong><code>DoubleAB</code> scope:</strong> Keep on <code>0x1/0x2</code> and drop on PRF domains <code>0x3/0xC</code> (Opus rec.), or keep uniformly?</li>
+  <li><strong><code>VK</code> wire format:</strong> Embed 4-byte <code>hdr</code> (<code>hdr || P || root</code>, <code>36+n B</code>) vs. OID-typed <code>P || root</code> (<code>32+n B</code>) with <code>0xE</code> + <code>hdr</code>-in-<code>0x1</code>?</li>
+  <li><strong>Dual-pipe SHA-256:</strong> Freeze exact CV/IV separation + HMAC-style <code>Π_msg</code> now, or defer?</li>
+  <li><strong>SHAKE Row-0 tweak duplication:</strong> Normative for all sponges or optional hardening?</li>
+</ul>
+</section>
+
+<section>
+<h2>3 · All Open Review PRs &amp; Visual Side-by-Side Diffs (Zero Raw LaTeX)</h2>
+<div class="tscroll"><table>
+<thead><tr><th>PR</th><th>Topic</th><th>Visual Diff View</th></tr></thead>
+<tbody>
+<tr><td><a href="https://github.com/jasonhadler25/blincs-drafts/pull/12">#12</a></td><td>Patch 04c: Option B + Tier-A Editorial Pass &amp; 3 New Diagrams (replaces #11)</td><td><a href="pr11-to-pr12-diff.html">Delta (#11→#12)</a> · <a href="pr12-diff.html">Full diff</a> · <a href="pr12-BLINCS_SECURITY_REDUCTION.pdf">PDF</a></td></tr>
+<tr><td><a href="https://github.com/jasonhadler25/blincs-drafts/pull/10">#10</a></td><td>SLINCS vNext Lean 4.36.0 Proof Core (18 Mathlib-free modules, 178 reports, 50/50 controls, 27/27 refutations, 0 sorryAx, manifest <code>a4c9227a66e67858…</code>)</td><td><a href="https://github.com/jasonhadler25/blincs-drafts/pull/10">PR #10</a></td></tr>
+<tr><td><a href="https://github.com/jasonhadler25/blincs-drafts/pull/9">#9</a></td><td>Comparison Paper: Matched-<code>(N, q)</code> Table 16 &amp; Fig. 3 + White-Box Levers</td><td><a href="pr9-diff.html">Side-by-side diff</a></td></tr>
+<tr><td><a href="https://github.com/jasonhadler25/blincs-drafts/pull/2">#2</a></td><td>Patch 02: Proof &amp; Scope Precisions</td><td><a href="pr2-diff.html">Side-by-side diff</a></td></tr>
+<tr><td><a href="https://github.com/jasonhadler25/blincs-drafts/pull/3">#3</a></td><td>Patch 03: Quantum Cost Boundaries</td><td><a href="pr3-diff.html">Side-by-side diff</a></td></tr>
+<tr><td><a href="https://github.com/jasonhadler25/blincs-drafts/pull/6">#6</a></td><td>Patch 06: Appendix A Multi-User <code>SM-DSPR</code> Corollary</td><td><a href="pr6-diff.html">Side-by-side diff</a></td></tr>
+<tr><td><a href="https://github.com/jasonhadler25/blincs-drafts/pull/7">#7</a></td><td>Patch 07: Appendix B 66-Case FORS Table &amp; Certifier</td><td><a href="pr7-diff.html">Side-by-side diff</a></td></tr>
+</tbody></table></div>
+</section>
+
+<footer><a href="index.html">&larr; Back to Review Hub</a> · <a href="chronological.html">Chronological PR Log</a> · Zero upstream edits.</footer>
+</main></body></html>
