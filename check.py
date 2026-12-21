@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean isolated replay + 53 strict semantic controls + 29 kernel refutations for vnext-general (19 modules)."""
+"""Clean isolated replay + 56 strict semantic controls + 32 kernel refutations for vnext-general (20 modules)."""
 import hashlib, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -11,6 +11,7 @@ MODS = [
     "GeneralTree", "GeneralExtract", "GeneralUD",
     "BinaryDualParity", "ProfileAndRootBinding", "SetupBarrierAndTwoParam",
     "Mix64Prime", "VNextFreezeIntegration", "VNextByteLayouts",
+    "VNextDeepReviewBreakthroughs",
     "VNextMaster",
 ]
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
@@ -199,22 +200,31 @@ CONTROLS = [
      "8 % 8 = 0 ∧ 32 % 8 = 0 ∧ 40 % 8 = 0 ∧ 65 % 8 = 0 := by decide", 293, 300, "decide"),
     ("freeze-wrong-shake128-g11", "VNextFreezeIntegration",
      "(groupWidth 1600 1344 128 = 10 ∧ 256 < 2 * 144 ∧ 256 < 2 * 160) := by decide",
-     "(groupWidth 1600 1344 128 = 11 ∧ 256 < 2 * 144 ∧ 256 < 2 * 160) := by decide", 128, 138, "decide"),
+     "(groupWidth 1600 1344 128 = 11 ∧ 256 < 2 * 144 ∧ 256 < 2 * 160) := by decide", 136, 150, "decide"),
     ("freeze-header-overflow-19b", "VNextFreezeIntegration",
      "packCanonHeader32 p < 2 ^ 20 ∧ packCanonHeader32 p < 2 ^ 32 := by",
-     "packCanonHeader32 p < 2 ^ 19 ∧ packCanonHeader32 p < 2 ^ 32 := by", 100, 108, "omega could not prove"),
+     "packCanonHeader32 p < 2 ^ 19 ∧ packCanonHeader32 p < 2 ^ 32 := by", 108, 122, "omega could not prove"),
     ("freeze-legacy-0x6-fits-160", "VNextFreezeIntegration",
      "(54 < 35 + 5 + 4 + 11) ∧ (54 < 34 + 5 + 4 + 12) ∧ (54 < 35 + 5 + 4 + 12) := by decide",
-     "(54 < 35 + 5 + 4 + 11) ∧ (54 < 34 + 5 + 4 + 12) ∧ (35 + 5 + 4 + 12 ≤ 54) := by decide", 168, 176, "decide"),
+     "(54 < 35 + 5 + 4 + 11) ∧ (54 < 34 + 5 + 4 + 12) ∧ (35 + 5 + 4 + 12 ≤ 54) := by decide", 174, 194, "decide"),
     ("byte-zeroPad64-no-collision", "VNextByteLayouts",
      "m1 ≠ m2 ∧ zeroPad64 m1 = zeroPad64 m2 := by decide",
-     "m1 ≠ m2 ∧ zeroPad64 m1 ≠ zeroPad64 m2 := by decide", 79, 86, "decide"),
+     "m1 ≠ m2 ∧ zeroPad64 m1 ≠ zeroPad64 m2 := by decide", 96, 110, "decide"),
     ("byte-mix64p-includes-0x8", "VNextByteLayouts",
      "theorem mix64p_excludes_0x8 : mix64pEligible 0x8 = false := by decide",
-     "theorem mix64p_excludes_0x8 : mix64pEligible 0x8 = true := by decide", 102, 108, "decide"),
-    ("byte-digest-tightest-250", "VNextByteLayouts",
-     "(35 - 9) + 25 * 9 = 251 := by decide",
-     "(35 - 9) + 25 * 9 = 250 := by decide", 220, 228, "decide"),
+     "theorem mix64p_excludes_0x8 : mix64pEligible 0x8 = true := by decide", 118, 130, "decide"),
+    ("byte-digest-tightest-254", "VNextByteLayouts",
+     "35 + 22 * 10 = 255 ∧ 35 + 25 * 9 = 260 ∧ 256 < 260 := by decide",
+     "35 + 22 * 10 = 254 ∧ 35 + 25 * 9 = 260 ∧ 256 < 260 := by decide", 230, 246, "decide"),
+    ("deep-mix64star-bad-det", "VNextDeepReviewBreakthroughs",
+     "evalPoly_2x2_zero_kernel [48, 104, 120] [56, 88, 120] [32, 96] [8, 40, 80]",
+     "evalPoly_2x2_zero_kernel [48, 104] [56, 88] [32, 96] [8, 40]", 183, 192, "decide"),
+    ("deep-keccak-rot24-0nl", "VNextDeepReviewBreakthroughs",
+     "((List.range 32).all fun m => 1 ≤ chiRowExtraNL [1, 4] m) = true ∧",
+     "((List.range 32).all fun m => 2 ≤ chiRowExtraNL [1, 4] m) = true ∧", 248, 258, "decide"),
+    ("deep-door3-not-nodup", "VNextDeepReviewBreakthroughs",
+     "ys = [0, 3, 4, 2] ∧ ys.Nodup ∧ 64 + 64 = 128",
+     "ys = [0, 3, 4, 2] ∧ ys.Nodup ∧ 64 + 64 = 129", 262, 272, "decide"),
 ]
 
 def run_controls(clean_dir: Path):
@@ -652,6 +662,35 @@ theorem refute_mix64p_includes_0x8 :
     ¬ (mix64pEligible 0x8 = true) := by
   rw [mix64p_excludes_0x8]; decide
 #print axioms refute_mix64p_includes_0x8
+"""),
+    ("refute-mix64pp-hi2child-zero-kernel", "VNextDeepReviewBreakthroughs", """
+import VNextDeepReviewBreakthroughs
+open SlincsVNext.Mix64Prime SlincsVNext.DeepReview
+theorem refute_mix64pp_hi2child_zero_kernel :
+    ¬ (∀ c2 c3 : Lane, (mix64PP (0, 0, c2, c3)).1 = 0 ∧ (mix64PP (0, 0, c2, c3)).2.1 = 0 → c2 = 0 ∧ c3 = 0) := by
+  intro h
+  have hf := mix64PP_64bit_fixed_point 1#64
+  have h01 : (mix64PP (0, 0, 0, dup64 1#64)).1 = 0 ∧ (mix64PP (0, 0, 0, dup64 1#64)).2.1 = 0 := by
+    rw [hf]; exact ⟨rfl, rfl⟩
+  have hzero := (h 0 (dup64 1#64) h01).2
+  exact (by decide : dup64 1#64 ≠ 0) hzero
+#print axioms refute_mix64pp_hi2child_zero_kernel
+"""),
+    ("refute-mix64pp-2child-a0-inj", "VNextDeepReviewBreakthroughs", """
+import VNextDeepReviewBreakthroughs
+open SlincsVNext.Mix64Prime SlincsVNext.DeepReview
+theorem refute_mix64pp_2child_a0_inj :
+    ¬ (∀ c1 : Lane, (mix64PP (0, c1, 0, 0)).1 = 0 → c1 = 0) := by
+  intro h
+  have h0 := h (dup64 1#64) (mix64PP_2child_a0_silent 1#64)
+  exact (by decide : dup64 1#64 ≠ 0) h0
+#print axioms refute_mix64pp_2child_a0_inj
+"""),
+    ("refute-160-H35-a9-k25-fits-256", "VNextByteLayouts", """
+import VNextByteLayouts
+open SlincsVNext.ByteLayouts
+theorem refute_160_H35_a9_k25_fits_256 : ¬ (35 + 25 * 9 ≤ 256) := by decide
+#print axioms refute_160_H35_a9_k25_fits_256
 """),
 ]
 

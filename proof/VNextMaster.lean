@@ -16,6 +16,7 @@ import SetupBarrierAndTwoParam
 import Mix64Prime
 import VNextFreezeIntegration
 import VNextByteLayouts
+import VNextDeepReviewBreakthroughs
 
 /-!
 Top-level composition certificates for SLINCS vNext (`#150, #152–#156` + DJB Panel B structural fixes),
@@ -57,7 +58,7 @@ theorem vnext_canonical_profiles_and_tweaks :
     (∀ P ∈ [slincs128_1e3, slincs128_1e6, slincs128_1e9, slincs128_2e9,
             slincs128_32e9, slincs144_1e9, slincs160_1e9],
       P.Valid ∧
-      (∀ s : Site P, s.Legal → encode s / 2 ^ 54 = s.dom ∧ encode s < 14 * 2 ^ 54 ∧ 64 * encode s + 31 < 2 ^ 64) ∧
+      (∀ s : Site P, s.Legal → encode s / 2 ^ 54 = s.dom ∧ encode s < 15 * 2 ^ 54 ∧ 64 * encode s + 31 < 2 ^ 64) ∧
       (∀ s1 s2 : Site P, s1.Legal → s2.Legal → encode s1 = encode s2 → s1 = s2) ∧
       (∀ dom tag1 tag2, isDoubleDom dom → tag1 < 2 ^ 53 → tag2 < 2 ^ 53 →
         encode (pass0Site P dom tag1) ≠ encode (pass1Site P dom tag2)) ∧
@@ -419,10 +420,11 @@ theorem vnext_freeze_integration :
     SlincsVNext.FreezeIntegration.groupWidth_canonical_matrix.2.2.1⟩,
    SlincsVNext.FreezeIntegration.pad32WithHdr_injective⟩
 
-/-- Joint Byte-Layout, Anti-Forgery & Two-Stage Binding Certificate (Module 19). -/
+/-- Joint Byte-Layout, Anti-Forgery & Two-Stage Binding Certificate (Module 19, post-#10 audit fixes). -/
 theorem vnext_byte_layouts_and_codecs :
     (∀ d ∈ [0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xA, 0xB],
-      SlincsVNext.ByteLayouts.domainPayloadBits d ≤ 52 ∧ d < 64) ∧
+      SlincsVNext.ByteLayouts.domainPayloadBits d ≤ 53 ∧
+      SlincsVNext.ByteLayouts.domainPayloadBits d ≤ 54 ∧ d < 16) ∧
     (∀ m1 m2 : List (BitVec 8), m1.length ≤ 64 → m2.length ≤ 64 →
       SlincsVNext.ByteLayouts.encodeShortBound m1 =
       SlincsVNext.ByteLayouts.encodeShortBound m2 → m1 = m2) ∧
@@ -431,12 +433,36 @@ theorem vnext_byte_layouts_and_codecs :
       SlincsVNext.ByteLayouts.laneToBytesLE (SlincsVNext.Mix64Prime.rotl128 x (8 * s)) =
       SlincsVNext.ByteLayouts.rotlBytes (SlincsVNext.ByteLayouts.laneToBytesLE x) s) ∧
     (SlincsVNext.ByteLayouts.canonicalDigestBits.all
-      (fun t => (t.2.1 - t.2.2.1) + t.2.2.2 * t.2.2.1 ≤ 256) = true) :=
-  ⟨SlincsVNext.ByteLayouts.all_vnext_tweaks_fit_52b,
+      (fun t => t.2.1 + t.2.2.2 * t.2.2.1 ≤ 256) = true) ∧
+    (∀ c1 c2 m1 m2 : List (BitVec 8), c1.length < 256 → c2.length < 256 →
+      SlincsVNext.ByteLayouts.ctxFrame c1 m1 = SlincsVNext.ByteLayouts.ctxFrame c2 m2 →
+      c1 = c2 ∧ m1 = m2) :=
+  ⟨SlincsVNext.ByteLayouts.all_vnext_tweaks_fit_54b,
    SlincsVNext.ByteLayouts.encodeShortBound_injective,
    SlincsVNext.ByteLayouts.mix64p_excludes_0x8,
    SlincsVNext.ByteLayouts.rotl128_byte_direction_matches,
-   SlincsVNext.ByteLayouts.all_12_profiles_digest_fit_256.1⟩
+   SlincsVNext.ByteLayouts.all_profiles_true_digest_fit_256.1,
+   SlincsVNext.ByteLayouts.ctxFrame_injective⟩
+
+/-- Joint Deep Pre-Freeze Cryptanalytic Breakthrough Certificate (Module 20). -/
+theorem vnext_deep_review_breakthroughs :
+    (∀ v : BitVec 64, SlincsVNext.DeepReview.mix64PP (0, 0, 0, SlincsVNext.DeepReview.dup64 v) =
+      (0, 0, 0, SlincsVNext.DeepReview.dup64 v)) ∧
+    ((∀ x y, SlincsVNext.DeepReview.mix64Star x = SlincsVNext.DeepReview.mix64Star y → x = y) ∧
+     (∀ y, ∃ x, SlincsVNext.DeepReview.mix64Star x = y)) ∧
+    (∀ c2 c3 : SlincsVNext.Mix64Prime.Lane,
+      (SlincsVNext.DeepReview.mix64Star (0, 0, c2, c3)).1 = 0 →
+      (SlincsVNext.DeepReview.mix64Star (0, 0, c2, c3)).2.1 = 0 → c2 = 0 ∧ c3 = 0) ∧
+    (((List.range 32).all fun m => 1 ≤ SlincsVNext.DeepReview.chiRowExtraNL [1, 4] m) = true) ∧
+    (∀ {w : Nat} (F0 F1 : BitVec w → BitVec w → BitVec w) (X Z1 Z2 : BitVec w), Z1 ≠ Z2 →
+      (F0 X Z1 = F0 X Z2 → Z1 ^^^ F0 X Z1 ≠ Z2 ^^^ F0 X Z2) ∧
+      (Z1 ^^^ F0 X Z1 = Z2 ^^^ F0 X Z2 →
+        SlincsVNext.DeepReview.doubleAB F0 F1 X Z1 ≠ SlincsVNext.DeepReview.doubleAB F0 F1 X Z2)) :=
+  ⟨SlincsVNext.DeepReview.mix64PP_64bit_fixed_point,
+   SlincsVNext.DeepReview.mix64Star_bijective,
+   SlincsVNext.DeepReview.mix64Star_hi2child_r0col_zero_kernel,
+   SlincsVNext.DeepReview.keccak_rot_R0_linear_struct_unsat.1,
+   fun F0 F1 X Z1 Z2 hne => SlincsVNext.DeepReview.doubleAB_fixedX_collision_barrier F0 F1 X Z1 Z2 hne⟩
 
 end SlincsVNext.Master
 
@@ -453,3 +479,4 @@ open SlincsVNext.Master
 #print axioms vnext_mix64_prime
 #print axioms vnext_freeze_integration
 #print axioms vnext_byte_layouts_and_codecs
+#print axioms vnext_deep_review_breakthroughs

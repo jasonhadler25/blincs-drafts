@@ -1,6 +1,6 @@
 /-!
 Unified 58-bit tweak/address packing for SLINCS vNext across ALL
-profiles (1 <= d <= 4 layers, H <= 35, k <= 32, a <= 12, L <= 128,
+profiles (1 <= d <= 4 layers, H <= 35, k <= 32, a <= 13, L <= 128,
 w <= 5, g >= 1). No profile-specific bit shifts, no legacy QuadFold
 marker hacks, and 1-indexed binary-heap node indices on 0x6 and 0xB.
 -/
@@ -35,7 +35,7 @@ def Profile.nKeys (P : Profile) (l : Nat) : Nat := 2 ^ (P.H - P.cumBelow l)
 
 def Profile.Valid (P : Profile) : Prop :=
   1 ≤ P.d ∧ P.d ≤ 4 ∧ (∀ h ∈ P.heights, 1 ≤ h) ∧ P.H ≤ 35 ∧
-  1 ≤ P.k ∧ P.k ≤ 32 ∧ 1 ≤ P.a ∧ P.a ≤ 12 ∧
+  1 ≤ P.k ∧ P.k ≤ 32 ∧ 1 ≤ P.a ∧ P.a ≤ 13 ∧
   1 ≤ P.L ∧ P.L ≤ 128 ∧ 2 ≤ P.w ∧ P.w ≤ 5 ∧ 1 ≤ P.g
 
 /-- 1-indexed binary-heap node index for an internal Merkle node at
@@ -114,7 +114,7 @@ theorem wotsIdx_inj (P : Profile) (l t1 f1 t2 f2 : Nat)
   rw [Nat.mul_add_mod, Nat.mul_add_mod, Nat.mod_eq_of_lt hf1, Nat.mod_eq_of_lt hf2] at r
   exact ⟨by omega, r⟩
 
-/-- All 14 domains of SLINCS vNext (0x0..0xD). -/
+/-- All 15 domains of SLINCS vNext (0x0..0xE; 0xD = H_SALT_FIN, 0xE = Profile/HD KDF, 0xF reserved). -/
 inductive Site (P : Profile) where
   | rawMsg
   | double (dom : Nat) (second : Bool) (tag : Nat)
@@ -128,7 +128,7 @@ inductive Site (P : Profile) where
   | htNode (l tree lv pos : Nat)
   deriving DecidableEq
 
-def isDoubleDom (d : Nat) : Prop := d = 1 ∨ d = 2 ∨ d = 3 ∨ d = 12 ∨ d = 13
+def isDoubleDom (d : Nat) : Prop := d = 1 ∨ d = 2 ∨ d = 3 ∨ d = 12 ∨ d = 13 ∨ d = 14
 
 def Site.Legal {P : Profile} : Site P → Prop
   | .rawMsg => True
@@ -143,13 +143,13 @@ def Site.Legal {P : Profile} : Site P → Prop
   | .htNode l tr lv pos =>
       l < P.d ∧ tr < P.nTrees l ∧ 1 ≤ lv ∧ lv ≤ P.layerH l ∧ pos < 2 ^ (P.layerH l - lv)
 
-/-- Single profile-independent 58-bit tweak encoding. -/
+/-- Single profile-independent 58-bit tweak encoding (`a ≤ 13`: `35 + 5 + 13 = 53 b ≤ 54 b`). -/
 def encode {P : Profile} : Site P → Nat
   | .rawMsg => 0
   | .double d second tag => d * 2 ^ 54 + (if second then 2 ^ 53 else 0) + tag
-  | .forsPrg J i grp => 4 * 2 ^ 54 + J * 2 ^ 17 + i * 2 ^ 12 + grp
-  | .forsLeaf J i idx => 5 * 2 ^ 54 + J * 2 ^ 17 + i * 2 ^ 12 + idx
-  | .forsNode J i lv pos => 6 * 2 ^ 54 + J * 2 ^ 17 + i * 2 ^ 12 + heapNode P.a lv pos
+  | .forsPrg J i grp => 4 * 2 ^ 54 + J * 2 ^ 18 + i * 2 ^ 13 + grp
+  | .forsLeaf J i idx => 5 * 2 ^ 54 + J * 2 ^ 18 + i * 2 ^ 13 + idx
+  | .forsNode J i lv pos => 6 * 2 ^ 54 + J * 2 ^ 18 + i * 2 ^ 13 + heapNode P.a lv pos
   | .forsFold J step => 7 * 2 ^ 54 + J * 2 ^ 4 + step
   | .wotsPrg l tr lf grp => 8 * 2 ^ 54 + l * 2 ^ 42 + wotsIdx P l tr lf * 2 ^ 7 + grp
   | .wotsStep l tr lf c s => 9 * 2 ^ 54 + l * 2 ^ 44 + wotsIdx P l tr lf * 2 ^ 9 + c * 2 ^ 2 + s
@@ -162,15 +162,15 @@ def Site.dom {P : Profile} : Site P → Nat
   | .wotsFold .. => 10 | .htNode .. => 11
 
 theorem encode_range {P : Profile} (hP : P.Valid) (s : Site P) (hs : s.Legal) :
-    encode s / 2 ^ 54 = s.dom ∧ encode s < 14 * 2 ^ 54 ∧ 64 * encode s + 31 < 2 ^ 64 := by
+    encode s / 2 ^ 54 = s.dom ∧ encode s < 15 * 2 ^ 54 ∧ 64 * encode s + 31 < 2 ^ 64 := by
   obtain ⟨_,hd,_,hH,_,hk,_,ha,_,hL,_,hw,_⟩ := hP
   have powH : 2 ^ P.H ≤ 2 ^ 35 := Nat.pow_le_pow_right (by decide) hH
-  have powA : 2 ^ P.a ≤ 2 ^ 12 := Nat.pow_le_pow_right (by decide) ha
+  have powA : 2 ^ P.a ≤ 2 ^ 13 := Nat.pow_le_pow_right (by decide) ha
   cases s with
   | rawMsg => simp [encode, Site.dom]
   | double d sec tag =>
     obtain ⟨hd',ht⟩ := hs
-    rcases hd' with rfl|rfl|rfl|rfl|rfl <;> cases sec <;> simp [encode, Site.dom] <;> omega
+    rcases hd' with rfl|rfl|rfl|rfl|rfl|rfl <;> cases sec <;> simp [encode, Site.dom] <;> omega
   | forsPrg J i grp => obtain ⟨hJ,hi,hg⟩ := hs; simp only [encode, Site.dom]; omega
   | forsLeaf J i idx => obtain ⟨hJ,hi,hg⟩ := hs; simp only [encode, Site.dom]; omega
   | forsNode J i lv pos =>
@@ -202,13 +202,13 @@ theorem encode_injective {P : Profile} (hP : P.Valid) {s1 s2 : Site P}
     (encode_range hP s1 h1).1.symm.trans ((congrArg (· / 2 ^ 54) eq).trans (encode_range hP s2 h2).1)
   obtain ⟨_,hdm,_,hH,_,hk,_,ha,_,hL,_,hw,_⟩ := hP
   have powH : 2 ^ P.H ≤ 2 ^ 35 := Nat.pow_le_pow_right (by decide) hH
-  have powA : 2 ^ P.a ≤ 2 ^ 12 := Nat.pow_le_pow_right (by decide) ha
+  have powA : 2 ^ P.a ≤ 2 ^ 13 := Nat.pow_le_pow_right (by decide) ha
   cases s1 <;> cases s2 <;> simp only [Site.dom] at hd
   · rfl
-  · exfalso; rcases h2.1 with rfl|rfl|rfl|rfl|rfl <;> omega
+  · exfalso; rcases h2.1 with rfl|rfl|rfl|rfl|rfl|rfl <;> omega
   all_goals try (exfalso; omega)
-  all_goals try (exfalso; rcases h1.1 with rfl|rfl|rfl|rfl|rfl <;> omega)
-  all_goals try (exfalso; rcases h2.1 with rfl|rfl|rfl|rfl|rfl <;> omega)
+  all_goals try (exfalso; rcases h1.1 with rfl|rfl|rfl|rfl|rfl|rfl <;> omega)
+  all_goals try (exfalso; rcases h2.1 with rfl|rfl|rfl|rfl|rfl|rfl <;> omega)
   · obtain ⟨_,ht1⟩ := h1; obtain ⟨_,ht2⟩ := h2
     subst hd
     cases ‹Bool› <;> cases ‹Bool› <;> simp only [encode, Bool.false_eq_true, ↓reduceIte] at eq <;> first | omega | (congr 1; omega)
