@@ -13,6 +13,7 @@ import GeneralUD
 import BinaryDualParity
 import ProfileAndRootBinding
 import SetupBarrierAndTwoParam
+import Mix64Prime
 
 /-!
 Top-level composition certificates for SLINCS vNext (`#150, #152–#156` + DJB Panel B structural fixes),
@@ -37,6 +38,7 @@ uniting all 15 standalone modules (16 modules including `VNextMaster`) in one cl
   • `BinaryDualParity` : `#150` Option 1B universal 64 B `Pack_2` (`gcd(31, N)=1`, zero-nullity mod-`P` fold for `N ∈ {128,144,160}`, concrete `binFold_pack2_univ_collision_extract`)
   • `ProfileAndRootBinding` : 21-bit profile key-derivation binding (`profileSeedInput`, `35 ≤ 64 B`), deterministic unbound EO break, non-adaptive finite-oracle `PK.root`-in-`0x1` EO counting bound, keyed `0x1` fit (`≤ 64 B`)
   • `SetupBarrierAndTwoParam` : finite majority bounds, unregistered-slot lazy-`SM-TCR` barrier, and non-adaptive finite random-oracle `ω`-capped two-parameter `(p, q)` `SM-TCR` bound (`≤ q·ω·M^(q-1)`, independent of `p`, `0` at `q=0`)
+  • `Mix64Prime`     : `#150` P1 byte-aligned reversed-Feistel 64 B bijection (`8/32/40/64`-bit shifts), Freshman's-Dream odd-weight invertibility over `F_2[x]/(x^128+1)`, exact zero-kernel on every 1-child lane and both 2-child `R0_Col`/`R0_Diag` halves (subsuming `N ∈ {144,160}`), `k=4` bijection-invariance ceiling, and earlier `Mix64` comparison witnesses
 -/
 namespace SlincsVNext.Master
 open SlincsVNext.Tweak SlincsVNext.Counts SlincsVNext.Grouping
@@ -364,6 +366,33 @@ theorem vnext_setup_barrier_and_two_param :
    ⟨fun targets hcap qs hnd hfr => two_param_omega_smtcr_oracle_count_bound targets hcap qs hnd hfr,
     fun targets hcap => two_param_omega_independent_of_p_zero_at_q0 targets hcap⟩⟩
 
+/-- Joint `#150` P1 `Mix64'` Certificate: byte-aligned reversed-Feistel 64 B bijection,
+zero-kernel on every `1-child` lane and both `2-child` `R0_Col`/`R0_Diag` halves,
+and the `k = 4` bijection-invariance ceiling. -/
+theorem vnext_mix64_prime :
+    (8 % 8 = 0 ∧ 32 % 8 = 0 ∧ 40 % 8 = 0 ∧ 64 % 8 = 0) ∧
+    SlincsVNext.Mix64Prime.IsBijective SlincsVNext.Mix64Prime.mix64Prime ∧
+    (∀ c0,
+      let (a0, a1, a2, a3) := SlincsVNext.Mix64Prime.mix64Prime (c0, 0, 0, 0)
+      (a0 = 0 → c0 = 0) ∧ (a1 = 0 → c0 = 0) ∧ (a2 = 0 → c0 = 0) ∧ (a3 = 0 → c0 = 0)) ∧
+    (∀ c0 c1,
+      (SlincsVNext.Mix64Prime.mix64Prime (c0, c1, 0, 0)).1 = 0 →
+      (SlincsVNext.Mix64Prime.mix64Prime (c0, c1, 0, 0)).2.1 = 0 →
+      c0 = 0 ∧ c1 = 0) ∧
+    (∀ c0 c1,
+      (SlincsVNext.Mix64Prime.mix64Prime (c0, c1, 0, 0)).2.2.1 = 0 →
+      (SlincsVNext.Mix64Prime.mix64Prime (c0, c1, 0, 0)).2.2.2 = 0 →
+      c0 = 0 ∧ c1 = 0) ∧
+    (∃ Δx, Δx ≠ (0, 0, 0, 0) ∧
+      (SlincsVNext.Mix64Prime.mix64Prime Δx).1 = 0 ∧
+      (SlincsVNext.Mix64Prime.mix64Prime Δx).2.1 = 0) :=
+  ⟨SlincsVNext.Mix64Prime.mix64Prime_rotations_byte_aligned,
+   SlincsVNext.Mix64Prime.mix64Prime_bijective,
+   SlincsVNext.Mix64Prime.mix64Prime_1child_each_lane_zero_kernel,
+   SlincsVNext.Mix64Prime.mix64Prime_2child_r0col_zero_kernel,
+   SlincsVNext.Mix64Prime.mix64Prime_2child_r0diag_zero_kernel,
+   SlincsVNext.Mix64Prime.mix64Prime_4child_r0col_cancel⟩
+
 end SlincsVNext.Master
 
 open SlincsVNext.Master
@@ -376,3 +405,4 @@ open SlincsVNext.Master
 #print axioms vnext_option1B_universal_pack
 #print axioms vnext_profile_and_root_binding
 #print axioms vnext_setup_barrier_and_two_param
+#print axioms vnext_mix64_prime

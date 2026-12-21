@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean isolated replay + 44 strict semantic controls + 23 kernel refutations for vnext-general (16 modules)."""
+"""Clean isolated replay + 47 strict semantic controls + 25 kernel refutations for vnext-general (17 modules)."""
 import hashlib, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -9,7 +9,7 @@ MODS = [
     "UnifiedTweak", "ProfileCounts", "WholeSecrets", "TriFold", "ParityLock",
     "FoldOptimality", "KFold", "DoubleProcess", "DoubleIndiff",
     "GeneralTree", "GeneralExtract", "GeneralUD",
-    "BinaryDualParity", "ProfileAndRootBinding", "SetupBarrierAndTwoParam",
+    "BinaryDualParity", "ProfileAndRootBinding", "SetupBarrierAndTwoParam", "Mix64Prime",
     "VNextMaster",
 ]
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
@@ -187,6 +187,15 @@ CONTROLS = [
     ("two-param-zero-hits", "SetupBarrierAndTwoParam",
      "(List.finRange M).countP (hitsRegisteredTarget targets t) ≤ ω := by",
      "(List.finRange M).countP (hitsRegisteredTarget targets t) ≤ 0 := by", 180, 205, "omega could not prove"),
+    ("mix64p-claim-even-poly-inv", "Mix64Prime",
+     "theorem evalPoly_odd_eq_zero (p : List Nat) (hodd : p.length % 2 = 1) (x : Lane)",
+     "theorem evalPoly_odd_eq_zero (p : List Nat) (hodd : p.length % 2 = 0) (x : Lane)", 184, 202, "simp"),
+    ("mix64p-wrong-det-parity", "Mix64Prime",
+     "exact evalPoly_2x2_zero_kernel\n    [0, 32, 72] [64, 40, 8] [8, 40, 96] [0, 40, 16, 72, 48, 32]\n    (by decide) c0 c1 he0 he1",
+     "exact evalPoly_2x2_zero_kernel\n    [0, 32, 72] [64, 40, 8] [8, 40, 96] [0, 40, 16, 72, 48]\n    (by decide) c0 c1 he0 he1", 448, 456, "decide"),
+    ("mix64p-bad-byte-shift", "Mix64Prime",
+     "8 % 8 = 0 ∧ 32 % 8 = 0 ∧ 40 % 8 = 0 ∧ 64 % 8 = 0 := by decide",
+     "8 % 8 = 0 ∧ 32 % 8 = 0 ∧ 40 % 8 = 0 ∧ 65 % 8 = 0 := by decide", 293, 300, "decide"),
 ]
 
 def run_controls(clean_dir: Path):
@@ -567,6 +576,26 @@ theorem refute_two_param_zero_hits_q1 :
   have hv : (allFinTuples 2 1).countP (anyQueryHitsTarget ts [(true, 1)]) = 1 := by decide
   rw [hv] at h1; omega
 #print axioms refute_two_param_zero_hits_q1
+"""),
+    ("refute-even-poly-zero-kernel", "Mix64Prime", """
+import Mix64Prime
+open SlincsVNext.Mix64Prime
+theorem refute_even_poly_zero_kernel :
+    ¬ (∀ (p : List Nat), p.length % 2 = 0 → ∀ (x : Lane), evalPoly p x = 0 → x = 0) := by
+  intro h
+  have h1 := h [0, 0] (by decide) 1 (by simp [evalPoly, rotl128_r0, BitVec.xor_self])
+  exact (by decide : (1 : Lane) ≠ 0) h1
+#print axioms refute_even_poly_zero_kernel
+"""),
+    ("refute-mix64p-4child-r0col-inj", "Mix64Prime", """
+import Mix64Prime
+open SlincsVNext.Mix64Prime
+theorem refute_mix64p_4child_r0col_inj :
+    ¬ (∀ Δx : Block64, (mix64Prime Δx).1 = 0 ∧ (mix64Prime Δx).2.1 = 0 → Δx = (0, 0, 0, 0)) := by
+  intro h
+  obtain ⟨Δx, hne, h0, h1⟩ := mix64Prime_4child_r0col_cancel
+  exact hne (h Δx ⟨h0, h1⟩)
+#print axioms refute_mix64p_4child_r0col_inj
 """),
 ]
 
