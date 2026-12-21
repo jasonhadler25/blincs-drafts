@@ -248,7 +248,7 @@
 'SlincsVNext.ByteLayouts.buffCeo_capped_at_128_for_256b_out' does not depend on any axioms
 'SlincsVNext.ByteLayouts.verify_doubleAB_delta_reconciled' does not depend on any axioms
 
-=== VNextDeepReviewBreakthroughs (13 reports, sha256=7894024b8273) ===
+=== VNextDeepReviewBreakthroughs (13 reports, sha256=27cca6165db0) ===
 'SlincsVNext.DeepReview.mix64PP_64bit_fixed_point' depends on axioms: [propext, Quot.sound]
 'SlincsVNext.DeepReview.mix64PP_2child_a0_silent' depends on axioms: [propext, Quot.sound]
 'SlincsVNext.DeepReview.mix64Star_shifts_byte_aligned' does not depend on any axioms

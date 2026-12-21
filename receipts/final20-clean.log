@@ -16,9 +16,9 @@ PASS SetupBarrierAndTwoParam   reports= 8  sha256=1e8bba8002aa
 PASS Mix64Prime                reports=14  sha256=f8554657bb11
 PASS VNextFreezeIntegration    reports=19  sha256=3a5b74b655b6
 PASS VNextByteLayouts          reports=16  sha256=04e42e1396f4
-PASS VNextDeepReviewBreakthroughs  reports=13  sha256=7894024b8273
+PASS VNextDeepReviewBreakthroughs  reports=13  sha256=27cca6165db0
 PASS VNextMaster               reports=13  sha256=b044c960f904
-CLEAN_REPLAY_OK modules=20 reports=211 manifest_sha256=0abf07f6c4ef0cda9dbb6d7aab21dd56f0dc519a5b5d70ee0f0cefa712e9e849
+CLEAN_REPLAY_OK modules=20 reports=211 manifest_sha256=dc572f8f525622557f17f6c6816e2d9e3702580c28c3c3dfc99b462f4c4638f9
 REJECTED overflow-H36               (UnifiedTweak  ) -> UnifiedTweak.lean:167:67: error: Application type mismatch: The argument
 REJECTED heap-missing-msb           (UnifiedTweak  ) -> UnifiedTweak.lean:52:2: error: omega could not prove the goal:
 REJECTED wotsIdx-bad-shift          (UnifiedTweak  ) -> UnifiedTweak.lean:239:65: error: omega could not prove the goal:
@@ -72,9 +72,9 @@ REJECTED freeze-legacy-0x6-fits-160 (VNextFreezeIntegration) -> VNextFreezeInteg
 REJECTED byte-zeroPad64-no-collision (VNextByteLayouts) -> VNextByteLayouts.lean:105:48: error: Tactic `decide` proved that the proposition
 REJECTED byte-mix64p-includes-0x8   (VNextByteLayouts) -> VNextByteLayouts.lean:128:62: error: Tactic `decide` proved that the proposition
 REJECTED byte-digest-tightest-254   (VNextByteLayouts) -> VNextByteLayouts.lean:244:61: error: Tactic `decide` proved that the proposition
-REJECTED deep-mix64star-bad-det     (VNextDeepReviewBreakthroughs) -> VNextDeepReviewBreakthroughs.lean:187:8: error: Tactic `decide` proved that the proposition
-REJECTED deep-keccak-rot24-0nl      (VNextDeepReviewBreakthroughs) -> VNextDeepReviewBreakthroughs.lean:252:75: error: Tactic `decide` proved that the proposition
-REJECTED deep-door3-not-nodup       (VNextDeepReviewBreakthroughs) -> VNextDeepReviewBreakthroughs.lean:266:2: error: Tactic `decide` proved that the proposition
+REJECTED deep-mix64star-bad-det     (VNextDeepReviewBreakthroughs) -> VNextDeepReviewBreakthroughs.lean:186:8: error: Tactic `decide` proved that the proposition
+REJECTED deep-keccak-rot24-0nl      (VNextDeepReviewBreakthroughs) -> VNextDeepReviewBreakthroughs.lean:251:75: error: Tactic `decide` proved that the proposition
+REJECTED deep-door3-not-nodup       (VNextDeepReviewBreakthroughs) -> VNextDeepReviewBreakthroughs.lean:265:2: error: Tactic `decide` proved that the proposition
 CONTROLS_OK rejected=56/56
 REFUTED  refute-no-repeats          (kernel proof ¬Mutant, reports=1)
 REFUTED  refute-birthday-div3       (kernel proof ¬Mutant, reports=1)
