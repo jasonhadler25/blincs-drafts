@@ -34,21 +34,21 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font:13
 <div class="kicker">20 December 2026 &nbsp;/&nbsp; Signed-Out Private Review Hub &nbsp;/&nbsp; Zero Upstream Changes</div>
 <h1>SLINCS vNext · Proof Core, Reduction &amp; Comparison</h1>
 <p class="deck">Self-contained signed-out review bundle covering: (1) the 21-module Mathlib-free Lean 4.36.0 SLINCS vNext proof core (including self-describing <code>VK</code>, <code>[57:56]</code> <code>H &le; 40</code> tweaks &amp; hardened <code>TripwireKey</code>), (2) our 21 Dec 2026 deep cryptanalytic breakthroughs (<code>Mix64*</code>, Keccak rotated Row-0 + Door 3, 4-call <code>Hedged-2-NMAC</code>), (3) the decluttered SLINCS Security Reduction + 5 surgical PRs + 66-case interval certifier, and (4) the separate BLINCS Comparison matched-<code>(N, q)</code> draft. Nothing has been pushed or edited on upstream repositories.</p>
-<p style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn pri" href="hedged-2-nmac.html">NEW: Evaluating Hedged-2-NMAC (7p PDF + Lean 4)</a><a class="btn pri" href="deep-review-20261221.html">Deep Cryptanalytic Review (21 Dec)</a><a class="btn" href="prefreeze.html">Pre-Freeze Audit Packet</a><a class="btn" href="anneal-and-rewrite.html">Anneal &amp; Verified BLAKE3</a><a class="btn" href="chronological.html">Chronological PR Log</a></p>
+<p style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn pri" href="vnext-lock.html">NEW: Zero-Double vNext Spec + KATs (Python/C++)</a><a class="btn pri" href="hedged-2-nmac.html">Evaluating Hedged-2-NMAC (7p PDF + Lean 4)</a><a class="btn" href="deep-review-20261221.html">Deep Cryptanalytic Review (21 Dec)</a><a class="btn" href="prefreeze.html">Pre-Freeze Audit Packet</a><a class="btn" href="anneal-and-rewrite.html">Anneal &amp; Verified BLAKE3</a><a class="btn" href="chronological.html">Chronological PR Log</a></p>
 </div></header>
 <main class="wrap">
 
 <section>
 <h2>1 · SLINCS vNext Lean 4.36.0 Proof Core (21 Modules · Mathlib-Free)</h2>
 <div class="spine">
-  <strong>Clean replay receipt (PR <code>#10</code> @ <code>bd2d277</code>):</strong> <code>21/21</code> modules compiled from source with <code>-DwarningAsError=true</code> · <code>223</code> verbatim <code>#print axioms</code> reports (strictly <code>⊆ {propext, Classical.choice, Quot.sound}</code>, <code>0 sorryAx</code>) · <code>60/60</code> semantic controls rejected · <code>35/35</code> kernel <code>¬Mutant</code> refutations proved · manifest SHA-256 <code>143fbfc620d41f54…</code>.
+  <strong>Clean replay receipt (PR <code>#10</code> · zero-<code>Double</code> / <code>AuditKey</code> lock):</strong> <code>21/21</code> modules compiled from source with <code>-DwarningAsError=true</code> · <code>223</code> verbatim <code>#print axioms</code> reports (strictly <code>⊆ {propext, Classical.choice, Quot.sound}</code>, <code>0 sorryAx</code>) · <code>60/60</code> semantic controls rejected · <code>35/35</code> kernel <code>¬Mutant</code> refutations proved · manifest SHA-256 <code>20df8f192ce669b2…</code>.
 </div>
 <div class="cards" style="margin-top:14px">
   <div class="card">
     <div>
       <h3>Portable Archive &amp; Replay Harness</h3>
       <p>Full 21-module tree (<code>proof/*.lean</code>, <code>check.py</code>, <code>one.sh</code>, verbatim <code>axioms21.txt</code>, and <code>final21-clean.log</code>). Replays offline with stock Lean 4.36.0 via <code>python3 -u check.py</code>.</p>
-      <div class="meta">Tarball SHA-256: <code>f12f74bb777b…</code></div>
+      <div class="meta">Tarball SHA-256: <code>46e42c1f8d42…</code></div>
     </div>
     <div class="links">
       <a class="btn pri" href="lean/slincs-vnext-21mod-lean4.tar.gz">Download 21-mod .tar.gz</a>

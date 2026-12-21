@@ -1,0 +1,81 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>BLINCS-128 vNext Pre-Freeze Lock · Zero-Double Spec, Lean 4 &amp; KATs</title>
+<style>
+:root{--ink:#1c2e34;--muted:#50636a;--teal:#006961;--line:#d3ded9;--accent:#a13e1c;--paper:#fdfcf8;--shade:#eff5f2;--serif:Charter,'Iowan Old Style',Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 var(--serif)}
+header{border-top:6px solid var(--teal);background:#f3f5ed;border-bottom:1px solid var(--line);padding:28px 24px 24px}
+.wrap{max-width:1020px;margin:auto;padding:0 24px}header .wrap{padding:0}
+.kicker{font:700 12px/1.3 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{margin:.2em 0 .18em;font-size:clamp(26px,4.2vw,38px);line-height:1.12;letter-spacing:-.025em}
+.deck{color:var(--muted);font:15.5px/1.5 var(--sans);max-width:74ch;margin:0}
+main{padding:26px 0 52px}
+h2{font:700 13px/1.3 var(--sans);letter-spacing:.11em;text-transform:uppercase;color:var(--accent);margin:2rem 0 .8rem;padding-bottom:6px;border-bottom:2px solid var(--teal)}
+main section:first-child h2{margin-top:0}
+.spine{background:var(--shade);padding:14px 18px;border-radius:6px;font:14.5px/1.55 var(--sans)}
+.links{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px;font-family:var(--sans);font-size:13.5px}
+a{color:var(--teal);text-underline-offset:.16em}
+.btn{display:inline-block;padding:7px 12px;border-radius:5px;border:1px solid var(--teal);text-decoration:none;font-weight:600}
+.btn.pri{background:var(--teal);color:#fff}
+.btn:hover{border-color:var(--accent);color:var(--accent)}.btn.pri:hover{background:var(--accent);color:#fff}
+code{font:13px/1.4 var(--mono);background:#edf3f0;padding:1px 4px;border-radius:3px}
+.tscroll{overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:6px;background:#fff}
+table{width:100%;border-collapse:collapse;font:13.5px/1.45 var(--sans)}
+th,td{padding:9px 11px;text-align:left;vertical-align:top;border-bottom:1px solid #e2eae6}
+th{background:#e1ede7;color:#1b4142;font-size:12.5px}tr:last-child td{border-bottom:0}
+tr.hi td{background:#f2f8f5}
+</style></head><body>
+<header><div class="wrap">
+<div class="kicker">21 December 2026 &nbsp;/&nbsp; Locked Pre-Freeze Convergence &nbsp;/&nbsp; Zero Upstream Changes</div>
+<h1>BLINCS-128 vNext · Zero-<code>Double</code> Spec, Lean 4 &amp; KAT Vectors</h1>
+<p class="deck">Complete bit-exact specification, two independent clean-room reference implementations (Python 3 &amp; C++17, byte-checked against stock <code>b3sum</code>), six cross-checked KAT vectors, and Mathlib-free Lean 4.36.0 proof core for the locked <code>#158</code> pre-freeze architecture: two-rule interface (<code>thash_block</code>, <code>keyed_hash</code>) + <code>Mix64*</code>, self-describing 52 B <code>VK</code>, <code>[57:56]</code> <code>H &le; 40</code> tweaks, <code>Stateless-Safe</code> signing (<code>SubtreeCache</code> + <code>SlotFilter</code>), and read-only <code>AuditKey</code> (<code>AK</code>).</p>
+<div class="links">
+  <a class="btn pri" href="papers/BLINCS_VNEXT_SPEC.pdf">4-Page Spec PDF (0 Warnings)</a>
+  <a class="btn pri" href="ref/blincs_vnext_kats.json">KAT Vectors JSON (6 Profiles)</a>
+  <a class="btn" href="ref/blincs_vnext_ref.py">Python 3 Reference</a>
+  <a class="btn" href="ref/blincs_vnext_ref.cpp">C++17 Reference</a>
+  <a class="btn" href="lean/VNextSelfDescribingH40AndTripwire.lean">Lean 4 Module 21</a>
+  <a class="btn" href="index.html">&larr; Review Hub</a>
+</div>
+</div></header>
+<main class="wrap">
+
+<section>
+<h2>1 · Locked Pre-Freeze Architecture</h2>
+<div class="spine">
+  <strong>Zero <code>Double</code>, zero <code>pass</code> bit:</strong> every non-PRF structured call (<code>0x1, 0x2, 0x3, 0x5..0x7, 0x9..0xC, 0xE</code>) routes uniformly through <code>thash_block(K, Mix64*(blk64), t)</code> with <code>t &lt; 2<sup>58</sup></code> (<code>64*t + 31 &lt; 2<sup>64</sup></code>, 100% stock <code>blake3::OutputReader::seek</code> safe).<br>
+  <strong>3-call <code>Hedged-1-NMAC + Mix64*</code>:</strong> <code>K_in (0x3)</code> &rarr; <code>D_salt = keyed_hash(K_in, meta8 || ctxFrame(ctx, M))</code> &rarr; <code>out32 (0x2)</code>; <code>nonce = out32[0..20)</code>, <code>r0 = out32[20..24)</code>.<br>
+  <strong>3-step <code>H_msg</code>:</strong> <code>K_msg = thash_block(P, Mix64*(R_msg || shape4 || PK.root || 0), 0xC)</code> &rarr; <code>D = keyed_hash(K_msg, ctxFrame(ctx, M))</code> &rarr; <code>X = thash_block(P, Mix64*(D || R), 0x1)</code> (CR-free <code>eTCR</code>, BUFF <code>EO</code>, fixed-key <code>P</code> on <code>0x1</code>, strictly <strong>1 compression/try</strong> for <code>R_slot = r0 &oplus; ctr</code>).<br>
+  <strong><code>Stateless-Safe</code> hygiene:</strong> volatile-RAM <code>SubtreeCache</code> + <code>SlotFilter</code>; <code>active_epoch</code> is <strong>never</strong> persisted to disk (sampled fresh from OS RNG on startup, preserving the unconditional <code>95.7 b</code> fail-soft floor).<br>
+  <strong>Read-only <code>AuditKey</code> (<code>AK</code>):</strong> <code>AK = thash_block(sk_prf, 0<sup>64</sup>, 0xE:2)</code>, <code>mask8 = thash_block(AK, Mix64*(nonce || 0), 0xE:3)[0..8)</code> encrypting <code>(device_id [24b] || count [40b])</code> into <code>R[20..28)</code>.
+</div>
+</section>
+
+<section>
+<h2>2 · Cross-Checked Known-Answer Test Vectors (C++17 &harr; Python 3 &harr; Stock <code>b3sum</code>)</h2>
+<p style="font-size:15px">Shared deterministic inputs: <code>sk_seed = 0001..1f</code>, <code>P = 2021..3f</code>, <code>opt_rand = a0a1..bf</code>, <code>ctx = "blincs-vnext-kat-v1"</code>, <code>msg = "hello locked zero-Double BLINCS vNext"</code>, <code>device_id = 0x123456</code>, <code>count = 7</code>. Full hex in <a href="ref/blincs_vnext_kats.json"><code>blincs_vnext_kats.json</code></a>.</p>
+<div class="tscroll"><table>
+<thead><tr><th>Profile</th><th>Shape, <code>a</code></th><th><code>|sig|</code></th><th><code>shape4</code></th><th><code>PK.root</code> (16 B)</th><th><code>AK</code> [0:8]</th><th><code>R</code> [0:8] &amp; Verification</th></tr></thead>
+<tbody>
+<tr><td><code>utxo-d1-h8-a8</code></td><td><code>[8], 8</code></td><td>3,488 B</td><td><code>00010000</code></td><td><code>cc1ce2490c34adea9b7c29395c66529d</code></td><td><code>162e1719...</code></td><td><code>a2f05937...</code> &middot; <code>ctr=0</code> &middot; C++ &equiv; Py</td></tr>
+<tr><td><code>utxo-d1-h8-a9</code></td><td><code>[8], 9</code></td><td>3,744 B</td><td><code>04010000</code></td><td><code>cc1ce2490c34adea9b7c29395c66529d</code></td><td><code>205336df...</code></td><td><code>64be63aa...</code> &middot; <code>ctr=0</code> &middot; C++ &equiv; Py</td></tr>
+<tr><td><code>epoch-d2-h6-4-a8</code></td><td><code>[6,4], 8</code></td><td>4,544 B</td><td><code>c1200000</code></td><td><code>b315910a6516b207662d54def86498cd</code></td><td><code>c3d754b7...</code></td><td><code>6eb631d6...</code> &middot; <code>ep=5, ctr=11</code> &middot; C++ &equiv; Py</td></tr>
+<tr class="hi"><td><strong><code>stateless-safe-19-11-a8</code></strong></td><td><strong><code>[19,11], 8</code></strong></td><td><strong>4,864 B</strong></td><td><code>615a0000</code></td><td><code>71862e71de791d8413b834c7a06f4c98</code></td><td><code>33e59dbc...</code></td><td><code>a87725c0...</code> &middot; <code>ep=42, ctr=1930, J=22166328</code></td></tr>
+<tr><td><code>baseline-d3-8-8-14-a11</code></td><td><code>[8,8,14], 11</code></td><td>6,656 B</td><td><code>0e411c00</code></td><td><code>fec40182b5c440545d212e25cbfa1162</code></td><td><code>30b96902...</code></td><td><code>ec0ed308...</code> &middot; <code>ctr=0</code> &middot; Full Verify OK</td></tr>
+<tr><td><code>h40-d4-8-8-10-14-a11</code></td><td><code>[8,8,10,14], 11</code></td><td>7,840 B</td><td><code>0f411407</code></td><td><code>c3e68d3f61e2cca88808de7937270e58</code></td><td><code>0a952f81...</code></td><td><code>99ba44eb...</code> &middot; <code>ctr=0</code> &middot; Full Verify OK</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>3 · Machine-Checked Lean 4.36.0 Receipt (21 Modules · Mathlib-Free)</h2>
+<div class="spine">
+  <strong>Clean replay (zero-<code>Double</code> / <code>AuditKey</code> update):</strong> <code>21/21</code> modules compiled with <code>-DwarningAsError=true</code> &middot; <code>223</code> axiom reports (<code>0 sorryAx</code>, strictly <code>&sube; {propext, Classical.choice, Quot.sound}</code>) &middot; <code>60/60</code> semantic controls rejected &middot; <code>35/35</code> kernel <code>&not;Mutant</code> refutations proved &middot; manifest SHA-256 <code>20df8f192ce669b2...</code>.
+</div>
+<div class="links">
+  <a class="btn pri" href="lean/slincs-vnext-21mod-lean4.tar.gz">Download 21-mod .tar.gz</a>
+  <a class="btn" href="lean/final21-clean.log">Replay Log</a>
+  <a class="btn" href="lean/axioms21.txt">All 223 Axioms</a>
+</div>
+</section>
+
+</main></body></html>

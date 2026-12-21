@@ -1,0 +1,75 @@
+{
+  "suite": "blincs-128-vnext-2026-12-21-zero-double",
+  "seed64": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+  "opt_rand32": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+  "ctx_ascii": "blincs-vnext-kat-v1",
+  "msg_ascii": "hello locked zero-Double BLINCS vNext",
+  "vectors": [
+    {
+      "name": "utxo-d1-h8-a8",
+      "heights": [8], "a": 8, "H": 8, "sig_bytes": 3488,
+      "shape4_hex": "00010000",
+      "vk_hex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3fcc1ce2490c34adea9b7c29395c66529d00010000",
+      "ak_hex": "162e17198da5da10b2d07480e0fedf5c9968859cf7d1f6037d4517e416999032",
+      "device_id": 1193046, "count": 7, "grind_ctr": 0,
+      "R_hex": "a2f059378955caaae20adb76909600f31958b09436e989dc5b9d85eca5b023b6",
+      "sig_b3_under_P": "b1158876ecd0f89064be6e04660ace460399b8738346e323b5f86e14dc909271",
+      "verify_ok": true
+    },
+    {
+      "name": "utxo-d1-h8-a9",
+      "heights": [8], "a": 9, "H": 8, "sig_bytes": 3744,
+      "shape4_hex": "04010000",
+      "vk_hex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3fcc1ce2490c34adea9b7c29395c66529d04010000",
+      "ak_hex": "205336df14aa356d15cfc9b92a11c9222741ee2d7443d0404176d7a9749ca89e",
+      "device_id": 1193046, "count": 7, "grind_ctr": 0,
+      "R_hex": "64be63aacfe07afdeb16b74e3d0e68d6914186306b3ad991aa259fa5e3658b5c",
+      "sig_b3_under_P": "dddbb165809b232e0119fe440720dd5d17907803c566f23d91171fa852197d97",
+      "verify_ok": true
+    },
+    {
+      "name": "epoch-d2-h6-4-a8",
+      "heights": [6,4], "a": 8, "H": 10, "sig_bytes": 4544,
+      "shape4_hex": "c1200000",
+      "vk_hex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3fb315910a6516b207662d54def86498cdc1200000",
+      "ak_hex": "c3d754b7d0a876e81e4f60a5d6be40ba9893a8c3e0e6db30e9af02705d24295c",
+      "device_id": 1193046, "count": 7, "grind_ctr": 11,
+      "R_hex": "6eb631d607e08754fb9fdef2f3533501a173373c250bb5eae0b486abefc0cef8",
+      "sig_b3_under_P": "8425880f4fc7f0a769997370ff1594fdfcc2811aa22c624bc310120b890d5472",
+      "verify_ok": true
+    },
+    {
+      "name": "stateless-safe-d2-19-11-a8",
+      "heights": [19,11], "a": 8, "H": 30, "sig_bytes": 4864,
+      "shape4_hex": "615a0000",
+      "vk_hex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f71862e71de791d8413b834c7a06f4c98615a0000",
+      "ak_hex": "33e59dbc8c14984296495be240f964af1213d57782e924cb96100fdf623f89ac",
+      "active_epoch": 42, "device_id": 1193046, "count": 7, "grind_ctr": 1930,
+      "R_hex": "a87725c05f5649b33269851f3206976778180e8b0dcf11a23869a6ab707bffde",
+      "X_hex": "0f2cd7c8690f40f08092a31b4a41fe94383b5201e185e2d27753c1d8e3edb275",
+      "J": 22166328
+    },
+    {
+      "name": "baseline-d3-8-8-14-a11",
+      "heights": [8,8,14], "a": 11, "H": 30, "sig_bytes": 6656,
+      "shape4_hex": "0e411c00",
+      "vk_hex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3ffec40182b5c440545d212e25cbfa11620e411c00",
+      "ak_hex": "30b969025dfaeaf3ccd0045e97e058b7b8640a2d8574538ab0de5d6f621f8cca",
+      "device_id": 1193046, "count": 7, "grind_ctr": 0,
+      "R_hex": "ec0ed3086af3799d26cf02239c69eba31dec7a407e83a4649d1178febc44389e",
+      "sig_b3_under_P": "521c29c2f863e16091162d991494f36313dbf6b5c67d3fd9d7bdba7569a03dd1",
+      "verify_ok": true
+    },
+    {
+      "name": "h40-d4-8-8-10-14-a11",
+      "heights": [8,8,10,14], "a": 11, "H": 40, "sig_bytes": 7840,
+      "shape4_hex": "0f411407",
+      "vk_hex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3fc3e68d3f61e2cca88808de7937270e580f411407",
+      "ak_hex": "0a952f812af6d9c17472dc81b8d3abcfc9f1f2fff76e4b8b86400972f9d71d78",
+      "device_id": 1193046, "count": 7, "grind_ctr": 0,
+      "R_hex": "99ba44eba0dcaff7debb1b95fd28b8234f34065e2d77b115fb52f46a4706091c",
+      "sig_b3_under_P": "483966d9c339975c9cccf3e8d1ea4af8121afde55f8e9f73705292f5cc0fc84e",
+      "verify_ok": true
+    }
+  ]
+}

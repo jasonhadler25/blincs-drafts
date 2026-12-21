@@ -228,16 +228,16 @@ CONTROLS = [
      "ys = [0, 3, 4, 2] ∧ ys.Nodup ∧ 64 + 64 = 129", 262, 272, "decide"),
     ("h40-shape-too-narrow-28b", "VNextSelfDescribingH40AndTripwire",
      "packShape32 s < 2 ^ 29 ∧ packShape32 s < 2 ^ 32 := by",
-     "packShape32 s < 2 ^ 28 ∧ packShape32 s < 2 ^ 32 := by", 68, 76, "omega could not prove"),
+     "packShape32 s < 2 ^ 28 ∧ packShape32 s < 2 ^ 32 := by", 68, 79, "omega could not prove"),
     ("h40-tweak-overflow-57b", "VNextSelfDescribingH40AndTripwire",
      "encodeH40 a logK s < 2 ^ 58 ∧ 64 * encodeH40 a logK s + 31 < 2 ^ 64 := by",
-     "encodeH40 a logK s < 2 ^ 57 ∧ 64 * encodeH40 a logK s + 31 < 2 ^ 64 := by", 214, 222, "Application type mismatch"),
+     "encodeH40 a logK s < 2 ^ 57 ∧ 64 * encodeH40 a logK s + 31 < 2 ^ 64 := by", 210, 226, "Application type mismatch"),
     ("h40-twk-wrong-slice-split", "VNextSelfDescribingH40AndTripwire",
      "(pt.extractLsb' 40 24, pt.extractLsb' 0 40)",
-     "(pt.extractLsb' 39 24, pt.extractLsb' 0 40)", 296, 305, "`simp` made no progress"),
+     "(pt.extractLsb' 39 24, pt.extractLsb' 0 40)", 294, 312, "`simp` made no progress"),
     ("h40-rslot-const-not-bij", "VNextSelfDescribingH40AndTripwire",
      "def rSlotMask (r0 ctr : BitVec 32) : BitVec 32 := r0 ^^^ ctr",
-     "def rSlotMask (r0 ctr : BitVec 32) : BitVec 32 := ctr", 395, 405, "Type mismatch"),
+     "def rSlotMask (r0 ctr : BitVec 32) : BitVec 32 := ctr", 400, 425, "Type mismatch"),
 ]
 
 def run_controls(clean_dir: Path):
@@ -714,12 +714,12 @@ theorem refute_n160_H41_a12_valid :
   simp [SelfDescVKShape32.Valid, SelfDescVKShape32.H, SelfDescVKShape32.a, kOfSec] at h
 #print axioms refute_n160_H41_a12_valid
 """),
-    ("refute-twk-stateless-is-rollback", "VNextSelfDescribingH40AndTripwire", """
+    ("refute-ak-noaudit-is-rollback", "VNextSelfDescribingH40AndTripwire", """
 import VNextSelfDescribingH40AndTripwire
 open SlincsVNext.SelfDescH40
-theorem refute_twk_stateless_is_rollback :
-    ¬ (classifyTwk 1#24 5#40 0#24 3#40 = .localRollback) := by decide
-#print axioms refute_twk_stateless_is_rollback
+theorem refute_ak_noaudit_is_rollback :
+    ¬ (classifyAudit 1#24 5#40 0#24 3#40 = .localRollback) := by decide
+#print axioms refute_ak_noaudit_is_rollback
 """),
     ("refute-rslot-const-hides-ctr", "VNextSelfDescribingH40AndTripwire", """
 import VNextSelfDescribingH40AndTripwire
