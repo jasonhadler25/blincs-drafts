@@ -25,12 +25,12 @@ a{color:var(--teal);text-underline-offset:.16em}
 footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font:13px/1.5 var(--sans);color:var(--muted)}
 </style></head><body>
 <header><div class="wrap">
-<div class="kicker">21 December 2026 &nbsp;/&nbsp; Technical Evaluation &nbsp;/&nbsp; 6-Page PDF + 11 Lean 4 Lemmas</div>
+<div class="kicker">21 December 2026 &nbsp;/&nbsp; Technical Evaluation &nbsp;/&nbsp; 7-Page PDF + 11 Lean 4 Lemmas</div>
 <h1>Evaluating <code>Hedged-2-NMAC</code></h1>
 <p class="deck">Standalone evaluation of <code>Hedged-2-NMAC</code> using <code>thash_block</code> and <code>keyed_hash</code>, with an ablation against 3-call <code>Hedged-1-NMAC + Mix64*</code>, one-directional Lean 4.36.0 oracle separations from NMAC, HMAC, BLAKE3, KMAC, and Poly1305, and 11-run Apple M6 BLAKE3 measurements.</p>
 <div class="nav">
   <a class="btn" href="index.html">&larr; Review Hub</a>
-  <a class="btn pri" href="papers/HEDGED_2_NMAC_ANALYSIS.pdf">Read 6-Page Technical Note (PDF)</a>
+  <a class="btn pri" href="papers/HEDGED_2_NMAC_ANALYSIS.pdf">Read 7-Page Paper (PDF)</a>
   <a class="btn" href="lean/HedgedNmacSeparations.lean">Lean 4 Lemmas (11 Theorems)</a>
   <a class="btn" href="papers/bench_v2.cpp">C++ Ablation &amp; Bench</a>
 </div>
@@ -77,5 +77,5 @@ out2 = thash_block(sk, (&rho; ^ y) || D,   (OUT, 1, t)) ^ y  // 1 call</pre>
 5. <strong>Keyed Merkle-tree collision extraction (fixed-key TPRF without <code>F<sub>cas</sub></code>):</strong> <code>keyedBinTree_collision_extract</code>.
 </div>
 
-<footer>Technical Evaluation &middot; 21 December 2026 &middot; <a href="papers/HEDGED_2_NMAC_ANALYSIS.pdf">6-Page PDF (SHA-256 <code>5128a7747781…</code>)</a> &middot; <a href="lean/HedgedNmacSeparations.lean">HedgedNmacSeparations.lean</a></footer>
+<footer>Technical Evaluation &middot; 21 December 2026 &middot; <a href="papers/HEDGED_2_NMAC_ANALYSIS.pdf">7-Page PDF (SHA-256 <code>09fc73842a1f…</code>)</a> &middot; <a href="lean/HedgedNmacSeparations.lean">HedgedNmacSeparations.lean</a></footer>
 </main></body></html>
