@@ -1,0 +1,23 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running `target/release/examples/bench_m6`
+Ode runtime executable byte-identity check: 34/34 kernels VERIFIED LIVE IN MEMORY.
+
+Operation (Apple M6, 1 core)       Ode (verified)   Stock blake3      Ratio
+----------------------------------------------------------------------------
+Mix64* (64 B)                              5.1 ns         4.6 ns      0.89x
+thash_block_mix32 (1-lane)                59.6 ns        52.6 ns      0.88x
+thash_block_mix16_x4 (per lane!)          29.4 ns        51.1 ns      1.74x
+thash_block_raw32_x4 (per lane!)          22.9 ns        47.4 ns      2.06x
+HedgedPRF / HPRF (50 B msg)              268.6 ns       159.3 ns      0.59x
+3-step H_MSG (50 B msg)                  335.3 ns       160.4 ns      0.48x
+WOTS-MT unrank (w=5, L=64, S=89)         402.1 ns       822.7 ns      2.05x
+Verify [8] a=8 (1-sig, 3488 B)           10.03 us       15.97 us      1.59x
+BatchVerify x4 [8] a=8 (per sig!)         9.33 us       14.94 us      1.60x
+Verify [19,11] a=8 (1-sig, 4864B)        16.17 us       24.26 us      1.50x
+BatchVerify x4 [19,11] (per sig!)        13.96 us       22.88 us      1.64x
+Verify Core [8,8,14] (1-sig)             21.79 us       33.79 us      1.55x
+BatchVerify x4 Core (per sig!)           19.39 us       31.96 us      1.65x
+KeyGen [19,11] a=8 (top 2^11)           19.482 ms      34.349 ms      1.76x
+Sign [8] a=8 (cached top tree)          308.02 us      546.53 us      1.77x
+Sign [19,11] a=8 (EpochPinned)          477.89 us      661.89 us      1.39x
+Sign Core [8,8,14] a=11 (cached)         7.220 ms      12.864 ms      1.78x
