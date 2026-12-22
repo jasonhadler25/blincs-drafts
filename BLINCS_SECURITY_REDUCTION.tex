@@ -254,36 +254,44 @@ Define unary, binary, ternary, and quaternary tweakable compressions on $\Pithf$
   C_3(P, x_0..x_2, \addr) &:= \Pi_{\mathrm{THF},n}(P, x_0 \parallel x_1 \parallel x_2, \addr), \\
   C_4(P, x_0..x_3, \addr) &:= \Pi_{\mathrm{THF},n}(P, x_0 \parallel x_1 \parallel x_2 \parallel x_3, \addr),
 \end{align*}
-where $C_4$ is used exclusively at $N = 128$ ($4{\times}16 = 64$\,B, \tg{QuadFold}) and $C_3$ exclusively at $N \in \{144, 160\}$ ($3{\times}18 = 54$\,B and $3{\times}20 = 60$\,B, \tg{TriFold}). Every structured domain places its 4-bit domain selector $\mathrm{dom} \in \{\mathtt{0x1}, \ldots, \mathtt{0xC}\}$ in bits $[57:54]$ of $\addr$ (with bits $[63:58] = 0$) and its injective coordinate payload in bits $[53:0]$ (Table~\ref{tab:domains}). The twelve sets of addresses are disjoint. If $\Pimsg$ shares this counter space, raw chunk counters below $2^{54}$ lie outside all twelve sets even when keys coincide~\mref{M5}.\footnote{Throughout this paper, badges \textsf{[M\#]} cross-reference Table~\ref{tab:mech_index}; \textcolor{leancol}{\textsf{\bfseries blue-teal}} links point to Lean~4 source lines and \textcolor{holcol}{\textsf{\bfseries rust-colored}} links point to HOL~Light source lines at immutable commit \tg{\pinnedshort} of the \href{https://github.com/servil-software-factory/blincs-paper}{source repository}.}
+where $C_4$ is used exclusively at $N = 128$ ($4{\times}16 = 64$\,B, \tg{QuadFold}) and $C_3$ exclusively at $N \in \{144, 160\}$ ($3{\times}18 = 54$\,B and $3{\times}20 = 60$\,B, \tg{TriFold}). An instantiation may prepend a fixed public bijection $\pi$ on 64-byte zero-padded blocks to every non-empty fixed-length structured call (for example, the 16-XOR $\operatorname{\mathsf{Mix64}^*}$ pre-mixer in BLINCS-128~\cite{blincs_spec}) without altering any black-box assumption of Theorem~\ref{thm:main}; empty-input secret PRF domains (\tg{FORS\_PRF}, \tg{WOTS\_PRF}) pass $\varepsilon$ with length zero.
+
+Every structured tweak $\addr$ keeps bits $[63:58] = 0$ (so $\addr < 2^{58}$ and $64\addr + 31 < 2^{64}$ for 64-bit byte-seekable XOFs). Bits $[57:56]$ carry a 2-bit prefix: \tg{01}, \tg{10}, and \tg{11} address \tg{FORS\_PRF}, \tg{FORS\_LEAF}, and \tg{FORS\_NODE} directly across all 56 low bits (using 1-based heap indices for internal nodes, supporting $H + \lceil\log_2 k\rceil + a \le 56$, hence $H \le 40$ at $N{=}128, a{\le}12$ and $H \le 39$ at $N{=}160, a{=}12$). Prefix \tg{00} pairs with a 5-bit sub-selector in bits $[55:51]$ (always with bit~54 set, so $2^{54} \le \addr < 2^{58}$ for every structured call): \tg{01000}--\tg{01100} address hypertree and fold domains, and \tg{01101} addresses single-pass key-derivation and message-hashing domains using a 4-bit domain nibble $\mathrm{dom}$ in bits $[50:47]$ and a 47-bit tag in bits $[46:0]$ (Table~\ref{tab:domains}). No domain uses a second pass. All structured address sets are pairwise disjoint, and if $\Pimsg$ shares this counter space, raw chunk counters below $2^{54}$ (\tg{00} with bit~$54 = 0$) lie outside every structured set even when keys coincide~\mref{M5}.\footnote{Throughout this paper, badges \textsf{[M\#]} cross-reference Table~\ref{tab:mech_index}; \textcolor{leancol}{\textsf{\bfseries blue-teal}} links point to Lean~4 source lines and \textcolor{holcol}{\textsf{\bfseries rust-colored}} links point to HOL~Light source lines at immutable commit \tg{\pinnedshort} of the \href{https://github.com/servil-software-factory/blincs-paper}{source repository}.}
 
 \begin{table}[t]
 \centering
-\caption{Structured $\Piprf$/$\Pithf$ domains (\tg{0x1}--\tg{0xC}) and $\Pimsg$ message calls for $\mathrm{SLINCS}\text{-}128$~\mref{M5}. The last two rows show the counter convention when $\Pimsg$ shares the counter space.}
+\caption{Structured $\Piprf$/$\Pithf$ tweak layout ($2^{54} \le \addr < 2^{58}$) and $\Pimsg$ message calls for $\SLINCS$~\mref{M5}. Non-empty fixed-length inputs may pass through a fixed public 64-byte bijection $\pi$ (zero-padded); empty-input secret PRF calls pass $\varepsilon$ with length zero.}
 \label{tab:domains}
 \scriptsize
-\setlength{\tabcolsep}{2.9pt}
-\begin{tabularx}{\textwidth}{>{\ttfamily}c >{\ttfamily}l c Y c c}
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabularx}{\textwidth}{>{\ttfamily}l c c c Y c c}
 \toprule
-\normalfont\bfseries\sffamily Dom & \normalfont\bfseries\sffamily Name & \bfseries\sffamily Key & \bfseries\sffamily Counter payload bits $[53:0]$ ($N{=}128, g{\ge}2$) & \bfseries\sffamily Input len & \bfseries\sffamily Out \\
+\normalfont\bfseries\sffamily Role & \bfseries\sffamily Key & \bfseries\sffamily $[57{:}56]$ & \bfseries\sffamily $[55{:}51]$ & \bfseries\sffamily Payload bit fields (MSB $\to$ LSB) & \bfseries\sffamily Input & \bfseries\sffamily Out \\
 \midrule
-0x1 & K\_MSG      & $P$            & $0$ & 32\,B ($R$) & 32\,B \\
-0x2 & H\_MSG\_FIN & $P$            & $0$ & 32\,B ($D_{\mathrm{msg}}$) & 32\,B \\
-0x3 & KDF\_SALT   & $\tgu{sk_prf}$ & $0$ & 32\,B ($\tgu{opt_rand}$) & 32\,B \\
-0x4 & FORS\_PRF   & $\tgu{sk_seed}$ & $(J{\ll}14) \mid (i{\ll}10) \mid b$ ($b < \lceil 2048/g \rceil$) & 0\,B & $g{\times}n$\,B \\
-0x5 & FORS\_LEAF  & $P$            & $(J{\ll}15) \mid (i{\ll}11) \mid \mathrm{idx}$ ($\mathrm{idx} < 2048$) & $n$\,B & $n$\,B \\
-0x6 & FORS\_NODE  & $P$            & $(J{\ll}19) \mid (i{\ll}15) \mid (h{\ll}11) \mid u$ ($1{\le}h{\le}11$) & $2n$\,B & $n$\,B \\
-0x7 & FORS\_QUAD  & $P$            & $(J{\ll}4) \mid (\mathrm{lv}{\ll}2) \mid \mathrm{grp}$ ($\mathrm{lv} \in \{0,1\}$) & $4n$\,B & $n$\,B \\
-0x8 & WOTS\_PRF   & $\tgu{sk_seed}$ & $(\ell{\ll}41) \mid (\mathrm{tree}_\ell{\ll}19) \mid (\mathrm{leaf}_\ell{\ll}5) \mid b$ & 0\,B & $g{\times}n$\,B \\
-0x9 & WOTS\_CH    & $P$            & $(\ell{\ll}44) \mid (\mathrm{tree}_\ell{\ll}22) \mid (\mathrm{leaf}_\ell{\ll}8) \mid (c{\ll}2) \mid s$ & $n$\,B & $n$\,B \\
-0xA & WOTS\_QUAD  & $P$            & $(\ell{\ll}42) \mid (\mathrm{tree}_\ell{\ll}20) \mid (\mathrm{leaf}_\ell{\ll}6) \mid (\mathrm{lv}{\ll}4) \mid \mathrm{grp}$ & $4n$\,B & $n$\,B \\
-0xB & HT\_NODE    & $P$            & $(\ell{\ll}40) \mid (\mathrm{tree}_\ell{\ll}18) \mid (h{\ll}14) \mid u$ ($1{\le}h{\le}h_\ell$) & $2n$\,B & $n$\,B \\
-0xC & SK\_PRF     & $\tgu{sk_seed}$ & $0$ & 32\,B ($P$) & 32\,B \\
+WOTS\_CH    & $P$               & \tg{00} & \tg{01000} & $\ell\,[50{:}49]$, $\mathrm{pos}_\ell\,[48{:}9]$, $c\,[8{:}2]$, $s\,[1{:}0]$ & $n$\,B & $n$\,B \\
+WOTS\_PRF   & $\tgu{sk_tree}$   & \tg{00} & \tg{01001} & $\ell\,[50{:}49]$, $\mathrm{pos}_\ell\,[46{:}7]$, $b\,[6{:}0]$ ($b{<}\lceil L/g\rceil$) & $0$\,B & $g{\times}n$\,B \\
+WOTS\_FOLD  & $P$               & \tg{00} & \tg{01010} & $\ell\,[50{:}49]$, $\mathrm{pos}_\ell\,[45{:}6]$, $\mathrm{st}\,[5{:}0]$ & $4n$/$3n$\,B & $n$\,B \\
+FORS\_FOLD  & $P$               & \tg{00} & \tg{01011} & $J\,[43{:}4]$, $\mathrm{st}\,[3{:}0]$ & $4n$/$3n$\,B & $n$\,B \\
+HT\_NODE    & $P$               & \tg{00} & \tg{01100} & $\ell\,[41{:}40]$, $\mathrm{posHeap}_\ell\,[39{:}0]$ & $2n$\,B & $n$\,B \\
 \midrule
-0x0 & H\_SALT     & $K_{\mathrm{salt}}$ & $\Pimsg(K_{\mathrm{salt}},\, M) \to R$ (chunk ctr $< 2^{54}$) & $|M|$\,B & 32\,B \\
-0x0 & H\_MSG      & $K_{\mathrm{msg}}$ & $\Pimsg(K_{\mathrm{msg}},\, M) \to D_{\mathrm{msg}}$ (chunk ctr $< 2^{54}$) & $|M|$\,B & 32\,B \\
+\multicolumn{7}{l}{\sffamily\bfseries Key-derivation and message-hashing domains (\tg{[57:56]=00}, \tg{[55:51]=01101}, $\mathrm{dom}\,[50{:}47]$, $\mathrm{tag}\,[46{:}0]$):} \\
+\quad 0x1:0 H\_MSG\_X    & $P$               & \tg{00} & \tg{01101} & $\mathrm{dom}{=}\mathtt{0x1}$, $\mathrm{tag}{=}0$ & $D \parallel R$ & 32\,B \\
+\quad 0x2:0 H\_SALT\_OUT & $\tgu{sk_prf}$    & \tg{00} & \tg{01101} & $\mathrm{dom}{=}\mathtt{0x2}$, $\mathrm{tag}{=}0$ & $D_{\mathrm{salt}} \parallel \rho$ & 32\,B \\
+\quad 0x3:0 H\_SALT\_IN  & $\tgu{sk_prf}$    & \tg{00} & \tg{01101} & $\mathrm{dom}{=}\mathtt{0x3}$, $\mathrm{tag}{=}0$ & $\rho$ (32\,B) & 32\,B \\
+\quad 0xC:0 K\_MSG       & $P$               & \tg{00} & \tg{01101} & $\mathrm{dom}{=}\mathtt{0xC}$, $\mathrm{tag}{=}0$ & $R_{\mathrm{msg}}\parallel\mathrm{sh}\parallel\tg{root}$ & 32\,B \\
+\quad 0xE:0 SK\_PRF      & $\tgu{sk_seed}$   & \tg{00} & \tg{01101} & $\mathrm{dom}{=}\mathtt{0xE}$, $\mathrm{tag}{=}0$ & $P \parallel \mathrm{sh}$ (36\,B) & 32\,B \\
+\quad 0xE:1 SK\_TREE     & $\tgu{sk_seed}$   & \tg{00} & \tg{01101} & $\mathrm{dom}{=}\mathtt{0xE}$, $\mathrm{tag}{=}1$ & $P \parallel \mathrm{sh}$ (36\,B) & 32\,B \\
+\quad 0xE:4 PK\_SEED     & $\tgu{sk_seed}$   & \tg{00} & \tg{01101} & $\mathrm{dom}{=}\mathtt{0xE}$, $\mathrm{tag}{=}4$ & $\mathrm{sh}$ (4\,B) & 32\,B \\
+\midrule
+FORS\_PRF   & $\tgu{sk_tree}$   & \tg{01} & --- & $(J{\ll} \lambda_k \mid i){\ll}a \mid b$ ($b{<}\lceil 2^a/g\rceil$) & $0$\,B & $g{\times}n$\,B \\
+FORS\_LEAF  & $P$               & \tg{10} & --- & $(J{\ll} \lambda_k \mid i){\ll}a \mid \mathrm{idx}$ ($\mathrm{idx}{<}2^a$) & $n$\,B & $n$\,B \\
+FORS\_NODE  & $P$               & \tg{11} & --- & $(J{\ll} \lambda_k \mid i){\ll}a \mid \mathrm{heap}(a,h,u)$ & $2n$\,B & $n$\,B \\
+\midrule
+H\_SALT     & $K_{\mathrm{in}}$ & \tg{00} & \tg{00xxx} & $\Pimsg(K_{\mathrm{in}},\, M') \to D_{\mathrm{salt}}$ (chunk ctr $< 2^{54}$) & $|M'|$\,B & 32\,B \\
+H\_MSG      & $K_{\mathrm{msg}}$& \tg{00} & \tg{00xxx} & $\Pimsg(K_{\mathrm{msg}},\, M') \to D$ (chunk ctr $< 2^{54}$) & $|M'|$\,B & 32\,B \\
 \bottomrule
 \end{tabularx}
-\par\smallskip{\raggedright\fontsize{6.0}{7.0}\selectfont\color{muted}Bits $[63:58]{=}0$ and $[57:54]{=}\mathrm{dom}$ (Figure~\ref{fig:layouts}a). $J < 2^H$: HT slot; $\ell \in \{0,\ldots,d{-}1\}$: layer; $\mathrm{tree}_\ell < 2^{22}$, $\mathrm{leaf}_\ell < 2^{14}$: subtree and leaf; $h, u$: Merkle height and node index; $\mathrm{lv}, \mathrm{grp}$: \tg{QuadFold}/\tg{TriFold} round and group. Offsets stay fixed across $14 \le H \le 35$ for $g \ge 2$ ($g{=}1$ widens $b$ by one bit, max $H{+}15 \le 50$). For $N \in \{144, 160\}$ ($H{=}30$), allow 5 bits for $i$, 12 for $\mathrm{idx}$/$b$, 7 for $c$/$b$, and 5 for a ternary group (widest payload $51 \le 54$ bits).\par}
+\par\smallskip{\raggedright\fontsize{6.0}{7.0}\selectfont\color{muted}Bits $[63{:}58]{=}0$ and all unlisted bits are $0$ (Figure~\ref{fig:layouts}a). $\lambda_k := \lceil\log_2 k\rceil$ ($4$ at $N{=}128$; $5$ at $N{\in}\{144,160\}$). $\ell \in \{0,\ldots,d{-}1\}$ ($d{\le}4$): layer; $\mathrm{pos}_\ell = (\mathrm{tree}_\ell{\ll}h_\ell)\mid\mathrm{leaf}_\ell < 2^{40}$ and $\mathrm{posHeap}_\ell = (\mathrm{tree}_\ell{\ll}h_\ell)\mid\mathrm{heap}(h_\ell,h,u) < 2^{40}$, where $\mathrm{heap}(h_\ell,h,u) = 2^{h_\ell-h}+u \in [1, 2^{h_\ell}{-}1]$; $J < 2^H$: HT slot; $c < 128$: chain index ($L \in \{64,72,81\}$); $s < 4$: chain step; $\mathrm{st}$: fold stage ($<64$ WOTS, $<16$ FORS); $\mathrm{sh}$: 4-byte shape header (\tg{shape4}). All offsets are uniform across $N \in \{128,144,160\}$, $g \ge 1$, and $H \le 40$ ($H + \lambda_k + a \le 56$). Optional viewing-key tags \tg{0xE:2}/\tg{0xE:3}~\cite{blincs_spec} are unused by the default stateless profile.\par}
 \end{table}
 
 \begin{figure}[tbp]
@@ -386,41 +394,39 @@ where $C_4$ is used exclusively at $N = 128$ ($4{\times}16 = 64$\,B, \tg{QuadFol
 \begin{tikzpicture}[font=\scriptsize]
   % --- Panel (a): 64-bit tweak counter & tightest payloads ---
   \node[anchor=west, font=\sffamily\bfseries\fontsize{6.4}{7.4}\selectfont, text=ink] at (0.0, 6.75)
-    {(a) 64-bit tweak $\addr$ and tightest 54-bit payloads ($N{=}128$)};
+    {(a) 64-bit tweak $\addr$ ($[57{:}56]$ 2-bit prefix, $2^{54} \le \addr < 2^{58}$) and tightest payloads};
 
   % Row 1: 64-bit register
   \node[anchor=east, font=\sffamily\fontsize{6.0}{6.8}\selectfont, text=muted] at (1.85, 6.20) {tweak $\addr$};
-  \fill[muted!12] (1.95, 5.95) rectangle (2.95, 6.45);
-  \fill[accenttint] (2.95, 5.95) rectangle (4.15, 6.45);
-  \fill[warmtint] (4.15, 5.95) rectangle (12.35, 6.45);
+  \fill[muted!12] (1.95, 5.95) rectangle (2.85, 6.45);
+  \fill[accenttint] (2.85, 5.95) rectangle (3.75, 6.45);
+  \fill[warmtint] (3.75, 5.95) rectangle (12.35, 6.45);
   \draw[ink!75] (1.95, 5.95) rectangle (12.35, 6.45);
-  \draw[ink!70] (2.95, 5.95) -- (2.95, 6.45) (4.15, 5.95) -- (4.15, 6.45);
-  \node[font=\fontsize{5.8}{6.6}\selectfont, text=muted] at (2.45, 6.20) {$0$ (6)};
-  \node[font=\sffamily\bfseries\fontsize{5.9}{6.6}\selectfont, text=accent] at (3.55, 6.20) {dom (4)};
-  \node[font=\sffamily\fontsize{6.0}{6.8}\selectfont, text=ink] at (8.25, 6.20) {bits $[53{:}0]$: injective coordinate payload (54\,b max)};
+  \draw[ink!70] (2.85, 5.95) -- (2.85, 6.45) (3.75, 5.95) -- (3.75, 6.45);
+  \node[font=\fontsize{5.8}{6.6}\selectfont, text=muted] at (2.40, 6.20) {$0$ (6)};
+  \node[font=\sffamily\bfseries\fontsize{5.9}{6.6}\selectfont, text=accent] at (3.30, 6.20) {pfx (2)};
+  \node[font=\sffamily\fontsize{6.0}{6.8}\selectfont, text=ink] at (8.05, 6.20) {bits $[55{:}0]$: 56-b payload (\tg{01/10/11} FORS; \tg{00} uses 5-b sub-selector)};
 
-  % Row 2: 0x6 FORS_NODE
-  \node[anchor=east, font=\ttfamily\fontsize{6.0}{6.8}\selectfont, text=ink] at (1.85, 5.56) {0x6 FORS\_NODE};
-  \fill[accenttint!75] (4.15, 5.33) rectangle (12.35, 5.79);
-  \draw[accent!80] (4.15, 5.33) rectangle (12.35, 5.79);
-  \foreach \x in {8.85, 9.80, 10.75} {\draw[accent!70] (\x, 5.33) -- (\x, 5.79);}
-  \node[font=\fontsize{5.9}{6.6}\selectfont, text=ink] at (6.50, 5.56) {$J$ ($H{\le}35$\,b)};
-  \node[font=\fontsize{5.8}{6.6}\selectfont, text=ink] at (9.325, 5.56) {$i$\,(4)};
-  \node[font=\fontsize{5.8}{6.6}\selectfont, text=ink] at (10.275, 5.56) {$h$\,(4)};
-  \node[font=\fontsize{5.8}{6.6}\selectfont, text=ink] at (11.55, 5.56) {$u$\,(11)};
+  % Row 2: 11 FORS_NODE (uses all 56 bits: H + logK + a <= 56)
+  \node[anchor=east, font=\ttfamily\fontsize{6.0}{6.8}\selectfont, text=ink] at (1.85, 5.56) {11 FORS\_NODE};
+  \fill[accenttint!75] (3.75, 5.33) rectangle (12.35, 5.79);
+  \draw[accent!80] (3.75, 5.33) rectangle (12.35, 5.79);
+  \foreach \x in {9.35, 10.35} {\draw[accent!70] (\x, 5.33) -- (\x, 5.79);}
+  \node[font=\fontsize{5.9}{6.6}\selectfont, text=ink] at (6.55, 5.56) {$J$ ($H{\le}40$\,b)};
+  \node[font=\fontsize{5.8}{6.6}\selectfont, text=ink] at (9.85, 5.56) {$i$\,(4/5)};
+  \node[font=\fontsize{5.8}{6.6}\selectfont, text=ink] at (11.35, 5.56) {$\mathrm{heap}(a,h,u)$\,($a$)};
 
-  % Row 3: 0x9 WOTS_CH (46 of 54 bits -> width 6.99cm from 4.15 to 11.14)
-  \node[anchor=east, font=\ttfamily\fontsize{6.0}{6.8}\selectfont, text=ink] at (1.85, 4.96) {0x9 WOTS\_CH};
-  \fill[safecolor!10] (4.15, 4.73) rectangle (10.95, 5.19);
-  \draw[safecolor!80] (4.15, 4.73) rectangle (10.95, 5.19);
-  \foreach \x in {4.82, 8.02, 9.52, 10.30} {\draw[safecolor!70] (\x, 4.73) -- (\x, 5.19);}
-  \node[font=\fontsize{5.7}{6.5}\selectfont, text=ink] at (4.485, 4.96) {$\ell$(2)};
-  \node[font=\fontsize{5.8}{6.5}\selectfont, text=ink] at (6.42, 4.96) {$\mathrm{tree}_\ell$\,(22)};
-  \node[font=\fontsize{5.8}{6.5}\selectfont, text=ink] at (8.77, 4.96) {$\mathrm{leaf}_\ell$\,(14)};
-  \node[font=\fontsize{5.7}{6.5}\selectfont, text=ink] at (9.91, 4.96) {$c$(6)};
-  \node[font=\fontsize{5.7}{6.5}\selectfont, text=ink] at (10.625, 4.96) {$s$(2)};
-  \draw[dangercolor!80, dashed] (12.35, 4.66) -- (12.35, 5.88);
-  \node[anchor=center, font=\sffamily\fontsize{5.5}{6.3}\selectfont, text=dangercolor] at (11.65, 4.96) {$H{+}19{\le}54$};
+  % Row 3: 00 01000 WOTS_CH (5-b sub-selector + 51-b payload = 56 bits exact)
+  \node[anchor=east, font=\ttfamily\fontsize{6.0}{6.8}\selectfont, text=ink] at (1.85, 4.96) {00 WOTS\_CH};
+  \fill[accenttint!45] (3.75, 4.73) rectangle (4.70, 5.19);
+  \fill[safecolor!10] (4.70, 4.73) rectangle (12.35, 5.19);
+  \draw[safecolor!80] (3.75, 4.73) rectangle (12.35, 5.19);
+  \foreach \x in {4.70, 5.35, 10.50, 11.65} {\draw[safecolor!70] (\x, 4.73) -- (\x, 5.19);}
+  \node[font=\ttfamily\fontsize{5.5}{6.3}\selectfont, text=accent] at (4.225, 4.96) {01000};
+  \node[font=\fontsize{5.7}{6.5}\selectfont, text=ink] at (5.025, 4.96) {$\ell$(2)};
+  \node[font=\fontsize{5.8}{6.5}\selectfont, text=ink] at (7.925, 4.96) {$\mathrm{pos}_\ell$\,(40\,b)};
+  \node[font=\fontsize{5.7}{6.5}\selectfont, text=ink] at (11.075, 4.96) {$c$\,(7)};
+  \node[font=\fontsize{5.7}{6.5}\selectfont, text=ink] at (12.00, 4.96) {$s$(2)};
 
   % --- Panel (b): 256-bit digest X & slot J split ---
   \node[anchor=west, font=\sffamily\bfseries\fontsize{6.4}{7.4}\selectfont, text=ink] at (0.0, 4.18)
@@ -472,7 +478,7 @@ where $C_4$ is used exclusively at $N = 128$ ($4{\times}16 = 64$\,B, \tg{QuadFol
   \node[anchor=north, font=\sffamily\fontsize{5.7}{6.5}\selectfont, text=muted] at (8.825, 0.92) {1,152\,B};
   \node[anchor=north, font=\sffamily\fontsize{5.7}{6.5}\selectfont, text=muted] at (11.15, 0.92) {1,248\,B};
 \end{tikzpicture}
-\caption{Bit and byte layouts of $\SLINCS$: (a)~64-bit tweak counter showing why \tg{FORS\_NODE} caps height at $H \le 35$; (b)~digest $X$ unpacking and slot-$J$ layer indexing; (c)~wire signature segments and reference-profile byte counts.}
+\caption{Bit and byte layouts of $\SLINCS$: (a)~64-bit tweak counter showing how the 2-bit prefix and heap-indexed FORS nodes support $H \le 40$ ($H + \lceil\log_2 k\rceil + a \le 56$); (b)~digest $X$ unpacking and slot-$J$ layer indexing; (c)~wire signature segments and reference-profile byte counts.}
 \label{fig:layouts}
 \end{figure}
 
