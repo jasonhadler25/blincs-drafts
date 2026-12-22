@@ -1,0 +1,385 @@
+=== BLINCS-128 vNext + Ode 2.0 End-to-End Verification (v3) ===
+Root: <EXTRACT_DIR>/blincs-vnext-ode
+
+[1/6] Pure-Rust ode-embed crate (68 ELF64 .o objects + 6 negative controls, zero Python)...
+   Compiling shlex v1.3.0
+   Compiling find-msvc-tools v0.1.3
+   Compiling constant_time_eq v0.3.1
+   Compiling arrayref v0.3.9
+   Compiling cfg-if v1.0.5
+   Compiling arrayvec v0.7.6
+   Compiling cc v1.2.40
+   Compiling blake3 v1.8.2
+   Compiling ode-embed v0.1.0 (<EXTRACT_DIR>/blincs-vnext-ode/ode-embed)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.30s
+     Running unittests src/lib.rs (target/debug/build/ode-embed/53aa0925369f7deb/out/ode_embed-53aa0925369f7deb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/audit_blincs.rs (target/debug/build/ode-embed/62dbea5d53bbb1fc/out/audit_blincs-62dbea5d53bbb1fc)
+
+running 2 tests
+test negative_controls_fail_closed ... ok
+test audit_all_68_blincs_objects_arm64_and_x86_64 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+   Doc-tests ode_embed
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+[2/6] blincs-vnext-rs across all 8 feature profiles (Signet-modeled API, zero batch ops, zero Python)...
+   Compiling shlex v1.3.0
+   Compiling find-msvc-tools v0.1.3
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling constant_time_eq v0.3.1
+   Compiling cfg-if v1.0.5
+   Compiling arrayvec v0.7.6
+   Compiling arrayref v0.3.9
+   Compiling serde v1.0.219
+   Compiling serde_json v1.0.140
+   Compiling ryu v1.0.20
+   Compiling cc v1.2.40
+   Compiling memchr v2.8.4
+   Compiling itoa v1.0.19
+   Compiling blake3 v1.8.2
+   Compiling syn v2.0.101
+   Compiling serde_derive v1.0.219
+   Compiling ode-embed v0.1.0 (<EXTRACT_DIR>/blincs-vnext-ode/ode-embed)
+   Compiling blincs-vnext v0.1.0 (<EXTRACT_DIR>/blincs-vnext-ode/blincs-vnext-rs)
+    Finished `release` profile [optimized] target(s) in 2.70s
+     Running unittests src/lib.rs (target/release/build/blincs-vnext/47f6945a5c386a37/out/blincs_vnext-47f6945a5c386a37)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/conformance.rs (target/release/build/blincs-vnext/f6549eebc8833674/out/conformance-f6549eebc8833674)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests blincs_vnext
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling blincs-vnext v0.1.0 (<EXTRACT_DIR>/blincs-vnext-ode/blincs-vnext-rs)
+    Finished `release` profile [optimized] target(s) in 0.56s
+     Running unittests src/lib.rs (target/release/build/blincs-vnext/37df44446c155e3f/out/blincs_vnext-37df44446c155e3f)
+
+running 33 tests
+test ode_sys::linked_ode_ct_eq16 ... ok
+test ode_sys::linked_ode_derive_shape_keys ... ok
+test ode_sys::linked_ode_fors_tree_a8 ... ok
+test ode_sys::linked_ode_hedged_prf_chunk ... ok
+test ode_sys::linked_ode_h_msg_core_chunk ... ok
+test ode_sys::linked_ode_fors_tree_a11 ... ok
+test ode_sys::linked_ode_ht_climb_h11 ... ok
+test ode_sys::linked_ode_ht_climb_h14 ... ok
+test ode_sys::linked_ode_ht_climb_h19 ... ok
+test ode_sys::linked_ode_ht_climb_h8 ... ok
+test ode_sys::linked_ode_keyed_hash_carried_cv ... ok
+test ode_sys::linked_ode_keyed_hash_chunk ... ok
+test ode_sys::linked_ode_keyed_hash_finalize ... ok
+test ode_sys::linked_ode_mix64_star ... ok
+test ode_sys::linked_ode_mix64_star_simd ... ok
+test ode_sys::linked_ode_parse_x32_a11 ... ok
+test ode_sys::linked_ode_parse_x32_a8 ... ok
+test ode_sys::linked_ode_quad_fold16 ... ok
+test ode_sys::linked_ode_quad_fold64 ... ok
+test ode_sys::linked_ode_thash_16_16 ... ok
+test ode_sys::linked_ode_thash_32_32 ... ok
+test ode_sys::linked_ode_thash_48_32 ... ok
+test ode_sys::linked_ode_thash_block_mix16 ... ok
+test ode_sys::linked_ode_thash_block_mix16_x4 ... ok
+test ode_sys::linked_ode_thash_block_mix32 ... ok
+test ode_sys::linked_ode_thash_block_raw32 ... ok
+test ode_sys::linked_ode_thash_block_raw32_x4 ... ok
+test ode_sys::linked_ode_thash_pair_16 ... ok
+test ode_sys::linked_ode_validate_shape4 ... ok
+test ode_sys::linked_ode_wots_chain_step ... ok
+test ode_sys::linked_ode_wots_comb_row ... ok
+test ode_sys::linked_ode_wots_mt_encode ... ok
+test ode_sys::linked_ode_wots_mt_encode_tbl ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/conformance.rs (target/release/build/blincs-vnext/bbad10e89ad3608b/out/conformance-bbad10e89ad3608b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests blincs_vnext
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling blincs-vnext v0.1.0 (<EXTRACT_DIR>/blincs-vnext-ode/blincs-vnext-rs)
+    Finished `release` profile [optimized] target(s) in 0.52s
+     Running unittests src/lib.rs (target/release/build/blincs-vnext/1ece9aa8f09e0cda/out/blincs_vnext-1ece9aa8f09e0cda)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/conformance.rs (target/release/build/blincs-vnext/c24f47e91d96f5c2/out/conformance-c24f47e91d96f5c2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests blincs_vnext
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling blincs-vnext v0.1.0 (<EXTRACT_DIR>/blincs-vnext-ode/blincs-vnext-rs)
+    Finished `release` profile [optimized] target(s) in 0.52s
+     Running unittests src/lib.rs (target/release/build/blincs-vnext/1797cd566516b35e/out/blincs_vnext-1797cd566516b35e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/conformance.rs (target/release/build/blincs-vnext/733488716b5077c2/out/conformance-733488716b5077c2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests blincs_vnext
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling libc v0.2.191
+   Compiling blincs-vnext v0.1.0 (<EXTRACT_DIR>/blincs-vnext-ode/blincs-vnext-rs)
+    Finished `release` profile [optimized] target(s) in 0.71s
+     Running unittests src/lib.rs (target/release/build/blincs-vnext/25ef0a6e1d554b7a/out/blincs_vnext-25ef0a6e1d554b7a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/conformance.rs (target/release/build/blincs-vnext/f64e53468a4a5a12/out/conformance-f64e53468a4a5a12)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests blincs_vnext
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling blincs-vnext v0.1.0 (<EXTRACT_DIR>/blincs-vnext-ode/blincs-vnext-rs)
+    Finished `release` profile [optimized] target(s) in 0.52s
+     Running unittests src/lib.rs (target/release/build/blincs-vnext/bb7c2f5b1cb55dca/out/blincs_vnext-bb7c2f5b1cb55dca)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/conformance.rs (target/release/build/blincs-vnext/1cb64b999729a153/out/conformance-1cb64b999729a153)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests blincs_vnext
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling blincs-vnext v0.1.0 (<EXTRACT_DIR>/blincs-vnext-ode/blincs-vnext-rs)
+    Finished `release` profile [optimized] target(s) in 1.00s
+     Running unittests src/lib.rs (target/release/build/blincs-vnext/c3cbfe07e55c6ce3/out/blincs_vnext-c3cbfe07e55c6ce3)
+
+running 33 tests
+test ode_sys::linked_ode_ct_eq16 ... ok
+test ode_sys::linked_ode_fors_tree_a8 ... ok
+test ode_sys::linked_ode_fors_tree_a11 ... ok
+test ode_sys::linked_ode_derive_shape_keys ... ok
+test ode_sys::linked_ode_ht_climb_h19 ... ok
+test ode_sys::linked_ode_ht_climb_h8 ... ok
+test ode_sys::linked_ode_keyed_hash_carried_cv ... ok
+test ode_sys::linked_ode_keyed_hash_chunk ... ok
+test ode_sys::linked_ode_hedged_prf_chunk ... ok
+test ode_sys::linked_ode_h_msg_core_chunk ... ok
+test ode_sys::linked_ode_ht_climb_h11 ... ok
+test ode_sys::linked_ode_ht_climb_h14 ... ok
+test ode_sys::linked_ode_keyed_hash_finalize ... ok
+test ode_sys::linked_ode_mix64_star ... ok
+test ode_sys::linked_ode_mix64_star_simd ... ok
+test ode_sys::linked_ode_parse_x32_a11 ... ok
+test ode_sys::linked_ode_parse_x32_a8 ... ok
+test ode_sys::linked_ode_quad_fold16 ... ok
+test ode_sys::linked_ode_quad_fold64 ... ok
+test ode_sys::linked_ode_thash_16_16 ... ok
+test ode_sys::linked_ode_thash_32_32 ... ok
+test ode_sys::linked_ode_thash_48_32 ... ok
+test ode_sys::linked_ode_thash_block_mix16 ... ok
+test ode_sys::linked_ode_thash_block_mix16_x4 ... ok
+test ode_sys::linked_ode_thash_block_mix32 ... ok
+test ode_sys::linked_ode_thash_block_raw32 ... ok
+test ode_sys::linked_ode_thash_block_raw32_x4 ... ok
+test ode_sys::linked_ode_thash_pair_16 ... ok
+test ode_sys::linked_ode_validate_shape4 ... ok
+test ode_sys::linked_ode_wots_chain_step ... ok
+test ode_sys::linked_ode_wots_comb_row ... ok
+test ode_sys::linked_ode_wots_mt_encode ... ok
+test ode_sys::linked_ode_wots_mt_encode_tbl ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/conformance.rs (target/release/build/blincs-vnext/398ebe8096525d73/out/conformance-398ebe8096525d73)
+
+running 10 tests
+test annex_c_audit_6way_classification_and_exhaustion_refusal ... ok
+test negative_shape4_rejection_rust_and_ode_agree ... ok
+test mix64_star_kat_stock_and_ode_scalar_and_simd ... ok
+test ode_live_memory_self_check_all_33_kernels ... ok
+test annex_b_live_fork_wipe_and_resample ... ok
+test tamper_matrix_rejects_every_field ... ok
+test signet_api_randomness_streaming_and_stream_changed ... ok
+test all_7_kats_bit_exact_ode_backend ... ok
+test cross_backend_core_interop_and_long_messages ... ok
+test all_7_kats_bit_exact_stock_backend ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
+
+   Doc-tests blincs_vnext
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling blincs-vnext v0.1.0 (<EXTRACT_DIR>/blincs-vnext-ode/blincs-vnext-rs)
+    Finished `release` profile [optimized] target(s) in 1.00s
+     Running unittests src/lib.rs (target/release/build/blincs-vnext/37b71eece2cbcd93/out/blincs_vnext-37b71eece2cbcd93)
+
+running 33 tests
+test ode_sys::linked_ode_ct_eq16 ... ok
+test ode_sys::linked_ode_fors_tree_a11 ... ok
+test ode_sys::linked_ode_derive_shape_keys ... ok
+test ode_sys::linked_ode_ht_climb_h19 ... ok
+test ode_sys::linked_ode_fors_tree_a8 ... ok
+test ode_sys::linked_ode_ht_climb_h14 ... ok
+test ode_sys::linked_ode_ht_climb_h8 ... ok
+test ode_sys::linked_ode_keyed_hash_carried_cv ... ok
+test ode_sys::linked_ode_h_msg_core_chunk ... ok
+test ode_sys::linked_ode_hedged_prf_chunk ... ok
+test ode_sys::linked_ode_keyed_hash_chunk ... ok
+test ode_sys::linked_ode_ht_climb_h11 ... ok
+test ode_sys::linked_ode_keyed_hash_finalize ... ok
+test ode_sys::linked_ode_mix64_star ... ok
+test ode_sys::linked_ode_mix64_star_simd ... ok
+test ode_sys::linked_ode_parse_x32_a11 ... ok
+test ode_sys::linked_ode_parse_x32_a8 ... ok
+test ode_sys::linked_ode_quad_fold16 ... ok
+test ode_sys::linked_ode_quad_fold64 ... ok
+test ode_sys::linked_ode_thash_16_16 ... ok
+test ode_sys::linked_ode_thash_32_32 ... ok
+test ode_sys::linked_ode_thash_48_32 ... ok
+test ode_sys::linked_ode_thash_block_mix16 ... ok
+test ode_sys::linked_ode_thash_block_mix16_x4 ... ok
+test ode_sys::linked_ode_thash_block_mix32 ... ok
+test ode_sys::linked_ode_thash_block_raw32 ... ok
+test ode_sys::linked_ode_thash_block_raw32_x4 ... ok
+test ode_sys::linked_ode_thash_pair_16 ... ok
+test ode_sys::linked_ode_validate_shape4 ... ok
+test ode_sys::linked_ode_wots_chain_step ... ok
+test ode_sys::linked_ode_wots_comb_row ... ok
+test ode_sys::linked_ode_wots_mt_encode ... ok
+test ode_sys::linked_ode_wots_mt_encode_tbl ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/conformance.rs (target/release/build/blincs-vnext/1af619e61e6e5f6e/out/conformance-1af619e61e6e5f6e)
+
+running 10 tests
+test annex_c_audit_6way_classification_and_exhaustion_refusal ... ok
+test negative_shape4_rejection_rust_and_ode_agree ... ok
+test mix64_star_kat_stock_and_ode_scalar_and_simd ... ok
+test ode_live_memory_self_check_all_33_kernels ... ok
+test annex_b_live_fork_wipe_and_resample ... ok
+test tamper_matrix_rejects_every_field ... ok
+test signet_api_randomness_streaming_and_stream_changed ... ok
+test all_7_kats_bit_exact_ode_backend ... ok
+test cross_backend_core_interop_and_long_messages ... ok
+test all_7_kats_bit_exact_stock_backend ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+
+   Doc-tests blincs_vnext
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+[3/6] Replaying AccordPrelude + 34/34 machine-extracted .accord ELF64 contracts (Mathlib-free)...
+  OK: AccordPrelude + 34/34 Obj_*.lean compiled cleanly (-DwarningAsError=true, 0 Mathlib).
+
+[4/6] Replaying 4/4 machine-extracted .accord Lean bridge suites (17 theorems, 0 sorryAx)...
+'BlincsAccordBridge.accord_ct_eq16_iff' depends on axioms: [propext, Quot.sound]
+'BlincsAccordBridge.accord_validate_shape4_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsAccordBridge.accord_parse_x32_a11_idx_lt_2048' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsAccordBridge.accord_parse_x32_a11_j_exact' depends on axioms: [propext, Quot.sound]
+'BlincsAccordBridge.accord_parse_x32_a8_exact' depends on axioms: [propext, Quot.sound]
+'BlincsAccordBridge.accord_parse_x32_a8_j_exact' depends on axioms: [propext, Quot.sound]
+'BlincsAccordBridge.accord_thash_raw32_x4_eq_4lanes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsAccordBridge.accord_thash_mix16_x4_eq_4lanes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsAccordBridge.accord_thash_mix16_x4_mk_eq_4lanes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsAccordBridge.accord_mix64_simd_eq_normative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsAccordBridge.accord_thash_mix_eq_normative_words' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsAccordBridge.accord_thash_mix16_x4_mk_normative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsAccordBridge.accord_wots_comb_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsAccordBridge.accord_wots_tbl_readback' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsAccordBridge.accord_wots_tbl_eq_tablefree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsAccordBridge.accord_wots_fixed_type_and_sum89' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+[5/6] Replaying Aeneas (Rust) <-> Ode 2.0 ELF64 (.accord) Outer Two-Layer Proof (15 theorems)...
+'BlincsTwoLayer.two_layer_validate_shape4_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsTwoLayer.two_layer_core_default_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsTwoLayer.rust_t_wots_chain_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsTwoLayer.rust_t_wots_prf_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsTwoLayer.rust_t_wots_fold_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsTwoLayer.rust_t_fors_fold_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsTwoLayer.rust_t_ht_node_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsTwoLayer.rust_t_kdf_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsTwoLayer.rust_t_fors_prf_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsTwoLayer.rust_t_fors_leaf_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsTwoLayer.rust_t_fors_node_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsTwoLayer.rust_audit_classify_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsTwoLayer.rust_pack_audit_meta_fail_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsTwoLayer.rust_tweaks_pairwise_disjoint' depends on axioms: [propext]
+'BlincsTwoLayer.two_layer_batch_x4_ht_node_pipeline' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+[6/6] Replaying FULL Production Rust Verifier Proof (BlincsVerify.lean + FullVerifierProof.lean, 0 sorryAx)...
+'BlincsFullVerifier.full_verify_raw_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsFullVerifier.full_verify_simd_eq_scalar' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsFullVerifier.full_verify_rejects_bad_shape4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsFullVerifier.ode_accord_kernel_contracts_compose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsFullVerifier.wots_verify_pk_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsFullVerifier.verify_raw_with_loop0_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlincsFullVerifier.verify_raw_with_loop1_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+  OK: BlincsVerify.lean + FullVerifierProof.lean verified cleanly (-DwarningAsError=true, 0 sorryAx, 0 ofReduceBool).
+
+=== ALL 6/6 CHECKS PASSED ===

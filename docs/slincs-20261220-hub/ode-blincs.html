@@ -49,15 +49,15 @@ tr.hl td{background:#f2f9f5;font-weight:600}
 footer{margin-top:42px;padding-top:16px;border-top:1px solid var(--line);font:13px/1.5 var(--sans);color:var(--muted)}
 </style></head><body>
 <header><div class="wrap">
-<div class="kicker">22 December 2026 &nbsp;/&nbsp; BLINCS-128 vNext Verification &amp; Implementation Report &nbsp;/&nbsp; Zero Upstream Changes</div>
-<h1>Compiler-Free Dual-Verified Machine Code &amp; Two-Layer Proofs for BLINCS-128 vNext</h1>
-<p class="deck"><strong>68 symmetric dual-verified Ode 2.0 ELF64 objects</strong> (34 ARM64 + 34 x86-64, checked by both Lean&nbsp;4 <code>odeverify</code> and Rust <code>ode-verify2</code>), <strong>32 machine-checked Lean&nbsp;4.36.0 theorems</strong> (17 Mathlib-free theorems directly over 34/34 auto-exported <code>.accord</code> ELF64 contracts + 15 <strong>Aeneas Rust &harr; Ode ELF64 two-layer proofs</strong>, <code>0 sorryAx</code>), a <strong>pure-Rust zero-Python <code>ode-embed</code> crate</strong> (<code>ode#8</code>), and a <strong>Default-First Rust crate</strong> (<code>blincs-vnext</code>) whose verified 4-lane NEON BatchVerify hits <strong>13.96&nbsp;&mu;s/sig</strong> on <code>[19,11] a=8</code> (beating unverified 16-lane Xeon Gold&nbsp;6330 AVX-512 <code>15.36&nbsp;&mu;s/sig</code>).</p>
+<div class="kicker">22 December 2026 &nbsp;/&nbsp; BLINCS-128 vNext Verification &amp; Implementation Report (v3) &nbsp;/&nbsp; Zero Upstream Changes</div>
+<h1>End-to-End Verified Production Rust Verifier &amp; Dual-Verified Ode 2.0 Machine Code for BLINCS-128 vNext</h1>
+<p class="deck"><strong>Complete production Rust verifier formally proved in Lean&nbsp;4.36.0</strong> (<code>BlincsVerify.lean</code> + <code>FullVerifierProof.lean</code>: 23/23 Charon+Aeneas functions, scalar + 4-way NEON/AVX2 SIMD + zero-scalar WOTS tail packing, <code>0 sorryAx</code>, <code>0 ofReduceBool</code>), composed end-to-end with <strong>68 dual-verified Ode&nbsp;2.0 ELF64 objects</strong> (34 ARM64 + 34 x86-64, Lean&nbsp;4 <code>odeverify</code> + Rust <code>ode-verify2</code>), a <strong>pure-Rust zero-Python <code>ode-embed</code> crate</strong> (<code>ode#8</code>), and a <strong>Signet-modeled Default-First Rust crate</strong> (<code>Signet</code>, <code>SignetId</code>, <code>Imprint</code>, <code>Randomness</code>, <code>Sink</code>, crash-only, single-signature only &mdash; zero batch verification).</p>
 <div class="links">
-  <a class="btn pri" href="ode/blincs-vnext-ode-20261222.tar.gz">Download v2 Bundle (263 KiB .tar.gz)</a>
+  <a class="btn pri" href="ode/blincs-vnext-ode-20261222-v3.tar.gz">Download v3 Bundle (310 KiB .tar.gz)</a>
+  <a class="btn" href="ode/FullVerifierProof.lean">FullVerifierProof.lean (3,182 L)</a>
+  <a class="btn" href="ode/BlincsVerify.lean">BlincsVerify.lean (23 fns)</a>
   <a class="btn" href="ode/TwoLayerBridge.lean">TwoLayerBridge.lean (15 thms)</a>
-  <a class="btn" href="ode/AccordBridge_Mix64.lean">AccordBridge_Mix64.lean</a>
-  <a class="btn" href="ode/AccordBridge_Wots.lean">AccordBridge_Wots.lean</a>
-  <a class="btn" href="ode/ode_export_lean.py">ode_export_lean.py</a>
+  <a class="btn" href="ode/fresh_replay_v3.log">6/6 Fresh Replay Log</a>
   <a class="btn" href="ode/ode_manifest.json">68-Object Manifest</a>
   <a class="btn" href="ode/pr159_readonly_audit.md">PR #159 Read-Only Audit</a>
   <a class="btn" href="papers/BLINCS_VNEXT_SPEC.pdf">5p Spec PDF</a>
@@ -70,54 +70,40 @@ footer{margin-top:42px;padding-top:16px;border-top:1px solid var(--line);font:13
 <section>
 <h2>Executive Summary</h2>
 <div class="kpis">
-  <div class="kpi"><div class="num">68 / 68</div><div class="lbl">Dual-Verified ELF64 Objects</div><div class="sub">34 ARM64 (95,608 B) + 34 x86-64 (127,098 B) · Lean 4 + Rust <code>shown</code></div></div>
-  <div class="kpi"><div class="num">13.96 &mu;s</div><div class="lbl"><code>[19,11] a=8</code> BatchVerify / sig</div><div class="sub">71.6k/s on Apple M6 (4-lane NEON) · <strong>beats Xeon 6330 16-lane AVX-512 (15.36 &mu;s)</strong></div></div>
-  <div class="kpi"><div class="num">17 + 15</div><div class="lbl">Direct <code>.accord</code> + Two-Layer Proofs</div><div class="sub">34/34 auto-exported <code>Obj_*.lean</code> · Aeneas Rust &harr; Ode ELF64 · <code>0 sorryAx</code></div></div>
-  <div class="kpi"><div class="num">0 Python</div><div class="lbl">Pure-Rust <code>ode-embed</code> Crate</div><div class="sub">Sole dep <code>blake3 1.8.2</code> · 68 objects + 6 negative controls · 44/44 Rust tests</div></div>
-  <div class="kpi"><div class="num">5 / 5</div><div class="lbl">One-Command Fresh Replay</div><div class="sub"><code>./verify_all.sh</code> from clean extract · 6 Rust feature profiles + Lean 4.36.0</div></div>
+  <div class="kpi"><div class="num">23 / 23</div><div class="lbl">Full Verifier Proof (Lean 4.36)</div><div class="sub"><code>verify_raw_with</code> scalar + 4-way SIMD + WOTS tail · <code>0 sorryAx</code> · <code>0 ofReduceBool</code></div></div>
+  <div class="kpi"><div class="num">68 / 68</div><div class="lbl">Dual-Verified ELF64 Objects</div><div class="sub">34 ARM64 (95,608 B) + 34 x86-64 (127,098 B) · 33 linked single-sig kernels</div></div>
+  <div class="kpi"><div class="num">21.71 &mu;s</div><div class="lbl">Core <code>SignetId::verify</code> (M6)</div><div class="sub">1.56&times; faster than stock <code>blake3</code> (33.88 &mu;s) · single-sig only (zero batch ops)</div></div>
+  <div class="kpi"><div class="num">0 Python</div><div class="lbl">Pure-Rust <code>ode-embed</code> Crate</div><div class="sub">Sole dep <code>blake3 1.8.2</code> · 8 Rust feature profiles · 43/43 tests incl. <code>glitch-hardening</code></div></div>
+  <div class="kpi"><div class="num">6 / 6</div><div class="lbl">One-Command Fresh Replay</div><div class="sub"><code>./verify_all.sh</code> from clean extract · Rust + 34 <code>.accord</code> + <code>FullVerifierProof</code></div></div>
 </div>
 <div class="spine" style="margin-top:12px">
   <strong>End-to-end two-layer assurance chain (zero hand-transcription TCB):</strong>
-  <strong>Layer 2 (Outer Rust via Charon + Aeneas):</strong> 22 transparent functions from <code>blincs-vnext-rs/src/{shape,audit,primitives}.rs</code> auto-extracted to <code>BlincsOuter.lean</code> &harr;
-  <strong>Layer 1 (Machine Code via Ode 2.0 <code>.accord</code>):</strong> all 34 dual-verified ARM64 &amp; x86-64 ELF64 <code>.o</code> contracts auto-exported by <code>ode_export_lean.py</code> (34/34 byte-identical ASTs across both ISAs) &rarr;
-  <strong>32 Lean&nbsp;4.36.0 theorems</strong> (<code>0 sorryAx</code>, <code>0 ofReduceBool</code>) proving Rust &equiv; Ode ELF64 &equiv; normative §1&ndash;§4 spec &rarr;
-  <strong>pure-Rust <code>ode-embed</code></strong> auditing pins at build time + <code>self_check_all()</code> verifying every live instruction byte in executable memory!
+  <strong>Layer 2 (Production Rust Verifier via Charon + Aeneas):</strong> all 23/23 transparent functions of <code>blincs_vnext::core::verify_raw_with</code> auto-extracted with 0 axioms to <code>BlincsVerify.lean</code> and proved exact against <code>specVerify</code> in <code>FullVerifierProof.lean</code> (plus 22 outer functions in <code>BlincsOuter.lean</code> + <code>TwoLayerBridge.lean</code>) &harr;
+  <strong>Layer 1 (Machine Code via Ode 2.0 <code>.accord</code>):</strong> all 34 dual-verified ARM64 &amp; x86-64 ELF64 <code>.o</code> contracts auto-exported by <code>ode_export_lean.py</code> (34/34 byte-identical ASTs across both ISAs, 17 Mathlib-free theorems) &rarr;
+  <strong>pure-Rust <code>ode-embed</code></strong> auditing pins at build time + <code>self_check_all_kernels()</code> verifying every live instruction byte in executable memory!
 </div>
 </section>
 
 <section>
-<h2>1 &middot; Apple M6 Benchmarks: Dual-Verified Ode Machine Code vs. Stock Rust <code>blake3 1.8.2</code></h2>
-<p>Measured single-core on Apple&nbsp;M6 (macOS, <code>cargo run --release --offline --features full --example bench_m6</code>, raw log <a href="ode/m6_benchmark_v2.txt"><code>m6_benchmark_v2.txt</code></a>) after eliminating all scalar WOTS tail steps via 4-way NEON tail packing across buckets <code>(14,12,9,6)</code>. Both backends pass all 7/7 official KATs + long-message cross-interop bit-for-byte.</p>
+<h2>1 &middot; Apple M6 Single-Signature Benchmarks: Dual-Verified Ode Machine Code vs. Stock Rust <code>blake3 1.8.2</code></h2>
+<p>Measured single-core on Apple&nbsp;M6 (macOS, <code>cargo run --release --offline --features full --example bench_m6</code>, raw log <a href="ode/m6_benchmark_v3.txt"><code>m6_benchmark_v3.txt</code></a>). Following the <code>blincs</code> (originally <code>signet</code>) API design, <strong>multi-signature batch verification is intentionally excluded</strong>; all speedups come strictly from intra-signature 4-way NEON SIMD (16 FORS trees, 64 WOTS-MT chains with zero-scalar tail packing, and Merkle tree construction). Both backends pass all 7/7 official KATs + long-message cross-interop bit-for-byte.</p>
 
 <div class="tscroll"><table>
-<thead><tr><th>Operation (Apple M6, 1 core)</th><th>Ode (Verified Machine Code)</th><th>Stock Rust <code>blake3 1.8.2</code></th><th>Speedup (Stock / Ode)</th><th>Throughput / Notes</th></tr></thead>
+<thead><tr><th>Operation (Apple M6, 1 core, single-sig)</th><th>Ode (Verified Machine Code)</th><th>Stock Rust <code>blake3 1.8.2</code></th><th>Speedup (Stock / Ode)</th><th>Notes</th></tr></thead>
 <tbody>
-<tr><td><code>Mix64*</code> (64 B block)</td><td><strong>5.1 ns</strong></td><td>4.6 ns</td><td><span class="barwrap"><span class="bar slow" style="width:45px"></span>0.89&times;</span></td><td>16 XORs + byte rotates, 64 B proof, stack=0</td></tr>
-<tr><td><code>thash_block_mix32</code> (1-lane fused)</td><td><strong>59.6 ns</strong></td><td>52.6 ns</td><td><span class="barwrap"><span class="bar slow" style="width:44px"></span>0.88&times;</span></td><td>Single-lane fused <code>Mix64* + BLAKE3f</code></td></tr>
-<tr class="hl"><td><code>thash_block_mix16_x4</code> (per lane)</td><td><strong>29.4 ns</strong></td><td>51.1 ns</td><td><span class="barwrap"><span class="bar" style="width:87px"></span><span class="badge fast">1.74&times;</span></span></td><td>4-way NEON fused <code>Mix64* + BLAKE3f</code>, 64 B proof</td></tr>
-<tr class="hl"><td><code>thash_block_raw32_x4</code> (per lane)</td><td><strong>22.9 ns</strong></td><td>47.4 ns</td><td><span class="barwrap"><span class="bar" style="width:103px"></span><span class="badge fast">2.06&times;</span></span></td><td>4-way NEON <code>FORS_PRF / WOTS_PRF</code>, 64 B proof</td></tr>
-<tr class="hl"><td><code>WOTS-MT</code> unrank (<code>w=5, L=64, S=89</code>)</td><td><strong>402.1 ns</strong></td><td>822.7 ns</td><td><span class="barwrap"><span class="bar" style="width:102px"></span><span class="badge fast">2.05&times;</span></span></td><td><code>wots_mt_encode_tbl</code> (85&times; faster than 34.2 &mu;s table-free)</td></tr>
-<tr><td>Verify <code>[8] a=8</code> (1-sig, 3,488 B)</td><td><strong>10.03 &mu;s</strong></td><td>15.97 &mu;s</td><td><span class="barwrap"><span class="bar" style="width:80px"></span><span class="badge fast">1.59&times;</span></span></td><td>99.7k sigs/s/core (zero-scalar WOTS tail!)</td></tr>
-<tr class="hl"><td>BatchVerify &times;4 <code>[8] a=8</code> (4 keys)</td><td><strong>9.33 &mu;s / sig</strong></td><td>14.94 &mu;s / sig</td><td><span class="barwrap"><span class="bar" style="width:80px"></span><span class="badge fast">1.60&times;</span></span></td><td><strong>107.2k sigs/s/core</strong> via <code>thash_block_mix16_x4_mk</code></td></tr>
-<tr><td>Verify <code>[19,11] a=8</code> (1-sig, 4,864 B)</td><td><strong>16.17 &mu;s</strong></td><td>24.26 &mu;s</td><td><span class="barwrap"><span class="bar" style="width:75px"></span><span class="badge fast">1.50&times;</span></span></td><td>61.8k sigs/s/core (Epoch-Pinned profile)</td></tr>
-<tr class="hl"><td>BatchVerify &times;4 <code>[19,11] a=8</code> (4 keys)</td><td><strong>13.96 &mu;s / sig</strong></td><td>22.88 &mu;s / sig</td><td><span class="barwrap"><span class="bar" style="width:82px"></span><span class="badge fast">1.64&times;</span></span></td><td><strong>71.6k sigs/s/core</strong> &mdash; beats Xeon 6330 AVX-512 (15.36 &mu;s)!</td></tr>
-<tr><td>Verify Core <code>[8,8,14] a=11</code> (1-sig, 6,656 B)</td><td><strong>21.79 &mu;s</strong></td><td>33.79 &mu;s</td><td><span class="barwrap"><span class="bar" style="width:78px"></span><span class="badge fast">1.55&times;</span></span></td><td>45.9k sigs/s/core (down from 23.77 &mu;s via zero-scalar tail!)</td></tr>
-<tr class="hl"><td>BatchVerify &times;4 Core <code>[8,8,14]</code> (4 keys)</td><td><strong>19.39 &mu;s / sig</strong></td><td>31.96 &mu;s / sig</td><td><span class="barwrap"><span class="bar" style="width:82px"></span><span class="badge fast">1.65&times;</span></span></td><td><strong>51.6k sigs/s/core</strong> via <code>thash_block_mix16_x4_mk</code></td></tr>
-<tr><td>KeyGen <code>[19,11] a=8</code> (top <code>2<sup>11</sup></code> tree)</td><td><strong>19.48 ms</strong></td><td>34.35 ms</td><td><span class="barwrap"><span class="bar" style="width:88px"></span><span class="badge fast">1.76&times;</span></span></td><td>51.3 keys/s/core (4-way NEON Merkle builder)</td></tr>
-<tr><td>Sign <code>[8] a=8</code> (cached top tree)</td><td><strong>308.0 &mu;s</strong></td><td>546.5 &mu;s</td><td><span class="barwrap"><span class="bar" style="width:88px"></span><span class="badge fast">1.77&times;</span></span></td><td>3,247 sigs/s/core</td></tr>
-<tr><td>Sign <code>[19,11] a=8</code> (Epoch-Pinned)</td><td><strong>477.9 &mu;s</strong></td><td>661.9 &mu;s</td><td><span class="barwrap"><span class="bar" style="width:70px"></span><span class="badge fast">1.39&times;</span></span></td><td>2,092 sigs/s/core (includes live slot grind!)</td></tr>
-<tr class="hl"><td>Sign Core <code>[8,8,14] a=11</code> (cached top)</td><td><strong>7.220 ms</strong></td><td>12.864 ms</td><td><span class="barwrap"><span class="bar" style="width:89px"></span><span class="badge fast">1.78&times;</span></span></td><td>138.5 sigs/s/core (stateless Core Default)</td></tr>
-</tbody></table></div>
-
-<h3 style="font:680 15px/1.3 var(--sans);color:#1b4142;margin:1.35rem 0 .4rem">Cross-Silicon Context: Verified 4-Lane ARM64 NEON vs. 16-Lane x86-64 AVX-512 Anchors</h3>
-<p style="font-size:15px;margin:0 0 .5rem">Side-by-side comparison with quiet 3-host x86-64 AVX-512 measurements of the identical locked <code>blincs-128-vnext-2026-12-21-final</code> wire format (<code>servil-software-factory/blincs-paper#158</code>, pinned <code>taskset -c 2</code>, zero tables, zero heap in <code>verify_x16</code>):</p>
-<div class="tscroll"><table>
-<thead><tr><th>Host &amp; Implementation</th><th>SIMD Width</th><th>Verified Code</th><th>Core <code>[8,8,14]</code> BatchVerify</th><th><code>[8] a=8</code> BatchVerify</th><th><code>[19,11] a=8</code> BatchVerify</th></tr></thead>
-<tbody>
-<tr class="hl"><td><strong>Apple M6 (this work, Ode 2.0)</strong></td><td>4-lane NEON (128-bit)</td><td><span class="badge ok">Lean 4 + Rust</span></td><td><strong>19.39 &mu;s/sig</strong> (51.6k/s)</td><td><strong>9.33 &mu;s/sig</strong> (107.2k/s)</td><td><strong>13.96 &mu;s/sig</strong> (71.6k/s)</td></tr>
-<tr><td>AMD EPYC 9255 (AVX-512 reference)</td><td>16-lane AVX-512 (512-bit)</td><td>Unverified Rust/ASM</td><td>8.58 &mu;s/sig (117k/s)</td><td>&mdash;</td><td>6.03 &mu;s/sig (166k/s)</td></tr>
-<tr><td>AMD Ryzen 7 9700X (AVX-512 reference)</td><td>16-lane AVX-512 (512-bit)</td><td>Unverified Rust/ASM</td><td>&mdash;</td><td>3.01 &mu;s/sig (332k/s)</td><td>4.82 &mu;s/sig (207k/s)</td></tr>
-<tr><td>Intel Xeon Gold 6330 (AVX-512 reference)</td><td>16-lane AVX-512 (512-bit)</td><td>Unverified Rust/ASM</td><td>&mdash;</td><td>&mdash;</td><td>15.36 &mu;s/sig (65k/s)</td></tr>
+<tr><td><code>Mix64*</code> (64 B block)</td><td><strong>5.5 ns</strong></td><td>5.0 ns</td><td><span class="barwrap"><span class="bar slow" style="width:45px"></span>0.91&times;</span></td><td>16 XORs + byte rotates, 64 B proof, stack=0</td></tr>
+<tr><td><code>thash_block_mix32</code> (1-lane fused)</td><td><strong>62.7 ns</strong></td><td>55.0 ns</td><td><span class="barwrap"><span class="bar slow" style="width:44px"></span>0.88&times;</span></td><td>Single-lane fused <code>Mix64* + BLAKE3f</code></td></tr>
+<tr class="hl"><td><code>thash_block_mix16_x4</code> (per lane)</td><td><strong>30.5 ns</strong></td><td>54.0 ns</td><td><span class="barwrap"><span class="bar" style="width:88px"></span><span class="badge fast">1.77&times;</span></span></td><td>Intra-signature 4-way NEON fused <code>Mix64* + BLAKE3f</code></td></tr>
+<tr class="hl"><td><code>thash_block_raw32_x4</code> (per lane)</td><td><strong>24.4 ns</strong></td><td>49.7 ns</td><td><span class="barwrap"><span class="bar" style="width:101px"></span><span class="badge fast">2.03&times;</span></span></td><td>Intra-signature 4-way NEON <code>FORS_PRF / WOTS_PRF</code></td></tr>
+<tr class="hl"><td><code>WOTS-MT</code> unrank (<code>w=5, L=64, S=89</code>)</td><td><strong>424.6 ns</strong></td><td>850.4 ns</td><td><span class="barwrap"><span class="bar" style="width:100px"></span><span class="badge fast">2.00&times;</span></span></td><td><code>wots_mt_encode_tbl</code> (80&times; faster than 34.2 &mu;s table-free)</td></tr>
+<tr class="hl"><td><code>Verify [8] a=8</code> (3,488 B, Annex A)</td><td><strong>9.96 &mu;s</strong></td><td>16.05 &mu;s</td><td><span class="barwrap"><span class="bar" style="width:80px"></span><span class="badge fast">1.61&times;</span></span></td><td>100.4k sigs/s/core (zero-scalar WOTS tail)</td></tr>
+<tr><td><code>Verify [19,11] a=8</code> (4,864 B, Epoch-Pinned)</td><td><strong>16.07 &mu;s</strong></td><td>24.23 &mu;s</td><td><span class="barwrap"><span class="bar" style="width:75px"></span><span class="badge fast">1.51&times;</span></span></td><td>62.2k sigs/s/core</td></tr>
+<tr class="hl"><td><code>SignetId::verify</code> Core (<code>[8,8,14]</code>, 6,656 B)</td><td><strong>21.71 &mu;s</strong></td><td>33.88 &mu;s</td><td><span class="barwrap"><span class="bar" style="width:78px"></span><span class="badge fast">1.56&times;</span></span></td><td>46.1k sigs/s/core &mdash; formally verified end-to-end!</td></tr>
+<tr><td><code>SignetId::verify_streaming</code> Core (0 B sig buf)</td><td><strong>34.02 &mu;s</strong></td><td>33.67 &mu;s</td><td><span class="barwrap"><span class="bar slow" style="width:49px"></span>0.99&times;</span></td><td>Single-pass forward stream, zero 6,656 B buffer</td></tr>
+<tr><td><code>KeyGen [19,11] a=8</code> (top <code>2<sup>11</sup></code> tree)</td><td><strong>19.50 ms</strong></td><td>34.40 ms</td><td><span class="barwrap"><span class="bar" style="width:88px"></span><span class="badge fast">1.76&times;</span></span></td><td>51.3 keys/s/core</td></tr>
+<tr><td><code>KeyGen</code> Core <code>[8,8,14]</code> (top <code>2<sup>14</sup></code> tree)</td><td><strong>156.00 ms</strong></td><td>276.99 ms</td><td><span class="barwrap"><span class="bar" style="width:89px"></span><span class="badge fast">1.78&times;</span></span></td><td><code>Signet::from_seed</code> (512 KiB top cache)</td></tr>
+<tr><td><code>Sign [8] a=8</code> (1-layer cached)</td><td><strong>308.62 &mu;s</strong></td><td>546.66 &mu;s</td><td><span class="barwrap"><span class="bar" style="width:88px"></span><span class="badge fast">1.77&times;</span></span></td><td>3,240 sigs/s/core</td></tr>
+<tr class="hl"><td><code>Sign</code> Core <code>[8,8,14] a=11</code> (cached top)</td><td><strong>7.22 ms</strong></td><td>12.88 ms</td><td><span class="barwrap"><span class="bar" style="width:89px"></span><span class="badge fast">1.78&times;</span></span></td><td>138.5 sigs/s/core (stateless Core Default)</td></tr>
 </tbody></table></div>
 </section>
 
@@ -143,43 +129,44 @@ footer{margin-top:42px;padding-top:16px;border-top:1px solid var(--line);font:13
 </section>
 
 <section>
-<h2>3 &middot; Direct Machine-Extracted <code>.accord</code> Proofs &amp; Two-Layer Aeneas &harr; Ode Composition (32 Theorems)</h2>
-<p>Rather than hand-transcribing Ode specifications into Lean, our <a href="ode/ode_export_lean.py"><code>ode_export_lean.py</code></a> prototype (<code>samshackleton-tech/ode#7</code>) parses the embedded <code>.accord</code> ELF64 sections directly from all 68 audited <code>.o</code> objects, confirms <strong>34/34 ARM64 &amp; x86-64 <code>spec fn</code> ASTs are byte-identical</strong>, and emits Mathlib-free Lean&nbsp;4.36.0 modules (<code>AccordPrelude.lean</code> + 34 <code>Obj_*.lean</code>) pinned to <code>contract_b32</code> / <code>binary_b32</code>. Over those machine-extracted contracts we proved <strong>32 theorems</strong> (<code>-DwarningAsError=true</code>, <code>0 sorryAx</code>, <code>0 Lean.ofReduceBool</code>):</p>
+<h2>3 &middot; End-to-End Formal Proofs: Full Production Rust Verifier + Direct <code>.accord</code> Bridges</h2>
+<p>Every layer from machine-extracted Ode&nbsp;2.0 ELF64 <code>.accord</code> sections up through the complete Charon+Aeneas-extracted production Rust verifier is machine-checked in Lean&nbsp;4.36.0 (<code>-DwarningAsError=true</code>, <code>0 sorryAx</code>, <code>0 Lean.ofReduceBool</code>):</p>
 
 <div class="cards">
   <div class="card">
-    <h3>Layer 1: 4 Mathlib-Free <code>.accord</code> Suites (17 Theorems)</h3>
+    <h3>Full Production Verifier (<a href="ode/FullVerifierProof.lean"><code>FullVerifierProof.lean</code></a>, 3,182 L)</h3>
+    <p>Proved directly over <a href="ode/BlincsVerify.lean"><code>BlincsVerify.lean</code></a> (23/23 transparent functions auto-extracted from <code>blincs_vnext::core::verify_raw_with</code>, 0 axioms):</p>
     <ul>
-      <li><a href="ode/AccordBridge_Core.lean"><code>AccordBridge_Core.lean</code></a> (7 thms): <code>ct_eq16.o</code> exact equality, <code>validate_shape4.o</code> iff across all <code>2<sup>32</sup></code> headers + Core Default, <code>parse_x32_a11.o</code> &amp; <code>parse_x32_a8.o</code> bitfields.</li>
-      <li><a href="ode/AccordBridge_ThashX4.lean"><code>AccordBridge_ThashX4.lean</code></a> (3 thms): 4-lane NEON/AVX2 <code>thash_block_raw32_x4.o</code>, <code>mix16_x4.o</code>, and multi-key <code>mix16_x4_mk.o</code> &equiv; 4 independent single-lane calls.</li>
-      <li><a href="ode/AccordBridge_Mix64.lean"><code>AccordBridge_Mix64.lean</code></a> (3 thms): <code>mix64_star_simd.o</code> &equiv; normative §1 <code>Mix64*</code> on all <code>2<sup>512</sup></code> blocks + end-to-end 4-way multi-key <code>thash_block_mix16_x4_mk.o</code> &equiv; normative §1 <code>Mix64* + BLAKE3f</code>.</li>
-      <li><a href="ode/AccordBridge_Wots.lean"><code>AccordBridge_Wots.lean</code></a> (4 thms): <code>wots_comb_row.o</code> exact binomials, 16,384 B LE table readback into <code>wots_mt_encode_tbl.o</code>, table &equiv; table-free <code>wots_mt_encode.o</code>, and fixed-type <code>(23,14,12,9,6)</code> sum <code>= 89</code> on all <code>2<sup>128</sup></code> digests.</li>
+      <li><code>full_verify_raw_exact</code>: complete Rust verifier (WOTS-MT scalar + 4-way SIMD + 4 inline zero-scalar tail-packing calls, 16-tree FORS scalar + 4-way SIMD, <code>d</code>-layer Hypertree, <code>Shape::validate_raw</code>/<code>unpack_bytes</code>, <code>ctx_frame</code>) &equiv; pure mathematical <code>specVerify</code> across all valid and invalid inputs.</li>
+      <li><code>full_verify_simd_eq_scalar</code>: 4-way SIMD verifier &equiv; scalar verifier bit-for-bit on every <code>(vk, ctx, msg, sig)</code>.</li>
+      <li><code>full_verify_rejects_bad_shape4</code> &amp; <code>ode_accord_kernel_contracts_compose</code>: fail-closed shape rejection + direct composition with <code>Obj_validate_shape4</code>, <code>Obj_ct_eq16</code>, <code>Obj_thash_block_mix16_x4</code>, and <code>Obj_wots_mt_encode_tbl</code>.</li>
+      <li><strong>Real bug class surfaced:</strong> on 32-bit platforms, <code>leaf = (rem &amp; ((1 &lt;&lt; hl) - 1)) as usize</code> would truncate for Annex&nbsp;A shapes with <code>d=1, h0 &isin; 33..=40</code>; unconditionally exact on 64-bit platforms and all <code>h_l &le; 32</code> shapes (including Core <code>[8,8,14]</code>).</li>
     </ul>
   </div>
   <div class="card">
-    <h3>Layer 2 &harr; Layer 1: Aeneas Rust &harr; Ode ELF64 (15 Theorems)</h3>
-    <p><a href="ode/TwoLayerBridge.lean"><code>TwoLayerBridge.lean</code></a> composes 22 Charon+Aeneas-extracted outer Rust functions (<code>BlincsOuter.lean</code> from <code>src/{shape,audit,primitives}.rs</code>) directly with machine-extracted Ode ELF64 <code>.accord</code> contracts:</p>
+    <h3>Layer 1 <code>.accord</code> Bridges (17 Thms) &amp; Outer Bridge (15 Thms)</h3>
     <ul>
-      <li><code>two_layer_validate_shape4_iff</code>: Rust <code>Shape::validate_raw</code> &harr; Ode <code>validate_shape4.o</code> &harr; normative spec on all <code>2<sup>32</sup></code> headers.</li>
-      <li><code>two_layer_core_default_exact</code>: Core Default <code>[8,8,14] a=11</code> (<code>6,656 B</code> sig, <code>3,072 B</code> FORS, exact round-trip).</li>
-      <li>All 9 Rust tweak builders (<code>&lt; 2<sup>58</sup></code> zero-Double + pairwise disjoint via <code>[57:51]</code>) + Annex&nbsp;C <code>AuditKey</code> exactness.</li>
-      <li><code>two_layer_batch_x4_ht_node_pipeline</code>: 4 Rust <code>t_ht_node</code> calls fed directly into Ode 4-way SIMD <code>thash_block_mix16_x4_mk.o</code> &equiv; normative §1 <code>Mix64* + BLAKE3f</code>.</li>
+      <li><a href="ode/AccordBridge_Core.lean"><code>AccordBridge_Core.lean</code></a> (7 thms): <code>ct_eq16.o</code>, <code>validate_shape4.o</code> iff on all <code>2<sup>32</sup></code> headers, <code>parse_x32_a11/a8.o</code>.</li>
+      <li><a href="ode/AccordBridge_ThashX4.lean"><code>AccordBridge_ThashX4.lean</code></a> (3 thms) &amp; <a href="ode/AccordBridge_Mix64.lean"><code>AccordBridge_Mix64.lean</code></a> (3 thms): 4-lane NEON/AVX2 <code>thash_block_*_x4.o</code> &amp; <code>mix64_star_simd.o</code> &equiv; normative §1 <code>Mix64* + BLAKE3f</code>.</li>
+      <li><a href="ode/AccordBridge_Wots.lean"><code>AccordBridge_Wots.lean</code></a> (4 thms): <code>wots_comb_row.o</code> &rarr; <code>wots_mt_encode_tbl.o</code> &equiv; table-free, fixed-type <code>(23,14,12,9,6)</code> sum <code>= 89</code> on all <code>2<sup>128</sup></code> digests.</li>
+      <li><a href="ode/TwoLayerBridge.lean"><code>TwoLayerBridge.lean</code></a> (15 thms over <code>BlincsOuter.lean</code>): all 9 Rust tweak builders (<code>&lt; 2<sup>58</sup></code> + pairwise disjoint via <code>[57:51]</code>), Core Default round-trip, and Annex&nbsp;C <code>AuditKey</code> exactness.</li>
     </ul>
   </div>
 </div>
 </section>
 
 <section>
-<h2>4 &middot; Default-First Rust Crate (<code>blincs-vnext</code>)</h2>
-<p>Designed to make the safe stateless Core profile impossible to misuse while keeping all three optional annexes strictly compile-time opt-in:</p>
+<h2>4 &middot; Signet-Modeled Default-First Rust Crate (<code>blincs-vnext</code>)</h2>
+<p>Modeled directly on the carefully worked-out <code>blincs</code> (originally <code>signet</code>) API &mdash; single-signature only (<strong>zero batch operations</strong>), crash-only lifecycle (zero <code>Drop</code> impls), mandatory pre-release self-verify, and all optional annexes quarantined behind Cargo features:</p>
 <div class="tscroll"><table>
 <thead><tr><th>Cargo Feature</th><th>Compiled Surface</th><th>Security / Runtime Guarantees</th></tr></thead>
 <tbody>
-<tr class="hl"><td><code>--no-default-features</code> (Core)</td><td><code>SigningKey</code>, <code>VerifyingKey</code> (52 B), <code>Signature</code> (6,656 B)</td><td>Fixed <code>[8,8,14] a=11</code>, <code>q=10<sup>9</sup></code>, stateless 128-bit default; <strong>zero Annex A/B/C code compiled</strong>.</td></tr>
-<tr><td><code>ode-kernels</code></td><td>34 embedded dual-verified Ode ELF64 kernels + pure-Rust <code>ode-embed</code> (<code>ode#8</code>)</td><td>Zero Python at build/test time: pure-Rust <code>ode-embed</code> (sole dep <code>blake3 1.8.2</code>, 6 fail-closed negative controls) audits ELF64 pins, packs deterministic Unix <code>.a</code> archives (verified 34/34 by Ode's <code>ode_link</code>), embeds <code>.text</code> via <code>global_asm!</code>, honors <code>needs=avx</code> on x86-64, and verifies live memory via <code>self_check_all()</code>.</td></tr>
-<tr><td><code>custom-shapes</code> (Annex A)</td><td><code>Shape</code> validation &amp; self-describing <code>shape4</code></td><td>Enforces canonical <code>H &le; 40</code>, <code>d &isin; {1..4}</code>, <code>a &isin; {6..15}</code>; negative tests confirm Rust &equiv; Ode <code>validate_shape4</code>.</td></tr>
-<tr><td><code>epoch-pinned</code> (Annex B)</td><td><code>EpochPinnedSigner</code> (<code>SubtreeCache</code> + atomic <code>SlotFilter</code>)</td><td>Volatile RAM only (never persisted); detects VM/process clones via <code>pthread_atfork</code> generation counter + <code>getpid()</code> + Linux <code>madvise(MADV_WIPEONFORK)</code>, live-verified by a real POSIX <code>fork()</code> integration test.</td></tr>
-<tr><td><code>audit</code> (Annex C)</td><td><code>AuditKey</code> (read-only viewing key) + <code>AuditClass</code></td><td>6-way classification (<code>Empty</code>, <code>OwnedMatch</code>, <code>OwnedCounterReuse</code>, <code>OwnedCounterOverflow</code>, <code>ForeignOrMalformed</code>, <code>InvalidSignature</code>); refuses <code>device_id == 0</code> and <code>count == 2<sup>40</sup>-1</code>.</td></tr>
+<tr class="hl"><td><code>--no-default-features</code> (Core)</td><td><code>Signet</code>, <code>SignetId</code> (52 B, CT <code>Eq</code>), <code>Imprint</code> (6,656 B), <code>Randomness</code>, <code>Sink</code></td><td>Fixed <code>[8,8,14] a=11</code>, <code>q=10<sup>9</sup></code>, single-pass <code>verify</code>/<code>verify_bytes</code>/<code>verify_with</code>/<code>verify_streaming</code>, two-pass fail-closed <code>imprint_with</code> (<code>StreamChanged</code>), OS CSPRNG + <code>0600</code> atomic salt ratchet, mandatory pre-release self-verify; <strong>zero batch ops &amp; zero Annex A/B/C code</strong>.</td></tr>
+<tr><td><code>ode-kernels</code></td><td>33 embedded dual-verified single-sig Ode ELF64 kernels + pure-Rust <code>ode-embed</code></td><td>Zero Python at build/test time: pure-Rust <code>ode-embed</code> (sole dep <code>blake3 1.8.2</code>, 6 negative controls) audits ELF64 pins, embeds <code>.text</code> via <code>global_asm!</code>, honors <code>needs=avx</code> on x86-64, and verifies 33/33 live instructions in memory via <code>self_check_all_kernels()</code>.</td></tr>
+<tr><td><code>glitch-hardening</code></td><td>Dual-pass signing verification</td><td>Runs two independent signing passes with buffer wipe between passes and constant-time BLAKE3 digest comparison before pre-release self-verify.</td></tr>
+<tr><td><code>custom-shapes</code> (Annex A)</td><td><code>Shape</code> validation &amp; self-describing <code>shape4</code></td><td>Enforces canonical <code>H &le; 40</code>, <code>d &isin; {1..4}</code>, <code>a &isin; {8..13}</code>; negative tests confirm Rust &equiv; Ode <code>validate_shape4</code>.</td></tr>
+<tr><td><code>epoch-pinned</code> (Annex B)</td><td><code>EpochPinnedSigner</code> (<code>SubtreeCache</code> + atomic <code>SlotFilter</code>)</td><td>Volatile RAM only (never persisted); detects process clones via <code>pthread_atfork</code> + <code>getpid()</code> + Linux <code>MADV_WIPEONFORK</code>, live-verified by a real POSIX <code>fork()</code> test.</td></tr>
+<tr><td><code>audit</code> (Annex C)</td><td><code>AuditKey</code> (read-only viewing key) + <code>AuditClass</code></td><td>Crash-only viewing key with 6-way classification; refuses <code>device_id == 0</code> and <code>count == 2<sup>40</sup>-1</code>.</td></tr>
 </tbody></table></div>
 </section>
 
@@ -236,7 +223,7 @@ footer{margin-top:42px;padding-top:16px;border-top:1px solid var(--line);font:13
 </section>
 
 <footer>
-  <a href="index.html">&larr; Back to SLINCS vNext Review Hub</a> &middot; Bundle v2 (263 KiB) SHA-256 <code>ff6d34810594…</code> &middot; BLAKE3 <code>7dfa3167ac9a…</code> &middot; One-command replay: <code>./verify_all.sh</code> &middot; Zero changes made to upstream repositories.
+  <a href="index.html">&larr; Back to SLINCS vNext Review Hub</a> &middot; Bundle v3 (310 KiB) SHA-256 <code>6c726de8dc8a…</code> &middot; BLAKE3 <code>d5f5da339907…</code> &middot; One-command 6/6 replay: <code>./verify_all.sh</code> &middot; Zero changes made to upstream repositories.
 </footer>
 </main>
 
