@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-Clean-room reference implementation of locked zero-Double BLINCS-128 vNext
-(`blincs-vnext-2026-12-21`):
+Clean-room reference implementation of locked BLINCS-128 vNext
+(`blincs-128-vnext-2026-12-22-final`):
   - Two symmetric primitives (`thash_block`, `keyed_hash`) + 16-XOR `Mix64*`
-  - Self-describing 4 B `VK` shape header (`SelfDescVKShape32`: `d-1 | a-8 | h0..h3`)
+  - Locked `k = 16`, `a = 11` (`2,048` leaves/tree), mandatory `4q + 3b` FORS
+    (4 bottom 4-ary `QuadFold` levels + 3 top binary levels = 256 B/tree, 4,096 B total)
+  - Self-describing 4 B `VK` shape header (`shape4`: `d-1 | h0..h3`, `a = 11` locked)
   - `[57:56]` 2-bit-prefix `t < 2^58` tweaks (`H <= 40`, stock `blake3::OutputReader::seek(64*t)` safe)
   - 3-call `HedgedPRF` (`HPRF`) (`0x3/0x2`) + `Mix64*` + 3-step `H_msg` (`0xC K_msg -> D -> 0x1 X`)
-  - `20 B nonce || 8 B enc_meta || 4 B R_slot` (`r0 ^ ctr`), `AuditKey` (`AK`, `0xE:2`/`0xE:3`),
-    and `Stateless-Safe` `SubtreeCache` + `SlotFilter` (volatile-RAM `active_epoch`)
+  - Optional Annex B `Epoch-Pinned` (`SubtreeCache` + `SlotFilter`) & Annex C `AuditKey` (`AK`, `0xE:2`/`0xE:3`)
 """
 
 from __future__ import annotations
@@ -205,13 +206,21 @@ def thash_block(key32: bytes, data: bytes, tweak: int, out_len: int) -> bytes:
 
 
 # ---------------------------------------------------------------------------
-# 3. Self-Describing 4 B `VK` Shape Header & `[57:56]` H <= 40 Zero-Double Tweaks
+# 3. Self-Describing 4 B `VK` Shape Header (a = 11 locked) & `[57:56]` Tweaks
 # ---------------------------------------------------------------------------
+
+FORS_K = 16
+FORS_A = 11
+FORS_LEAVES = 1 << FORS_A       # 2,048
+FORS_Q_LEVELS = 4               # h = 1..4 (4-ary QuadFold: 2048 -> 512 -> 128 -> 32 -> 8)
+FORS_B_LEVELS = 3               # h = 5..7 (binary Merkle: 8 -> 4 -> 2 -> 1)
+FORS_TREE_BYTES = 256           # 16 B secret + 4*48 B + 3*16 B = 256 B exact
+FORS_TOTAL_BYTES = 4096         # 16 * 256 B = 4 KiB exact
+
 
 @dataclass(frozen=True)
 class VKShape:
-    heights: Tuple[int, ...]  # 1..4 layers
-    a: int                    # FORS height in [8..13]
+    heights: Tuple[int, ...]  # 1..4 layers (a = 11 locked)
 
     @property
     def d(self) -> int:
@@ -222,12 +231,12 @@ class VKShape:
         return sum(self.heights)
 
     @property
-    def k(self) -> int:
-        return 16  # BLINCS-128
+    def a(self) -> int:
+        return FORS_A
 
     @property
-    def log_k(self) -> int:
-        return 4
+    def k(self) -> int:
+        return FORS_K
 
     @property
     def n(self) -> int:
@@ -240,30 +249,23 @@ class VKShape:
     def validate(self) -> None:
         if not (1 <= self.d <= 4):
             raise ValueError(f"invalid d={self.d}")
-        if not (8 <= self.a <= 13):
-            raise ValueError(f"invalid a={self.a}")
         for h in self.heights:
             if not (1 <= h <= 40):
                 raise ValueError(f"invalid layer height {h}")
         if not (8 <= self.H <= 40):
             raise ValueError(f"invalid H={self.H}")
-        if self.H + self.k * self.a > 256:
-            raise ValueError("H + k*a exceeds 256 bits")
-        if self.H + self.log_k + self.a > 56:
-            raise ValueError("H + log2(k) + a exceeds 56 bits")
 
     def pack_u32(self) -> int:
         self.validate()
         hs = list(self.heights) + [0] * (4 - self.d)
         val = (
             (self.d - 1)
-            | ((self.a - 8) << 2)
-            | (hs[0] << 5)
-            | (hs[1] << 11)
-            | (hs[2] << 17)
-            | (hs[3] << 23)
+            | (hs[0] << 2)
+            | (hs[1] << 8)
+            | (hs[2] << 14)
+            | (hs[3] << 20)
         )
-        assert val < (1 << 29)
+        assert val < (1 << 26)
         return val
 
     def pack_bytes(self) -> bytes:
@@ -274,21 +276,20 @@ class VKShape:
         if len(b4) != 4:
             raise ValueError("shape4 must be 4 bytes")
         v = struct.unpack("<I", b4)[0]
-        if v >> 29 != 0:
-            raise ValueError("reserved upper shape bits nonzero")
+        if v >> 26 != 0:
+            raise ValueError("reserved upper shape bits [31:26] nonzero")
         d = (v & 0x3) + 1
-        a = ((v >> 2) & 0x7) + 8
-        hs = [(v >> (5 + 6 * i)) & 0x3F for i in range(4)]
+        hs = [(v >> (2 + 6 * i)) & 0x3F for i in range(4)]
         for i in range(d, 4):
             if hs[i] != 0:
                 raise ValueError("unused layer height nonzero")
-        shape = cls(tuple(hs[:d]), a)
+        shape = cls(tuple(hs[:d]))
         shape.validate()
         return shape
 
     def sig_bytes(self) -> int:
         self.validate()
-        return 32 + self.n * (self.k * (1 + self.a) + self.d * self.L + self.H)
+        return 32 + FORS_TOTAL_BYTES + self.n * (self.d * self.L + self.H)
 
 
 def t_wots_chain(l: int, pos: int, c: int, step: int) -> int:
@@ -318,17 +319,19 @@ def t_kdf(dom: int, tag: int = 0) -> int:
     return (1 << 54) | (5 << 51) | (dom << 47) | tag
 
 
-def t_fors_prf(a: int, log_k: int, J: int, i: int, grp: int) -> int:
-    return (1 << 56) | (((J << log_k) | i) << a) | grp
+def t_fors_prf(J: int, i: int, pair: int) -> int:
+    assert 0 <= J < (1 << 40) and 0 <= i < 16 and 0 <= pair < 1024
+    return (1 << 56) | (J << 15) | (i << 11) | pair
 
 
-def t_fors_leaf(a: int, log_k: int, J: int, i: int, idx: int) -> int:
-    return (2 << 56) | (((J << log_k) | i) << a) | idx
+def t_fors_leaf(J: int, i: int, idx: int) -> int:
+    assert 0 <= J < (1 << 40) and 0 <= i < 16 and 0 <= idx < 2048
+    return (2 << 56) | (J << 15) | (i << 11) | idx
 
 
-def t_fors_node(a: int, log_k: int, J: int, i: int, h: int, u: int) -> int:
-    heap_slot = (1 << (a - h)) | u
-    return (3 << 56) | (((J << log_k) | i) << a) | heap_slot
+def t_fors_node(J: int, i: int, h: int, u: int) -> int:
+    assert 0 <= J < (1 << 40) and 0 <= i < 16 and 1 <= h <= 7 and 0 <= u < 512
+    return (3 << 56) | (J << 16) | (i << 12) | (h << 9) | u
 
 
 # ---------------------------------------------------------------------------
@@ -550,14 +553,13 @@ def h_msg_finalize(P: bytes, d32: bytes, r32: bytes) -> bytes:
 
 def parse_digest(shape: VKShape, x32: bytes) -> Tuple[List[int], int]:
     nx = int.from_bytes(x32, "little")
-    mask_a = (1 << shape.a) - 1
-    fidx = [(nx >> (i * shape.a)) & mask_a for i in range(shape.k)]
-    J = (nx >> (shape.k * shape.a)) & ((1 << shape.H) - 1)
+    fidx = [(nx >> (11 * i)) & 0x7FF for i in range(FORS_K)]
+    J = (nx >> 176) & ((1 << shape.H) - 1)
     return fidx, J
 
 
 # ---------------------------------------------------------------------------
-# 6. FORS, General d-Layer Hypertree, SubtreeCache + SlotFilter, KeyGen/Sign/Verify
+# 6. 4q+3b FORS (a=11), General d-Layer Hypertree, SubtreeCache + SlotFilter
 # ---------------------------------------------------------------------------
 
 def _build_merkle(
@@ -583,23 +585,60 @@ def _auth_path(levels: List[List[bytes]], idx: int) -> bytes:
 
 
 def _fors_sign_tree(
-    sk_seed: bytes, P: bytes, shape: VKShape, J: int, i: int, target: int
+    sk_seed: bytes, P: bytes, J: int, i: int, target: int
 ) -> Tuple[bytes, bytes]:
-    n_leaves = 1 << shape.a
+    """4q+3b FORS tree (`a=11`, 2,048 leaves):
+    h=1..4: 4-ary QuadFold (2048 -> 512 -> 128 -> 32 -> 8), 3 siblings/level in ascending child order.
+    h=5..7: binary Merkle  (8 -> 4 -> 2 -> 1), 1 sibling/level.
+    Total wire record = 16 B secret + 4*48 B + 3*16 B = 256 B exact."""
     secrets: List[bytes] = []
-    for pair in range(n_leaves // 2):
-        q = thash_block_raw(sk_seed, b"", t_fors_prf(shape.a, shape.log_k, J, i, pair), 32)
+    for pair in range(FORS_LEAVES // 2):
+        q = thash_block_raw(sk_seed, b"", t_fors_prf(J, i, pair), 32)
         secrets.append(q[0:16])
         secrets.append(q[16:32])
     leaves = [
-        thash_block(P, secrets[g], t_fors_leaf(shape.a, shape.log_k, J, i, g), 16)
-        for g in range(n_leaves)
+        thash_block(P, secrets[g], t_fors_leaf(J, i, g), 16)
+        for g in range(FORS_LEAVES)
     ]
-    levels = _build_merkle(
-        leaves,
-        lambda h, u, l, r: thash_block(P, l + r, t_fors_node(shape.a, shape.log_k, J, i, h, u), 16),
-    )
-    return levels[-1][0], secrets[target] + _auth_path(levels, target)
+    levels: List[List[bytes]] = [leaves]
+    for h in range(1, FORS_Q_LEVELS + 1):
+        prev = levels[-1]
+        nxt = [
+            thash_block(
+                P,
+                prev[4 * u] + prev[4 * u + 1] + prev[4 * u + 2] + prev[4 * u + 3],
+                t_fors_node(J, i, h, u),
+                16,
+            )
+            for u in range(len(prev) // 4)
+        ]
+        levels.append(nxt)
+    for h in range(FORS_Q_LEVELS + 1, FORS_Q_LEVELS + FORS_B_LEVELS + 1):
+        prev = levels[-1]
+        nxt = [
+            thash_block(P, prev[2 * u] + prev[2 * u + 1], t_fors_node(J, i, h, u), 16)
+            for u in range(len(prev) // 2)
+        ]
+        levels.append(nxt)
+    assert len(levels[-1]) == 1
+
+    rec: List[bytes] = [secrets[target]]
+    cur = target
+    for h in range(1, FORS_Q_LEVELS + 1):
+        prev = levels[h - 1]
+        base = cur & ~3
+        pos = cur & 3
+        for c in range(4):
+            if c != pos:
+                rec.append(prev[base + c])
+        cur >>= 2
+    for h in range(FORS_Q_LEVELS + 1, FORS_Q_LEVELS + FORS_B_LEVELS + 1):
+        prev = levels[h - 1]
+        rec.append(prev[cur ^ 1])
+        cur >>= 1
+    wire = b"".join(rec)
+    assert len(wire) == FORS_TREE_BYTES
+    return levels[-1][0], wire
 
 
 @dataclass
@@ -611,7 +650,7 @@ class SubtreeCache:
 
 
 class SlotFilter:
-    """Volatile-RAM best-effort used-slot deduplication bitmap for `Stateless-Safe` signing."""
+    """Volatile-RAM best-effort used-slot deduplication bitmap for `Epoch-Pinned` signing."""
     def __init__(self, n_slots: int) -> None:
         self.bits = bytearray((n_slots + 7) // 8)
 
@@ -698,8 +737,8 @@ def sign(
 
     sig_parts: List[bytes] = [r32]
     fors_roots: List[bytes] = []
-    for i in range(shape.k):
-        rt, rec = _fors_sign_tree(sk_tree, P, shape, J, i, fidx[i])
+    for i in range(FORS_K):
+        rt, rec = _fors_sign_tree(sk_tree, P, J, i, fidx[i])
         fors_roots.append(rt)
         sig_parts.append(rec)
     cur = quad_fold16(P, fors_roots, J)
@@ -763,17 +802,33 @@ def verify(vk: bytes, ctx: bytes, msg: bytes, sig: bytes) -> bool:
 
     off = 32
     fors_roots: List[bytes] = []
-    for i in range(shape.k):
+    for i in range(FORS_K):
         sec = sig[off : off + 16]
         off += 16
-        y = thash_block(P, sec, t_fors_leaf(shape.a, shape.log_k, J, i, fidx[i]), 16)
         idx = fidx[i]
-        for h in range(1, shape.a + 1):
+        y = thash_block(P, sec, t_fors_leaf(J, i, idx), 16)
+        for h in range(1, FORS_Q_LEVELS + 1):
+            pos = idx & 3
+            s0 = sig[off : off + 16]
+            s1 = sig[off + 16 : off + 32]
+            s2 = sig[off + 32 : off + 48]
+            off += 48
+            if pos == 0:
+                blk = y + s0 + s1 + s2
+            elif pos == 1:
+                blk = s0 + y + s1 + s2
+            elif pos == 2:
+                blk = s0 + s1 + y + s2
+            else:
+                blk = s0 + s1 + s2 + y
+            idx >>= 2
+            y = thash_block(P, blk, t_fors_node(J, i, h, idx), 16)
+        for h in range(FORS_Q_LEVELS + 1, FORS_Q_LEVELS + FORS_B_LEVELS + 1):
             sib = sig[off : off + 16]
             off += 16
             blk = (sib + y) if (idx & 1) else (y + sib)
             idx >>= 1
-            y = thash_block(P, blk, t_fors_node(shape.a, shape.log_k, J, i, h, idx), 16)
+            y = thash_block(P, blk, t_fors_node(J, i, h, idx), 16)
         fors_roots.append(y)
     cur = quad_fold16(P, fors_roots, J)
 

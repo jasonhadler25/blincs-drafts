@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
-<title>BLINCS-128 vNext Final Lock · Default-First Core, Annexes A–C, Lean 4 (22 Mod) &amp; KATs</title>
+<title>BLINCS-128 vNext Final Lock · Locked a=11 4q+3b FORS, Default-First Core, Annexes A–C &amp; KATs</title>
 <style>
 :root{--ink:#1c2e34;--muted:#50636a;--teal:#006961;--line:#d3ded9;--accent:#a13e1c;--paper:#fdfcf8;--shade:#eff5f2;--serif:Charter,'Iowan Old Style',Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 var(--serif)}
@@ -26,28 +26,28 @@ th{background:#e1ede7;color:#1b4142;font-size:12.5px}tr:last-child td{border-bot
 tr.hi td{background:#f2f8f5}
 </style></head><body>
 <header><div class="wrap">
-<div class="kicker">21 December 2026 &nbsp;/&nbsp; Default-First Final Lock &nbsp;/&nbsp; Zero Upstream Changes</div>
-<h1>BLINCS-128 vNext · Default-First Core, Annexes A–C, Lean 4 (22 Mod) &amp; KATs</h1>
-<p class="deck">Self-contained 5-page specification placing unconditional 128-bit stateless BLINCS-128 (<code>[8,8,14] a=11</code>, <code>6,656 B</code>, <code>32 B master_seed</code>, <code>52 B VK</code>, <code>ctr=0</code>, zero <code>AuditKey</code> or <code>SlotFilter</code> code) in Core, with three strictly optional annexes: <strong>Annex A</strong> (custom <code>shape4</code>), <strong>Annex B</strong> (<code>Epoch-Pinned</code> signing with <code>SubtreeCache</code> + <code>SlotFilter</code> + <code>getpid()</code>/50%-rotation hygiene), and <strong>Annex C</strong> (<code>AuditKey</code> viewing-key channel). Cross-shape seed isolation via <code>0xE:4/0xE:1/0xE:0</code> and <code>r0 = out32[28:32)</code> keep Core completely self-contained.</p>
+<div class="kicker">22 December 2026 &nbsp;/&nbsp; Locked a=11 + 4q+3b FORS (Zero Extra Wire Options) &nbsp;/&nbsp; Zero Upstream Changes</div>
+<h1>BLINCS-128 vNext · Default-First Core (<code>a=11</code>, <code>4q+3b</code> FORS), Annexes A–C &amp; KATs</h1>
+<p class="deck">Self-contained 6-page builder specification (<code>blincs-128-vnext-2026-12-22-final</code>) locking <code>k=16</code>, <code>a=11</code>, mandatory <strong><code>4q+3b</code> FORS</strong> (4 bottom 4-ary <code>QuadFold</code> levels + 3 top binary levels = <code>256 B/tree</code>, <code>4,096 B</code> total), and <code>w=5, L=64</code> WOTS-MT across every profile with zero extra wire toggles. Core default <code>[8,8,14]</code> (<code>shape4 = 22880300</code>) gives <strong>7,680 B</strong> signatures (<code>&minus;176 B</code> vs.&nbsp;FIPS 205 SLH-DSA-128s), <strong>496</strong> verify compressions, unconditional 128-bit stateless security (<code>133.34 b</code> at <code>U=10<sup>15</sup></code>, <code>70.25 b</code> at <code>100&times;</code> overrun), and zero <code>AuditKey</code> or <code>SlotFilter</code> code. Optional annexes add hypertree-only <code>shape4</code> geometries (Annex A, incl.&nbsp;<code>[7,14]</code> R1CS/Crosslink <code>6,512 B</code> / <code>377</code> Verify), zero-cliff <code>Epoch-Pinned</code> signing (Annex B: <code>[19,11]</code> <code>6,656 B</code> / <code>386</code> Verify, <code>133.34 b</code> even under amnesia), and <code>AuditKey</code> (Annex C).</p>
 <div class="links">
-  <a class="btn pri" href="papers/BLINCS_VNEXT_SPEC.pdf">5-Page Self-Contained Spec PDF (0 Warnings)</a>
+  <a class="btn pri" href="papers/BLINCS_VNEXT_SPEC.pdf">6-Page Self-Contained Spec PDF (0 Warnings)</a>
   <a class="btn pri" href="ref/blincs_vnext_kats.json">7-Vector KAT JSON + Mix64* KAT</a>
+  <a class="btn" href="papers/BLINCS_VNEXT_SPEC.tex">Spec LaTeX Source</a>
   <a class="btn" href="ref/blincs_vnext_ref.py">Python 3 Reference</a>
   <a class="btn" href="ref/blincs_vnext_ref.cpp">C++17 Reference</a>
-  <a class="btn" href="lean/VNextZeroDoubleHMsgAndSlotGrind.lean">Lean Module 22</a>
-  <a class="btn" href="lean/VNextSelfDescribingH40AndTripwire.lean">Lean Module 21</a>
+  <a class="btn" href="ode-blincs.html">Ode 2.0 + Lean Verifier Proof</a>
   <a class="btn" href="index.html">&larr; Review Hub</a>
 </div>
 </div></header>
 <main class="wrap">
 
 <section>
-<h2>1 · Key Pre-Freeze Fixes Locked From Dual Blind Audits + #158</h2>
+<h2>1 · Locked Architecture (<code>blincs-128-vnext-2026-12-22-final</code>)</h2>
 <div class="spine">
-  <strong>1. Cross-shape key isolation (<code>0xE:4 / 0xE:1 / 0xE:0</code>):</strong> Derive <code>P = 0xE:4(master_seed, shape4)</code>, <code>sk_tree = 0xE:1(master_seed, P || shape4)</code>, and <code>sk_prf = 0xE:0(master_seed, P || shape4)</code> from a single 32-byte <code>master_seed</code> — guaranteeing distinct public seeds, secret trees, and roots across all shapes.<br>
-  <strong>2. Zero <code>AuditKey</code> code in Core (<code>r0 = out32[28:32)</code>):</strong> Core default sets <code>meta8 = 0<sup>8</sup></code> and <code>R = out32</code> verbatim (zero <code>0xE:2</code>/<code>0xE:3</code> calls needed in Core). Annex C replaces <code>R[20:28)</code> with <code>meta8 &oplus; ak_mask8(AK, out32[0:20))</code> and documents <code>AK</code> honestly as a confidential viewing key with <code>prev: Option</code> classification.<br>
-  <strong>3. <code>Epoch-Pinned</code> hygiene (Annex B):</strong> Volatile RAM only + <code>getpid() != owner_pid</code> / <code>MADV_WIPEONFORK</code> / <code>vmgenid</code> wipe-and-resample + atomic <code>SlotFilter</code> test-and-set + 50%-fill rotation (+ 256 B volatile spent-epoch bitmap) + explicit <code>MAX_TRIES</code>. Exact <code>[19,11] a=8</code> Verify = <code>402</code>.<br>
-  <strong>4. Lean 4 Module 22 formal gap closure:</strong> Machine-checked <code>0xC &rarr; D &rarr; 0x1</code> BUFF/<code>eTCR</code> reduction dichotomy, exact FORS uniformity under ANY epoch/<code>SlotFilter</code> grinding predicate, exact fiber-1 <code>R_slot = r0 &oplus; ctr</code> zero-leakage, and exact <code>r &le; 1</code> <code>SlotFilter</code> FORS cover count.
+  <strong>1. Locked <code>a=11</code> + mandatory <code>4q+3b</code> FORS (zero extra wire options):</strong> Every profile uses <code>k=16</code> trees of <code>2,048</code> leaves reduced via 4 bottom 4-ary <code>QuadFold</code> levels (<code>h=1..4</code>, 3 siblings/level in ascending child-index order, 64 B input) + 3 top binary levels (<code>h=5..7</code>, 1 sibling/level) = <strong>256 B/tree</strong> (<code>4,096 B</code> total, <code>8</code> verify compressions/tree, <code>&minus;26.6%</code> FORS sign work). Constant-shift tweaks stay strictly <code>&lt; 2<sup>58</sup></code> for all <code>H &le; 40</code>; digest bit offset <code>16 &times; 11 = 176 = 22 &times; 8</code> aligns <code>J</code> on exact byte 22.<br>
+  <strong>2. Clean-slate hypertree-only <code>shape4</code> (<code>26</code> active bits):</strong> <code>[1:0] = d&minus;1</code>, <code>[7:2] = h<sub>0</sub></code>, <code>[13:8] = h<sub>1</sub></code>, <code>[19:14] = h<sub>2</sub></code>, <code>[25:20] = h<sub>3</sub></code>, <code>[31:26] = 0</code>. Core default <code>[8,8,14]</code> encodes as <code>22880300</code>, automatically rejecting and domain-separating prior binary-FORS <code>0e411c00</code> headers. Cross-shape isolation derives <code>P = 0xE:4(master_seed, shape4)</code>, <code>sk_tree = 0xE:1</code>, <code>sk_prf = 0xE:0</code>.<br>
+  <strong>3. Zero amnesia cliff on Annex B <code>Epoch-Pinned</code> <code>[19,11]</code>:</strong> Because <code>a=11</code> is locked, <code>[19,11]</code> (<code>6,656 B</code>, <code>386</code> Verify) keeps <code>128.0 b</code> warm <em>and</em> <strong>133.34 b</strong> (<code>U=10<sup>15</sup></code>) even under total <code>SlotFilter</code> amnesia, plus <code>119.23 b</code> at <code>10<sup>6</sup></code> / <code>95.74 b</code> at <code>10<sup>7</sup></code> sigs even if stuck in one <code>2<sup>19</sup></code> epoch.<br>
+  <strong>4. Zero <code>AuditKey</code> code in Core (<code>r0 = out32[28:32)</code>):</strong> Core default sets <code>meta8 = 0<sup>8</sup></code> and <code>R = out32</code> verbatim (zero <code>0xE:2</code>/<code>0xE:3</code> calls). Annex C replaces <code>R[20:28)</code> with <code>meta8 &oplus; ak_mask8(AK, out32[0:20))</code> and classifies via <code>prev: Option</code>.
 </div>
 </section>
 
@@ -55,25 +55,26 @@ tr.hi td{background:#f2f8f5}
 <h2>2 · Cross-Checked Known-Answer Test Vectors (C++17 &equiv; Python 3 &equiv; Stock <code>b3sum</code>)</h2>
 <p style="font-size:15px">Shared deterministic inputs: <code>master_seed32 = 0001..1f</code>, <code>opt_rand = a0a1..bf</code>, <code>msg = "hello locked zero-Double BLINCS vNext"</code>. <strong>Vector 1 is the Core Default</strong> (<code>ctx=""</code>, <code>ctr=0</code>, zero Annex code). Full JSON: <a href="ref/blincs_vnext_kats.json"><code>blincs_vnext_kats.json</code></a>.</p>
 <div class="tscroll"><table>
-<thead><tr><th>Vector</th><th>Shape, <code>a</code></th><th><code>|sig|</code></th><th><code>shape4</code></th><th><code>P[0:6]</code> / <code>PK.root[0:6]</code></th><th><code>R[0:8]</code></th><th>Verification / Notes</th></tr></thead>
+<thead><tr><th>Vector</th><th>Shape (<code>a=11</code>)</th><th><code>|sig|</code></th><th><code>shape4</code></th><th><code>P[0:3]</code> / <code>root[0:3]</code></th><th><code>R[0:4]</code></th><th>Verification / Notes</th></tr></thead>
 <tbody>
-<tr class="hi"><td><strong><code>default-blincs128-core</code></strong></td><td><strong><code>[8,8,14], 11</code></strong></td><td><strong>6,656 B</strong></td><td><code>0e411c00</code></td><td><code>441f1e..</code> / <code>536973..</code></td><td><code>8bcf6488..</code></td><td><code>sig_b3_P=be409fad..</code> &middot; Core default (<code>ctx=""</code>, <code>ctr=0</code>)</td></tr>
-<tr><td><code>annexA-utxo-d1-h8-a8</code></td><td><code>[8], 8</code></td><td>3,488 B</td><td><code>00010000</code></td><td><code>789be5..</code> / <code>ba9b98..</code></td><td><code>7ee54e3f..</code></td><td><code>sig_b3_P=93ddd647..</code> &middot; C++ &equiv; Py full</td></tr>
-<tr><td><code>annexA-utxo-d1-h8-a9</code></td><td><code>[8], 9</code></td><td>3,744 B</td><td><code>04010000</code></td><td><code>b542e3..</code> / <code>dd2eca..</code></td><td><code>127bb514..</code></td><td><code>sig_b3_P=da2aaa8a..</code> &middot; Distinct <code>P</code> &amp; <code>root</code>!</td></tr>
-<tr><td><code>annexB-epoch-d2-h6-4-a8</code></td><td><code>[6,4], 8</code></td><td>4,544 B</td><td><code>c1200000</code></td><td><code>0d42bd..</code> / <code>343098..</code></td><td><code>c193524e..</code></td><td><code>sig_b3_P=43552420..</code> &middot; <code>ep=5, ctr=11</code></td></tr>
-<tr><td><code>annexB-epoch-d2-19-11-a8</code></td><td><code>[19,11], 8</code></td><td>4,864 B</td><td><code>615a0000</code></td><td><code>57aa5d..</code> / <code>37a529..</code></td><td><code>ff73c2f5..</code></td><td><code>ep=42, ctr=2224, J=22069480</code> &middot; Ver=402</td></tr>
-<tr><td><code>annexC-audited-d3-8-8-14</code></td><td><code>[8,8,14], 11</code></td><td>6,656 B</td><td><code>0e411c00</code></td><td><code>441f1e..</code> / <code>536973..</code></td><td><code>575c8fce..</code></td><td><code>AK=684f86cb..</code> &middot; <code>dev=0x123456, cnt=7</code></td></tr>
-<tr><td><code>annexA-h40-d4-8-8-10-14</code></td><td><code>[8,8,10,14], 11</code></td><td>7,840 B</td><td><code>0f411407</code></td><td><code>20dc4e..</code> / <code>33ae6f..</code></td><td><code>67e5259d..</code></td><td><code>sig_b3_P=bfe7b824..</code> &middot; <code>H=40</code>, 1.1T sigs</td></tr>
+<tr class="hi"><td><strong><code>default-blincs128-core</code></strong></td><td><strong><code>[8,8,14]</code></strong></td><td><strong>7,680 B</strong></td><td><code>22880300</code></td><td><code>aeff86..</code> / <code>be2021..</code></td><td><code>7a20f268..</code></td><td><code>sig_b3_P=4d51b9a0..</code> &middot; Core default (Ver=496, <code>ctr=0</code>)</td></tr>
+<tr><td><code>annexA-utxo-d1-h8</code></td><td><code>[8]</code></td><td>5,280 B</td><td><code>20000000</code></td><td><code>dc5628..</code> / <code>de6c22..</code></td><td><code>f8f7e80a..</code></td><td><code>sig_b3_P=ee4a3637..</code> &middot; Per-UTXO (Ver=254, <code>q&le;46</code>)</td></tr>
+<tr><td><code>annexA-r1cs-crosslink-d2-7-14</code></td><td><code>[7,14]</code></td><td>6,512 B</td><td><code>1d0e0000</code></td><td><code>616427..</code> / <code>180249..</code></td><td><code>581330b8..</code></td><td><code>sig_b3_P=04e24bea..</code> &middot; Crosslink/R1CS (Ver=377, <code>q=2<sup>20</sup></code>)</td></tr>
+<tr><td><code>annexB-epoch-d2-6-4</code></td><td><code>[6,4]</code></td><td>6,336 B</td><td><code>19040000</code></td><td><code>f75782..</code> / <code>567f4b..</code></td><td><code>587d3982..</code></td><td><code>sig_b3_P=6ffa4ab1..</code> &middot; <code>ep=5, ctr=1</code></td></tr>
+<tr><td><code>annexB-epoch-d2-19-11</code></td><td><code>[19,11]</code></td><td>6,656 B</td><td><code>4d0b0000</code></td><td><code>93baf0..</code> / <code>d13305..</code></td><td><code>adcc37e0..</code></td><td><code>ep=42, ctr=1675, J=22112062</code> &middot; Ver=386, zero amnesia cliff</td></tr>
+<tr><td><code>annexC-audited-d3-8-8-14</code></td><td><code>[8,8,14]</code></td><td>7,680 B</td><td><code>22880300</code></td><td><code>aeff86..</code> / <code>be2021..</code></td><td><code>8d6d6998..</code></td><td><code>AK=c58b9cba..</code> &middot; <code>sig_b3_P=b0a14af7..</code> (<code>dev=0x123456, cnt=7</code>)</td></tr>
+<tr><td><code>annexA-h40-d4-8-8-10-14</code></td><td><code>[8,8,10,14]</code></td><td>8,864 B</td><td><code>2388e200</code></td><td><code>4a5689..</code> / <code>49b8ae..</code></td><td><code>70c3bd6d..</code></td><td><code>sig_b3_P=c3eedd81..</code> &middot; <code>H=40</code>, Ver=616, <code>10<sup>12</sup></code> sigs</td></tr>
 </tbody></table></div>
 </section>
 
 <section>
-<h2>3 · Lean 4.36.0 Proof Core (22 Modules) &amp; Blind Audit Reports</h2>
+<h2>3 · Prior Binary-FORS Formal Proof Archive &amp; Acknowledgments</h2>
 <div class="spine">
-  <strong>Clean replay receipt (22 modules · Mathlib-free):</strong> <code>22/22</code> modules compiled with <code>-DwarningAsError=true</code> &middot; <code>232</code> axiom reports (<code>0 sorryAx</code>, strictly <code>&sube; {propext, Classical.choice, Quot.sound}</code>) &middot; <code>63/63</code> semantic controls rejected &middot; <code>38/38</code> kernel <code>&not;Mutant</code> refutations proved &middot; manifest SHA-256 <code>f89a17f8c4d24b5b...</code>.
+  <strong>Update status:</strong> This specification and its C++17 / Python 3 / <code>b3sum</code> KATs are locked for <code>blincs-128-vnext-2026-12-22-final</code> (<code>a=11</code>, <code>4q+3b</code> FORS) so implementors can start building immediately. The Ode 2.0 ELF64 kernels, <code>blincs-vnext-rs</code> crate, and Aeneas/Lean 4.36.0 verifier proofs (v5) are being updated next to match this locked spec; the prior 22-module Lean 4 structural archive and blind audit memos remain downloadable below for traceability.<br>
+  <strong>Acknowledgments:</strong> We thank Wei Jie, Joseph Johnston, Shoaib Ahmed, and Luke Edwards (all of Shielded Labs) for design feedback, Rust API alignment, and review comments.
 </div>
 <div class="links">
-  <a class="btn pri" href="lean/slincs-vnext-22mod-lean4.tar.gz">Download 22-mod .tar.gz</a>
+  <a class="btn pri" href="lean/slincs-vnext-22mod-lean4.tar.gz">Download Prior 22-mod Lean Archive</a>
   <a class="btn" href="lean/final22-clean.log">Replay Log</a>
   <a class="btn" href="lean/axioms22.txt">All 232 Axioms</a>
   <a class="btn" href="audits/vnext-operator-fable.md">Blind Operator Audit</a>

@@ -1,5 +1,6 @@
-// Independent clean-room C++17 reference & KAT generator for locked zero-Double BLINCS-128 vNext
-// (`blincs-vnext-2026-12-21`). Cross-checked byte-for-byte against `blincs_vnext_ref.py` & stock `b3sum`.
+// Independent clean-room C++17 reference & KAT generator for locked BLINCS-128 vNext
+// (`blincs-128-vnext-2026-12-22-final`: locked a=11, mandatory 4q+3b FORS, zero extra wire options).
+// Cross-checked byte-for-byte against `blincs_vnext_ref.py` & stock `b3sum`.
 #include <array>
 #include <cassert>
 #include <cstdint>
@@ -220,35 +221,33 @@ static inline uint64_t t_ht_node(uint64_t l, uint64_t tree, int hl, int h, uint6
 static inline uint64_t t_kdf(uint64_t dom, uint64_t tag = 0) {
     return (1ULL << 54) | (5ULL << 51) | (dom << 47) | tag;
 }
-static inline uint64_t t_fors_prf(int a, uint64_t J, uint64_t i, uint64_t grp) {
-    return (1ULL << 56) | ((((J << 4) | i) << a) | grp);
+static inline uint64_t t_fors_prf(uint64_t J, uint64_t i, uint64_t pair) {
+    return (1ULL << 56) | (J << 15) | (i << 11) | pair;
 }
-static inline uint64_t t_fors_leaf(int a, uint64_t J, uint64_t i, uint64_t idx) {
-    return (2ULL << 56) | ((((J << 4) | i) << a) | idx);
+static inline uint64_t t_fors_leaf(uint64_t J, uint64_t i, uint64_t idx) {
+    return (2ULL << 56) | (J << 15) | (i << 11) | idx;
 }
-static inline uint64_t t_fors_node(int a, uint64_t J, uint64_t i, int h, uint64_t u) {
-    uint64_t heap_slot = (1ULL << (a - h)) | u;
-    return (3ULL << 56) | ((((J << 4) | i) << a) | heap_slot);
+static inline uint64_t t_fors_node(uint64_t J, uint64_t i, int h, uint64_t u) {
+    return (3ULL << 56) | (J << 16) | (i << 12) | ((uint64_t)h << 9) | u;
 }
 
-// Self-describing 4-byte VK shape header
+// Self-describing 4-byte VK shape header (a = 11 locked, 4q+3b FORS mandatory)
 struct VKShape {
     std::vector<int> heights;
-    int a = 8;
     int d() const { return (int)heights.size(); }
     int H() const { int s = 0; for (int h : heights) s += h; return s; }
     uint32_t pack_u32() const {
         uint32_t hs[4] = {0,0,0,0};
         for (size_t i = 0; i < heights.size(); ++i) hs[i] = (uint32_t)heights[i];
-        return ((uint32_t)(d() - 1)) | (((uint32_t)(a - 8)) << 2) |
-               (hs[0] << 5) | (hs[1] << 11) | (hs[2] << 17) | (hs[3] << 23);
+        return ((uint32_t)(d() - 1)) |
+               (hs[0] << 2) | (hs[1] << 8) | (hs[2] << 14) | (hs[3] << 20);
     }
     std::array<uint8_t, 4> pack_bytes() const {
         std::array<uint8_t, 4> out;
         store_le32(out.data(), pack_u32());
         return out;
     }
-    size_t sig_bytes() const { return 32 + 16 * (16 * (1 + a) + d() * 64 + H()); }
+    size_t sig_bytes() const { return 4128u + 16u * ((size_t)d() * 64u + (size_t)H()); }
 };
 
 static uint64_t comb_u64(uint64_t x, uint64_t m) {
@@ -388,8 +387,8 @@ static void parse_digest(const VKShape& sh, const Key32& X, std::array<uint32_t,
         }
         return val;
     };
-    for (int i = 0; i < 16; ++i) fidx[i] = (uint32_t)get_bits(i * sh.a, sh.a);
-    J = get_bits(16 * sh.a, sh.H());
+    for (int i = 0; i < 16; ++i) fidx[i] = (uint32_t)get_bits(i * 11, 11);
+    J = get_bits(176, sh.H());
 }
 
 template <typename NodeFn>
@@ -526,26 +525,60 @@ static std::pair<Bytes, uint32_t> sign(
     sig.reserve(sh.sig_bytes());
     sig.insert(sig.end(), R.begin(), R.end());
 
-    // FORS
+    // 4q+3b FORS (k=16, a=11 locked: 4 bottom 4-ary levels + 3 top binary levels = 256 B/tree)
     Node16 fors_roots[16];
-    size_t n_fl = 1ULL << sh.a;
+    constexpr size_t n_fl = 2048u;
     for (int i = 0; i < 16; ++i) {
         std::vector<Node16> secs(n_fl), leaves(n_fl);
         for (size_t pair = 0; pair < n_fl / 2; ++pair) {
-            Key32 q = thash_block_raw32(sk_tree, nullptr, 0, t_fors_prf(sh.a, J, (uint64_t)i, (uint64_t)pair));
+            Key32 q = thash_block_raw32(sk_tree, nullptr, 0, t_fors_prf(J, (uint64_t)i, (uint64_t)pair));
             memcpy(secs[2 * pair].data(), q.data(), 16);
             memcpy(secs[2 * pair + 1].data(), q.data() + 16, 16);
         }
         for (size_t g = 0; g < n_fl; ++g)
-            leaves[g] = thash_block16(P, secs[g].data(), 16, t_fors_leaf(sh.a, J, (uint64_t)i, (uint64_t)g));
-        auto lvls = build_merkle(std::move(leaves), [&](int h, uint64_t u, const Node16& l, const Node16& r) {
-            uint8_t blk[32]; memcpy(blk, l.data(), 16); memcpy(blk + 16, r.data(), 16);
-            return thash_block16(P, blk, 32, t_fors_node(sh.a, J, (uint64_t)i, h, u));
-        });
+            leaves[g] = thash_block16(P, secs[g].data(), 16, t_fors_leaf(J, (uint64_t)i, (uint64_t)g));
+        std::vector<std::vector<Node16>> lvls;
+        lvls.push_back(std::move(leaves));
+        for (int h = 1; h <= 4; ++h) {
+            const auto& prev = lvls.back();
+            std::vector<Node16> nxt(prev.size() / 4);
+            for (size_t u = 0; u < nxt.size(); ++u) {
+                uint8_t blk[64];
+                for (int c = 0; c < 4; ++c) memcpy(blk + 16 * c, prev[4 * u + c].data(), 16);
+                nxt[u] = thash_block16(P, blk, 64, t_fors_node(J, (uint64_t)i, h, (uint64_t)u));
+            }
+            lvls.push_back(std::move(nxt));
+        }
+        for (int h = 5; h <= 7; ++h) {
+            const auto& prev = lvls.back();
+            std::vector<Node16> nxt(prev.size() / 2);
+            for (size_t u = 0; u < nxt.size(); ++u) {
+                uint8_t blk[32];
+                memcpy(blk, prev[2 * u].data(), 16);
+                memcpy(blk + 16, prev[2 * u + 1].data(), 16);
+                nxt[u] = thash_block16(P, blk, 32, t_fors_node(J, (uint64_t)i, h, (uint64_t)u));
+            }
+            lvls.push_back(std::move(nxt));
+        }
+        assert(lvls.back().size() == 1);
         fors_roots[i] = lvls.back()[0];
         sig.insert(sig.end(), secs[fidx[i]].begin(), secs[fidx[i]].end());
-        Bytes ap = auth_path(lvls, fidx[i]);
-        sig.insert(sig.end(), ap.begin(), ap.end());
+        uint64_t cur_idx = fidx[i];
+        for (int h = 1; h <= 4; ++h) {
+            const auto& prev = lvls[h - 1];
+            uint64_t base = cur_idx & ~3ULL;
+            int pos = (int)(cur_idx & 3ULL);
+            for (int c = 0; c < 4; ++c) {
+                if (c != pos) sig.insert(sig.end(), prev[base + c].begin(), prev[base + c].end());
+            }
+            cur_idx >>= 2;
+        }
+        for (int h = 5; h <= 7; ++h) {
+            const auto& prev = lvls[h - 1];
+            const auto& sib = prev[cur_idx ^ 1ULL];
+            sig.insert(sig.end(), sib.begin(), sib.end());
+            cur_idx >>= 1;
+        }
     }
     Node16 cur = quad_fold16(P, fors_roots, J);
 
@@ -616,15 +649,31 @@ static bool verify(const Bytes& vk, const VKShape& sh, const Bytes& ctx, const B
     size_t off = 32;
     Node16 fors_roots[16];
     for (int i = 0; i < 16; ++i) {
-        Node16 y = thash_block16(P, sig.data() + off, 16, t_fors_leaf(sh.a, J, (uint64_t)i, fidx[i]));
-        off += 16;
         uint64_t idx = fidx[i];
-        for (int h = 1; h <= sh.a; ++h) {
+        Node16 y = thash_block16(P, sig.data() + off, 16, t_fors_leaf(J, (uint64_t)i, idx));
+        off += 16;
+        for (int h = 1; h <= 4; ++h) {
+            int pos = (int)(idx & 3ULL);
+            uint8_t blk[64];
+            const uint8_t* sibs = sig.data() + off;
+            int si = 0;
+            for (int c = 0; c < 4; ++c) {
+                if (c == pos) {
+                    memcpy(blk + 16 * c, y.data(), 16);
+                } else {
+                    memcpy(blk + 16 * c, sibs + 16 * si, 16);
+                    ++si;
+                }
+            }
+            off += 48; idx >>= 2;
+            y = thash_block16(P, blk, 64, t_fors_node(J, (uint64_t)i, h, idx));
+        }
+        for (int h = 5; h <= 7; ++h) {
             uint8_t blk[32];
             if (idx & 1u) { memcpy(blk, sig.data() + off, 16); memcpy(blk + 16, y.data(), 16); }
             else          { memcpy(blk, y.data(), 16); memcpy(blk + 16, sig.data() + off, 16); }
             off += 16; idx >>= 1;
-            y = thash_block16(P, blk, 32, t_fors_node(sh.a, J, (uint64_t)i, h, idx));
+            y = thash_block16(P, blk, 32, t_fors_node(J, (uint64_t)i, h, idx));
         }
         fors_roots[i] = y;
     }
@@ -671,16 +720,17 @@ int main() {
 
     struct Case { const char* name; VKShape sh; std::string ctx_s; bool full_sign; int active_epoch; uint32_t dev_id; uint64_t cnt; };
     std::vector<Case> cases = {
-        {"default-blincs128-core",      {{8, 8, 14}, 11},    "",                    true,  -1, 0u,        0ULL},
-        {"annexA-utxo-d1-h8-a8",        {{8}, 8},            "",                    true,  -1, 0u,        0ULL},
-        {"annexA-utxo-d1-h8-a9",        {{8}, 9},            "",                    true,  -1, 0u,        0ULL},
-        {"annexB-epoch-d2-h6-4-a8",     {{6, 4}, 8},         "blincs-vnext-kat-v1", true,   5, 0u,        0ULL},
-        {"annexB-epoch-d2-19-11-a8",    {{19, 11}, 8},       "blincs-vnext-kat-v1", false, 42, 0u,        0ULL},
-        {"annexC-audited-d3-8-8-14",    {{8, 8, 14}, 11},    "blincs-vnext-kat-v1", true,  -1, 0x123456u, 7ULL},
-        {"annexA-h40-d4-8-8-10-14",     {{8, 8, 10, 14}, 11},"",                    true,  -1, 0u,        0ULL},
+        {"default-blincs128-core",       {{8, 8, 14}},         "",                    true,  -1, 0u,        0ULL},
+        {"annexA-utxo-d1-h8",            {{8}},                "",                    true,  -1, 0u,        0ULL},
+        {"annexA-r1cs-crosslink-d2-7-14",{{7, 14}},            "",                    true,  -1, 0u,        0ULL},
+        {"annexB-epoch-d2-6-4",          {{6, 4}},             "blincs-vnext-kat-v1", true,   5, 0u,        0ULL},
+        {"annexB-epoch-d2-19-11",        {{19, 11}},           "blincs-vnext-kat-v1", false, 42, 0u,        0ULL},
+        {"annexC-audited-d3-8-8-14",     {{8, 8, 14}},         "blincs-vnext-kat-v1", true,  -1, 0x123456u, 7ULL},
+        {"annexA-h40-d4-8-8-10-14",      {{8, 8, 10, 14}},     "",                    true,  -1, 0u,        0ULL},
     };
 
-    std::cout << "{\n  \"suite\": \"blincs-128-vnext-2026-12-21-final\",\n";
+    std::cout << "{\n  \"suite\": \"blincs-128-vnext-2026-12-22-final\",\n";
+    std::cout << "  \"fors\": \"4q+3b (k=16, a=11 locked; 4 bottom 4-ary + 3 top binary = 256 B/tree)\",\n";
     std::cout << "  \"master_seed32\": \"" << to_hex(master_seed.data(), 32) << "\",\n";
     std::cout << "  \"opt_rand32\": \"" << to_hex(opt_rand.data(), 32) << "\",\n";
     std::cout << "  \"msg_ascii\": \"" << msg_s << "\",\n";
@@ -698,7 +748,7 @@ int main() {
         std::cout << "      \"name\": \"" << c.name << "\",\n";
         std::cout << "      \"heights\": [";
         for (size_t i = 0; i < c.sh.heights.size(); ++i) std::cout << (i ? "," : "") << c.sh.heights[i];
-        std::cout << "], \"a\": " << c.sh.a << ", \"H\": " << c.sh.H() << ", \"sig_bytes\": " << c.sh.sig_bytes() << ",\n";
+        std::cout << "], \"a\": 11, \"H\": " << c.sh.H() << ", \"sig_bytes\": " << c.sh.sig_bytes() << ",\n";
         std::cout << "      \"ctx_ascii\": \"" << c.ctx_s << "\", \"shape4_hex\": \"" << to_hex(s4.data(), 4) << "\",\n";
         std::cout << "      \"vk_hex\": \"" << to_hex(vk.data(), vk.size()) << "\"";
 
