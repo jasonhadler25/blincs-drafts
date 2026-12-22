@@ -54,7 +54,7 @@ structure shape.Shape where
   h_total : Std.Usize
 
 /-- Trait declaration: [blincs_vnext::primitives::CryptoBackend]
-    Source: 'src/primitives.rs', lines 25:0-145:1
+    Source: 'src/primitives.rs', lines 25:0-159:1
     Visibility: public -/
 structure primitives.CryptoBackend (Self : Type _) where
   mix64_star : Array Std.U8 64#usize → Result (Array Std.U8 64#usize)
@@ -97,6 +97,9 @@ structure primitives.CryptoBackend (Self : Type _) where
   thash_mix16_x4 : Array Std.U8 32#usize → Array (Array Std.U8 64#usize)
     4#usize → Array Std.U64 4#usize → Result (Array (Array Std.U8 16#usize)
     4#usize)
+  thash_mix16_x4_mk : Array (Array Std.U8 32#usize) 4#usize → Array (Array
+    Std.U8 64#usize) 4#usize → Array Std.U64 4#usize → Result (Array (Array
+    Std.U8 16#usize) 4#usize)
   thash_raw32_x4 : Array Std.U8 32#usize → Array Std.U64 4#usize → Result
     (Array (Array Std.U8 32#usize) 4#usize)
   thash_pad32 : Array Std.U8 32#usize → Slice Std.U8 → Std.U64 → Result
@@ -115,7 +118,7 @@ structure primitives.CryptoBackend (Self : Type _) where
     Std.U8 32#usize → Result (Array Std.U8 32#usize)
 
 /-- [blincs_vnext::core::run_wots_chains_x4]: loop body 2:
-    Source: 'src/core.rs', lines 182:12-185:13 -/
+    Source: 'src/core.rs', lines 183:12-186:13 -/
 @[rust_loop_body]
 def core.run_wots_chains_x4_loop0_loop0_loop0.body
   (l : Std.Usize) (pos : Std.U64) (cs : Array Std.Usize 4#usize)
@@ -147,7 +150,7 @@ def core.run_wots_chains_x4_loop0_loop0_loop0.body
     ok (cont (iter1, a4, a2))
 
 /-- [blincs_vnext::core::run_wots_chains_x4]: loop 2:
-    Source: 'src/core.rs', lines 182:12-185:13 -/
+    Source: 'src/core.rs', lines 183:12-186:13 -/
 @[rust_loop]
 def core.run_wots_chains_x4_loop0_loop0_loop0
   (iter : core.ops.range.Range Std.Usize) (l : Std.Usize) (pos : Std.U64)
@@ -162,7 +165,7 @@ def core.run_wots_chains_x4_loop0_loop0_loop0
     (iter, blks, tw)
 
 /-- [blincs_vnext::core::run_wots_chains_x4]: loop body 1:
-    Source: 'src/core.rs', lines 179:8-187:9 -/
+    Source: 'src/core.rs', lines 180:8-188:9 -/
 @[rust_loop_body]
 def core.run_wots_chains_x4_loop0_loop0.body
   {B : Type _} (primitivesCryptoBackendInst : primitives.CryptoBackend B)
@@ -187,7 +190,7 @@ def core.run_wots_chains_x4_loop0_loop0.body
     ok (cont (iter1, cur1))
 
 /-- [blincs_vnext::core::run_wots_chains_x4]: loop 1:
-    Source: 'src/core.rs', lines 179:8-187:9 -/
+    Source: 'src/core.rs', lines 180:8-188:9 -/
 @[rust_loop]
 def core.run_wots_chains_x4_loop0_loop0
   {B : Type _} (primitivesCryptoBackendInst : primitives.CryptoBackend B)
@@ -202,7 +205,7 @@ def core.run_wots_chains_x4_loop0_loop0
     (iter, cur)
 
 /-- [blincs_vnext::core::run_wots_chains_x4]: loop body 0:
-    Source: 'src/core.rs', lines 176:4-193:5 -/
+    Source: 'src/core.rs', lines 177:4-194:5 -/
 @[rust_loop_body]
 def core.run_wots_chains_x4_loop0.body
   {B : Type _} (primitivesCryptoBackendInst : primitives.CryptoBackend B)
@@ -262,7 +265,7 @@ def core.run_wots_chains_x4_loop0.body
   else ok (done (xs, k))
 
 /-- [blincs_vnext::core::run_wots_chains_x4]: loop 0:
-    Source: 'src/core.rs', lines 176:4-193:5 -/
+    Source: 'src/core.rs', lines 177:4-194:5 -/
 @[rust_loop]
 def core.run_wots_chains_x4_loop0
   {B : Type _} (primitivesCryptoBackendInst : primitives.CryptoBackend B)
@@ -277,7 +280,7 @@ def core.run_wots_chains_x4_loop0
     (xs, k)
 
 /-- [blincs_vnext::core::run_wots_chains_x4]: loop body 3:
-    Source: 'src/core.rs', lines 194:4-198:5 -/
+    Source: 'src/core.rs', lines 195:4-199:5 -/
 @[rust_loop_body]
 def core.run_wots_chains_x4_loop1.body
   {B : Type _} (primitivesCryptoBackendInst : primitives.CryptoBackend B)
@@ -300,7 +303,7 @@ def core.run_wots_chains_x4_loop1.body
   else ok (done xs)
 
 /-- [blincs_vnext::core::run_wots_chains_x4]: loop 3:
-    Source: 'src/core.rs', lines 194:4-198:5 -/
+    Source: 'src/core.rs', lines 195:4-199:5 -/
 @[rust_loop]
 def core.run_wots_chains_x4_loop1
   {B : Type _} (primitivesCryptoBackendInst : primitives.CryptoBackend B)
@@ -315,7 +318,7 @@ def core.run_wots_chains_x4_loop1
     (xs, k)
 
 /-- [blincs_vnext::core::run_wots_chains_x4]:
-    Source: 'src/core.rs', lines 166:0-199:1 -/
+    Source: 'src/core.rs', lines 167:0-200:1 -/
 def core.run_wots_chains_x4
   {B : Type _} (primitivesCryptoBackendInst : primitives.CryptoBackend B)
   (p : Array Std.U8 32#usize) (xs : Array (Array Std.U8 16#usize) 64#usize)
@@ -330,7 +333,7 @@ def core.run_wots_chains_x4
     start_step steps k
 
 /-- [blincs_vnext::core::wots_verify_pk]: loop body 0:
-    Source: 'src/core.rs', lines 260:8-269:9 -/
+    Source: 'src/core.rs', lines 261:8-270:9 -/
 @[rust_loop_body]
 def core.wots_verify_pk_loop0.body
   (wsig : Slice Std.U8) (v : Array Std.U8 64#usize)
@@ -392,7 +395,7 @@ def core.wots_verify_pk_loop0.body
       ok (cont (iter1, a3, b1, b2, b3, a1, n1, n2, n3, n41))
 
 /-- [blincs_vnext::core::wots_verify_pk]: loop 0:
-    Source: 'src/core.rs', lines 260:8-269:9 -/
+    Source: 'src/core.rs', lines 261:8-270:9 -/
 @[rust_loop]
 def core.wots_verify_pk_loop0
   (iter : core.ops.range.Range Std.Usize) (wsig : Slice Std.U8)
@@ -411,7 +414,7 @@ def core.wots_verify_pk_loop0
     (iter, ys, b1, b2, b3, b4, n1, n2, n3, n4)
 
 /-- [blincs_vnext::core::wots_verify_pk]: loop body 1:
-    Source: 'src/core.rs', lines 344:4-348:5 -/
+    Source: 'src/core.rs', lines 345:4-349:5 -/
 @[rust_loop_body]
 def core.wots_verify_pk_loop1.body
   {B : Type _} (primitivesCryptoBackendInst : primitives.CryptoBackend B)
@@ -443,7 +446,7 @@ def core.wots_verify_pk_loop1.body
     ok (cont (iter1, a1))
 
 /-- [blincs_vnext::core::wots_verify_pk]: loop 1:
-    Source: 'src/core.rs', lines 344:4-348:5 -/
+    Source: 'src/core.rs', lines 345:4-349:5 -/
 @[rust_loop]
 def core.wots_verify_pk_loop1
   {B : Type _} (primitivesCryptoBackendInst : primitives.CryptoBackend B)
@@ -458,7 +461,7 @@ def core.wots_verify_pk_loop1
     (iter, ys)
 
 /-- [blincs_vnext::core::wots_verify_pk]:
-    Source: 'src/core.rs', lines 243:0-350:1 -/
+    Source: 'src/core.rs', lines 244:0-351:1 -/
 def core.wots_verify_pk
   {B : Type _} (primitivesCryptoBackendInst : primitives.CryptoBackend B)
   (p : Array Std.U8 32#usize) (d16 : Array Std.U8 16#usize)
@@ -1031,7 +1034,7 @@ def shape.Shape.validate_raw (b4 : Array Std.U8 4#usize) : Result Bool := do
                             else ok true
 
 /-- [blincs_vnext::Error]
-    Source: 'src/lib.rs', lines 57:0-66:1
+    Source: 'src/lib.rs', lines 65:0-74:1
     Visibility: public -/
 @[discriminant isize]
 inductive Error where
@@ -1118,7 +1121,7 @@ def primitives.ctx_frame
     ok (core.result.Result.Ok out4)
 
 /-- [blincs_vnext::core::verify_raw_with]: loop body 1:
-    Source: 'src/core.rs', lines 604:12-610:13
+    Source: 'src/core.rs', lines 605:12-611:13
     Visibility: public -/
 @[rust_loop_body]
 def core.verify_raw_with_loop0_loop0.body
@@ -1161,7 +1164,7 @@ def core.verify_raw_with_loop0_loop0.body
     ok (cont (iter1, a3, a1, idxs1))
 
 /-- [blincs_vnext::core::verify_raw_with]: loop 1:
-    Source: 'src/core.rs', lines 604:12-610:13
+    Source: 'src/core.rs', lines 605:12-611:13
     Visibility: public -/
 @[rust_loop]
 def core.verify_raw_with_loop0_loop0
@@ -1178,7 +1181,7 @@ def core.verify_raw_with_loop0_loop0
     (iter, blks, tw, idxs)
 
 /-- [blincs_vnext::core::verify_raw_with]: loop body 3:
-    Source: 'src/core.rs', lines 614:16-627:17
+    Source: 'src/core.rs', lines 615:16-628:17
     Visibility: public -/
 @[rust_loop_body]
 def core.verify_raw_with_loop0_loop1_loop0.body
@@ -1260,7 +1263,7 @@ def core.verify_raw_with_loop0_loop1_loop0.body
     ok (cont (iter1, a, idxs1, pblks1))
 
 /-- [blincs_vnext::core::verify_raw_with]: loop 3:
-    Source: 'src/core.rs', lines 614:16-627:17
+    Source: 'src/core.rs', lines 615:16-628:17
     Visibility: public -/
 @[rust_loop]
 def core.verify_raw_with_loop0_loop1_loop0
@@ -1279,7 +1282,7 @@ def core.verify_raw_with_loop0_loop1_loop0
     (iter, tw, idxs, pblks)
 
 /-- [blincs_vnext::core::verify_raw_with]: loop body 2:
-    Source: 'src/core.rs', lines 612:12-629:13
+    Source: 'src/core.rs', lines 613:12-630:13
     Visibility: public -/
 @[rust_loop_body]
 def core.verify_raw_with_loop0_loop1.body
@@ -1309,7 +1312,7 @@ def core.verify_raw_with_loop0_loop1.body
     ok (cont (iter1, tw1, idxs1, cur1))
 
 /-- [blincs_vnext::core::verify_raw_with]: loop 2:
-    Source: 'src/core.rs', lines 612:12-629:13
+    Source: 'src/core.rs', lines 613:12-630:13
     Visibility: public -/
 @[rust_loop]
 def core.verify_raw_with_loop0_loop1
@@ -1328,7 +1331,7 @@ def core.verify_raw_with_loop0_loop1
     (iter, tw, idxs, cur)
 
 /-- [blincs_vnext::core::verify_raw_with]: loop body 0:
-    Source: 'src/core.rs', lines 599:8-631:9
+    Source: 'src/core.rs', lines 600:8-632:9
     Visibility: public -/
 @[rust_loop_body]
 def core.verify_raw_with_loop0.body
@@ -1371,7 +1374,7 @@ def core.verify_raw_with_loop0.body
     ok (cont (iter1, fors_roots1))
 
 /-- [blincs_vnext::core::verify_raw_with]: loop 0:
-    Source: 'src/core.rs', lines 599:8-631:9
+    Source: 'src/core.rs', lines 600:8-632:9
     Visibility: public -/
 @[rust_loop]
 def core.verify_raw_with_loop0
@@ -1389,7 +1392,7 @@ def core.verify_raw_with_loop0
     (iter, fors_roots)
 
 /-- [blincs_vnext::core::verify_raw_with]: loop body 4:
-    Source: 'src/core.rs', lines 643:4-655:5
+    Source: 'src/core.rs', lines 644:4-656:5
     Visibility: public -/
 @[rust_loop_body]
 def core.verify_raw_with_loop1.body
@@ -1432,7 +1435,7 @@ def core.verify_raw_with_loop1.body
     ok (cont (iter1, off1, cur1, tree_idx))
 
 /-- [blincs_vnext::core::verify_raw_with]: loop 4:
-    Source: 'src/core.rs', lines 643:4-655:5
+    Source: 'src/core.rs', lines 644:4-656:5
     Visibility: public -/
 @[rust_loop]
 def core.verify_raw_with_loop1
@@ -1448,7 +1451,7 @@ def core.verify_raw_with_loop1
     (iter, off, cur, rem)
 
 /-- [blincs_vnext::core::verify_raw_with]: loop body 5:
-    Source: 'src/core.rs', lines 634:8-638:9
+    Source: 'src/core.rs', lines 635:8-639:9
     Visibility: public -/
 @[rust_loop_body]
 def core.verify_raw_with_loop2.body
@@ -1478,7 +1481,7 @@ def core.verify_raw_with_loop2.body
     ok (cont (iter1, i2, a1))
 
 /-- [blincs_vnext::core::verify_raw_with]: loop 5:
-    Source: 'src/core.rs', lines 634:8-638:9
+    Source: 'src/core.rs', lines 635:8-639:9
     Visibility: public -/
 @[rust_loop]
 def core.verify_raw_with_loop2
@@ -1496,7 +1499,7 @@ def core.verify_raw_with_loop2
     (iter, off, fors_roots)
 
 /-- [blincs_vnext::core::verify_raw_with]: loop body 6:
-    Source: 'src/core.rs', lines 643:4-655:5
+    Source: 'src/core.rs', lines 644:4-656:5
     Visibility: public -/
 @[rust_loop_body]
 def core.verify_raw_with_loop3.body
@@ -1539,7 +1542,7 @@ def core.verify_raw_with_loop3.body
     ok (cont (iter1, off1, cur1, tree_idx))
 
 /-- [blincs_vnext::core::verify_raw_with]: loop 6:
-    Source: 'src/core.rs', lines 643:4-655:5
+    Source: 'src/core.rs', lines 644:4-656:5
     Visibility: public -/
 @[rust_loop]
 def core.verify_raw_with_loop3
@@ -1555,7 +1558,7 @@ def core.verify_raw_with_loop3
     (iter, off, cur, rem)
 
 /-- [blincs_vnext::core::verify_raw_with]:
-    Source: 'src/core.rs', lines 577:0-662:1
+    Source: 'src/core.rs', lines 578:0-663:1
     Visibility: public -/
 def core.verify_raw_with
   {B : Type _} (primitivesCryptoBackendInst : primitives.CryptoBackend B)
@@ -1682,8 +1685,37 @@ def primitives.CryptoBackend.thash_mix16_x4.default
   let a7 ← CryptoBackendInst.thash_block_mix16 key a6 i3
   ok (Array.make 4#usize [ a1, a3, a5, a7 ])
 
+/-- [blincs_vnext::primitives::CryptoBackend::thash_mix16_x4_mk]:
+    Source: 'src/primitives.rs', lines 85:4-96:5
+    Visibility: public -/
+@[trait_default]
+def primitives.CryptoBackend.thash_mix16_x4_mk.default
+  {Self : Type _} (CryptoBackendInst : primitives.CryptoBackend Self)
+  (keys : Array (Array Std.U8 32#usize) 4#usize)
+  (blks : Array (Array Std.U8 64#usize) 4#usize)
+  (tweaks : Array Std.U64 4#usize) :
+  Result (Array (Array Std.U8 16#usize) 4#usize)
+  := do
+  let a ← Array.index_usize keys 0#usize
+  let a1 ← Array.index_usize blks 0#usize
+  let i ← Array.index_usize tweaks 0#usize
+  let a2 ← CryptoBackendInst.thash_block_mix16 a a1 i
+  let a3 ← Array.index_usize keys 1#usize
+  let a4 ← Array.index_usize blks 1#usize
+  let i1 ← Array.index_usize tweaks 1#usize
+  let a5 ← CryptoBackendInst.thash_block_mix16 a3 a4 i1
+  let a6 ← Array.index_usize keys 2#usize
+  let a7 ← Array.index_usize blks 2#usize
+  let i2 ← Array.index_usize tweaks 2#usize
+  let a8 ← CryptoBackendInst.thash_block_mix16 a6 a7 i2
+  let a9 ← Array.index_usize keys 3#usize
+  let a10 ← Array.index_usize blks 3#usize
+  let i3 ← Array.index_usize tweaks 3#usize
+  let a11 ← CryptoBackendInst.thash_block_mix16 a9 a10 i3
+  ok (Array.make 4#usize [ a2, a5, a8, a11 ])
+
 /-- [blincs_vnext::primitives::CryptoBackend::thash_raw32_x4]:
-    Source: 'src/primitives.rs', lines 85:4-92:5
+    Source: 'src/primitives.rs', lines 99:4-106:5
     Visibility: public -/
 @[trait_default]
 def primitives.CryptoBackend.thash_raw32_x4.default
@@ -1702,7 +1734,7 @@ def primitives.CryptoBackend.thash_raw32_x4.default
   ok (Array.make 4#usize [ a, a1, a2, a3 ])
 
 /-- [blincs_vnext::primitives::CryptoBackend::thash_pad32]:
-    Source: 'src/primitives.rs', lines 94:4-99:5
+    Source: 'src/primitives.rs', lines 108:4-113:5
     Visibility: public -/
 @[trait_default]
 def primitives.CryptoBackend.thash_pad32.default
@@ -1723,7 +1755,7 @@ def primitives.CryptoBackend.thash_pad32.default
   CryptoBackendInst.thash_block_mix32 key blk1 tweak
 
 /-- [blincs_vnext::primitives::CryptoBackend::thash_pad16]:
-    Source: 'src/primitives.rs', lines 101:4-106:5
+    Source: 'src/primitives.rs', lines 115:4-120:5
     Visibility: public -/
 @[trait_default]
 def primitives.CryptoBackend.thash_pad16.default
@@ -1755,7 +1787,7 @@ def shape.t_kdf (dom : Std.U64) (tag : Std.U64) : Result Std.U64 := do
   ok (i4 ||| tag)
 
 /-- [blincs_vnext::primitives::CryptoBackend::k_in_for_opt_rand]:
-    Source: 'src/primitives.rs', lines 109:4-111:5
+    Source: 'src/primitives.rs', lines 123:4-125:5
     Visibility: public -/
 @[trait_default]
 def primitives.CryptoBackend.k_in_for_opt_rand.default
@@ -1768,7 +1800,7 @@ def primitives.CryptoBackend.k_in_for_opt_rand.default
   CryptoBackendInst.thash_pad32 sk_prf s i
 
 /-- [blincs_vnext::primitives::CryptoBackend::r_from_d_salt]:
-    Source: 'src/primitives.rs', lines 114:4-119:5
+    Source: 'src/primitives.rs', lines 128:4-133:5
     Visibility: public -/
 @[trait_default]
 def primitives.CryptoBackend.r_from_d_salt.default
@@ -1796,7 +1828,7 @@ def primitives.CryptoBackend.r_from_d_salt.default
   CryptoBackendInst.thash_block_mix32 sk_prf cat2 i
 
 /-- [blincs_vnext::primitives::CryptoBackend::k_msg_for_r28]:
-    Source: 'src/primitives.rs', lines 122:4-129:5
+    Source: 'src/primitives.rs', lines 136:4-143:5
     Visibility: public -/
 @[trait_default]
 def primitives.CryptoBackend.k_msg_for_r28.default
@@ -1843,7 +1875,7 @@ def primitives.CryptoBackend.k_msg_for_r28.default
   CryptoBackendInst.thash_pad32 p s10 i
 
 /-- [blincs_vnext::primitives::CryptoBackend::h_msg_prepare]:
-    Source: 'src/primitives.rs', lines 133:4-136:5
+    Source: 'src/primitives.rs', lines 147:4-150:5
     Visibility: public -/
 @[trait_default]
 def primitives.CryptoBackend.h_msg_prepare.default
@@ -1856,7 +1888,7 @@ def primitives.CryptoBackend.h_msg_prepare.default
   CryptoBackendInst.keyed_hash k_msg payload
 
 /-- [blincs_vnext::primitives::CryptoBackend::h_msg_finalize]:
-    Source: 'src/primitives.rs', lines 139:4-144:5
+    Source: 'src/primitives.rs', lines 153:4-158:5
     Visibility: public -/
 @[trait_default]
 def primitives.CryptoBackend.h_msg_finalize.default

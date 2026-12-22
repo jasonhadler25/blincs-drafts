@@ -13,7 +13,7 @@ echo "[1/6] Pure-Rust ode-embed crate (68 ELF64 .o objects + 6 negative controls
 (cd "$ROOT/ode-embed" && cargo test $CARGO_FLAGS)
 
 echo ""
-echo "[2/6] blincs-vnext-rs across all 8 feature profiles (Signet-modeled API, zero batch ops, zero Python)..."
+echo "[2/6] blincs-vnext-rs across all 8 feature profiles (standard SigningKey/VerifyingKey/Signature API + Crosslink batch verify, zero Python)..."
 (
   cd "$ROOT/blincs-vnext-rs"
   cargo test --release $CARGO_FLAGS --no-default-features
