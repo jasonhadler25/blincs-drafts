@@ -5,7 +5,7 @@ Clean-room reference implementation of locked zero-Double BLINCS-128 vNext
   - Two symmetric primitives (`thash_block`, `keyed_hash`) + 16-XOR `Mix64*`
   - Self-describing 4 B `VK` shape header (`SelfDescVKShape32`: `d-1 | a-8 | h0..h3`)
   - `[57:56]` 2-bit-prefix `t < 2^58` tweaks (`H <= 40`, stock `blake3::OutputReader::seek(64*t)` safe)
-  - 3-call `Hedged-1-NMAC + Mix64*` (`0x3/0x2`) + 3-step `H_msg` (`0xC K_msg -> D -> 0x1 X`)
+  - 3-call `HedgedPRF` (`HPRF`) (`0x3/0x2`) + `Mix64*` + 3-step `H_msg` (`0xC K_msg -> D -> 0x1 X`)
   - `20 B nonce || 8 B enc_meta || 4 B R_slot` (`r0 ^ ctr`), `AuditKey` (`AK`, `0xE:2`/`0xE:3`),
     and `Stateless-Safe` `SubtreeCache` + `SlotFilter` (volatile-RAM `active_epoch`)
 """
@@ -455,7 +455,7 @@ def wots_verify_pk(P: bytes, d16: bytes, sig1024: bytes, l: int, pos: int) -> by
 
 
 # ---------------------------------------------------------------------------
-# 5. Context framing, 3-call Hedged-1-NMAC + Mix64*, AuditKey (AK), & H_msg
+# 5. Context framing, 3-call HedgedPRF (HPRF) + Mix64*, AuditKey (AK), & H_msg
 # ---------------------------------------------------------------------------
 
 def ctx_frame(ctx: bytes, msg: bytes) -> bytes:
@@ -525,8 +525,8 @@ def classify_audit(
     return "unobservedGap"
 
 
-def hedged_1_nmac(sk_prf: bytes, opt_rand32: bytes, payload: bytes) -> bytes:
-    """3-call `Hedged-1-NMAC + Mix64*` (`0x3` IN -> `keyed_hash` -> `0x2` OUT)."""
+def hedged_prf(sk_prf: bytes, opt_rand32: bytes, payload: bytes) -> bytes:
+    """3-call rekeyed, bracketed `HedgedPRF` (`HPRF`): `0x3` IN -> `keyed_hash` -> `0x2` OUT."""
     assert len(sk_prf) == 32 and len(opt_rand32) == 32
     k_in = thash_block(sk_prf, opt_rand32, t_kdf(0x3, 0), 32)
     d_salt = keyed_hash(k_in, payload)
@@ -663,7 +663,7 @@ def sign(
         meta8 = pack_audit_meta(device_id, count)
     else:
         meta8 = b"\x00" * 8
-    out32 = hedged_1_nmac(sk_prf, opt_rand32, meta8 + ctx_frame(ctx, msg))
+    out32 = hedged_prf(sk_prf, opt_rand32, meta8 + ctx_frame(ctx, msg))
     r0 = struct.unpack("<I", out32[28:32])[0]
     if device_id != 0:
         ak = derive_audit_key(sk_prf)
