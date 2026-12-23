@@ -177,7 +177,7 @@
           <th>M6 Ver</th>
           <th>M33 Sign</th>
           <th>M33 Ver</th>
-          <th>Ver R1CS</th>
+          <th>Epoch w64</th>
           <th class="sec-hd">Intended</th>
           <th>Storage Fails</th>
           <th>10× Overrun</th>
@@ -197,7 +197,7 @@
           <button class="pill" data-m="m6s" type="button">M6 Sign</button>
           <button class="pill" data-m="m6v" type="button">M6 Ver</button>
           <button class="pill" data-m="m33s" type="button">M33 Sign</button>
-          <button class="pill" data-m="r1cs" type="button">R1CS</button>
+          <button class="pill" data-m="ew64" type="button">Epoch w64</button>
           <button class="pill" data-m="pf" type="button">Storage Fails</button>
         </div>
       </div>
@@ -219,12 +219,13 @@
 </div>
 <script>
 (() => {
-  // Exact single-user FORS occupancy (Binomial, verified <= 0.002 b vs check_fors_20261223.py)
+  // Exact single-user FORS occupancy for k=11, a=12 (Binomial, verified <= 0.002 b vs check_fors_20261223.py)
+  const FORS_K = 11, FORS_A = 12;
   function coverExact(a, k, r) {
     if (r <= 0) return 0;
     return Math.pow(-Math.expm1(r * Math.log1p(-Math.pow(2, -a))), k);
   }
-  function forsBitsU1(qs, H, k = 16, a = 8) {
+  function forsBitsU1(qs, H, k = FORS_K, a = FORS_A) {
     const q = Math.max(1, Math.round(qs));
     const N = Math.pow(2, H), p = 1 / N, lam0 = q * p;
     if (lam0 > 35) return Math.max(0, -Math.log2(coverExact(a, k, Math.round(lam0))));
@@ -237,7 +238,7 @@
     }
     return val > 0 ? -Math.log2(val) : 999;
   }
-  // Exact 50%-fill multi-pass SlotFilter overrun security
+  // Exact 50%-fill multi-pass SlotFilter overrun security for k=11, a=12
   function sfOverrunBits(qsActual, H) {
     const cap50 = Math.pow(2, H - 1);
     const pFull = Math.floor(qsActual / cap50);
@@ -254,13 +255,13 @@
       dist = nd;
     }
     let val = 0;
-    for (let r = 1; r < dist.length; r++) val += dist[r] * coverExact(8, 16, r);
-    return val > 0 ? -Math.log2(val) : 128;
+    for (let r = 1; r < dist.length; r++) val += dist[r] * coverExact(FORS_A, FORS_K, r);
+    return val > 0 ? -Math.log2(val) : 132;
   }
 
-  // Exact max q_s with U=1 >= 128.00 b for H = 8..46
+  // Exact max q_s with U=1 >= 128.00 b for H = 8..44 (k=11, a=12)
   const MAX_QS_U1 = {};
-  for (let H = 8; H <= 46; H++) {
+  for (let H = 8; H <= 44; H++) {
     if (forsBitsU1(1, H) < 128.0) { MAX_QS_U1[H] = 0; continue; }
     let lo = 1, hi = Math.pow(2, H - 1);
     while (lo < hi) {
@@ -293,40 +294,50 @@
     return [19, Math.floor((H - 33) / 2), Math.ceil((H - 33) / 2), 14];
   }
 
-  // Evaluate all 10 metrics for (qs, persist)
-  // Apple M6 measured rates: Verify 32.35 ns/call (14.59 us @ 451), Sign 48.67 ns/call (23.55 ms @ 483,872), parallel grind 24.15 ns/call
-  // Cortex-M33 @ 100 MHz Thumb-2 analytical model: (verCalls * 757.1 + 15328) / 1e5 ms; Sign = signCalls * 757.1 / 1e8 s
+  // Evaluate all metrics for (qs, persist) with 32 B VK (P[32]||shape4[4]||R[32] = 68 B sig header, +1 H_VK call):
+  //   persist=false (Default):        F2(11x2^12) binary FORS (2,288 B), W64(w5) (1,024 B/layer)
+  //   persist=true  (Cached-Subtree): F4(11x2^12) 4-ary FORS  (3,344 B), W64(w5) (1,024 B/layer)
+  // Epoch PR #14 w64: 126*n16 + 145*n32 + 168*n64 + forsMux + 2*H + 768*d
+  const FORS_FOLD = 4; // 11 -> 3 -> 1
+  const SIGN_F2 = FORS_K * ((1 << (FORS_A - 1)) + (1 << FORS_A) + ((1 << FORS_A) - 1)) + FORS_FOLD; // 112,633
+  const SIGN_F4 = FORS_K * ((1 << (FORS_A - 1)) + (1 << FORS_A) + Math.floor(((1 << FORS_A) - 1) / 3)) + FORS_FOLD; // 82,592
   function evaluate(qs, persist) {
     let H, layers;
     if (persist) {
       H = Math.max(8, Math.ceil(Math.log2(2 * qs)));
       layers = buildCachedLayers(H);
     } else {
-      H = 46;
-      for (let h = 8; h <= 46; h++) { if (MAX_QS_U1[h] >= qs) { H = h; break; } }
+      H = 44;
+      for (let h = 8; h <= 44; h++) { if (MAX_QS_U1[h] >= qs) { H = h; break; } }
       layers = buildDefaultLayers(H);
     }
     const d = layers.length;
-    const sigBytes = 3360 + 16 * (64 * d + H);
-    const verCalls = 88 + 110 * d + H;
-    const n16 = 16 + 89 * d;
-    const r1cs = verCalls * 10298 - n16 * 2604 - H * 1736 - 868;
+    const ar = persist ? 4 : 2;
+    const sigF = ar === 4 ? FORS_K * (3 * (FORS_A / 2) + 1) * 16 : FORS_K * (FORS_A + 1) * 16; // 3344 or 2288
+    const sigBytes = 68 + sigF + 16 * (64 * d + H); // 68 B = P[32] || shape4[4] || R[32]
+    const n16 = FORS_K + 89 * d;
+    const n32 = (ar === 2 ? FORS_K * FORS_A : 0) + H;
+    const n64 = (ar === 4 ? FORS_K * (FORS_A / 2) : 0) + FORS_FOLD + 21 * d + 4; // +3 preamble +1 H_VK
+    const verCalls = n16 + n32 + n64;
+    const forsMux = ar === 4 ? FORS_K * (FORS_A / 2) * 8 : FORS_K * FORS_A * 2;
+    const ew64 = n16 * 126 + n32 * 145 + n64 * 168 + forsMux + 2 * H + 768 * d;
+    const r1cs = verCalls * 10298 - n16 * 2604 - n32 * 1736 - 868;
 
     let signCalls, m6SignMs, m33SignS;
     if (!persist) {
       const rebuild = layers.slice(0, d - 1).reduce((a, h) => a + 310 * Math.pow(2, h), 0);
-      signCalls = 7712 + rebuild;
+      signCalls = SIGN_F2 + 300 + rebuild;
       m6SignMs = signCalls * (23.55 / 483872);
       m33SignS = (signCalls * 757.1) / 1e8;
     } else if (d === 1) {
-      signCalls = 7712;
+      signCalls = SIGN_F4 + 300;
       m6SignMs = signCalls * (23.55 / 483872);
       m33SignS = (signCalls * 757.1) / 1e8;
     } else {
       const grind = Math.pow(2, H - layers[0]);
       const midRebuild = layers.slice(1, d - 1).reduce((a, h) => a + 310 * Math.pow(2, h), 0);
-      signCalls = 7913 + grind + midRebuild;
-      m6SignMs = (7913 + midRebuild) * (23.55 / 483872) + grind * (122.65 / 5079042);
+      signCalls = SIGN_F4 + 300 + grind + midRebuild;
+      m6SignMs = (SIGN_F4 + 300 + midRebuild) * (23.55 / 483872) + grind * (122.65 / 5079042);
       m33SignS = (signCalls * 757.1) / 1e8;
     }
     const m6VerUs = verCalls * (14.59 / 451);
@@ -334,13 +345,13 @@
 
     const noPersistSec = forsBitsU1(qs, H);
     const noPersist10x = forsBitsU1(qs * 10, H);
-    const intendedSec = persist ? 128.00 : noPersistSec;
+    const intendedSec = persist ? -Math.log2(coverExact(FORS_A, FORS_K, 1)) : noPersistSec;
     const persistFailSec = persist ? noPersistSec : intendedSec;
     const overrun10xSec = persist ? sfOverrunBits(qs * 10, H) : noPersist10x;
     const bothMisuseSec = noPersist10x;
 
     return {
-      qs, persist, H, d, layers, sigBytes, verCalls, r1cs, signCalls,
+      qs, persist, ar, sigF, H, d, layers, sigBytes, verCalls, ew64, r1cs, signCalls,
       m6SignMs, m6VerUs, m33SignS, m33VerMs,
       intendedSec, persistFailSec, overrun10xSec, bothMisuseSec
     };
@@ -410,7 +421,7 @@
       rows.push({ bi, e, ev: evaluate(q, false) });
       rows.push({ bi, e, ev: evaluate(q, true) });
     }
-    const maxSig = 8400, maxM6v = 20, maxM33v = 5.0, maxR1cs = 5.2e6;
+    const maxSig = 7500, maxM6v = 22, maxM33v = 5.5, maxEw = 95000;
     const logBar = (val, lo, hi) => Math.max(4, Math.min(100, ((Math.log10(Math.max(val, lo)) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo))) * 100));
 
     let html = "";
@@ -426,13 +437,13 @@
       const bar = (pct) => `<span class="mbar"><i style="width:${pct.toFixed(1)}%;background:${col};opacity:0.48"></i></span>`;
 
       html += `<tr class="${cls}" data-e="${r.e.toFixed(3)}" data-p="${p.persist ? "1" : "0"}">` +
-        `<td><span class="dot" style="background:${col}"></span>${bandTag} · ${name}<span class="row-meta">[${p.layers.join(",")}]</span></td>` +
+        `<td><span class="dot" style="background:${col}"></span>${bandTag} · ${name}<span class="row-meta">F${p.ar} [${p.layers.join(",")}]</span></td>` +
         `<td>${p.sigBytes.toLocaleString("en-US")} B${bar((p.sigBytes / maxSig) * 100)}</td>` +
-        `<td>${fmtTimeMs(p.m6SignMs)}${bar(logBar(p.m6SignMs, 0.25, 60))}</td>` +
+        `<td>${fmtTimeMs(p.m6SignMs)}${bar(logBar(p.m6SignMs, 2, 60))}</td>` +
         `<td>${p.m6VerUs.toFixed(1)} µs${bar((p.m6VerUs / maxM6v) * 100)}</td>` +
-        `<td>${fmtTimeS(p.m33SignS)}${bar(logBar(p.m33SignS, 0.04, 10))}</td>` +
+        `<td>${fmtTimeS(p.m33SignS)}${bar(logBar(p.m33SignS, 0.3, 10))}</td>` +
         `<td>${p.m33VerMs.toFixed(2)} ms${bar((p.m33VerMs / maxM33v) * 100)}</td>` +
-        `<td>${(p.r1cs / 1e6).toFixed(2)}M${bar((p.r1cs / maxR1cs) * 100)}</td>` +
+        `<td title="F2-R1CS: ${(p.r1cs / 1e6).toFixed(2)}M (${p.verCalls} calls)">${(p.ew64 / 1000).toFixed(1)}k${bar((p.ew64 / maxEw) * 100)}</td>` +
         `<td class="sec-sep ${secCls(p.intendedSec)}">${p.intendedSec.toFixed(1)} b</td>` +
         `<td class="${secCls(p.persistFailSec)}">${p.persistFailSec.toFixed(1)} b</td>` +
         `<td class="${secCls(p.overrun10xSec)}">${p.overrun10xSec.toFixed(1)} b</td>` +
@@ -460,7 +471,7 @@
       if (state.metric === "m6s") return Math.log10(Math.max(0.1, ev.m6SignMs));
       if (state.metric === "m6v") return ev.m6VerUs;
       if (state.metric === "m33s") return Math.log10(Math.max(0.01, ev.m33SignS));
-      if (state.metric === "r1cs") return ev.r1cs / 1e6;
+      if (state.metric === "ew64") return ev.ew64 / 1000;
       return ev.persistFailSec;
     };
     const sample = (persist) => {
@@ -489,7 +500,7 @@
       else if (state.metric === "m6s") lbl = fmtTimeMs(Math.pow(10, yv));
       else if (state.metric === "m6v") lbl = yv.toFixed(0) + "µ";
       else if (state.metric === "m33s") lbl = fmtTimeS(Math.pow(10, yv));
-      else if (state.metric === "r1cs") lbl = yv.toFixed(1) + "M";
+      else if (state.metric === "ew64") lbl = yv.toFixed(0) + "k";
       else lbl = Math.round(yv) + "b";
       out += `<text x="${pad.l - 6}" y="${py + 3.5}" text-anchor="end" fill="#6b7f9e" font-size="10" font-family="monospace">${lbl}</text>`;
     }
@@ -516,7 +527,7 @@
   }
 
   function renderStructure(p) {
-    document.getElementById("shapePill").textContent = `[${p.layers.join(",")}] · H=${p.H} · d=${p.d}`;
+    document.getElementById("shapePill").textContent = `F${p.ar}(11×2¹²) · [${p.layers.join(",")}] · VK 32 B`;
     const svg = document.getElementById("structSvg");
     const W = 460, H = 205;
     let out = `<rect x="0" y="0" width="${W}" height="${H}" rx="7" fill="#090f1b"/>`;
@@ -542,19 +553,22 @@
       out += `<text x="${cx + halfW + 10}" y="${y0 + th * 0.68}" fill="${col}" font-size="11" font-family="monospace" font-weight="700">L${l} · ${hl}</text>`;
     }
 
-    // 16 4-ary FORS trees at base
+    // 11 FORS trees at base (violet solid = 4-ary F4, pink open = binary F2)
     const fy = 166;
-    out += `<line x1="${cx}" y1="${botY - 3}" x2="${cx}" y2="${fy}" stroke="#a78bfa" stroke-width="1.5"/>`;
-    for (let t = 0; t < 16; t++) {
-      const gx = 32 + t * 25;
-      out += `<polygon points="${gx + 9},${fy} ${gx},${fy + 24} ${gx + 18},${fy + 24}" fill="rgba(167,139,250,0.22)" stroke="#a78bfa" stroke-width="1.1"/>`;
+    const fCol = p.ar === 4 ? "#a78bfa" : "#f472b6";
+    const fFill = p.ar === 4 ? "rgba(167,139,250,0.24)" : "rgba(244,114,182,0.10)";
+    out += `<line x1="${cx}" y1="${botY - 3}" x2="${cx}" y2="${fy}" stroke="${fCol}" stroke-width="1.5"/>`;
+    const span = 385, step = span / FORS_K, tw = 22, x0 = (W - span) / 2;
+    for (let t = 0; t < FORS_K; t++) {
+      const gx = x0 + t * step + (step - tw) / 2;
+      out += `<polygon points="${gx + tw / 2},${fy} ${gx},${fy + 25} ${gx + tw},${fy + 25}" fill="${fFill}" stroke="${fCol}" stroke-width="1.2"/>`;
     }
     svg.innerHTML = out;
 
-    // Proportional wire-format strip (R amber | FORS violet | WOTS blue/green | auth darker)
+    // Proportional wire-format strip (P+s4+R amber | FORS violet/pink | WOTS blue/green | auth darker)
     const segs = [
-      { b: 32, c: "#fbbf24", t: "R: 32 B" },
-      { b: 3328, c: "#a78bfa", t: "FORS: 3,328 B" },
+      { b: 68, c: "#fbbf24", t: "P[32] || shape4[4] || R[32]: 68 B" },
+      { b: p.sigF, c: fCol, t: `FORS F${p.ar}(11×2¹²): ${p.sigF.toLocaleString("en-US")} B` },
     ];
     for (let l = 0; l < p.d; l++) {
       const wc = p.persist && l === 0 ? "#34d399" : "#38bdf8";
@@ -580,13 +594,13 @@
     document.getElementById("btnTrue").className = state.persist ? "on-cch" : "";
 
     const prevH = Math.max(8, cur.H - 1);
-    const nextH = Math.min(46, cur.H + 1);
+    const nextH = Math.min(44, cur.H + 1);
     const prevMaxQ = Math.max(100, maxBudgetForH(prevH, state.persist));
     const nextMaxQ = Math.min(1e11, maxBudgetForH(nextH, state.persist));
     const prevLvlE = Math.max(2, Math.log10(prevMaxQ));
     const nextLvlE = Math.min(11, Math.log10(nextMaxQ));
     document.getElementById("btnStepDn").disabled = (cur.H <= 8 || prevMaxQ >= qsCur * 0.99);
-    document.getElementById("btnStepUp").disabled = (cur.H >= 46 || maxHere >= 1e11);
+    document.getElementById("btnStepUp").disabled = (cur.H >= 44 || maxHere >= 1e11);
 
     let loE, hiE;
     if (state.nbrMode === "lvl") {
@@ -613,7 +627,7 @@
   });
   document.getElementById("btnStepUp").addEventListener("click", () => {
     const cur = evaluate(Math.round(Math.pow(10, state.exp)), state.persist);
-    const q = Math.min(1e11, maxBudgetForH(Math.min(46, cur.H + 1), state.persist));
+    const q = Math.min(1e11, maxBudgetForH(Math.min(44, cur.H + 1), state.persist));
     state.exp = Math.min(11, Math.log10(q));
     bSlider.value = state.exp.toFixed(3);
     render();
