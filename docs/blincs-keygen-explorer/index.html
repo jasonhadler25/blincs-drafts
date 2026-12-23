@@ -115,9 +115,11 @@
   .pill {
     font-family: var(--mono); font-size: 10.5px; padding: 3px 7px; border-radius: 5px;
     border: 1px solid var(--border); background: #0a101c; color: var(--muted); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px;
   }
-  .pill.on { background: rgba(52,211,153,0.16); border-color: var(--green); color: #fff; font-weight: 700; }
-  .pill.on-b { background: rgba(56,189,248,0.16); border-color: var(--blue); color: #fff; font-weight: 700; }
+  .pill i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; opacity: 0.45; }
+  .pill.on { color: #fff; font-weight: 700; }
+  .pill.on i { opacity: 1; }
   .svgwrap { flex: 1 1 auto; min-height: 0; }
   svg { width: 100%; height: 100%; display: block; }
   .lbl-wrap { display: inline-flex; align-items: center; gap: 6px; }
@@ -200,10 +202,10 @@
     <div class="vhead">
       <span class="lbl">budget curve</span>
       <div class="pills" id="mPills">
-        <button class="pill on" data-m="sig" type="button">Sig</button>
-        <button class="pill" data-m="ew64" type="button">Epoch</button>
-        <button class="pill" data-m="m6s" type="button">M6 Sign</button>
-        <button class="pill" data-m="pf" type="button">Fail</button>
+        <button class="pill on" data-m="sig" type="button" aria-pressed="true"><i style="background:#38bdf8"></i>Sig</button>
+        <button class="pill on" data-m="ew64" type="button" aria-pressed="true"><i style="background:#a78bfa"></i>Epoch</button>
+        <button class="pill" data-m="m6s" type="button" aria-pressed="false"><i style="background:#fbbf24"></i>M6 Sign</button>
+        <button class="pill" data-m="pf" type="button" aria-pressed="false"><i style="background:#fb7185"></i>Fail</button>
       </div>
     </div>
     <div class="svgwrap">
@@ -338,7 +340,7 @@
   const fmtS = (s) => s < 1 ? `${Math.round(s * 1000)}ms` : s < 10 ? `${s.toFixed(2)}s` : `${s.toFixed(1)}s`;
   const sCls = (b) => b >= 127.99 ? "s-ok" : b >= 70 ? "s-mid" : "s-low";
 
-  const state = { step: 61, persist: true, metric: "sig", showPersist: false, showBudget: false }; // 61 = 1.5*2^30 = 1.61B
+  const state = { step: 61, persist: true, metrics: { sig: true, ew64: true, m6s: false, pf: false }, showPersist: false, showBudget: false }; // 61 = 1.5*2^30 = 1.61B
   const slider = document.getElementById("bSlider");
   const fmtBytes = (b) => b === 0 ? "0 B" : b >= 1024 ? `${Math.round(b / 1024)} KiB` : `${b} B`;
 
@@ -412,44 +414,89 @@
         `<tr><td>Both misuses</td><td class="${ct} ${sCls(t.both)}">${t.both.toFixed(1)} b</td><td class="${cf} ${sCls(f.both)}">${f.both.toFixed(1)} b</td></tr>`;
     }
 
-    // Budget curve SVG (true log2(qs) X-axis across half-octave rungs)
+    // Multi-curve budget SVG (independent toggles; raw units if 1 active, normalized + live value tags if >=2)
     const svg = document.getElementById("chart");
     const W = 420, H = 170, pad = { l: 42, r: 10, t: 10, b: 20 };
     const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
-    const getY = (ev) => state.metric === "sig" ? ev.sigBytes : state.metric === "ew64" ? ev.ew64 / 1000 : state.metric === "m6s" ? Math.log10(Math.max(0.4, ev.m6SignMs)) : ev.pFail;
-    const tArr = [], fArr = [];
+    const MDEFS = [
+      { id: "sig",  col: "#38bdf8", bg: "rgba(56,189,248,0.18)", get: (ev) => ev.sigBytes, fmt: (v) => `${Math.round(v)}B` },
+      { id: "ew64", col: "#a78bfa", bg: "rgba(167,139,250,0.18)", get: (ev) => ev.ew64 / 1000, fmt: (v) => `${Math.round(v)}k` },
+      { id: "m6s",  col: "#fbbf24", bg: "rgba(251,191,36,0.18)", get: (ev) => Math.log10(Math.max(0.4, ev.m6SignMs)), fmt: (v) => fmtMs(Math.pow(10, v)) },
+      { id: "pf",   col: "#fb7185", bg: "rgba(251,113,133,0.18)", get: (ev) => ev.pFail, fmt: (v) => `${Math.round(v)}b` },
+    ];
+    const allEv = [];
     for (let s = 14; s <= 74; s++) {
       const et = evaluate(s, true), ef = evaluate(s, false);
-      const lx = Math.log2(et.qs);
-      tArr.push({ lx, y: getY(et) }); fArr.push({ lx, y: getY(ef) });
+      allEv.push({ lx: Math.log2(et.qs), t: et, f: ef });
     }
-    const ys = tArr.concat(fArr).map(o => o.y);
-    let yMin = Math.min(...ys), yMax = Math.max(...ys);
-    const sp = Math.max(0.4, yMax - yMin); yMin -= sp * 0.1; yMax += sp * 0.1;
-    const sx = (lx) => pad.l + ((lx - 7) / 30.6) * iw, sy = (y) => pad.t + ih - ((y - yMin) / (yMax - yMin)) * ih;
-
+    const activeM = MDEFS.filter(m => state.metrics[m.id]);
+    const sx = (lx) => pad.l + ((lx - 7) / 30.6) * iw;
     let out = `<rect x="0" y="0" width="${W}" height="${H}" rx="6" fill="#090f1b"/>`;
-    for (let i = 0; i <= 2; i++) {
-      const yv = yMin + ((yMax - yMin) * i) / 2, py = sy(yv);
-      out += `<line x1="${pad.l}" y1="${py}" x2="${W - pad.r}" y2="${py}" stroke="#162238" stroke-dasharray="3 3"/>`;
-      const lbl = state.metric === "sig" ? Math.round(yv) + "" : state.metric === "ew64" ? Math.round(yv) + "k" : state.metric === "m6s" ? fmtMs(Math.pow(10, yv)) : Math.round(yv) + "b";
-      out += `<text x="${pad.l - 5}" y="${py + 3.5}" text-anchor="end" fill="#6b7f9e" font-size="9.5" font-family="monospace">${lbl}</text>`;
-    }
     for (const k of [10, 15, 20, 25, 30, 35]) {
       const px = sx(k);
       out += `<line x1="${px}" y1="${pad.t}" x2="${px}" y2="${H - pad.b}" stroke="#131e32"/>`;
       out += `<text x="${px}" y="${H - 5}" text-anchor="middle" fill="#6b7f9e" font-size="9.5" font-family="monospace">2^${k}</text>`;
     }
-    const toPath = (a) => a.map((pt, i) => `${i ? "L" : "M"}${sx(pt.lx).toFixed(1)},${sy(pt.y).toFixed(1)}`).join(" ");
-    out += `<path d="${toPath(fArr)}" fill="none" stroke="#38bdf8" stroke-width="${!state.persist ? 2.5 : 1.3}" stroke-opacity="${!state.persist ? 1 : 0.45}"/>`;
-    out += `<path d="${toPath(tArr)}" fill="none" stroke="#34d399" stroke-width="${state.persist ? 2.5 : 1.3}" stroke-opacity="${state.persist ? 1 : 0.45}"/>`;
-    const cx = sx(Math.log2(cur.qs)), cy = sy(getY(cur));
-    out += `<line x1="${cx}" y1="${pad.t}" x2="${cx}" y2="${H - pad.b}" stroke="#fff" stroke-opacity="0.28"/>`;
-    out += `<circle cx="${cx}" cy="${cy}" r="5" fill="${state.persist ? "#34d399" : "#38bdf8"}" stroke="#fff" stroke-width="1.8"/>`;
+    const cx = sx(Math.log2(cur.qs));
+    if (activeM.length === 1) {
+      const m = activeM[0];
+      const ys = allEv.flatMap(e => [m.get(e.t), m.get(e.f)]);
+      let yMin = Math.min(...ys), yMax = Math.max(...ys);
+      const sp = Math.max(0.4, yMax - yMin); yMin -= sp * 0.1; yMax += sp * 0.1;
+      const sy = (y) => pad.t + ih - ((y - yMin) / (yMax - yMin)) * ih;
+      for (let i = 0; i <= 2; i++) {
+        const yv = yMin + ((yMax - yMin) * i) / 2, py = sy(yv);
+        out += `<line x1="${pad.l}" y1="${py}" x2="${W - pad.r}" y2="${py}" stroke="#162238" stroke-dasharray="3 3"/>`;
+        out += `<text x="${pad.l - 5}" y="${py + 3.5}" text-anchor="end" fill="#6b7f9e" font-size="9.5" font-family="monospace">${m.fmt(yv)}</text>`;
+      }
+      const pF = allEv.map((e, i) => `${i ? "L" : "M"}${sx(e.lx).toFixed(1)},${sy(m.get(e.f)).toFixed(1)}`).join(" ");
+      const pT = allEv.map((e, i) => `${i ? "L" : "M"}${sx(e.lx).toFixed(1)},${sy(m.get(e.t)).toFixed(1)}`).join(" ");
+      out += `<path d="${pF}" fill="none" stroke="#38bdf8" stroke-width="${!state.persist ? 2.5 : 1.3}" stroke-opacity="${!state.persist ? 1 : 0.45}"/>`;
+      out += `<path d="${pT}" fill="none" stroke="#34d399" stroke-width="${state.persist ? 2.5 : 1.3}" stroke-opacity="${state.persist ? 1 : 0.45}"/>`;
+      const cy = sy(m.get(cur));
+      out += `<line x1="${cx}" y1="${pad.t}" x2="${cx}" y2="${H - pad.b}" stroke="#fff" stroke-opacity="0.28"/>`;
+      out += `<circle cx="${cx}" cy="${cy}" r="5" fill="${state.persist ? "#34d399" : "#38bdf8"}" stroke="#fff" stroke-width="1.8"/>`;
+    } else {
+      for (let i = 0; i <= 2; i++) {
+        const py = pad.t + ih - (ih * i) / 2;
+        out += `<line x1="${pad.l}" y1="${py}" x2="${W - pad.r}" y2="${py}" stroke="#162238" stroke-dasharray="3 3"/>`;
+        out += `<text x="${pad.l - 5}" y="${py + 3.5}" text-anchor="end" fill="#546685" font-size="9" font-family="monospace">${i * 50}%</text>`;
+      }
+      out += `<line x1="${cx}" y1="${pad.t}" x2="${cx}" y2="${H - pad.b}" stroke="#fff" stroke-opacity="0.25"/>`;
+      const dots = [];
+      for (const m of activeM) {
+        const ys = allEv.flatMap(e => [m.get(e.t), m.get(e.f)]);
+        let yMin = Math.min(...ys), yMax = Math.max(...ys);
+        const sp = Math.max(0.4, yMax - yMin); yMin -= sp * 0.08; yMax += sp * 0.08;
+        const sy = (y) => pad.t + ih - ((y - yMin) / (yMax - yMin)) * ih;
+        const pAct = allEv.map((e, i) => `${i ? "L" : "M"}${sx(e.lx).toFixed(1)},${sy(m.get(state.persist ? e.t : e.f)).toFixed(1)}`).join(" ");
+        const pOth = allEv.map((e, i) => `${i ? "L" : "M"}${sx(e.lx).toFixed(1)},${sy(m.get(state.persist ? e.f : e.t)).toFixed(1)}`).join(" ");
+        out += `<path d="${pOth}" fill="none" stroke="${m.col}" stroke-width="1.1" stroke-opacity="0.24" stroke-dasharray="3 3"/>`;
+        out += `<path d="${pAct}" fill="none" stroke="${m.col}" stroke-width="2.2"/>`;
+        const val = m.get(cur), cy = sy(val);
+        out += `<circle cx="${cx}" cy="${cy}" r="4.2" fill="${m.col}" stroke="#090f1b" stroke-width="1.4"/>`;
+        dots.push({ cy, col: m.col, txt: m.fmt(val) });
+      }
+      // Anti-overlap label nudge at cursor
+      dots.sort((a, b) => a.cy - b.cy);
+      for (let i = 1; i < dots.length; i++) {
+        if (dots[i].cy - dots[i - 1].cy < 13) dots[i].cy = dots[i - 1].cy + 13;
+      }
+      const lx = cx > W - 70 ? cx - 7 : cx + 7, anc = cx > W - 70 ? "end" : "start";
+      for (const d of dots) {
+        const ly = Math.min(H - pad.b - 3, Math.max(pad.t + 9, d.cy + 3));
+        out += `<text x="${lx}" y="${ly}" text-anchor="${anc}" fill="${d.col}" font-size="9.5" font-family="monospace" font-weight="700">${d.txt}</text>`;
+      }
+    }
     svg.innerHTML = out;
 
     document.querySelectorAll("#mPills button").forEach(b => {
-      b.className = "pill" + (b.dataset.m === state.metric ? (state.persist ? " on" : " on-b") : "");
+      const m = MDEFS.find(x => x.id === b.dataset.m);
+      const on = !!state.metrics[b.dataset.m];
+      b.className = "pill" + (on ? " on" : "");
+      b.setAttribute("aria-pressed", String(on));
+      b.style.borderColor = on ? m.col : "";
+      b.style.background = on ? m.bg : "";
     });
   }
 
@@ -462,7 +509,13 @@
   document.getElementById("btnDn").addEventListener("click", () => { state.step = Math.max(14, state.step - 1); slider.value = String(state.step); render(); });
   document.getElementById("btnUp").addEventListener("click", () => { state.step = Math.min(74, state.step + 1); slider.value = String(state.step); render(); });
   slider.addEventListener("input", () => { state.step = parseInt(slider.value, 10); render(); });
-  document.querySelectorAll("#mPills button").forEach(b => b.addEventListener("click", () => { state.metric = b.dataset.m; render(); }));
+  document.querySelectorAll("#mPills button").forEach(b => b.addEventListener("click", () => {
+    const id = b.dataset.m;
+    const nOn = Object.values(state.metrics).filter(Boolean).length;
+    if (state.metrics[id] && nOn <= 1) return; // keep at least 1 curve visible
+    state.metrics[id] = !state.metrics[id];
+    render();
+  }));
   document.getElementById("chart").addEventListener("pointerdown", (ev) => {
     const r = ev.currentTarget.getBoundingClientRect();
     const x = ((ev.clientX - r.left) / r.width) * 420;
