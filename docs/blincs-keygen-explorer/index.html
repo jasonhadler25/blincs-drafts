@@ -175,8 +175,8 @@
       </span>
       <button class="step" id="btnDn" type="button" title="Previous budget rung">−</button>
       <button class="step" id="btnUp" type="button" title="Next budget rung">+</button>
-      <span class="bwrap"><span class="bval" id="bVal">1.5×2³⁰</span><span class="bsub" id="bSub">1.61B</span></span>
-      <input id="bSlider" type="range" min="14" max="74" step="1" value="61">
+      <span class="bwrap"><span class="bval" id="bVal">2³⁰</span><span class="bsub" id="bSub">1.07B</span></span>
+      <input id="bSlider" type="range" min="14" max="74" step="1" value="60">
     </div>
   </div>
 
@@ -350,7 +350,7 @@
   const fmtS = (s) => s < 1 ? `${Math.round(s * 1000)}ms` : s < 10 ? `${s.toFixed(2)}s` : `${s.toFixed(1)}s`;
   const sCls = (b) => b >= 127.99 ? "s-ok" : b >= 70 ? "s-mid" : "s-low";
 
-  const state = { step: 61, persist: true, metrics: { sig: true, ew64: true, m6s: false, m6v: false, m33s: false, m33v: false }, showPersist: false, showBudget: false, showEpoch: false }; // 61 = 1.5*2^30 = 1.61B
+  const state = { step: 60, persist: true, metrics: { sig: true, ew64: true, m6s: false, m6v: false, m33s: false, m33v: false }, showPersist: false, showBudget: false, showEpoch: false }; // 60 = 2^30 = 1.07B (lowest rung >= 10^9)
   const slider = document.getElementById("bSlider");
   const fmtBytes = (b) => b === 0 ? "0 B" : b >= 1024 ? `${Math.round(b / 1024)} KiB` : `${b} B`;
 
