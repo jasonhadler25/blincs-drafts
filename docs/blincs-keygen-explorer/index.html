@@ -141,11 +141,6 @@
   .info-box b { color: #e6eef9; font-weight: 600; }
   .info-box table { border-spacing: 0 1px; }
   .info-box td { padding: 3px 5px; font-size: 11.5px; }
-  .wbar {
-    display: flex; height: 8px; border-radius: 4px; overflow: hidden;
-    border: 1px solid var(--border); margin-top: 6px; flex: 0 0 auto;
-  }
-  .wseg { height: 100%; border-right: 1px solid rgba(9,14,24,0.6); }
 </style>
 </head>
 <body>
@@ -197,7 +192,6 @@
     <div id="infoBoth" class="info-box both-box hidden">
       <table><colgroup><col class="c-lbl"><col class="c-val"><col class="c-val"></colgroup><tbody id="bodyBoth"></tbody></table>
     </div>
-    <div class="wbar" id="wireBar"></div>
   </div>
 
   <div class="card viz">
@@ -415,17 +409,6 @@
       document.getElementById("bodyBoth").innerHTML =
         `<tr><td>Both misuses</td><td class="${ct} ${sCls(t.both)}">${t.both.toFixed(1)} b</td><td class="${cf} ${sCls(f.both)}">${f.both.toFixed(1)} b</td></tr>`;
     }
-
-    // Compact wire-format bar for active setting
-    const fCol = cur.ar === 4 ? "#a78bfa" : "#f472b6";
-    const segs = [{ b: 68, c: "#fbbf24" }, { b: cur.sigF, c: fCol }];
-    for (let l = 0; l < cur.d; l++) {
-      segs.push({ b: 1024, c: cur.persist && l === 0 ? "#34d399" : "#38bdf8" });
-      segs.push({ b: 16 * cur.layers[l], c: cur.persist && l === 0 ? "#059669" : "#0284c7" });
-    }
-    document.getElementById("wireBar").innerHTML = segs.map(s =>
-      `<div class="wseg" style="width:${((s.b / cur.sigBytes) * 100).toFixed(2)}%;background:${s.c}"></div>`
-    ).join("");
 
     // Budget curve SVG (true log2(qs) X-axis across half-octave rungs)
     const svg = document.getElementById("chart");
