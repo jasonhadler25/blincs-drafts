@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BLINCS Design Space · Sig Size vs Epoch R1CS</title>
+<style>
+  :root {
+    --bg: #090e18; --panel: #101726; --row: #0d1422; --border: #1e2b42;
+    --text: #e6eef9; --muted: #7f92b0;
+    --blue: #38bdf8; --green: #34d399; --amber: #fbbf24; --rose: #fb7185; --violet: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); overflow: hidden; }
+  @media (max-height: 660px), (max-width: 980px) { html, body { overflow: auto; height: auto; } }
+  .shell {
+    height: 100vh; max-width: 1500px; margin: 0 auto; padding: 9px 12px;
+    display: grid; grid-template-rows: auto minmax(0, 1.15fr) minmax(0, 1fr); gap: 9px;
+  }
+  @media (max-height: 660px), (max-width: 980px) { .shell { height: auto; grid-template-rows: auto auto auto; } }
+  .bar {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 7px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  }
+  .grp { display: flex; align-items: center; gap: 8px; }
+  .lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+  .seg { display: inline-flex; background: #0a101c; border: 1px solid var(--border); border-radius: 7px; padding: 2px; gap: 2px; }
+  .seg button {
+    font-family: var(--mono); font-size: 11.5px; font-weight: 600; padding: 4px 10px;
+    border: 0; border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .seg button:hover { color: #fff; }
+  .seg button.on { background: rgba(56,189,248,0.18); color: #fff; box-shadow: 0 0 0 1px var(--blue) inset; }
+  .seg button.on-g { background: rgba(52,211,153,0.18); color: #d1fae5; box-shadow: 0 0 0 1px var(--green) inset; }
+
+  .tcard {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 9px;
+    padding: 5px 8px; overflow: auto; min-height: 0;
+  }
+  table { width: 100%; border-collapse: separate; border-spacing: 0 2px; font-family: var(--mono); font-size: 11.8px; }
+  th {
+    position: sticky; top: 0; z-index: 2; background: var(--panel);
+    font-family: var(--sans); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--muted); font-weight: 700; text-align: right; padding: 4px 7px; cursor: pointer; white-space: nowrap;
+  }
+  th:first-child { text-align: left; }
+  th:hover { color: #fff; }
+  th.sorted { color: var(--blue); }
+  th.sep { border-left: 1px solid var(--border); }
+  td { padding: 4.5px 7px; text-align: right; background: var(--row); white-space: nowrap; position: relative; }
+  td:first-child { text-align: left; border-radius: 6px 0 0 6px; padding-left: 9px; }
+  td:last-child { border-radius: 0 6px 6px 0; }
+  td.sep { border-left: 1px solid var(--border); }
+  tr.dr { cursor: pointer; }
+  tr.dr:hover td { background: #142038; }
+  tr.hi-f td { background: rgba(56,189,248,0.16) !important; color: #fff; font-weight: 700; }
+  tr.hi-f td:first-child { box-shadow: inset 3px 0 0 var(--blue); }
+  tr.hi-t td { background: rgba(52,211,153,0.16) !important; color: #fff; font-weight: 700; }
+  tr.hi-t td:first-child { box-shadow: inset 3px 0 0 var(--green); }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+  .ring { background: transparent !important; border: 1.8px solid; }
+  .meta { color: var(--muted); font-size: 10.5px; margin-left: 5px; font-weight: 400; }
+  .mbar { position: absolute; left: 3px; right: 3px; bottom: 1.5px; height: 2px; background: rgba(255,255,255,0.04); }
+  .mbar > i { display: block; height: 100%; border-radius: 2px; }
+  .s-ok { color: var(--green); } .s-mid { color: var(--amber); } .s-low { color: var(--rose); }
+
+  .lower { display: grid; grid-template-columns: 1.55fr 1fr; gap: 9px; min-height: 0; }
+  @media (max-width: 980px) { .lower { grid-template-columns: 1fr; } }
+  .vcard {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 9px;
+    padding: 7px 9px; display: flex; flex-direction: column; min-height: 0;
+  }
+  .vhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; flex: 0 0 auto; }
+  .vbody { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  svg { width: 100%; height: 100%; display: block; min-height: 0; }
+  .wbar { display: flex; height: 15px; border-radius: 4px; overflow: hidden; border: 1px solid var(--border); margin-top: 5px; flex: 0 0 auto; }
+  .wseg { height: 100%; border-right: 1px solid rgba(9,14,24,0.65); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="bar">
+    <div class="grp">
+      <span class="lbl">persistentstorage</span>
+      <div class="seg" id="pSeg">
+        <button data-v="both" class="on" type="button">both</button>
+        <button data-v="false" type="button">false · Default</button>
+        <button data-v="true" type="button">true · Cached-Subtree</button>
+      </div>
+    </div>
+    <div class="grp">
+      <span class="lbl">VK</span>
+      <div class="seg" id="vkSeg">
+        <button data-v="32" type="button">32 B</button>
+        <button data-v="48" class="on" type="button">48 B</button>
+        <button data-v="52" type="button">52 B</button>
+      </div>
+    </div>
+    <div class="grp">
+      <span class="lbl">sigbudget</span>
+      <div class="seg" id="bSeg">
+        <button data-v="1e9" class="on" type="button">10⁹</button>
+        <button data-v="1e6" type="button">10⁶</button>
+        <button data-v="1e4" type="button">10⁴</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tcard">
+    <table>
+      <thead>
+        <tr>
+          <th data-k="id">Variant</th>
+          <th data-k="p">Persist</th>
+          <th data-k="sig" class="sorted">Sig Size</th>
+          <th data-k="ew64">Epoch w64</th>
+          <th data-k="r1cs">F2-R1CS</th>
+          <th data-k="m6s">M6 Sign</th>
+          <th data-k="m6v">M6 Ver</th>
+          <th data-k="m33s">M33 Sign</th>
+          <th data-k="m33v">M33 Ver</th>
+          <th data-k="int" class="sep">Intended</th>
+          <th data-k="pf">Storage Fails</th>
+          <th data-k="o10">10× Overrun</th>
+          <th data-k="bth">Both Misuses</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="lower">
+    <div class="vcard">
+      <div class="vhead">
+        <span class="lbl">Pareto Frontier · Sig Size (X) vs Epoch w64 (Y)</span>
+        <span class="lbl" id="legTxt" style="font-family:var(--mono)">● 4-ary &nbsp; ○ binary &nbsp; ◆ W48</span>
+      </div>
+      <div class="vbody"><svg id="plotSvg" viewBox="0 0 720 260" preserveAspectRatio="xMidYMid meet"></svg></div>
+    </div>
+    <div class="vcard">
+      <div class="vhead">
+        <span class="lbl">Structure</span>
+        <span class="lbl" id="selTag" style="font-family:var(--mono);color:#fff">—</span>
+      </div>
+      <div class="vbody">
+        <svg id="treeSvg" viewBox="0 0 460 215" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="wbar" id="wireBar"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const DATA = {"1e9":[{"id":"A-F2-11x12","p":false,"L":64,"w":5,"ar":2,"k":11,"a":12,"lay":[10,10,14],"H":34,"d":3,"sig":5936,"ew64":73494,"r1cs":4.28,"ver":514,"m6v":16.6,"m6s":36.4,"m33v":4.04,"m33s":5.66,"int":128.5,"pf":128.5,"o10":116.5,"bth":116.5},{"id":"A-F2-12x12","p":false,"L":64,"w":5,"ar":2,"k":12,"a":12,"lay":[9,9,14],"H":32,"d":3,"sig":6112,"ew64":75090,"r1cs":4.37,"ver":525,"m6v":17.0,"m6s":21.44,"m33v":4.13,"m33s":3.34,"int":132.0,"pf":132.0,"o10":114.5,"bth":114.5},{"id":"A-F2-11x13","p":false,"L":64,"w":5,"ar":2,"k":11,"a":13,"lay":[8,9,14],"H":31,"d":3,"sig":6064,"ew64":74670,"r1cs":4.35,"ver":522,"m6v":16.9,"m6s":22.57,"m33v":4.11,"m33s":3.51,"int":128.9,"pf":128.9,"o10":109.9,"bth":109.9},{"id":"A-F4-11x12","p":false,"L":64,"w":5,"ar":4,"k":11,"a":12,"lay":[10,10,14],"H":34,"d":3,"sig":6992,"ew64":65706,"r1cs":3.83,"ver":448,"m6v":14.5,"m6s":34.93,"m33v":3.55,"m33s":5.43,"int":128.5,"pf":128.5,"o10":116.5,"bth":116.5},{"id":"A-F4-12x12","p":false,"L":64,"w":5,"ar":4,"k":12,"a":12,"lay":[9,9,14],"H":32,"d":3,"sig":7264,"ew64":66594,"r1cs":3.88,"ver":453,"m6v":14.7,"m6s":19.85,"m33v":3.58,"m33s":3.09,"int":132.0,"pf":132.0,"o10":114.5,"bth":114.5},{"id":"A-F4-16x8*","p":false,"L":64,"w":5,"ar":4,"k":16,"a":8,"lay":[12,12,14],"H":38,"d":3,"sig":7040,"ew64":66740,"r1cs":3.89,"ver":456,"m6v":14.8,"m6s":123.98,"m33v":3.61,"m33s":19.29,"int":128.4,"pf":128.4,"o10":118.5,"bth":118.5},{"id":"A-W48-F2","p":false,"L":48,"w":9,"ar":2,"k":12,"a":12,"lay":[9,9,14],"H":32,"d":3,"sig":5344,"ew64":93042,"r1cs":5.51,"ver":678,"m6v":21.9,"m6s":27.18,"m33v":5.29,"m33s":4.23,"int":132.0,"pf":132.0,"o10":114.5,"bth":114.5},{"id":"B-F2-11x12","p":true,"L":64,"w":5,"ar":2,"k":11,"a":12,"lay":[18,13],"H":31,"d":2,"sig":4864,"ew64":57543,"r1cs":3.35,"ver":401,"m6v":13.0,"m6s":5.69,"m33v":3.19,"m33s":0.92,"int":132.0,"pf":117.9,"o10":102.8,"bth":98.9},{"id":"B-F2-12x12","p":true,"L":64,"w":5,"ar":2,"k":12,"a":12,"lay":[18,13],"H":31,"d":2,"sig":5072,"ew64":59433,"r1cs":3.46,"ver":414,"m6v":13.4,"m6s":6.19,"m33v":3.29,"m33s":0.99,"int":144.0,"pf":127.6,"o10":111.8,"bth":107.3},{"id":"B-F2-13x10","p":true,"L":64,"w":5,"ar":2,"k":13,"a":10,"lay":[18,13],"H":31,"d":2,"sig":4864,"ew64":57669,"r1cs":3.36,"ver":402,"m6v":13.0,"m6s":1.83,"m33v":3.2,"m33s":0.32,"int":130.0,"pf":111.3,"o10":94.9,"bth":89.7},{"id":"B-F4-11x12","p":true,"L":64,"w":5,"ar":4,"k":11,"a":12,"lay":[18,13],"H":31,"d":2,"sig":5920,"ew64":49755,"r1cs":2.9,"ver":335,"m6v":10.8,"m6s":4.23,"m33v":2.69,"m33s":0.69,"int":132.0,"pf":117.9,"o10":102.8,"bth":98.9},{"id":"B-F4-12x12","p":true,"L":64,"w":5,"ar":4,"k":12,"a":12,"lay":[18,13],"H":31,"d":2,"sig":6224,"ew64":50937,"r1cs":2.97,"ver":342,"m6v":11.1,"m6s":4.6,"m33v":2.74,"m33s":0.75,"int":144.0,"pf":127.6,"o10":111.8,"bth":107.3},{"id":"B-F4-16x8","p":true,"L":64,"w":5,"ar":4,"k":16,"a":8,"lay":[18,13],"H":31,"d":2,"sig":5904,"ew64":50201,"r1cs":2.93,"ver":339,"m6v":11.0,"m6s":0.58,"m33v":2.72,"m33s":0.12,"int":128.0,"pf":101.9,"o10":84.0,"bth":77.0},{"id":"B-W48-F2","p":true,"L":48,"w":9,"ar":2,"k":13,"a":10,"lay":[18,13],"H":31,"d":2,"sig":4352,"ew64":69637,"r1cs":4.12,"ver":504,"m6v":16.3,"m6s":1.83,"m33v":3.97,"m33s":0.32,"int":130.0,"pf":111.3,"o10":94.9,"bth":89.7}],"1e6":[{"id":"A-F2-11x12","p":false,"L":64,"w":5,"ar":2,"k":11,"a":12,"lay":[10,14],"H":24,"d":2,"sig":4752,"ew64":56514,"r1cs":3.29,"ver":394,"m6v":12.7,"m6s":20.95,"m33v":3.14,"m33s":3.26,"int":128.4,"pf":128.4,"o10":116.3,"bth":116.3},{"id":"A-F2-12x12","p":false,"L":64,"w":5,"ar":2,"k":12,"a":12,"lay":[8,14],"H":22,"d":2,"sig":4928,"ew64":58110,"r1cs":3.39,"ver":405,"m6v":13.1,"m6s":9.86,"m33v":3.22,"m33s":1.53,"int":131.8,"pf":131.8,"o10":114.3,"bth":114.3},{"id":"A-F4-11x12","p":false,"L":64,"w":5,"ar":4,"k":11,"a":12,"lay":[10,14],"H":24,"d":2,"sig":5808,"ew64":48726,"r1cs":2.84,"ver":328,"m6v":10.6,"m6s":19.48,"m33v":2.64,"m33s":3.03,"int":128.4,"pf":128.4,"o10":116.3,"bth":116.3},{"id":"A-F4-12x12","p":false,"L":64,"w":5,"ar":4,"k":12,"a":12,"lay":[8,14],"H":22,"d":2,"sig":6080,"ew64":49614,"r1cs":2.9,"ver":333,"m6v":10.8,"m6s":8.26,"m33v":2.67,"m33s":1.29,"int":131.8,"pf":131.8,"o10":114.3,"bth":114.3},{"id":"A-F4-16x8","p":false,"L":64,"w":5,"ar":4,"k":16,"a":8,"lay":[7,7,14],"H":28,"d":3,"sig":6880,"ew64":65270,"r1cs":3.81,"ver":446,"m6v":14.4,"m6s":4.24,"m33v":3.53,"m33s":0.66,"int":128.3,"pf":128.3,"o10":118.4,"bth":118.4},{"id":"B-F2-11x12","p":true,"L":64,"w":5,"ar":2,"k":11,"a":12,"lay":[13,8],"H":21,"d":2,"sig":4704,"ew64":56073,"r1cs":3.27,"ver":391,"m6v":12.6,"m6s":5.5,"m33v":3.11,"m33s":0.86,"int":132.0,"pf":117.8,"o10":102.5,"bth":98.6},{"id":"B-F2-12x12","p":true,"L":64,"w":5,"ar":2,"k":12,"a":12,"lay":[13,8],"H":21,"d":2,"sig":4912,"ew64":57963,"r1cs":3.38,"ver":404,"m6v":13.1,"m6s":6.0,"m33v":3.21,"m33s":0.93,"int":144.0,"pf":127.5,"o10":111.5,"bth":107.0},{"id":"B-F2-13x10","p":true,"L":64,"w":5,"ar":2,"k":13,"a":10,"lay":[13,8],"H":21,"d":2,"sig":4704,"ew64":56199,"r1cs":3.28,"ver":392,"m6v":12.7,"m6s":1.64,"m33v":3.12,"m33s":0.26,"int":130.0,"pf":111.1,"o10":94.5,"bth":89.5},{"id":"B-F4-11x12","p":true,"L":64,"w":5,"ar":4,"k":11,"a":12,"lay":[13,8],"H":21,"d":2,"sig":5760,"ew64":48285,"r1cs":2.82,"ver":325,"m6v":10.5,"m6s":4.04,"m33v":2.61,"m33s":0.63,"int":132.0,"pf":117.8,"o10":102.5,"bth":98.6},{"id":"B-F4-16x8","p":true,"L":64,"w":5,"ar":4,"k":16,"a":8,"lay":[13,8],"H":21,"d":2,"sig":5744,"ew64":48731,"r1cs":2.85,"ver":329,"m6v":10.6,"m6s":0.39,"m33v":2.64,"m33s":0.06,"int":128.0,"pf":101.8,"o10":83.6,"bth":76.7}],"1e4":[{"id":"A-F2-12x13","p":false,"L":64,"w":5,"ar":2,"k":12,"a":13,"lay":[13],"H":13,"d":1,"sig":3952,"ew64":43041,"r1cs":2.51,"ver":298,"m6v":9.6,"m6s":11.98,"m33v":2.41,"m33s":1.86,"int":132.4,"pf":132.4,"o10":107.4,"bth":107.4},{"id":"A-F2-11x12","p":false,"L":64,"w":5,"ar":2,"k":11,"a":12,"lay":[6,12],"H":18,"d":2,"sig":4656,"ew64":55632,"r1cs":3.24,"ver":388,"m6v":12.6,"m6s":6.46,"m33v":3.09,"m33s":1.01,"int":130.2,"pf":130.2,"o10":119.1,"bth":119.1},{"id":"A-F4-13x12","p":false,"L":64,"w":5,"ar":4,"k":13,"a":12,"lay":[13],"H":13,"d":1,"sig":5216,"ew64":34131,"r1cs":2.0,"ver":222,"m6v":7.2,"m6s":4.77,"m33v":1.83,"m33s":0.74,"int":129.6,"pf":129.6,"o10":103.0,"bth":103.0},{"id":"A-F4-11x12","p":false,"L":64,"w":5,"ar":4,"k":11,"a":12,"lay":[6,12],"H":18,"d":2,"sig":5712,"ew64":47844,"r1cs":2.79,"ver":322,"m6v":10.4,"m6s":5.0,"m33v":2.59,"m33s":0.78,"int":130.2,"pf":130.2,"o10":119.1,"bth":119.1},{"id":"B-F2-11x12","p":true,"L":64,"w":5,"ar":2,"k":11,"a":12,"lay":[9,6],"H":15,"d":2,"sig":4608,"ew64":55191,"r1cs":3.22,"ver":385,"m6v":12.5,"m6s":5.5,"m33v":3.07,"m33s":0.86,"int":132.0,"pf":120.5,"o10":108.2,"bth":103.1},{"id":"B-F2-13x10","p":true,"L":64,"w":5,"ar":2,"k":13,"a":10,"lay":[9,6],"H":15,"d":2,"sig":4608,"ew64":55317,"r1cs":3.23,"ver":386,"m6v":12.5,"m6s":1.64,"m33v":3.08,"m33s":0.25,"int":130.0,"pf":114.2,"o10":101.2,"bth":94.6},{"id":"B-F4-11x12","p":true,"L":64,"w":5,"ar":4,"k":11,"a":12,"lay":[9,6],"H":15,"d":2,"sig":5664,"ew64":47403,"r1cs":2.77,"ver":319,"m6v":10.3,"m6s":4.04,"m33v":2.57,"m33s":0.63,"int":132.0,"pf":120.5,"o10":108.2,"bth":103.1},{"id":"B-F4-16x8","p":true,"L":64,"w":5,"ar":4,"k":16,"a":8,"lay":[9,6],"H":15,"d":2,"sig":5648,"ew64":47849,"r1cs":2.79,"ver":323,"m6v":10.4,"m6s":0.38,"m33v":2.6,"m33s":0.06,"int":128.0,"pf":105.3,"o10":91.7,"bth":82.5}]};
+  const state = { pFilter: "both", vk: 48, budget: "1e9", sortKey: "sig", sortAsc: true, selId: "A-F2-11x12" };
+
+  function adjustVK(r) {
+    // 52B VK: +0B sig, +0 Ver; 48B VK (shape4 in sig + top-root tweak): +4B sig, +0 Ver;
+    // 32B VK (P[32]||shape4[4] in sig, VK=BLAKE3(P||root||shape4)): +36B sig, +1 Ver (+168 w64)
+    const dSig = state.vk === 32 ? 36 : state.vk === 48 ? 4 : 0;
+    const dEw = state.vk === 32 ? 168 : 0;
+    const dR1 = state.vk === 32 ? 0.01 : 0;
+    return { ...r, sig: r.sig + dSig, ew64: r.ew64 + dEw, r1cs: +(r.r1cs + dR1).toFixed(2) };
+  }
+
+  function fmtMs(ms) { return ms < 1 ? `${Math.round(ms * 1000)} µs` : ms < 100 ? `${ms.toFixed(1)} ms` : `${Math.round(ms)} ms`; }
+  function fmtS(s) { return s < 1 ? `${Math.round(s * 1000)} ms` : `${s.toFixed(2)} s`; }
+  function sCls(b) { return b >= 127.9 ? "s-ok" : b >= 100 ? "s-mid" : "s-low"; }
+
+  function activeRows() {
+    let rows = DATA[state.budget].map(adjustVK);
+    if (state.pFilter === "false") rows = rows.filter(r => !r.p);
+    if (state.pFilter === "true") rows = rows.filter(r => r.p);
+    rows.sort((a, b) => {
+      const av = a[state.sortKey], bv = b[state.sortKey];
+      const cmp = typeof av === "string" ? av.localeCompare(bv) : (av - bv);
+      return state.sortAsc ? cmp : -cmp;
+    });
+    return rows;
+  }
+
+  function paretoChain(rows) {
+    const sorted = [...rows].sort((a, b) => a.sig - b.sig || a.ew64 - b.ew64);
+    const out = [];
+    let bestY = Infinity;
+    for (const r of sorted) { if (r.ew64 < bestY) { out.push(r); bestY = r.ew64; } }
+    return out;
+  }
+
+  function renderTable(rows) {
+    const maxSig = Math.max(...rows.map(r => r.sig), 8000);
+    const maxEw = Math.max(...rows.map(r => r.ew64), 95000);
+    const tb = document.getElementById("tbody");
+    tb.innerHTML = rows.map(r => {
+      const col = r.p ? "var(--green)" : "var(--blue)";
+      const sel = r.id === state.selId;
+      const cls = ["dr", sel ? (r.p ? "hi-t" : "hi-f") : ""].join(" ");
+      const dotCls = r.ar === 2 ? "dot ring" : "dot";
+      const dotSty = r.ar === 2 ? `border-color:${col}` : `background:${col}`;
+      const bar = (pct) => `<span class="mbar"><i style="width:${pct.toFixed(1)}%;background:${col};opacity:0.48"></i></span>`;
+      const lbl = `${r.L === 48 ? "W48 · " : ""}F${r.ar}(${r.k}×2^${r.a})`;
+      return `<tr class="${cls}" data-id="${r.id}">` +
+        `<td><span class="${dotCls}" style="${dotSty}"></span>${lbl}<span class="meta">[${r.lay.join(",")}]</span></td>` +
+        `<td style="color:${col}">${r.p ? "true" : "false"}</td>` +
+        `<td>${r.sig.toLocaleString("en-US")} B${bar((r.sig / maxSig) * 100)}</td>` +
+        `<td>${(r.ew64 / 1000).toFixed(1)}k${bar((r.ew64 / maxEw) * 100)}</td>` +
+        `<td>${r.r1cs.toFixed(2)}M</td>` +
+        `<td>${fmtMs(r.m6s)}</td>` +
+        `<td>${r.m6v.toFixed(1)} µs</td>` +
+        `<td>${fmtS(r.m33s)}</td>` +
+        `<td>${r.m33v.toFixed(2)} ms</td>` +
+        `<td class="sep ${sCls(r.int)}">${r.int.toFixed(1)} b</td>` +
+        `<td class="${sCls(r.pf)}">${r.pf.toFixed(1)} b</td>` +
+        `<td class="${sCls(r.o10)}">${r.o10.toFixed(1)} b</td>` +
+        `<td class="${sCls(r.bth)}">${r.bth.toFixed(1)} b</td>` +
+      `</tr>`;
+    }).join("");
+    tb.querySelectorAll("tr.dr").forEach(tr => {
+      tr.addEventListener("mouseenter", () => { state.selId = tr.dataset.id; renderHighlight(); });
+      tr.addEventListener("click", () => { state.selId = tr.dataset.id; renderHighlight(); });
+    });
+  }
+
+  function renderPlot(rows) {
+    const svg = document.getElementById("plotSvg");
+    const W = 720, H = 260, pad = { l: 54, r: 22, t: 16, b: 30 };
+    const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+    const xs = rows.map(r => r.sig), ys = rows.map(r => r.ew64);
+    let xMin = Math.min(...xs) - 260, xMax = Math.max(...xs, state.budget === "1e9" ? 8050 : 0) + 260;
+    let yMin = Math.min(...ys) * 0.92, yMax = Math.max(...ys) * 1.07;
+    const sx = (x) => pad.l + ((x - xMin) / (xMax - xMin)) * iw;
+    const sy = (y) => pad.t + ih - ((y - yMin) / (yMax - yMin)) * ih;
+
+    let out = `<rect x="0" y="0" width="${W}" height="${H}" rx="7" fill="#090f1b"/>`;
+    // Grid
+    for (let i = 0; i <= 4; i++) {
+      const yv = yMin + ((yMax - yMin) * i) / 4, py = sy(yv);
+      out += `<line x1="${pad.l}" y1="${py}" x2="${W - pad.r}" y2="${py}" stroke="#162238" stroke-dasharray="3 3"/>`;
+      out += `<text x="${pad.l - 7}" y="${py + 3.5}" text-anchor="end" fill="#6b7f9e" font-size="10" font-family="monospace">${(yv / 1000).toFixed(0)}k</text>`;
+    }
+    for (let i = 0; i <= 4; i++) {
+      const xv = xMin + ((xMax - xMin) * i) / 4, px = sx(xv);
+      out += `<line x1="${px}" y1="${pad.t}" x2="${px}" y2="${H - pad.b}" stroke="#131e32"/>`;
+      out += `<text x="${px}" y="${H - 10}" text-anchor="middle" fill="#6b7f9e" font-size="10" font-family="monospace">${Math.round(xv)} B</text>`;
+    }
+    // SLH-DSA-128s reference line (7,856 B)
+    if (7856 >= xMin && 7856 <= xMax) {
+      const px = sx(7856);
+      out += `<line x1="${px}" y1="${pad.t}" x2="${px}" y2="${H - pad.b}" stroke="#fb7185" stroke-opacity="0.55" stroke-dasharray="5 4"/>`;
+      out += `<text x="${px - 4}" y="${pad.t + 12}" text-anchor="end" fill="#fb7185" font-size="9.5" font-family="monospace">SLH-DSA 7,856 B</text>`;
+    }
+    // Pareto frontier lines
+    for (const [isT, col] of [[false, "#38bdf8"], [true, "#34d399"]]) {
+      const ch = paretoChain(rows.filter(r => r.p === isT));
+      if (ch.length >= 2) {
+        const d = ch.map((r, i) => `${i === 0 ? "M" : "L"}${sx(r.sig).toFixed(1)},${sy(r.ew64).toFixed(1)}`).join(" ");
+        out += `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.8" stroke-opacity="0.65"/>`;
+      }
+    }
+    // Points
+    for (const r of rows) {
+      const cx = sx(r.sig), cy = sy(r.ew64);
+      const col = r.p ? "#34d399" : "#38bdf8";
+      const isSel = r.id === state.selId;
+      const rad = isSel ? 7.5 : 5;
+      if (isSel) out += `<circle cx="${cx}" cy="${cy}" r="12" fill="${col}" fill-opacity="0.18"/>`;
+      if (r.L === 48) {
+        out += `<polygon class="pt" data-id="${r.id}" points="${cx},${cy - rad} ${cx + rad},${cy} ${cx},${cy + rad} ${cx - rad},${cy}" fill="${r.ar === 2 ? "#090f1b" : col}" stroke="${col}" stroke-width="2" style="cursor:pointer"/>`;
+      } else {
+        out += `<circle class="pt" data-id="${r.id}" cx="${cx}" cy="${cy}" r="${rad}" fill="${r.ar === 2 ? "#090f1b" : col}" stroke="${col}" stroke-width="${isSel ? 2.6 : 2}" style="cursor:pointer"/>`;
+      }
+      if (isSel) {
+        const lx = cx > W - 150 ? cx - 10 : cx + 10;
+        const anc = cx > W - 150 ? "end" : "start";
+        out += `<text x="${lx}" y="${cy - 8}" text-anchor="${anc}" fill="#fff" font-size="10.5" font-family="monospace" font-weight="700">F${r.ar}(${r.k}×2^${r.a}) [${r.lay.join(",")}]</text>`;
+      }
+    }
+    svg.innerHTML = out;
+    svg.querySelectorAll(".pt").forEach(el => {
+      el.addEventListener("mouseenter", () => { state.selId = el.dataset.id; renderHighlight(); });
+      el.addEventListener("click", () => { state.selId = el.dataset.id; renderHighlight(); });
+    });
+  }
+
+  function renderStructure(r) {
+    document.getElementById("selTag").textContent = `${r.L === 48 ? "W48 · " : ""}F${r.ar}(${r.k}×2^${r.a}) · [${r.lay.join(",")}] · VK ${state.vk}B`;
+    const svg = document.getElementById("treeSvg");
+    const W = 460, H = 215, cx = 230;
+    let out = `<rect x="0" y="0" width="${W}" height="${H}" rx="7" fill="#090f1b"/>`;
+    const topY = 12, botY = 158, slotH = (botY - topY) / r.d;
+    for (let idx = 0; idx < r.d; idx++) {
+      const l = r.d - 1 - idx, hl = r.lay[l];
+      const y0 = topY + idx * slotH, th = Math.min(36, slotH - 6), hw = 26 + hl * 8.2;
+      const isC = r.p && l === 0, isTop = l === r.d - 1;
+      const col = isC ? "#34d399" : isTop ? "#38bdf8" : "#64748b";
+      const fill = isC ? "rgba(52,211,153,0.18)" : isTop ? "rgba(56,189,248,0.14)" : "rgba(100,116,139,0.14)";
+      if (idx > 0) out += `<line x1="${cx}" y1="${y0 - 6}" x2="${cx}" y2="${y0}" stroke="${col}" stroke-width="1.5"/>`;
+      out += `<polygon points="${cx},${y0} ${cx - hw},${y0 + th} ${cx + hw},${y0 + th}" fill="${fill}" stroke="${col}" stroke-width="1.5"/>`;
+      out += `<line x1="${cx}" y1="${y0}" x2="${cx + hw * 0.16}" y2="${y0 + th}" stroke="#fbbf24" stroke-width="1.4"/>`;
+      out += `<text x="${cx + hw + 10}" y="${y0 + th * 0.68}" fill="${col}" font-size="11" font-family="monospace" font-weight="700">L${l} · ${hl}</text>`;
+    }
+    // k FORS trees at bottom
+    const fy = 172, fCol = r.ar === 4 ? "#a78bfa" : "#f472b6";
+    const span = 390, step = span / r.k, tw = Math.min(20, step * 0.72), x0 = (W - span) / 2;
+    out += `<line x1="${cx}" y1="${botY - 3}" x2="${cx}" y2="${fy}" stroke="${fCol}" stroke-width="1.4"/>`;
+    for (let t = 0; t < r.k; t++) {
+      const gx = x0 + t * step + (step - tw) / 2;
+      out += `<polygon points="${gx + tw / 2},${fy} ${gx},${fy + 26} ${gx + tw},${fy + 26}" fill="${r.ar === 4 ? "rgba(167,139,250,0.24)" : "rgba(244,114,182,0.14)"}" stroke="${fCol}" stroke-width="1.2"/>`;
+    }
+    svg.innerHTML = out;
+
+    const sigF = r.ar === 4 ? r.k * (3 * (r.a / 2) + 1) * 16 : r.k * (r.a + 1) * 16;
+    const dSig = state.vk === 32 ? 36 : state.vk === 48 ? 4 : 0;
+    const segs = [
+      { b: 32 + dSig, c: "#fbbf24", t: `Header/R: ${32 + dSig} B` },
+      { b: sigF, c: fCol, t: `FORS F${r.ar}(${r.k}×2^${r.a}): ${sigF} B` },
+    ];
+    for (let l = 0; l < r.d; l++) {
+      const wc = r.p && l === 0 ? "#34d399" : "#38bdf8";
+      const ac = r.p && l === 0 ? "#059669" : "#0284c7";
+      segs.push({ b: r.L * 16, c: wc, t: `L${l} WOTS: ${r.L * 16} B` });
+      segs.push({ b: 16 * r.lay[l], c: ac, t: `L${l} auth: ${16 * r.lay[l]} B` });
+    }
+    document.getElementById("wireBar").innerHTML = segs.map(s =>
+      `<div class="wseg" style="width:${((s.b / r.sig) * 100).toFixed(3)}%;background:${s.c}" title="${s.t}"></div>`
+    ).join("");
+  }
+
+  let curRows = [];
+  function renderHighlight() {
+    const sel = curRows.find(r => r.id === state.selId) || curRows[0];
+    if (!sel) return;
+    state.selId = sel.id;
+    document.querySelectorAll("#tbody tr.dr").forEach(tr => {
+      const r = curRows.find(x => x.id === tr.dataset.id);
+      tr.className = "dr" + (tr.dataset.id === state.selId ? (r.p ? " hi-t" : " hi-f") : "");
+    });
+    renderPlot(curRows);
+    renderStructure(sel);
+  }
+  function render() {
+    curRows = activeRows();
+    if (!curRows.some(r => r.id === state.selId) && curRows.length) state.selId = curRows[0].id;
+    renderTable(curRows);
+    renderHighlight();
+  }
+
+  document.querySelectorAll("#pSeg button").forEach(b => b.addEventListener("click", () => {
+    state.pFilter = b.dataset.v;
+    document.querySelectorAll("#pSeg button").forEach(x => x.className = x === b ? (x.dataset.v === "true" ? "on-g" : "on") : "");
+    render();
+  }));
+  document.querySelectorAll("#vkSeg button").forEach(b => b.addEventListener("click", () => {
+    state.vk = parseInt(b.dataset.v, 10);
+    document.querySelectorAll("#vkSeg button").forEach(x => x.className = x === b ? "on" : "");
+    render();
+  }));
+  document.querySelectorAll("#bSeg button").forEach(b => b.addEventListener("click", () => {
+    state.budget = b.dataset.v;
+    document.querySelectorAll("#bSeg button").forEach(x => x.className = x === b ? "on" : "");
+    render();
+  }));
+  document.querySelectorAll("th[data-k]").forEach(th => th.addEventListener("click", () => {
+    const k = th.dataset.k;
+    if (state.sortKey === k) state.sortAsc = !state.sortAsc; else { state.sortKey = k; state.sortAsc = true; }
+    document.querySelectorAll("th[data-k]").forEach(x => x.classList.toggle("sorted", x === th));
+    render();
+  }));
+
+  render();
+})();
+</script>
+</body>
+</html>
