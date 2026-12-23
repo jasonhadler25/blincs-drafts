@@ -2,246 +2,200 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BLINCS KeyGen</title>
 <style>
   :root {
-    --bg: #090e18;
-    --panel: #101726;
-    --row: #0d1422;
-    --border: #1e2b42;
-    --text: #e6eef9;
-    --muted: #7f92b0;
-    --blue: #38bdf8;
-    --green: #34d399;
-    --amber: #fbbf24;
-    --rose: #fb7185;
-    --violet: #a78bfa;
+    --bg: #090e18; --panel: #101726; --row: #0d1422; --border: #1e2b42;
+    --text: #e6eef9; --muted: #7f92b0;
+    --green: #34d399; --blue: #38bdf8; --amber: #fbbf24; --rose: #fb7185;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
-    margin: 0; padding: 0; height: 100%;
-    background: var(--bg); color: var(--text); font-family: var(--sans);
-    overflow: hidden;
+    margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: var(--sans); overflow: hidden;
   }
-  @media (max-height: 640px), (max-width: 960px) {
-    html, body { overflow: auto; height: auto; }
+  .app {
+    height: 100dvh; max-width: 1120px; margin: 0 auto;
+    padding: 8px 10px max(8px, env(safe-area-inset-bottom));
+    display: grid; grid-template-rows: auto auto minmax(110px, 1fr); gap: 8px;
   }
-  .shell {
-    height: 100vh; max-width: 1480px; margin: 0 auto;
-    padding: 10px 14px 10px;
-    display: grid; grid-template-rows: auto auto 1fr; gap: 10px;
+  @media (min-width: 860px) {
+    .app {
+      padding: 14px 18px;
+      grid-template-columns: 1.05fr 1fr;
+      grid-template-rows: auto 1fr;
+      gap: 12px;
+    }
+    .bar { grid-column: 1 / -1; }
   }
-  @media (max-height: 640px), (max-width: 960px) {
-    .shell { height: auto; grid-template-rows: auto auto auto; }
-  }
-  .bar {
+  .card {
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-    padding: 8px 14px;
-    display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
   }
-  .ctrl-budget {
-    display: flex; align-items: center; gap: 12px; flex: 1 1 520px; min-width: 300px;
+  /* Controls */
+  .bar {
+    padding: 8px 10px; display: flex; flex-direction: column; gap: 7px;
   }
+  @media (min-width: 860px) {
+    .bar { flex-direction: row; align-items: center; justify-content: space-between; padding: 10px 14px; gap: 18px; }
+  }
+  .crow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .cbudget { display: flex; align-items: center; gap: 7px; flex: 1 1 auto; min-width: 0; }
   .lbl {
-    font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
     color: var(--muted); font-weight: 700; white-space: nowrap;
   }
-  .bval {
-    font-family: var(--mono); font-size: 14px; font-weight: 700; color: #fff;
-    white-space: nowrap;
-  }
-  .bcap {
-    font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap;
-  }
-  input[type=range] {
-    flex: 1 1 180px; accent-color: var(--blue); cursor: pointer; height: 5px; margin: 0;
-  }
-  .pills { display: flex; gap: 4px; flex-wrap: wrap; }
-  .pill {
-    font-family: var(--mono); font-size: 11px; padding: 3px 7px; border-radius: 6px;
-    border: 1px solid var(--border); background: #0a101c; color: var(--muted);
-    cursor: pointer; transition: 0.12s;
-  }
-  .pill:hover { border-color: var(--blue); color: #fff; }
-  .pill.on { background: rgba(56,189,248,0.18); border-color: var(--blue); color: #fff; font-weight: 700; }
-  .ctrl-persist { display: flex; align-items: center; gap: 10px; }
   .seg {
     display: inline-flex; background: #0a101c; border: 1px solid var(--border);
-    border-radius: 8px; padding: 2px; gap: 2px;
+    border-radius: 7px; padding: 2px; gap: 2px;
   }
   .seg button {
-    font-family: var(--mono); font-size: 12px; font-weight: 600;
-    padding: 5px 12px; border: 0; border-radius: 6px; background: transparent;
-    color: var(--muted); cursor: pointer; transition: 0.12s;
+    font-family: var(--mono); font-size: 12px; font-weight: 700;
+    padding: 5px 12px; border: 0; border-radius: 5px; background: transparent;
+    color: var(--muted); cursor: pointer;
   }
-  .seg button.on-def { background: rgba(56,189,248,0.20); color: #e0f2fe; box-shadow: 0 0 0 1px var(--blue) inset; }
-  .seg button.on-cch { background: rgba(52,211,153,0.20); color: #d1fae5; box-shadow: 0 0 0 1px var(--green) inset; }
+  .seg button.on-t { background: rgba(52,211,153,0.20); color: #d1fae5; box-shadow: 0 0 0 1px var(--green) inset; }
+  .seg button.on-f { background: rgba(56,189,248,0.20); color: #e0f2fe; box-shadow: 0 0 0 1px var(--blue) inset; }
+  .bval { font-family: var(--mono); font-size: 13.5px; font-weight: 700; color: #fff; white-space: nowrap; }
+  .bsub { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .step {
+    font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 4px 8px;
+    border-radius: 6px; border: 1px solid var(--border); background: #0a101c;
+    color: var(--text); cursor: pointer;
+  }
+  .step:disabled { opacity: 0.35; cursor: default; }
+  input[type=range] { flex: 1 1 80px; min-width: 60px; accent-color: var(--green); cursor: pointer; height: 5px; margin: 0; }
 
-  .matrix-card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-    padding: 6px 10px 8px; overflow-x: auto;
+  /* Comparison grid: fits 360px phone cleanly, zero horizontal scroll */
+  .cmp {
+    padding: 6px 8px; display: flex; flex-direction: column; justify-content: center;
   }
-  table { width: 100%; border-collapse: separate; border-spacing: 0 3px; font-family: var(--mono); font-size: 12.5px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0 2px; table-layout: fixed; }
+  col.c-lbl { width: 32%; } col.c-val { width: 34%; }
+  th, td {
+    padding: 5px 6px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  th:first-child, td:first-child { text-align: left; }
   th {
-    font-family: var(--sans); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em;
-    color: var(--muted); font-weight: 700; text-align: right; padding: 4px 8px 5px;
-    white-space: nowrap;
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--muted); font-weight: 700; padding-bottom: 4px;
   }
-  th:first-child { text-align: left; }
-  th.sec-hd { border-left: 1px solid var(--border); }
-  td {
-    padding: 7px 8px; text-align: right; background: var(--row);
-    white-space: nowrap; position: relative;
+  th.col-t, th.col-f { cursor: pointer; border-radius: 6px; text-align: right; }
+  th.col-t.act { color: #d1fae5; background: rgba(52,211,153,0.16); box-shadow: inset 0 -2px 0 var(--green); }
+  th.col-f.act { color: #e0f2fe; background: rgba(56,189,248,0.16); box-shadow: inset 0 -2px 0 var(--blue); }
+  td { font-family: var(--mono); font-size: 12px; background: var(--row); }
+  td:first-child {
+    font-family: var(--sans); font-size: 11.5px; color: var(--muted);
+    border-radius: 5px 0 0 5px; font-weight: 500;
   }
-  td:first-child { text-align: left; border-radius: 7px 0 0 7px; padding-left: 10px; }
-  td:last-child { border-radius: 0 7px 7px 0; }
-  tr.data-row { cursor: pointer; transition: filter 0.12s; }
-  tr.data-row:hover td { background: #142036; }
-  tr.band-mid td { background: #121c30; }
-  tr.active-def td { background: rgba(56,189,248,0.14) !important; color: #fff; font-weight: 700; }
-  tr.active-def td:first-child { box-shadow: inset 3.5px 0 0 var(--blue); }
-  tr.active-cch td { background: rgba(52,211,153,0.14) !important; color: #fff; font-weight: 700; }
-  tr.active-cch td:first-child { box-shadow: inset 3.5px 0 0 var(--green); }
-  tr.sep td { padding: 1px; background: transparent; height: 3px; }
-  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
-  .row-meta { color: var(--muted); font-size: 11px; margin-left: 6px; font-weight: 400; }
-  .mbar {
-    position: absolute; left: 4px; right: 4px; bottom: 2px; height: 2.5px;
-    border-radius: 2px; background: rgba(255,255,255,0.04); overflow: hidden;
-  }
-  .mbar > i { display: block; height: 100%; border-radius: 2px; }
-  .s-ok { color: var(--green); }
-  .s-mid { color: var(--amber); }
-  .s-low { color: var(--rose); }
-  td.sec-sep { border-left: 1px solid var(--border); }
+  td:last-child { border-radius: 0 5px 5px 0; }
+  td.ct, td.cf { cursor: pointer; }
+  td.ct.act { background: rgba(52,211,153,0.13); color: #fff; font-weight: 700; }
+  td.cf.act { background: rgba(56,189,248,0.13); color: #fff; font-weight: 700; }
+  tr.dim td { opacity: 0.92; }
+  tr.meta-r td { font-size: 10.5px; color: var(--muted); padding: 3px 6px; background: transparent; }
+  tr.meta-r td.act { color: var(--text); font-weight: 600; background: transparent; }
+  tr.div td { padding: 0; height: 4px; background: transparent; }
+  .s-ok { color: var(--green) !important; }
+  .s-mid { color: var(--amber) !important; }
+  .s-low { color: var(--rose) !important; }
+  .vktag { font-family: var(--mono); font-size: 10px; color: var(--muted); font-weight: 600; }
 
-  .lower {
-    display: grid; grid-template-columns: 1.35fr 1fr; gap: 10px; min-height: 0;
+  /* Quantization chart */
+  .viz {
+    padding: 7px 9px; display: flex; flex-direction: column; min-height: 0;
   }
-  @media (max-width: 960px) { .lower { grid-template-columns: 1fr; } }
-  .viz-card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-    padding: 8px 10px; display: flex; flex-direction: column; min-height: 0;
+  .vhead { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; flex: 0 0 auto; }
+  .pills { display: flex; gap: 4px; }
+  .pill {
+    font-family: var(--mono); font-size: 10.5px; padding: 3px 7px; border-radius: 5px;
+    border: 1px solid var(--border); background: #0a101c; color: var(--muted); cursor: pointer;
   }
-  .viz-head {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    margin-bottom: 6px; flex: 0 0 auto;
-  }
-  .viz-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; }
-  svg { width: 100%; height: 100%; display: block; min-height: 0; }
-  .wire-bar {
-    display: flex; height: 16px; border-radius: 5px; overflow: hidden;
+  .pill.on { background: rgba(52,211,153,0.16); border-color: var(--green); color: #fff; font-weight: 700; }
+  .pill.on-b { background: rgba(56,189,248,0.16); border-color: var(--blue); color: #fff; font-weight: 700; }
+  .svgwrap { flex: 1 1 auto; min-height: 0; }
+  svg { width: 100%; height: 100%; display: block; }
+  .wbar {
+    display: flex; height: 8px; border-radius: 4px; overflow: hidden;
     border: 1px solid var(--border); margin-top: 6px; flex: 0 0 auto;
   }
-  .wire-seg { height: 100%; border-right: 1px solid rgba(9,14,24,0.65); transition: width 0.16s ease; }
+  .wseg { height: 100%; border-right: 1px solid rgba(9,14,24,0.6); }
 </style>
 </head>
 <body>
-<div class="shell">
-  <div class="bar">
-    <div class="ctrl-budget">
-      <span class="lbl">sigbudget</span>
-      <button class="pill" id="btnStepDn" type="button" title="Halve budget (−1 bit)">÷2</button>
-      <span class="bval" id="bVal">2³⁰</span>
-      <button class="pill" id="btnStepUp" type="button" title="Double budget (+1 bit)">×2</button>
-      <span class="bcap" id="bCap"></span>
-      <input id="bSlider" type="range" min="7" max="37" step="1" value="30">
-      <div class="pills" id="bPills"></div>
-    </div>
-    <div class="ctrl-persist">
+<div class="app">
+  <div class="card bar">
+    <div class="crow">
       <span class="lbl">persistentstorage</span>
       <div class="seg">
-        <button id="btnFalse" type="button">false · Default</button>
-        <button id="btnTrue" type="button">true · Cached-Subtree</button>
+        <button id="btnTrue" class="on-t" type="button">true</button>
+        <button id="btnFalse" type="button">false</button>
       </div>
+    </div>
+    <div class="cbudget">
+      <span class="lbl">sigbudget</span>
+      <button class="step" id="btnDn" type="button">÷2</button>
+      <span class="bval" id="bVal">2³⁰</span>
+      <span class="bsub" id="bSub">1.07B</span>
+      <button class="step" id="btnUp" type="button">×2</button>
+      <input id="bSlider" type="range" min="7" max="37" step="1" value="30">
     </div>
   </div>
 
-  <div class="matrix-card">
+  <div class="card cmp">
     <table>
+      <colgroup><col class="c-lbl"><col class="c-val"><col class="c-val"></colgroup>
       <thead>
         <tr>
-          <th>
-            <span style="margin-right:8px">Setting</span>
-            <span class="pills" style="display:inline-flex;vertical-align:middle" id="nbrMode">
-              <button class="pill on" data-nm="lvl" type="button">±1 bit</button>
-              <button class="pill" data-nm="decade" type="button">±4 bits</button>
-              <button class="pill" data-nm="cliff" type="button">±Cliff</button>
-            </span>
-          </th>
-          <th>Sig Size</th>
-          <th>M6 Sign</th>
-          <th>M6 Ver</th>
-          <th>M33 Sign</th>
-          <th>M33 Ver</th>
-          <th>Epoch w64</th>
-          <th class="sec-hd">Intended</th>
-          <th>Storage Fails</th>
-          <th>10× Overrun</th>
-          <th>Both Misuses</th>
+          <th><span class="vktag">VK 24 B</span></th>
+          <th class="col-t act" id="hdT">● true</th>
+          <th class="col-f" id="hdF">● false</th>
         </tr>
       </thead>
-      <tbody id="matrixBody"></tbody>
+      <tbody id="tbody"></tbody>
     </table>
+    <div class="wbar" id="wireBar"></div>
   </div>
 
-  <div class="lower">
-    <div class="viz-card">
-      <div class="viz-head">
-        <span class="lbl">Quantization</span>
-        <div class="pills" id="mPills">
-          <button class="pill on" data-m="sig" type="button">Sig</button>
-          <button class="pill" data-m="m6s" type="button">M6 Sign</button>
-          <button class="pill" data-m="m6v" type="button">M6 Ver</button>
-          <button class="pill" data-m="m33s" type="button">M33 Sign</button>
-          <button class="pill" data-m="ew64" type="button">Epoch w64</button>
-          <button class="pill" data-m="pf" type="button">Storage Fails</button>
-        </div>
-      </div>
-      <div class="viz-body">
-        <svg id="stairSvg" viewBox="0 0 680 230" preserveAspectRatio="none"></svg>
+  <div class="card viz">
+    <div class="vhead">
+      <span class="lbl">budget curve</span>
+      <div class="pills" id="mPills">
+        <button class="pill on" data-m="sig" type="button">Sig</button>
+        <button class="pill" data-m="ew64" type="button">Epoch</button>
+        <button class="pill" data-m="m6s" type="button">M6 Sign</button>
+        <button class="pill" data-m="pf" type="button">Fail</button>
       </div>
     </div>
-    <div class="viz-card">
-      <div class="viz-head">
-        <span class="lbl">Structure</span>
-        <span id="shapePill" class="pill on" style="cursor:default"></span>
-      </div>
-      <div class="viz-body">
-        <svg id="structSvg" viewBox="0 0 460 205" preserveAspectRatio="xMidYMid meet"></svg>
-        <div class="wire-bar" id="wireBar"></div>
-      </div>
+    <div class="svgwrap">
+      <svg id="chart" viewBox="0 0 420 170" preserveAspectRatio="none"></svg>
     </div>
   </div>
 </div>
 <script>
 (() => {
-  // Exact single-user FORS occupancy for k=11, a=12 (Binomial, verified <= 0.002 b vs check_fors_20261223.py)
-  const FORS_K = 11, FORS_A = 12;
+  const K = 11, A = 12, FORS_FOLD = 4;
+  const SIGN_F2 = K * ((1 << (A - 1)) + (1 << A) + ((1 << A) - 1)) + FORS_FOLD;
+  const SIGN_F4 = K * ((1 << (A - 1)) + (1 << A) + Math.floor(((1 << A) - 1) / 3)) + FORS_FOLD;
+
   function coverExact(a, k, r) {
-    if (r <= 0) return 0;
-    return Math.pow(-Math.expm1(r * Math.log1p(-Math.pow(2, -a))), k);
+    return r <= 0 ? 0 : Math.pow(-Math.expm1(r * Math.log1p(-Math.pow(2, -a))), k);
   }
-  function forsBitsU1(qs, H, k = FORS_K, a = FORS_A) {
-    const q = Math.max(1, Math.round(qs));
-    const N = Math.pow(2, H), p = 1 / N, lam0 = q * p;
-    if (lam0 > 35) return Math.max(0, -Math.log2(coverExact(a, k, Math.round(lam0))));
+  function forsBitsU1(qs, H) {
+    const q = Math.max(1, Math.round(qs)), N = Math.pow(2, H), p = 1 / N, lam0 = q * p;
+    if (lam0 > 35) return Math.max(0, -Math.log2(coverExact(A, K, Math.round(lam0))));
     const rMax = Math.max(80, Math.floor(lam0 + 30 * Math.sqrt(Math.max(lam0, 1)) + 150));
     let lp = q * Math.log1p(-p), val = 0;
-    for (let r = 1; r <= rMax; r++) {
-      if (r > q) break;
+    for (let r = 1; r <= rMax && r <= q; r++) {
       lp += Math.log((q + 1 - r) / (r * (N - 1)));
-      val += Math.exp(lp) * coverExact(a, k, r);
+      val += Math.exp(lp) * coverExact(A, K, r);
     }
     return val > 0 ? -Math.log2(val) : 999;
   }
-  // Exact 50%-fill multi-pass SlotFilter overrun security for k=11, a=12
   function sfOverrunBits(qsActual, H) {
-    const cap50 = Math.pow(2, H - 1);
-    const pFull = Math.floor(qsActual / cap50);
+    const cap50 = Math.pow(2, H - 1), pFull = Math.floor(qsActual / cap50);
     const remP = (qsActual - pFull * cap50) / Math.pow(2, H);
     let dist = [1.0];
     for (let s = 0; s < pFull; s++) {
@@ -255,38 +209,23 @@
       dist = nd;
     }
     let val = 0;
-    for (let r = 1; r < dist.length; r++) val += dist[r] * coverExact(FORS_A, FORS_K, r);
+    for (let r = 1; r < dist.length; r++) val += dist[r] * coverExact(A, K, r);
     return val > 0 ? -Math.log2(val) : 132;
-  }
-
-  // Exact max q_s with U=1 >= 128.00 b for H = 8..44 (k=11, a=12)
-  const MAX_QS_U1 = {};
-  for (let H = 8; H <= 44; H++) {
-    if (forsBitsU1(1, H) < 128.0) { MAX_QS_U1[H] = 0; continue; }
-    let lo = 1, hi = Math.pow(2, H - 1);
-    while (lo < hi) {
-      const mid = Math.floor((lo + hi + 1) / 2);
-      if (forsBitsU1(mid, H) >= 128.0) lo = mid; else hi = mid - 1;
-    }
-    MAX_QS_U1[H] = lo;
   }
 
   function buildDefaultLayers(H) {
     if (H <= 14) return [H];
-    const hTop = Math.min(14, Math.max(8, H - 6));
-    const rem = H - hTop;
-    const nLower = Math.max(1, Math.min(3, Math.ceil(rem / 10)));
-    const base = Math.floor(rem / nLower), extra = rem % nLower;
-    const layers = [];
-    for (let i = 0; i < nLower; i++) layers.push(base + (i >= nLower - extra ? 1 : 0));
-    layers.push(hTop);
-    return layers;
+    const hTop = Math.min(14, Math.max(8, H - 6)), rem = H - hTop;
+    const nL = Math.max(1, Math.min(3, Math.ceil(rem / 10)));
+    const b = Math.floor(rem / nL), ex = rem % nL, out = [];
+    for (let i = 0; i < nL; i++) out.push(b + (i >= nL - ex ? 1 : 0));
+    out.push(hTop);
+    return out;
   }
   function buildCachedLayers(H) {
     if (H <= 14) return [H];
     if (H <= 33) {
-      let h1 = Math.min(14, Math.max(4, Math.floor(H * 0.42)));
-      let h0 = H - h1;
+      let h1 = Math.min(14, Math.max(4, Math.floor(H * 0.42))), h0 = H - h1;
       if (h0 > 19) { h0 = 19; h1 = H - 19; }
       return [h0, h1];
     }
@@ -294,351 +233,156 @@
     return [19, Math.floor((H - 33) / 2), Math.ceil((H - 33) / 2), 14];
   }
 
-  // Evaluate all metrics for (qs, persist) with 24 B VK (trunc_24(H_VK(P||root||shape4)), P[32]||shape4[4]||R[32] = 68 B sig header, +1 H_VK call):
-  //   persist=false (Default):        F2(11x2^12) binary FORS (2,288 B), W64(w5) (1,024 B/layer)
-  //   persist=true  (Cached-Subtree): F4(11x2^12) 4-ary FORS  (3,344 B), W64(w5) (1,024 B/layer)
-  // Epoch PR #14 w64: 126*n16 + 145*n32 + 168*n64 + forsMux + 2*H + 768*d
-  const FORS_FOLD = 4; // 11 -> 3 -> 1
-  const SIGN_F2 = FORS_K * ((1 << (FORS_A - 1)) + (1 << FORS_A) + ((1 << FORS_A) - 1)) + FORS_FOLD; // 112,633
-  const SIGN_F4 = FORS_K * ((1 << (FORS_A - 1)) + (1 << FORS_A) + Math.floor(((1 << FORS_A) - 1) / 3)) + FORS_FOLD; // 82,592
-  function evaluate(qs, persist) {
-    let H, layers;
-    if (persist) {
-      H = Math.max(8, Math.ceil(Math.log2(2 * qs)));
-      layers = buildCachedLayers(H);
-    } else {
-      H = 44;
-      for (let h = 8; h <= 44; h++) { if (MAX_QS_U1[h] >= qs) { H = h; break; } }
-      layers = buildDefaultLayers(H);
-    }
-    const d = layers.length;
-    const ar = persist ? 4 : 2;
-    const sigF = ar === 4 ? FORS_K * (3 * (FORS_A / 2) + 1) * 16 : FORS_K * (FORS_A + 1) * 16; // 3344 or 2288
-    const sigBytes = 68 + sigF + 16 * (64 * d + H); // 68 B = P[32] || shape4[4] || R[32]
-    const n16 = FORS_K + 89 * d;
-    const n32 = (ar === 2 ? FORS_K * FORS_A : 0) + H;
-    const n64 = (ar === 4 ? FORS_K * (FORS_A / 2) : 0) + FORS_FOLD + 21 * d + 4; // +3 preamble +1 H_VK
+  function evaluate(pow2, persist) {
+    const qs = Math.pow(2, pow2);
+    const H = persist ? pow2 + 1 : pow2 + 4;
+    const layers = persist ? buildCachedLayers(H) : buildDefaultLayers(H);
+    const d = layers.length, ar = persist ? 4 : 2;
+    const sigF = ar === 4 ? K * (3 * (A / 2) + 1) * 16 : K * (A + 1) * 16;
+    const sigBytes = 68 + sigF + 16 * (64 * d + H);
+    const n16 = K + 89 * d, n32 = (ar === 2 ? K * A : 0) + H;
+    const n64 = (ar === 4 ? K * (A / 2) : 0) + FORS_FOLD + 21 * d + 4;
     const verCalls = n16 + n32 + n64;
-    const forsMux = ar === 4 ? FORS_K * (FORS_A / 2) * 8 : FORS_K * FORS_A * 2;
+    const forsMux = ar === 4 ? K * (A / 2) * 8 : K * A * 2;
     const ew64 = n16 * 126 + n32 * 145 + n64 * 168 + forsMux + 2 * H + 768 * d;
     const r1cs = verCalls * 10298 - n16 * 2604 - n32 * 1736 - 868;
 
-    let signCalls, m6SignMs, m33SignS;
+    let signCalls, m6SignMs;
     if (!persist) {
-      const rebuild = layers.slice(0, d - 1).reduce((a, h) => a + 310 * Math.pow(2, h), 0);
-      signCalls = SIGN_F2 + 300 + rebuild;
+      const rb = layers.slice(0, d - 1).reduce((a, h) => a + 310 * Math.pow(2, h), 0);
+      signCalls = SIGN_F2 + 300 + rb;
       m6SignMs = signCalls * (23.55 / 483872);
-      m33SignS = (signCalls * 757.1) / 1e8;
     } else if (d === 1) {
       signCalls = SIGN_F4 + 300;
       m6SignMs = signCalls * (23.55 / 483872);
-      m33SignS = (signCalls * 757.1) / 1e8;
     } else {
-      const grind = Math.pow(2, H - layers[0]);
-      const midRebuild = layers.slice(1, d - 1).reduce((a, h) => a + 310 * Math.pow(2, h), 0);
-      signCalls = SIGN_F4 + 300 + grind + midRebuild;
-      m6SignMs = (SIGN_F4 + 300 + midRebuild) * (23.55 / 483872) + grind * (122.65 / 5079042);
-      m33SignS = (signCalls * 757.1) / 1e8;
+      const gr = Math.pow(2, H - layers[0]);
+      const mid = layers.slice(1, d - 1).reduce((a, h) => a + 310 * Math.pow(2, h), 0);
+      signCalls = SIGN_F4 + 300 + gr + mid;
+      m6SignMs = (SIGN_F4 + 300 + mid) * (23.55 / 483872) + gr * (122.65 / 5079042);
     }
     const m6VerUs = verCalls * (14.59 / 451);
+    const m33SignS = (signCalls * 757.1) / 1e8;
     const m33VerMs = (verCalls * 757.1 + 15328) / 1e5;
 
-    const noPersistSec = forsBitsU1(qs, H);
-    const noPersist10x = forsBitsU1(qs * 10, H);
-    const intendedSec = persist ? -Math.log2(coverExact(FORS_A, FORS_K, 1)) : noPersistSec;
-    const persistFailSec = persist ? noPersistSec : intendedSec;
-    const overrun10xSec = persist ? sfOverrunBits(qs * 10, H) : noPersist10x;
-    const bothMisuseSec = noPersist10x;
-
-    return {
-      qs, persist, ar, sigF, H, d, layers, sigBytes, verCalls, ew64, r1cs, signCalls,
-      m6SignMs, m6VerUs, m33SignS, m33VerMs,
-      intendedSec, persistFailSec, overrun10xSec, bothMisuseSec
-    };
+    const u1 = forsBitsU1(qs, H), u1_10 = forsBitsU1(qs * 10, H);
+    const intended = persist ? 132.0 : u1;
+    const pFail = persist ? u1 : intended;
+    const over10 = persist ? sfOverrunBits(qs * 10, H) : u1_10;
+    const both = u1_10;
+    return { pow2, qs, persist, ar, sigF, H, d, layers, sigBytes, verCalls, ew64, r1cs, m6SignMs, m6VerUs, m33SignS, m33VerMs, intended, pFail, over10, both };
   }
 
-  function fmtTimeMs(ms) {
-    if (ms < 1) return `${Math.round(ms * 1000)} µs`;
-    if (ms < 100) return `${ms.toFixed(1)} ms`;
-    if (ms < 1000) return `${Math.round(ms)} ms`;
-    return `${(ms / 1000).toFixed(2)} s`;
-  }
-  function fmtTimeS(s) {
-    if (s < 0.001) return `${Math.round(s * 1e6)} µs`;
-    if (s < 1) return `${Math.round(s * 1000)} ms`;
-    if (s < 60) return `${s.toFixed(2)} s`;
-    return `${(s / 60).toFixed(1)} min`;
-  }
-  function fmtExp(e) {
-    const r = Math.round(e);
-    if (Math.abs(e - r) < 0.04) return `10^${r}`;
-    return `10^${e.toFixed(1)}`;
-  }
-  function secCls(b) { return b >= 127.99 ? "s-ok" : b >= 100 ? "s-mid" : "s-low"; }
+  const fmtQ = (n) => n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n);
+  const fmtMs = (ms) => ms < 1 ? `${Math.round(ms * 1000)}µs` : ms < 10 ? `${ms.toFixed(1)}ms` : `${Math.round(ms)}ms`;
+  const fmtS = (s) => s < 1 ? `${Math.round(s * 1000)}ms` : s < 10 ? `${s.toFixed(2)}s` : `${s.toFixed(1)}s`;
+  const sCls = (b) => b >= 127.99 ? "s-ok" : b >= 100 ? "s-mid" : "s-low";
 
-  // Exact max budget supported by quantization level H for each mode
-  function maxBudgetForH(H, persist) {
-    if (persist) return Math.pow(2, H - 1);
-    return MAX_QS_U1[H] || 0;
-  }
-  function fmtBudgetExact(n) {
-    if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
-    if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
-    if (n >= 1e3) return (n / 1e3).toFixed(1) + "k";
-    return String(Math.round(n));
-  }
+  const state = { p: 30, persist: true, metric: "sig" };
+  const slider = document.getElementById("bSlider");
 
-  function findLayerCliffPs(p, persist) {
-    const curD = evaluate(Math.pow(2, p), persist).d;
-    let prev = null, next = null;
-    for (let k = 7; k <= 37; k++) {
-      const d = evaluate(Math.pow(2, k), persist).d;
-      if (k < p && d < curD) prev = k;
-      if (k > p && d > curD && next === null) next = k;
+  function render() {
+    const t = evaluate(state.p, true), f = evaluate(state.p, false);
+    const cur = state.persist ? t : f;
+
+    document.getElementById("bVal").innerHTML = `2<sup>${state.p}</sup>`;
+    document.getElementById("bSub").textContent = fmtQ(t.qs);
+    document.getElementById("btnDn").disabled = state.p <= 7;
+    document.getElementById("btnUp").disabled = state.p >= 37;
+    document.getElementById("btnTrue").className = state.persist ? "on-t" : "";
+    document.getElementById("btnFalse").className = !state.persist ? "on-f" : "";
+    slider.style.accentColor = state.persist ? "var(--green)" : "var(--blue)";
+    document.getElementById("hdT").className = "col-t" + (state.persist ? " act" : "");
+    document.getElementById("hdF").className = "col-f" + (!state.persist ? " act" : "");
+
+    const ct = "ct" + (state.persist ? " act" : "");
+    const cf = "cf" + (!state.persist ? " act" : "");
+    const rows = [
+      { m: "meta", l: "Shape", tv: `F4 [${t.layers.join(",")}]`, fv: `F2 [${f.layers.join(",")}]` },
+      { l: "Sig size", tv: `${t.sigBytes.toLocaleString("en-US")} B`, fv: `${f.sigBytes.toLocaleString("en-US")} B` },
+      { l: "Epoch R1CS", tv: `${(t.ew64 / 1000).toFixed(1)}k w64`, fv: `${(f.ew64 / 1000).toFixed(1)}k w64`,
+        tt: `${(t.r1cs / 1e6).toFixed(2)}M F2-R1CS (${t.verCalls} calls)`, ft: `${(f.r1cs / 1e6).toFixed(2)}M F2-R1CS (${f.verCalls} calls)` },
+      { l: "M6 Sign · Ver", tv: `${fmtMs(t.m6SignMs)} · ${t.m6VerUs.toFixed(1)}µs`, fv: `${fmtMs(f.m6SignMs)} · ${f.m6VerUs.toFixed(1)}µs` },
+      { l: "M33 Sign · Ver", tv: `${fmtS(t.m33SignS)} · ${t.m33VerMs.toFixed(1)}ms`, fv: `${fmtS(f.m33SignS)} · ${f.m33VerMs.toFixed(1)}ms` },
+      { div: true },
+      { l: "Intended", tv: `${t.intended.toFixed(1)} b`, fv: `${f.intended.toFixed(1)} b`, tc: sCls(t.intended), fc: sCls(f.intended) },
+      { l: "Storage fails", tv: `${t.pFail.toFixed(1)} b`, fv: `${f.pFail.toFixed(1)} b`, tc: sCls(t.pFail), fc: sCls(f.pFail) },
+      { l: "10× overrun", tv: `${t.over10.toFixed(1)} b`, fv: `${f.over10.toFixed(1)} b`, tc: sCls(t.over10), fc: sCls(f.over10) },
+      { l: "Both misuses", tv: `${t.both.toFixed(1)} b`, fv: `${f.both.toFixed(1)} b`, tc: sCls(t.both), fc: sCls(f.both) },
+    ];
+    const tb = document.getElementById("tbody");
+    tb.innerHTML = rows.map(r => {
+      if (r.div) return `<tr class="div"><td colspan="3"></td></tr>`;
+      const cls = r.m ? "meta-r" : "";
+      return `<tr class="${cls}"><td>${r.l}</td>` +
+        `<td class="${ct} ${r.tc || ""}" data-p="1" ${r.tt ? `title="${r.tt}"` : ""}>${r.tv}</td>` +
+        `<td class="${cf} ${r.fc || ""}" data-p="0" ${r.ft ? `title="${r.ft}"` : ""}>${r.fv}</td></tr>`;
+    }).join("");
+    tb.querySelectorAll("td[data-p]").forEach(td => td.addEventListener("click", () => {
+      state.persist = td.dataset.p === "1"; render();
+    }));
+
+    // Compact wire-format bar for active setting
+    const fCol = cur.ar === 4 ? "#a78bfa" : "#f472b6";
+    const segs = [{ b: 68, c: "#fbbf24" }, { b: cur.sigF, c: fCol }];
+    for (let l = 0; l < cur.d; l++) {
+      segs.push({ b: 1024, c: cur.persist && l === 0 ? "#34d399" : "#38bdf8" });
+      segs.push({ b: 16 * cur.layers[l], c: cur.persist && l === 0 ? "#059669" : "#0284c7" });
     }
-    return [prev !== null ? prev : Math.max(7, p - 1), next !== null ? next : Math.min(37, p + 1)];
-  }
+    document.getElementById("wireBar").innerHTML = segs.map(s =>
+      `<div class="wseg" style="width:${((s.b / cur.sigBytes) * 100).toFixed(2)}%;background:${s.c}"></div>`
+    ).join("");
 
-  const state = { p: 30, persist: false, nbrMode: "lvl", metric: "sig" };
-
-  // Build power-of-2 budget preset pills
-  const bPills = document.getElementById("bPills");
-  const bSlider = document.getElementById("bSlider");
-  for (const k of [10, 15, 20, 25, 30, 35]) {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "pill"; b.dataset.p = String(k);
-    b.innerHTML = `2<sup>${k}</sup>`;
-    b.addEventListener("click", () => { state.p = k; bSlider.value = String(k); render(); });
-    bPills.appendChild(b);
-  }
-
-  function renderMatrix(ps) {
-    const rows = [];
-    for (let bi = 0; bi < ps.length; bi++) {
-      const k = ps[bi];
-      const q = Math.pow(2, k);
-      rows.push({ bi, k, ev: evaluate(q, false) });
-      rows.push({ bi, k, ev: evaluate(q, true) });
-    }
-    const maxSig = 7500, maxM6v = 22, maxM33v = 5.5, maxEw = 95000;
-    const logBar = (val, lo, hi) => Math.max(4, Math.min(100, ((Math.log10(Math.max(val, lo)) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo))) * 100));
-
-    let html = "";
-    rows.forEach((r, idx) => {
-      if (idx === 2 || idx === 4) html += `<tr class="sep"><td colspan="11"></td></tr>`;
-      const p = r.ev;
-      const isSelectedBand = r.bi === 1;
-      const isActive = isSelectedBand && (p.persist === state.persist);
-      const cls = ["data-row", isSelectedBand ? "band-mid" : "", isActive ? (p.persist ? "active-cch" : "active-def") : ""].join(" ");
-      const col = p.persist ? "var(--green)" : "var(--blue)";
-      const name = p.persist ? "true" : "false";
-      const bandTag = `2^${r.k} (${fmtBudgetExact(r.ev.qs)})`;
-      const bar = (pct) => `<span class="mbar"><i style="width:${pct.toFixed(1)}%;background:${col};opacity:0.48"></i></span>`;
-
-      html += `<tr class="${cls}" data-k="${r.k}" data-p="${p.persist ? "1" : "0"}">` +
-        `<td><span class="dot" style="background:${col}"></span>${bandTag} · ${name}<span class="row-meta">F${p.ar} [${p.layers.join(",")}]</span></td>` +
-        `<td>${p.sigBytes.toLocaleString("en-US")} B${bar((p.sigBytes / maxSig) * 100)}</td>` +
-        `<td>${fmtTimeMs(p.m6SignMs)}${bar(logBar(p.m6SignMs, 2, 60))}</td>` +
-        `<td>${p.m6VerUs.toFixed(1)} µs${bar((p.m6VerUs / maxM6v) * 100)}</td>` +
-        `<td>${fmtTimeS(p.m33SignS)}${bar(logBar(p.m33SignS, 0.3, 10))}</td>` +
-        `<td>${p.m33VerMs.toFixed(2)} ms${bar((p.m33VerMs / maxM33v) * 100)}</td>` +
-        `<td title="F2-R1CS: ${(p.r1cs / 1e6).toFixed(2)}M (${p.verCalls} calls)">${(p.ew64 / 1000).toFixed(1)}k${bar((p.ew64 / maxEw) * 100)}</td>` +
-        `<td class="sec-sep ${secCls(p.intendedSec)}">${p.intendedSec.toFixed(1)} b</td>` +
-        `<td class="${secCls(p.persistFailSec)}">${p.persistFailSec.toFixed(1)} b</td>` +
-        `<td class="${secCls(p.overrun10xSec)}">${p.overrun10xSec.toFixed(1)} b</td>` +
-        `<td class="${secCls(p.bothMisuseSec)}">${p.bothMisuseSec.toFixed(1)} b</td>` +
-      `</tr>`;
-    });
-    const tb = document.getElementById("matrixBody");
-    tb.innerHTML = html;
-    tb.querySelectorAll("tr.data-row").forEach(tr => {
-      tr.addEventListener("click", () => {
-        state.p = parseInt(tr.dataset.k, 10);
-        state.persist = tr.dataset.p === "1";
-        bSlider.value = String(state.p);
-        render();
-      });
-    });
-  }
-
-  function renderStaircase(cur) {
-    const svg = document.getElementById("stairSvg");
-    const W = 680, H = 230, pad = { l: 48, r: 14, t: 10, b: 24 };
+    // Budget curve SVG
+    const svg = document.getElementById("chart");
+    const W = 420, H = 170, pad = { l: 42, r: 10, t: 10, b: 20 };
     const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
-    const getY = (ev) => {
-      if (state.metric === "sig") return ev.sigBytes;
-      if (state.metric === "m6s") return Math.log10(Math.max(0.1, ev.m6SignMs));
-      if (state.metric === "m6v") return ev.m6VerUs;
-      if (state.metric === "m33s") return Math.log10(Math.max(0.01, ev.m33SignS));
-      if (state.metric === "ew64") return ev.ew64 / 1000;
-      return ev.persistFailSec;
-    };
-    const sample = (persist) => {
-      const a = [];
-      for (let k = 7; k <= 37; k++) {
-        const ev = evaluate(Math.pow(2, k), persist);
-        a.push({ k, y: getY(ev), d: ev.d });
-      }
-      return a;
-    };
-    const dArr = sample(false), cArr = sample(true);
-    const ys = dArr.concat(cArr).map(o => o.y);
+    const getY = (ev) => state.metric === "sig" ? ev.sigBytes : state.metric === "ew64" ? ev.ew64 / 1000 : state.metric === "m6s" ? Math.log10(Math.max(0.5, ev.m6SignMs)) : ev.pFail;
+    const tArr = [], fArr = [];
+    for (let k = 7; k <= 37; k++) { tArr.push({ k, y: getY(evaluate(k, true)) }); fArr.push({ k, y: getY(evaluate(k, false)) }); }
+    const ys = tArr.concat(fArr).map(o => o.y);
     let yMin = Math.min(...ys), yMax = Math.max(...ys);
-    const sp = Math.max(0.5, yMax - yMin);
-    yMin -= sp * 0.08; yMax += sp * 0.08;
-    const sx = (k) => pad.l + ((k - 7) / 30) * iw;
-    const sy = (y) => pad.t + ih - ((y - yMin) / (yMax - yMin)) * ih;
+    const sp = Math.max(0.4, yMax - yMin); yMin -= sp * 0.1; yMax += sp * 0.1;
+    const sx = (k) => pad.l + ((k - 7) / 30) * iw, sy = (y) => pad.t + ih - ((y - yMin) / (yMax - yMin)) * ih;
 
-    let out = `<rect x="0" y="0" width="${W}" height="${H}" rx="7" fill="#090f1b"/>`;
-    for (let i = 0; i <= 3; i++) {
-      const yv = yMin + ((yMax - yMin) * i) / 3, py = sy(yv);
+    let out = `<rect x="0" y="0" width="${W}" height="${H}" rx="6" fill="#090f1b"/>`;
+    for (let i = 0; i <= 2; i++) {
+      const yv = yMin + ((yMax - yMin) * i) / 2, py = sy(yv);
       out += `<line x1="${pad.l}" y1="${py}" x2="${W - pad.r}" y2="${py}" stroke="#162238" stroke-dasharray="3 3"/>`;
-      let lbl = "";
-      if (state.metric === "sig") lbl = Math.round(yv) + "";
-      else if (state.metric === "m6s") lbl = fmtTimeMs(Math.pow(10, yv));
-      else if (state.metric === "m6v") lbl = yv.toFixed(0) + "µ";
-      else if (state.metric === "m33s") lbl = fmtTimeS(Math.pow(10, yv));
-      else if (state.metric === "ew64") lbl = yv.toFixed(0) + "k";
-      else lbl = Math.round(yv) + "b";
-      out += `<text x="${pad.l - 6}" y="${py + 3.5}" text-anchor="end" fill="#6b7f9e" font-size="10" font-family="monospace">${lbl}</text>`;
+      const lbl = state.metric === "sig" ? Math.round(yv) + "" : state.metric === "ew64" ? Math.round(yv) + "k" : state.metric === "m6s" ? fmtMs(Math.pow(10, yv)) : Math.round(yv) + "b";
+      out += `<text x="${pad.l - 5}" y="${py + 3.5}" text-anchor="end" fill="#6b7f9e" font-size="9.5" font-family="monospace">${lbl}</text>`;
     }
-    for (let k = 7; k <= 37; k += 5) {
+    for (const k of [10, 15, 20, 25, 30, 35]) {
       const px = sx(k);
       out += `<line x1="${px}" y1="${pad.t}" x2="${px}" y2="${H - pad.b}" stroke="#131e32"/>`;
-      out += `<text x="${px}" y="${H - 7}" text-anchor="middle" fill="#6b7f9e" font-size="10" font-family="monospace">2^${k}</text>`;
+      out += `<text x="${px}" y="${H - 5}" text-anchor="middle" fill="#6b7f9e" font-size="9.5" font-family="monospace">2^${k}</text>`;
     }
-    const actArr = state.persist ? cArr : dArr;
-    for (let i = 1; i < actArr.length; i++) {
-      if (actArr[i].d !== actArr[i - 1].d) {
-        const px = sx(actArr[i].k);
-        out += `<line x1="${px}" y1="${pad.t}" x2="${px}" y2="${H - pad.b}" stroke="#fbbf24" stroke-opacity="0.45" stroke-dasharray="3 3"/>`;
-      }
-    }
-    const toPath = (a) => a.map((pt, i) => `${i === 0 ? "M" : "L"}${sx(pt.k).toFixed(1)},${sy(pt.y).toFixed(1)}`).join(" ");
-    out += `<path d="${toPath(dArr)}" fill="none" stroke="#38bdf8" stroke-width="${!state.persist ? 2.6 : 1.3}" stroke-opacity="${!state.persist ? 1 : 0.45}"/>`;
-    out += `<path d="${toPath(cArr)}" fill="none" stroke="#34d399" stroke-width="${state.persist ? 2.6 : 1.3}" stroke-opacity="${state.persist ? 1 : 0.45}"/>`;
-
+    const toPath = (a) => a.map((pt, i) => `${i ? "L" : "M"}${sx(pt.k).toFixed(1)},${sy(pt.y).toFixed(1)}`).join(" ");
+    out += `<path d="${toPath(fArr)}" fill="none" stroke="#38bdf8" stroke-width="${!state.persist ? 2.5 : 1.3}" stroke-opacity="${!state.persist ? 1 : 0.45}"/>`;
+    out += `<path d="${toPath(tArr)}" fill="none" stroke="#34d399" stroke-width="${state.persist ? 2.5 : 1.3}" stroke-opacity="${state.persist ? 1 : 0.45}"/>`;
     const cx = sx(state.p), cy = sy(getY(cur));
     out += `<line x1="${cx}" y1="${pad.t}" x2="${cx}" y2="${H - pad.b}" stroke="#fff" stroke-opacity="0.28"/>`;
     out += `<circle cx="${cx}" cy="${cy}" r="5" fill="${state.persist ? "#34d399" : "#38bdf8"}" stroke="#fff" stroke-width="1.8"/>`;
     svg.innerHTML = out;
-  }
 
-  function renderStructure(p) {
-    document.getElementById("shapePill").textContent = `F${p.ar}(11×2¹²) · [${p.layers.join(",")}] · VK 24 B`;
-    const svg = document.getElementById("structSvg");
-    const W = 460, H = 205;
-    let out = `<rect x="0" y="0" width="${W}" height="${H}" rx="7" fill="#090f1b"/>`;
-
-    // Pure geometric hypertree stack (proportional triangle widths/heights)
-    const topY = 12, botY = 152, avail = botY - topY;
-    const slotH = avail / p.d;
-    const cx = 230;
-    for (let idx = 0; idx < p.d; idx++) {
-      const l = p.d - 1 - idx;
-      const hl = p.layers[l];
-      const y0 = topY + idx * slotH;
-      const th = Math.min(34, slotH - 6);
-      const halfW = 28 + hl * 8.5; // width encodes subtree height h_l spatially
-      const isCached = p.persist && l === 0;
-      const isTop = l === p.d - 1;
-      const col = isCached ? "#34d399" : isTop ? "#38bdf8" : "#64748b";
-      const fill = isCached ? "rgba(52,211,153,0.18)" : isTop ? "rgba(56,189,248,0.14)" : "rgba(100,116,139,0.14)";
-      if (idx > 0) out += `<line x1="${cx}" y1="${y0 - 6}" x2="${cx}" y2="${y0}" stroke="${col}" stroke-width="1.6"/>`;
-      out += `<polygon points="${cx},${y0} ${cx - halfW},${y0 + th} ${cx + halfW},${y0 + th}" fill="${fill}" stroke="${col}" stroke-width="1.5"/>`;
-      // Active auth path spine inside triangle
-      out += `<line x1="${cx}" y1="${y0}" x2="${cx + halfW * 0.18}" y2="${y0 + th}" stroke="#fbbf24" stroke-width="1.5"/>`;
-      out += `<text x="${cx + halfW + 10}" y="${y0 + th * 0.68}" fill="${col}" font-size="11" font-family="monospace" font-weight="700">L${l} · ${hl}</text>`;
-    }
-
-    // 11 FORS trees at base (violet solid = 4-ary F4, pink open = binary F2)
-    const fy = 166;
-    const fCol = p.ar === 4 ? "#a78bfa" : "#f472b6";
-    const fFill = p.ar === 4 ? "rgba(167,139,250,0.24)" : "rgba(244,114,182,0.10)";
-    out += `<line x1="${cx}" y1="${botY - 3}" x2="${cx}" y2="${fy}" stroke="${fCol}" stroke-width="1.5"/>`;
-    const span = 385, step = span / FORS_K, tw = 22, x0 = (W - span) / 2;
-    for (let t = 0; t < FORS_K; t++) {
-      const gx = x0 + t * step + (step - tw) / 2;
-      out += `<polygon points="${gx + tw / 2},${fy} ${gx},${fy + 25} ${gx + tw},${fy + 25}" fill="${fFill}" stroke="${fCol}" stroke-width="1.2"/>`;
-    }
-    svg.innerHTML = out;
-
-    // Proportional wire-format strip (P+s4+R amber | FORS violet/pink | WOTS blue/green | auth darker)
-    const segs = [
-      { b: 68, c: "#fbbf24", t: "P[32] || shape4[4] || R[32]: 68 B" },
-      { b: p.sigF, c: fCol, t: `FORS F${p.ar}(11×2¹²): ${p.sigF.toLocaleString("en-US")} B` },
-    ];
-    for (let l = 0; l < p.d; l++) {
-      const wc = p.persist && l === 0 ? "#34d399" : "#38bdf8";
-      const ac = p.persist && l === 0 ? "#059669" : "#0284c7";
-      segs.push({ b: 1024, c: wc, t: `L${l} WOTS: 1,024 B` });
-      segs.push({ b: 16 * p.layers[l], c: ac, t: `L${l} auth: ${16 * p.layers[l]} B` });
-    }
-    document.getElementById("wireBar").innerHTML = segs.map(s =>
-      `<div class="wire-seg" style="width:${((s.b / p.sigBytes) * 100).toFixed(3)}%;background:${s.c}" title="${s.t}"></div>`
-    ).join("");
-  }
-
-  function render() {
-    const qsCur = Math.pow(2, state.p);
-    const cur = evaluate(qsCur, state.persist);
-    const maxHere = maxBudgetForH(cur.H, state.persist);
-    document.getElementById("bVal").innerHTML = `2<sup>${state.p}</sup>`;
-    document.getElementById("bCap").textContent = `${fmtBudgetExact(qsCur)} (cap ${fmtBudgetExact(maxHere)})`;
-    bPills.querySelectorAll(".pill").forEach(el => {
-      el.classList.toggle("on", parseInt(el.dataset.p, 10) === state.p);
+    document.querySelectorAll("#mPills button").forEach(b => {
+      b.className = "pill" + (b.dataset.m === state.metric ? (state.persist ? " on" : " on-b") : "");
     });
-    document.getElementById("btnFalse").className = !state.persist ? "on-def" : "";
-    document.getElementById("btnTrue").className = state.persist ? "on-cch" : "";
-
-    document.getElementById("btnStepDn").disabled = (state.p <= 7);
-    document.getElementById("btnStepUp").disabled = (state.p >= 37);
-
-    let loP, hiP;
-    if (state.nbrMode === "lvl") {
-      loP = Math.max(7, state.p - 1);
-      hiP = Math.min(37, state.p + 1);
-    } else if (state.nbrMode === "cliff") {
-      [loP, hiP] = findLayerCliffPs(state.p, state.persist);
-    } else {
-      loP = Math.max(7, state.p - 4);
-      hiP = Math.min(37, state.p + 4);
-    }
-    const ps = [loP, state.p, hiP];
-    renderMatrix(ps);
-    renderStaircase(cur);
-    renderStructure(cur);
   }
 
-  document.getElementById("btnStepDn").addEventListener("click", () => {
-    state.p = Math.max(7, state.p - 1);
-    bSlider.value = String(state.p);
-    render();
-  });
-  document.getElementById("btnStepUp").addEventListener("click", () => {
-    state.p = Math.min(37, state.p + 1);
-    bSlider.value = String(state.p);
-    render();
-  });
-
-  bSlider.addEventListener("input", () => { state.p = parseInt(bSlider.value, 10); render(); });
-  document.getElementById("btnFalse").addEventListener("click", () => { state.persist = false; render(); });
   document.getElementById("btnTrue").addEventListener("click", () => { state.persist = true; render(); });
-  document.querySelectorAll("#nbrMode button").forEach(b => b.addEventListener("click", () => {
-    state.nbrMode = b.dataset.nm;
-    document.querySelectorAll("#nbrMode button").forEach(x => x.classList.toggle("on", x === b));
-    render();
-  }));
-  document.querySelectorAll("#mPills button").forEach(b => b.addEventListener("click", () => {
-    state.metric = b.dataset.m;
-    document.querySelectorAll("#mPills button").forEach(x => x.classList.toggle("on", x === b));
-    render();
-  }));
-  document.getElementById("stairSvg").addEventListener("click", (ev) => {
+  document.getElementById("btnFalse").addEventListener("click", () => { state.persist = false; render(); });
+  document.getElementById("hdT").addEventListener("click", () => { state.persist = true; render(); });
+  document.getElementById("hdF").addEventListener("click", () => { state.persist = false; render(); });
+  document.getElementById("btnDn").addEventListener("click", () => { state.p = Math.max(7, state.p - 1); slider.value = String(state.p); render(); });
+  document.getElementById("btnUp").addEventListener("click", () => { state.p = Math.min(37, state.p + 1); slider.value = String(state.p); render(); });
+  slider.addEventListener("input", () => { state.p = parseInt(slider.value, 10); render(); });
+  document.querySelectorAll("#mPills button").forEach(b => b.addEventListener("click", () => { state.metric = b.dataset.m; render(); }));
+  document.getElementById("chart").addEventListener("pointerdown", (ev) => {
     const r = ev.currentTarget.getBoundingClientRect();
-    const x = ((ev.clientX - r.left) / r.width) * 680;
-    state.p = Math.min(37, Math.max(7, Math.round(7 + ((x - 48) / (680 - 48 - 14)) * 30)));
-    bSlider.value = String(state.p);
+    const x = ((ev.clientX - r.left) / r.width) * 420;
+    state.p = Math.min(37, Math.max(7, Math.round(7 + ((x - 42) / (420 - 42 - 10)) * 30)));
+    slider.value = String(state.p);
     render();
   });
 
