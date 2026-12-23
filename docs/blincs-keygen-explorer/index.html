@@ -308,7 +308,7 @@
   const fmtQ = (n) => n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n);
   const fmtMs = (ms) => ms < 1 ? `${Math.round(ms * 1000)}µs` : ms < 10 ? `${ms.toFixed(1)}ms` : `${Math.round(ms)}ms`;
   const fmtS = (s) => s < 1 ? `${Math.round(s * 1000)}ms` : s < 10 ? `${s.toFixed(2)}s` : `${s.toFixed(1)}s`;
-  const sCls = (b) => b >= 127.99 ? "s-ok" : b >= 100 ? "s-mid" : "s-low";
+  const sCls = (b) => b >= 127.99 ? "s-ok" : b >= 80 ? "s-mid" : "s-low";
 
   const state = { p: 30, persist: true, metric: "sig", infoOpen: false };
   const slider = document.getElementById("bSlider");
