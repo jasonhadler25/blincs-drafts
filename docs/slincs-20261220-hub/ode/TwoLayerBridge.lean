@@ -150,21 +150,17 @@ theorem two_layer_validate_shape4_iff (b4 : Array Std.U8 4#usize) :
   set v : Std.U32 := core.num.U32.from_le_bytes b4
   have hv_lt : v.val < 2 ^ 32 := v.hBounds
   set Pnorm : Prop :=
-    v.val / 2 ^ 29 = 0 ∧
-    (v.val / 2 ^ 2) % 8 ≤ 5 ∧
+    v.val / 2 ^ 26 = 0 ∧
     (let d := v.val % 4 + 1
-     let a := (v.val / 2 ^ 2) % 8 + 8
-     let h0 := (v.val / 2 ^ 5) % 64
-     let h1 := (v.val / 2 ^ 11) % 64
-     let h2 := (v.val / 2 ^ 17) % 64
-     let h3 := (v.val / 2 ^ 23) % 64
+     let h0 := (v.val / 2 ^ 2) % 64
+     let h1 := (v.val / 2 ^ 8) % 64
+     let h2 := (v.val / 2 ^ 14) % 64
+     let h3 := (v.val / 2 ^ 20) % 64
      (1 ≤ h0 ∧ h0 ≤ 40) ∧
      (if 1 < d then 1 ≤ h1 ∧ h1 ≤ 40 else h1 = 0) ∧
      (if 2 < d then 1 ≤ h2 ∧ h2 ≤ 40 else h2 = 0) ∧
      (if 3 < d then 1 ≤ h3 ∧ h3 ≤ 40 else h3 = 0) ∧
-     8 ≤ h0 + h1 + h2 + h3 ∧ h0 + h1 + h2 + h3 ≤ 40 ∧
-     (h0 + h1 + h2 + h3) + 16 * a ≤ 256 ∧
-     (h0 + h1 + h2 + h3) + 4 + a ≤ 56)
+     8 ≤ h0 + h1 + h2 + h3 ∧ h0 + h1 + h2 + h3 ≤ 40)
   have hnorm_iff : BlincsAccordBridge.NormativeShape4Valid (array4ToBytes b4) ↔ Pnorm := by
     unfold BlincsAccordBridge.NormativeShape4Valid BlincsAccordBridge.shape4Word
     rw [hword]
@@ -178,15 +174,15 @@ theorem two_layer_validate_shape4_iff (b4 : Array Std.U8 4#usize) :
     have c1 : (v.val % 4 + 1 ≥ 2) ↔ (1 < v.val % 4 + 1) := by omega
     have c2 : (v.val % 4 + 1 ≥ 3) ↔ (2 < v.val % 4 + 1) := by omega
     have c3 : (v.val % 4 + 1 ≥ 4) ↔ (3 < v.val % 4 + 1) := by omega
-    simp only [show 2 ^ 2 = 4 by decide, show 2 ^ 5 = 32 by decide, show 2 ^ 11 = 2048 by decide,
-               show 2 ^ 17 = 131072 by decide, show 2 ^ 23 = 8388608 by decide]
+    simp only [show 2 ^ 2 = 4 by decide, show 2 ^ 8 = 256 by decide, show 2 ^ 14 = 16384 by decide,
+               show 2 ^ 20 = 1048576 by decide]
     constructor
-    · rintro ⟨p0, p1, p2, p3, p4, p5, ⟨p6a, p6b⟩, p7, p8⟩
-      exact ⟨p0, p1, p2, (hsplit_eq _ _ c1 _ _).mp p3, (hsplit_eq _ _ c2 _ _).mp p4,
-             (hsplit_eq _ _ c3 _ _).mp p5, p6a, p6b, p7, p8⟩
-    · rintro ⟨p0, p1, p2, p3, p4, p5, p6a, p6b, p7, p8⟩
-      exact ⟨p0, p1, p2, (hsplit_eq _ _ c1 _ _).mpr p3, (hsplit_eq _ _ c2 _ _).mpr p4,
-             (hsplit_eq _ _ c3 _ _).mpr p5, ⟨p6a, p6b⟩, p7, p8⟩
+    · rintro ⟨p0, p2, p3, p4, p5, ⟨p6a, p6b⟩⟩
+      exact ⟨p0, p2, (hsplit_eq _ _ c1 _ _).mp p3, (hsplit_eq _ _ c2 _ _).mp p4,
+             (hsplit_eq _ _ c3 _ _).mp p5, p6a, p6b⟩
+    · rintro ⟨p0, p2, p3, p4, p5, p6a, p6b⟩
+      exact ⟨p0, p2, (hsplit_eq _ _ c1 _ _).mpr p3, (hsplit_eq _ _ c2 _ _).mpr p4,
+             (hsplit_eq _ _ c3 _ _).mpr p5, ⟨p6a, p6b⟩⟩
   have hmain : shape.Shape.validate_raw b4 ⦃ r => r = true ↔ Pnorm ⦄ := by
     unfold shape.Shape.validate_raw
     step with core.num.U32.from_le_bytes.step_spec as ⟨v0, hv0⟩
@@ -197,8 +193,8 @@ theorem two_layer_validate_shape4_iff (b4 : Array Std.U8 4#usize) :
       wp_ok false (fun r => r = true ↔ Pnorm) ⟨fun h => Bool.noConfusion h, fun hp => absurd hp hP⟩
     have htrue : Pnorm → (ok true : Result Bool) ⦃ r => r = true ↔ Pnorm ⦄ := fun hP =>
       wp_ok true (fun r => r = true ↔ Pnorm) ⟨fun _ => hP, fun _ => rfl⟩
-    step -- v >>> 29
-    have hi_val : i.val = v.val / 2 ^ 29 := by
+    step -- v >>> 26
+    have hi_val : i.val = v.val / 2 ^ 26 := by
       rw [i_post, Nat.shiftRight_eq_div_pow]
     by_cases htop : i ≠ 0#u32
     · have hcond : (i != 0#u32) = true := by simp [htop]
@@ -209,190 +205,120 @@ theorem two_layer_validate_shape4_iff (b4 : Array Std.U8 4#usize) :
     · have h0 : i = 0#u32 := Classical.not_not.mp htop
       have hcond : (i != 0#u32) = false := by rw [h0]; rfl
       simp only [hcond, Bool.false_eq_true, ↓reduceIte]
-      have hv29 : v.val / 2 ^ 29 = 0 := by rw [← hi_val, h0]; rfl
-      step; step; step; step; step; step -- d, a_raw
+      have hv26 : v.val / 2 ^ 26 = 0 := by rw [← hi_val, h0]; rfl
+      step; step; step; step; step; step; step; step; step; step; step; step; step; step; step -- d, h0..h3
       have hd_val : d.val = v.val % 4 + 1 := by
         have h1 : i1.val = v.val % 4 := by
           rw [i1_post]; change (v.val &&& (2 ^ 2 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
         scalar_tac
-      have haraw_val : a_raw.val = (v.val / 2 ^ 2) % 8 := by
-        have h3 : i3.val = v.val / 2 ^ 2 := by rw [i3_post, Nat.shiftRight_eq_div_pow]
-        have h4 : i4.val = i3.val % 8 := by
-          rw [i4_post]; change (i3.val &&& (2 ^ 3 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
+      have hh0 : h0.val = (v.val / 2 ^ 2) % 64 := by
+        have hs : i3.val = v.val / 2 ^ 2 := by rw [i3_post, Nat.shiftRight_eq_div_pow]
+        have hm : i4.val = i3.val % 64 := by rw [i4_post]; change (i3.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
         scalar_tac
-      by_cases habad : a_raw > 5#usize
-      · simp only [habad, ↓reduceIte]; apply hfalse; intro h; have := h.2.1; scalar_tac
-      · simp only [habad, ↓reduceIte]
-        step; step; step; step; step; step; step; step; step; step; step; step; step -- a, h0..h3
-        have ha_val : a.val = (v.val / 2 ^ 2) % 8 + 8 := by scalar_tac
-        have hh0 : h0.val = (v.val / 2 ^ 5) % 64 := by
-          have hs : i5.val = v.val / 2 ^ 5 := by rw [i5_post, Nat.shiftRight_eq_div_pow]
-          have hm : i6.val = i5.val % 64 := by rw [i6_post]; change (i5.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
-          scalar_tac
-        have hh1 : h1.val = (v.val / 2 ^ 11) % 64 := by
-          have hs : i7.val = v.val / 2 ^ 11 := by rw [i7_post, Nat.shiftRight_eq_div_pow]
-          have hm : i8.val = i7.val % 64 := by rw [i8_post]; change (i7.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
-          scalar_tac
-        have hh2 : h2.val = (v.val / 2 ^ 17) % 64 := by
-          have hs : i9.val = v.val / 2 ^ 17 := by rw [i9_post, Nat.shiftRight_eq_div_pow]
-          have hm : i10.val = i9.val % 64 := by rw [i10_post]; change (i9.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
-          scalar_tac
-        have hh3 : h3.val = (v.val / 2 ^ 23) % 64 := by
-          have hs : i11.val = v.val / 2 ^ 23 := by rw [i11_post, Nat.shiftRight_eq_div_pow]
-          have hm : i12.val = i11.val % 64 := by rw [i12_post]; change (i11.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
-          scalar_tac
-        have htail : ∀ (ph0 : 1 ≤ h0.val ∧ h0.val ≤ 40)
-            (ph1 : if 1 < d.val then 1 ≤ h1.val ∧ h1.val ≤ 40 else h1.val = 0)
-            (ph2 : if 2 < d.val then 1 ≤ h2.val ∧ h2.val ≤ 40 else h2.val = 0)
-            (ph3 : if 3 < d.val then 1 ≤ h3.val ∧ h3.val ≤ 40 else h3.val = 0),
-            (do
-              let i13 ← h0 + h1
-              let i14 ← i13 + h2
-              let big_h ← i14 + h3
-              if big_h < 8#usize then ok false
-              else if big_h > 40#usize then ok false
-              else
-                let i15 ← 16#usize * a
-                let i16 ← big_h + i15
-                if i16 > 256#usize then ok false
-                else
-                  let i17 ← big_h + 4#usize
-                  let i18 ← i17 + a
-                  if i18 > 56#usize then ok false else ok true) ⦃ r => r = true ↔ Pnorm ⦄ := by
-          intro ph0 ph1 ph2 ph3
-          have hb1 : h1.val ≤ 40 := by split at ph1 <;> omega
-          have hb2 : h2.val ≤ 40 := by split at ph2 <;> omega
-          have hb3 : h3.val ≤ 40 := by split at ph3 <;> omega
-          have ha_le : a.val ≤ 15 := by omega
-          have ha_ok : (v.val / 2 ^ 2) % 8 ≤ 5 := by
-            have : ¬ (a_raw.val > 5) := habad
-            omega
-          step; step; step
-          have hbh : big_h.val = h0.val + h1.val + h2.val + h3.val := by omega
-          by_cases c1 : big_h < 8#usize
-          · simp only [c1, ↓reduceIte]; apply hfalse; intro hP
-            have hc1 : big_h.val < 8 := c1
-            have := hP.2.2.2.2.2.2.1; omega
-          · simp only [c1, ↓reduceIte]
-            have hc1 : 8 ≤ big_h.val := Nat.le_of_not_lt c1
-            by_cases c2 : big_h > 40#usize
-            · simp only [c2, ↓reduceIte]; apply hfalse; intro hP
-              have hc2 : 40 < big_h.val := c2
-              have := hP.2.2.2.2.2.2.2.1; omega
-            · simp only [c2, ↓reduceIte]
-              have hc2 : big_h.val ≤ 40 := Nat.le_of_not_lt c2
-              step; step
-              have hi16 : i16.val = big_h.val + 16 * a.val := by omega
-              by_cases c3 : i16 > 256#usize
-              · simp only [c3, ↓reduceIte]; apply hfalse; intro hP
-                have hc3 : 256 < i16.val := c3
-                have := hP.2.2.2.2.2.2.2.2.1; omega
-              · simp only [c3, ↓reduceIte]
-                have hc3 : i16.val ≤ 256 := Nat.le_of_not_lt c3
-                step; step
-                have hi18 : i18.val = big_h.val + 4 + a.val := by omega
-                by_cases c4 : i18 > 56#usize
-                · simp only [c4, ↓reduceIte]; apply hfalse; intro hP
-                  have hc4 : 56 < i18.val := c4
-                  have := hP.2.2.2.2.2.2.2.2.2; omega
-                · simp only [c4, ↓reduceIte]; apply htrue
-                  have hc4 : i18.val ≤ 56 := Nat.le_of_not_lt c4
-                  refine ⟨hv29, ha_ok, ?_⟩
-                  dsimp only
-                  rw [← hd_val, ← ha_val, ← hh0, ← hh1, ← hh2, ← hh3]
-                  exact ⟨ph0, ph1, ph2, ph3, by omega, by omega, by omega, by omega⟩
-        by_cases g0a : h0 < 1#usize
-        · simp only [g0a, ↓reduceIte]; apply hfalse; intro hP; have : h0.val < 1 := g0a; have := hP.2.2.1; omega
-        simp only [g0a, ↓reduceIte]
-        by_cases g0b : h0 > 40#usize
-        · simp only [g0b, ↓reduceIte]; apply hfalse; intro hP; have : 40 < h0.val := g0b; have := hP.2.2.1; omega
-        simp only [g0b, ↓reduceIte]
-        have ph0 : 1 ≤ h0.val ∧ h0.val ≤ 40 := ⟨Nat.le_of_not_lt g0a, Nat.le_of_not_lt g0b⟩
-        have h1_bad : (¬ if 1 < d.val then 1 ≤ h1.val ∧ h1.val ≤ 40 else h1.val = 0) →
-            (ok false : Result Bool) ⦃ r => r = true ↔ Pnorm ⦄ := fun h => by
-          apply hfalse; intro hP; apply h; rw [hd_val, hh1]; exact hP.2.2.2.1
-        have h2_bad : (¬ if 2 < d.val then 1 ≤ h2.val ∧ h2.val ≤ 40 else h2.val = 0) →
-            (ok false : Result Bool) ⦃ r => r = true ↔ Pnorm ⦄ := fun h => by
-          apply hfalse; intro hP; apply h; rw [hd_val, hh2]; exact hP.2.2.2.2.1
-        have h3_bad : (¬ if 3 < d.val then 1 ≤ h3.val ∧ h3.val ≤ 40 else h3.val = 0) →
-            (ok false : Result Bool) ⦃ r => r = true ↔ Pnorm ⦄ := fun h => by
-          apply hfalse; intro hP; apply h; rw [hd_val, hh3]; exact hP.2.2.2.2.2.1
-        by_cases g1 : 1#usize < d
-        · simp only [g1, ↓reduceIte]
-          have hg1d : 1 < d.val := g1
-          by_cases g1a : h1 < 1#usize
-          · simp only [g1a, ↓reduceIte]; exact h1_bad (by have : h1.val < 1 := g1a; simp only [hg1d, ↓reduceIte]; omega)
-          simp only [g1a, ↓reduceIte]
-          by_cases g1b : h1 > 40#usize
-          · simp only [g1b, ↓reduceIte]; exact h1_bad (by have : 40 < h1.val := g1b; simp only [hg1d, ↓reduceIte]; omega)
-          simp only [g1b, ↓reduceIte]
-          have ph1 : if 1 < d.val then 1 ≤ h1.val ∧ h1.val ≤ 40 else h1.val = 0 := by
-            simp only [hg1d, ↓reduceIte]; exact ⟨Nat.le_of_not_lt g1a, Nat.le_of_not_lt g1b⟩
-          by_cases g2 : 2#usize < d
-          · simp only [g2, ↓reduceIte]
-            have hg2d : 2 < d.val := g2
-            by_cases g2a : h2 < 1#usize
-            · simp only [g2a, ↓reduceIte]; exact h2_bad (by have : h2.val < 1 := g2a; simp only [hg2d, ↓reduceIte]; omega)
-            simp only [g2a, ↓reduceIte]
-            by_cases g2b : h2 > 40#usize
-            · simp only [g2b, ↓reduceIte]; exact h2_bad (by have : 40 < h2.val := g2b; simp only [hg2d, ↓reduceIte]; omega)
-            simp only [g2b, ↓reduceIte]
-            have ph2 : if 2 < d.val then 1 ≤ h2.val ∧ h2.val ≤ 40 else h2.val = 0 := by
-              simp only [hg2d, ↓reduceIte]; exact ⟨Nat.le_of_not_lt g2a, Nat.le_of_not_lt g2b⟩
-            by_cases g3 : 3#usize < d
-            · simp only [g3, ↓reduceIte]
-              have hg3d : 3 < d.val := g3
-              by_cases g3a : h3 < 1#usize
-              · simp only [g3a, ↓reduceIte]; exact h3_bad (by have : h3.val < 1 := g3a; simp only [hg3d, ↓reduceIte]; omega)
-              simp only [g3a, ↓reduceIte]
-              by_cases g3b : h3 > 40#usize
-              · simp only [g3b, ↓reduceIte]; exact h3_bad (by have : 40 < h3.val := g3b; simp only [hg3d, ↓reduceIte]; omega)
-              simp only [g3b, ↓reduceIte]
-              exact htail ph0 ph1 ph2 (by simp only [hg3d, ↓reduceIte]; exact ⟨Nat.le_of_not_lt g3a, Nat.le_of_not_lt g3b⟩)
-            · simp only [g3, ↓reduceIte]
-              have hg3d : ¬ (3 < d.val) := g3
-              by_cases g3z : h3 ≠ 0#usize
-              · have hc : (h3 != 0#usize) = true := by simp [g3z]
-                simp only [hc, ↓reduceIte]; exact h3_bad (by simp only [hg3d, ↓reduceIte]; intro hz; apply g3z; exact UScalar.eq_of_val_eq hz)
-              have h3eq : h3 = 0#usize := Classical.not_not.mp g3z
-              have hc : (h3 != 0#usize) = false := by rw [h3eq]; rfl
-              simp only [hc, Bool.false_eq_true, ↓reduceIte]
-              exact htail ph0 ph1 ph2 (by simp only [hg3d, ↓reduceIte]; rw [h3eq]; rfl)
-          · simp only [g2, ↓reduceIte]
-            have hg2d : ¬ (2 < d.val) := g2
-            have hg3d : ¬ (3 < d.val) := by omega
-            by_cases g2z : h2 ≠ 0#usize
-            · have hc : (h2 != 0#usize) = true := by simp [g2z]
-              simp only [hc, ↓reduceIte]; exact h2_bad (by simp only [hg2d, ↓reduceIte]; intro hz; apply g2z; exact UScalar.eq_of_val_eq hz)
-            have h2eq : h2 = 0#usize := Classical.not_not.mp g2z
-            have hc2 : (h2 != 0#usize) = false := by rw [h2eq]; rfl
-            simp only [hc2, Bool.false_eq_true, ↓reduceIte]
-            have ph2 : if 2 < d.val then 1 ≤ h2.val ∧ h2.val ≤ 40 else h2.val = 0 := by
-              simp only [hg2d, ↓reduceIte]; rw [h2eq]; rfl
-            have hg3 : ¬ (3#usize < d) := hg3d
-            simp only [hg3, ↓reduceIte]
+      have hh1 : h1.val = (v.val / 2 ^ 8) % 64 := by
+        have hs : i5.val = v.val / 2 ^ 8 := by rw [i5_post, Nat.shiftRight_eq_div_pow]
+        have hm : i6.val = i5.val % 64 := by rw [i6_post]; change (i5.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
+        scalar_tac
+      have hh2 : h2.val = (v.val / 2 ^ 14) % 64 := by
+        have hs : i7.val = v.val / 2 ^ 14 := by rw [i7_post, Nat.shiftRight_eq_div_pow]
+        have hm : i8.val = i7.val % 64 := by rw [i8_post]; change (i7.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
+        scalar_tac
+      have hh3 : h3.val = (v.val / 2 ^ 20) % 64 := by
+        have hs : i9.val = v.val / 2 ^ 20 := by rw [i9_post, Nat.shiftRight_eq_div_pow]
+        have hm : i10.val = i9.val % 64 := by rw [i10_post]; change (i9.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
+        scalar_tac
+      have htail : ∀ (ph0 : 1 ≤ h0.val ∧ h0.val ≤ 40)
+          (ph1 : if 1 < d.val then 1 ≤ h1.val ∧ h1.val ≤ 40 else h1.val = 0)
+          (ph2 : if 2 < d.val then 1 ≤ h2.val ∧ h2.val ≤ 40 else h2.val = 0)
+          (ph3 : if 3 < d.val then 1 ≤ h3.val ∧ h3.val ≤ 40 else h3.val = 0),
+          (do
+            let i11 ← h0 + h1
+            let i12 ← i11 + h2
+            let big_h ← i12 + h3
+            if big_h >= 8#usize then ok (big_h <= 40#usize)
+            else ok false) ⦃ r => r = true ↔ Pnorm ⦄ := by
+        intro ph0 ph1 ph2 ph3
+        have hb1 : h1.val ≤ 40 := by split at ph1 <;> omega
+        have hb2 : h2.val ≤ 40 := by split at ph2 <;> omega
+        have hb3 : h3.val ≤ 40 := by split at ph3 <;> omega
+        step; step; step
+        have hbh : big_h.val = h0.val + h1.val + h2.val + h3.val := by omega
+        by_cases c1 : big_h >= 8#usize
+        · simp only [c1, ↓reduceIte]
+          have hc1 : 8 ≤ big_h.val := c1
+          by_cases c2 : big_h <= 40#usize
+          · simp only [c2, decide_true]; apply htrue
+            have hc2 : big_h.val ≤ 40 := c2
+            refine ⟨hv26, ?_⟩
+            dsimp only
+            rw [← hd_val, ← hh0, ← hh1, ← hh2, ← hh3]
+            exact ⟨ph0, ph1, ph2, ph3, by omega, by omega⟩
+          · simp only [c2, decide_false]; apply hfalse; intro hP
+            have hc2 : 40 < big_h.val := Nat.lt_of_not_le c2
+            have := hP.2.2.2.2.2.2; omega
+        · simp only [c1, ↓reduceIte]; apply hfalse; intro hP
+          have hc1 : big_h.val < 8 := Nat.lt_of_not_le c1
+          have := hP.2.2.2.2.2.1; omega
+      by_cases g0a : h0 < 1#usize
+      · simp only [g0a, ↓reduceIte]; apply hfalse; intro hP; have : h0.val < 1 := g0a; have := hP.2.1; omega
+      simp only [g0a, ↓reduceIte]
+      by_cases g0b : h0 > 40#usize
+      · simp only [g0b, ↓reduceIte]; apply hfalse; intro hP; have : 40 < h0.val := g0b; have := hP.2.1; omega
+      simp only [g0b, ↓reduceIte]
+      have ph0 : 1 ≤ h0.val ∧ h0.val ≤ 40 := ⟨Nat.le_of_not_lt g0a, Nat.le_of_not_lt g0b⟩
+      have h1_bad : (¬ if 1 < d.val then 1 ≤ h1.val ∧ h1.val ≤ 40 else h1.val = 0) →
+          (ok false : Result Bool) ⦃ r => r = true ↔ Pnorm ⦄ := fun h => by
+        apply hfalse; intro hP; apply h; rw [hd_val, hh1]; exact hP.2.2.1
+      have h2_bad : (¬ if 2 < d.val then 1 ≤ h2.val ∧ h2.val ≤ 40 else h2.val = 0) →
+          (ok false : Result Bool) ⦃ r => r = true ↔ Pnorm ⦄ := fun h => by
+        apply hfalse; intro hP; apply h; rw [hd_val, hh2]; exact hP.2.2.2.1
+      have h3_bad : (¬ if 3 < d.val then 1 ≤ h3.val ∧ h3.val ≤ 40 else h3.val = 0) →
+          (ok false : Result Bool) ⦃ r => r = true ↔ Pnorm ⦄ := fun h => by
+        apply hfalse; intro hP; apply h; rw [hd_val, hh3]; exact hP.2.2.2.2.1
+      by_cases g1 : 1#usize < d
+      · simp only [g1, ↓reduceIte]
+        have hg1d : 1 < d.val := g1
+        by_cases g1a : h1 < 1#usize
+        · simp only [g1a, ↓reduceIte]; exact h1_bad (by have : h1.val < 1 := g1a; simp only [hg1d, ↓reduceIte]; omega)
+        simp only [g1a, ↓reduceIte]
+        by_cases g1b : h1 > 40#usize
+        · simp only [g1b, ↓reduceIte]; exact h1_bad (by have : 40 < h1.val := g1b; simp only [hg1d, ↓reduceIte]; omega)
+        simp only [g1b, ↓reduceIte]
+        have ph1 : if 1 < d.val then 1 ≤ h1.val ∧ h1.val ≤ 40 else h1.val = 0 := by
+          simp only [hg1d, ↓reduceIte]; exact ⟨Nat.le_of_not_lt g1a, Nat.le_of_not_lt g1b⟩
+        by_cases g2 : 2#usize < d
+        · simp only [g2, ↓reduceIte]
+          have hg2d : 2 < d.val := g2
+          by_cases g2a : h2 < 1#usize
+          · simp only [g2a, ↓reduceIte]; exact h2_bad (by have : h2.val < 1 := g2a; simp only [hg2d, ↓reduceIte]; omega)
+          simp only [g2a, ↓reduceIte]
+          by_cases g2b : h2 > 40#usize
+          · simp only [g2b, ↓reduceIte]; exact h2_bad (by have : 40 < h2.val := g2b; simp only [hg2d, ↓reduceIte]; omega)
+          simp only [g2b, ↓reduceIte]
+          have ph2 : if 2 < d.val then 1 ≤ h2.val ∧ h2.val ≤ 40 else h2.val = 0 := by
+            simp only [hg2d, ↓reduceIte]; exact ⟨Nat.le_of_not_lt g2a, Nat.le_of_not_lt g2b⟩
+          by_cases g3 : 3#usize < d
+          · simp only [g3, ↓reduceIte]
+            have hg3d : 3 < d.val := g3
+            by_cases g3a : h3 < 1#usize
+            · simp only [g3a, ↓reduceIte]; exact h3_bad (by have : h3.val < 1 := g3a; simp only [hg3d, ↓reduceIte]; omega)
+            simp only [g3a, ↓reduceIte]
+            by_cases g3b : h3 > 40#usize
+            · simp only [g3b, ↓reduceIte]; exact h3_bad (by have : 40 < h3.val := g3b; simp only [hg3d, ↓reduceIte]; omega)
+            simp only [g3b, ↓reduceIte]
+            exact htail ph0 ph1 ph2 (by simp only [hg3d, ↓reduceIte]; exact ⟨Nat.le_of_not_lt g3a, Nat.le_of_not_lt g3b⟩)
+          · simp only [g3, ↓reduceIte]
+            have hg3d : ¬ (3 < d.val) := g3
             by_cases g3z : h3 ≠ 0#usize
             · have hc : (h3 != 0#usize) = true := by simp [g3z]
               simp only [hc, ↓reduceIte]; exact h3_bad (by simp only [hg3d, ↓reduceIte]; intro hz; apply g3z; exact UScalar.eq_of_val_eq hz)
             have h3eq : h3 = 0#usize := Classical.not_not.mp g3z
-            have hc3 : (h3 != 0#usize) = false := by rw [h3eq]; rfl
-            simp only [hc3, Bool.false_eq_true, ↓reduceIte]
+            have hc : (h3 != 0#usize) = false := by rw [h3eq]; rfl
+            simp only [hc, Bool.false_eq_true, ↓reduceIte]
             exact htail ph0 ph1 ph2 (by simp only [hg3d, ↓reduceIte]; rw [h3eq]; rfl)
-        · simp only [g1, ↓reduceIte]
-          have hg1d : ¬ (1 < d.val) := g1
-          have hg2d : ¬ (2 < d.val) := by omega
+        · simp only [g2, ↓reduceIte]
+          have hg2d : ¬ (2 < d.val) := g2
           have hg3d : ¬ (3 < d.val) := by omega
-          by_cases g1z : h1 ≠ 0#usize
-          · have hc : (h1 != 0#usize) = true := by simp [g1z]
-            simp only [hc, ↓reduceIte]; exact h1_bad (by simp only [hg1d, ↓reduceIte]; intro hz; apply g1z; exact UScalar.eq_of_val_eq hz)
-          have h1eq : h1 = 0#usize := Classical.not_not.mp g1z
-          have hc1 : (h1 != 0#usize) = false := by rw [h1eq]; rfl
-          simp only [hc1, Bool.false_eq_true, ↓reduceIte]
-          have ph1 : if 1 < d.val then 1 ≤ h1.val ∧ h1.val ≤ 40 else h1.val = 0 := by
-            simp only [hg1d, ↓reduceIte]; rw [h1eq]; rfl
-          have hg2 : ¬ (2#usize < d) := hg2d
-          have hg3 : ¬ (3#usize < d) := hg3d
-          simp only [hg2, ↓reduceIte]
           by_cases g2z : h2 ≠ 0#usize
           · have hc : (h2 != 0#usize) = true := by simp [g2z]
             simp only [hc, ↓reduceIte]; exact h2_bad (by simp only [hg2d, ↓reduceIte]; intro hz; apply g2z; exact UScalar.eq_of_val_eq hz)
@@ -401,6 +327,7 @@ theorem two_layer_validate_shape4_iff (b4 : Array Std.U8 4#usize) :
           simp only [hc2, Bool.false_eq_true, ↓reduceIte]
           have ph2 : if 2 < d.val then 1 ≤ h2.val ∧ h2.val ≤ 40 else h2.val = 0 := by
             simp only [hg2d, ↓reduceIte]; rw [h2eq]; rfl
+          have hg3 : ¬ (3#usize < d) := hg3d
           simp only [hg3, ↓reduceIte]
           by_cases g3z : h3 ≠ 0#usize
           · have hc : (h3 != 0#usize) = true := by simp [g3z]
@@ -409,14 +336,45 @@ theorem two_layer_validate_shape4_iff (b4 : Array Std.U8 4#usize) :
           have hc3 : (h3 != 0#usize) = false := by rw [h3eq]; rfl
           simp only [hc3, Bool.false_eq_true, ↓reduceIte]
           exact htail ph0 ph1 ph2 (by simp only [hg3d, ↓reduceIte]; rw [h3eq]; rfl)
+      · simp only [g1, ↓reduceIte]
+        have hg1d : ¬ (1 < d.val) := g1
+        have hg2d : ¬ (2 < d.val) := by omega
+        have hg3d : ¬ (3 < d.val) := by omega
+        by_cases g1z : h1 ≠ 0#usize
+        · have hc : (h1 != 0#usize) = true := by simp [g1z]
+          simp only [hc, ↓reduceIte]; exact h1_bad (by simp only [hg1d, ↓reduceIte]; intro hz; apply g1z; exact UScalar.eq_of_val_eq hz)
+        have h1eq : h1 = 0#usize := Classical.not_not.mp g1z
+        have hc1 : (h1 != 0#usize) = false := by rw [h1eq]; rfl
+        simp only [hc1, Bool.false_eq_true, ↓reduceIte]
+        have ph1 : if 1 < d.val then 1 ≤ h1.val ∧ h1.val ≤ 40 else h1.val = 0 := by
+          simp only [hg1d, ↓reduceIte]; rw [h1eq]; rfl
+        have hg2 : ¬ (2#usize < d) := hg2d
+        have hg3 : ¬ (3#usize < d) := hg3d
+        simp only [hg2, ↓reduceIte]
+        by_cases g2z : h2 ≠ 0#usize
+        · have hc : (h2 != 0#usize) = true := by simp [g2z]
+          simp only [hc, ↓reduceIte]; exact h2_bad (by simp only [hg2d, ↓reduceIte]; intro hz; apply g2z; exact UScalar.eq_of_val_eq hz)
+        have h2eq : h2 = 0#usize := Classical.not_not.mp g2z
+        have hc2 : (h2 != 0#usize) = false := by rw [h2eq]; rfl
+        simp only [hc2, Bool.false_eq_true, ↓reduceIte]
+        have ph2 : if 2 < d.val then 1 ≤ h2.val ∧ h2.val ≤ 40 else h2.val = 0 := by
+          simp only [hg2d, ↓reduceIte]; rw [h2eq]; rfl
+        simp only [hg3, ↓reduceIte]
+        by_cases g3z : h3 ≠ 0#usize
+        · have hc : (h3 != 0#usize) = true := by simp [g3z]
+          simp only [hc, ↓reduceIte]; exact h3_bad (by simp only [hg3d, ↓reduceIte]; intro hz; apply g3z; exact UScalar.eq_of_val_eq hz)
+        have h3eq : h3 = 0#usize := Classical.not_not.mp g3z
+        have hc3 : (h3 != 0#usize) = false := by rw [h3eq]; rfl
+        simp only [hc3, Bool.false_eq_true, ↓reduceIte]
+        exact htail ph0 ph1 ph2 (by simp only [hg3d, ↓reduceIte]; rw [h3eq]; rfl)
   step with hmain as ⟨r, hr⟩
   have hr' : r = true ↔ Pnorm := by
     rw [hr]; dsimp only [Pnorm]
     constructor
-    · rintro ⟨a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10⟩
-      exact ⟨a0, a1, ⟨a2, a3⟩, a4, a5, a6, a7, a8, a9, a10⟩
-    · rintro ⟨a0, a1, ⟨a2, a3⟩, a4, a5, a6, a7, a8, a9, a10⟩
-      exact ⟨a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10⟩
+    · rintro ⟨a0, a2, a3, a4, a5, a6, a7, a8⟩
+      exact ⟨a0, ⟨a2, a3⟩, a4, a5, a6, a7, a8⟩
+    · rintro ⟨a0, ⟨a2, a3⟩, a4, a5, a6, a7, a8⟩
+      exact ⟨a0, a2, a3, a4, a5, a6, a7, a8⟩
   have hnorm : r = true ↔ BlincsAccordBridge.NormativeShape4Valid (array4ToBytes b4) :=
     hr'.trans hnorm_iff.symm
   exact ⟨hnorm.trans hode.symm, hnorm⟩
@@ -426,14 +384,14 @@ private theorem u32_shl_const (x s : Nat) (h : x * 2 ^ s < 2 ^ 32) :
   rw [Nat.shiftLeft_eq, U32.size_eq]; exact Nat.mod_eq_of_lt h
 
 private theorem core_default_toLEBytes :
-    (0x001c410e#u32).bv.toLEBytes = [0x0e#8, 0x41#8, 0x1c#8, 0x00#8] := by
+    (0x00038a26#u32).bv.toLEBytes = [0x26#8, 0x8a#8, 0x03#8, 0x00#8] := by
   apply List.ext_getElem (by simp)
   intro i hi1 hi2
   apply BitVec.eq_of_getLsbD_eq; intro j hj
-  have hlen : (0x001c410e#u32).bv.toLEBytes.length = 4 := by simp
+  have hlen : (0x00038a26#u32).bv.toLEBytes.length = 4 := by simp
   have hw : UScalarTy.U32.numBits = 32 := rfl
-  have htb : ((0x001c410e#u32).bv.toLEBytes[i]'hi1).getLsbD j =
-      ((0x001c410e#u32).bv.toLEBytes[i]'hi1).testBit j := rfl
+  have htb : ((0x00038a26#u32).bv.toLEBytes[i]'hi1).getLsbD j =
+      ((0x00038a26#u32).bv.toLEBytes[i]'hi1).testBit j := rfl
   rw [htb, BitVec.toLEBytes_getElem_testBit _ _ _ hi1 ⟨hj, by omega⟩]
   have h4 : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
   have h8 : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 := by omega
@@ -442,12 +400,12 @@ private theorem core_default_toLEBytes :
 
 private theorem pack_core_default_exact :
     shape.Shape.pack_bytes
-      { d := 3#usize, heights := Array.make 4#usize [8#u8, 8#u8, 14#u8, 0#u8],
-        a := 11#usize, h_total := 30#usize }
-      ⦃ p => p = Array.make 4#usize [0x0e#u8, 0x41#u8, 0x1c#u8, 0x00#u8] ⦄ := by
+      { d := 3#usize, heights := Array.make 4#usize [9#u8, 10#u8, 14#u8, 0#u8],
+        h_total := 33#usize }
+      ⦃ p => p = Array.make 4#usize [0x26#u8, 0x8a#u8, 0x03#u8, 0x00#u8] ⦄ := by
   unfold shape.Shape.pack_bytes shape.Shape.pack_bytes_unchecked
   repeat step
-  have hv1 : v = 0x001c410e#u32 := UScalar.eq_of_val_eq (by
+  have hv1 : v = 0x00038a26#u32 := UScalar.eq_of_val_eq (by
     have hcast_u8 : ∀ (x : Std.U8), (UScalar.cast .U32 x).val = x.val := fun x => by
       rw [UScalar.cast_val_eq]; exact Nat.mod_eq_of_lt (lt_trans x.hBounds (by decide))
     have hcast_usize : ∀ (x : Std.Usize), x.val < 2 ^ 32 → (UScalar.cast .U32 x).val = x.val := fun x hx => by
@@ -455,118 +413,88 @@ private theorem pack_core_default_exact :
     have hi0 : i.val = 3 := by rw [i_post, hcast_usize _ (by decide)]; rfl
     have hi1 : i1.val = 2 := by rw [i1_post, hi0]
     have ha : i2.val = 2 := by rw [i2_post]; change (i1.val &&& 3) = 2; rw [hi1]; rfl
-    have h3 : i3.val = 3 := by
-      rw [i3_post]
-      have hbv : (core.num.Usize.wrapping_sub 11#usize 8#usize).bv = (11#usize).bv - (8#usize).bv :=
-        core.num.Usize.wrapping_sub_bv_eq 11#usize 8#usize
-      change (core.num.Usize.wrapping_sub 11#usize 8#usize).bv.toNat = 3
-      rw [hbv, BitVec.toNat_sub]
-      have hsz : 11 < 2 ^ System.Platform.numBits := by
-        have h4 : 11 < 2 ^ 4 := by decide
-        have hbits : 4 ≤ System.Platform.numBits := by
-          rcases System.Platform.numBits_eq with h | h <;> rw [h] <;> decide
-        exact lt_of_lt_of_le h4 (Nat.pow_le_pow_right (by decide) hbits)
-      have h11 : (11#usize).bv.toNat = 11 := by change (11#usize).val = 11; scalar_tac
-      have h8 : (8#usize).bv.toNat = 8 := by change (8#usize).val = 8; scalar_tac
-      rw [h11, h8]
-      have : 2 ^ System.Platform.numBits - 8 + 11 = 2 ^ System.Platform.numBits + 3 := by omega
-      rw [this, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
-    have h4 : i4.val = 3 := by rw [i4_post, hcast_usize _ (by omega), h3]
-    have h5 : i5.val = 3 := by rw [i5_post]; change (i4.val &&& 7) = 3; rw [h4]; rfl
-    have hb : i6.val = 12 := by rw [i6_post, h5, u32_shl_const 3 2 (by decide)]; decide
-    have hc : i7.val = 14 := by rw [i7_post]; change (i2.val ||| i6.val) = 14; rw [ha, hb]; rfl
-    have h8 : i8.val = 8 := by rw [i8_post]; rfl
-    have h9 : i9.val = 8 := by rw [i9_post, hcast_u8, h8]
-    have h10 : i10.val = 8 := by rw [i10_post]; change (i9.val &&& 63) = 8; rw [h9]; rfl
-    have hd : i11.val = 256 := by rw [i11_post, h10, u32_shl_const 8 5 (by decide)]; decide
-    have he : i12.val = 270 := by rw [i12_post]; change (i7.val ||| i11.val) = 270; rw [hc, hd]; rfl
-    have h13 : i13.val = 8 := by rw [i13_post]; rfl
-    have h14 : i14.val = 8 := by rw [i14_post, hcast_u8, h13]
-    have h15 : i15.val = 8 := by rw [i15_post]; change (i14.val &&& 63) = 8; rw [h14]; rfl
-    have hf : i16.val = 16384 := by rw [i16_post, h15, u32_shl_const 8 11 (by decide)]; decide
-    have hg : i17.val = 16654 := by rw [i17_post]; change (i12.val ||| i16.val) = 16654; rw [he, hf]; rfl
-    have h18 : i18.val = 14 := by rw [i18_post]; rfl
-    have h19 : i19.val = 14 := by rw [i19_post, hcast_u8, h18]
-    have h20 : i20.val = 14 := by rw [i20_post]; change (i19.val &&& 63) = 14; rw [h19]; rfl
-    have hk : i21.val = 1835008 := by rw [i21_post, h20, u32_shl_const 14 17 (by decide)]; decide
-    have hl : i22.val = 1851662 := by rw [i22_post]; change (i17.val ||| i21.val) = 1851662; rw [hg, hk]; rfl
-    have h23 : i23.val = 0 := by rw [i23_post]; rfl
-    have h24 : i24.val = 0 := by rw [i24_post, hcast_u8, h23]
-    have h25 : i25.val = 0 := by rw [i25_post]; change (i24.val &&& 63) = 0; rw [h24]; rfl
-    have hm : i26.val = 0 := by rw [i26_post, h25, u32_shl_const 0 23 (by decide)]; decide
-    rw [v_post]; change (i22.val ||| i26.val) = 0x001c410e; rw [hl, hm]; rfl)
+    have h3 : i3.val = 9 := by rw [i3_post]; rfl
+    have h4 : i4.val = 9 := by rw [i4_post, hcast_u8, h3]
+    have h5 : i5.val = 9 := by rw [i5_post]; change (i4.val &&& 63) = 9; rw [h4]; rfl
+    have hb : i6.val = 36 := by rw [i6_post, h5, u32_shl_const 9 2 (by decide)]; decide
+    have hc : i7.val = 38 := by rw [i7_post]; change (i2.val ||| i6.val) = 38; rw [ha, hb]; rfl
+    have h8 : i8.val = 10 := by rw [i8_post]; rfl
+    have h9 : i9.val = 10 := by rw [i9_post, hcast_u8, h8]
+    have h10 : i10.val = 10 := by rw [i10_post]; change (i9.val &&& 63) = 10; rw [h9]; rfl
+    have hd : i11.val = 2560 := by rw [i11_post, h10, u32_shl_const 10 8 (by decide)]; decide
+    have he : i12.val = 2598 := by rw [i12_post]; change (i7.val ||| i11.val) = 2598; rw [hc, hd]; rfl
+    have h13 : i13.val = 14 := by rw [i13_post]; rfl
+    have h14 : i14.val = 14 := by rw [i14_post, hcast_u8, h13]
+    have h15 : i15.val = 14 := by rw [i15_post]; change (i14.val &&& 63) = 14; rw [h14]; rfl
+    have hf : i16.val = 229376 := by rw [i16_post, h15, u32_shl_const 14 14 (by decide)]; decide
+    have hg : i17.val = 231974 := by rw [i17_post]; change (i12.val ||| i16.val) = 231974; rw [he, hf]; rfl
+    have h18 : i18.val = 0 := by rw [i18_post]; rfl
+    have h19 : i19.val = 0 := by rw [i19_post, hcast_u8, h18]
+    have h20 : i20.val = 0 := by rw [i20_post]; change (i19.val &&& 63) = 0; rw [h19]; rfl
+    have hk : i21.val = 0 := by rw [i21_post, h20, u32_shl_const 0 20 (by decide)]; decide
+    rw [v_post]; change (i17.val ||| i21.val) = 0x00038a26; rw [hg, hk]; rfl)
   rw [hv1, Array.eq_iff]
-  have hle : (core.num.U32.to_le_bytes 0x001c410e#u32).val =
-      (0x001c410e#u32).bv.toLEBytes.map (@UScalar.mk UScalarTy.U8) := by
-    have hs := core.num.U32.to_le_bytes.step_spec 0x001c410e#u32
+  have hle : (core.num.U32.to_le_bytes 0x00038a26#u32).val =
+      (0x00038a26#u32).bv.toLEBytes.map (@UScalar.mk UScalarTy.U8) := by
+    have hs := core.num.U32.to_le_bytes.step_spec 0x00038a26#u32
     simp only [lift, Std.WP.spec_ok] at hs; exact hs
   rw [hle, Array.make_val, core_default_toLEBytes]; rfl
 
-/-- Theorem 2 (Core Default `[8, 8, 14] a=11 H=30` End-to-End Unpack, Size & Roundtrip):
+/-- Theorem 2 (Core Default `[9, 10, 14] H=33` End-to-End Unpack, Size & Roundtrip):
     Both Rust (`Shape::unpack_bytes`) AND Ode ELF64 (`validate_shape4.o`) accept Core Default
-    `[0x0e, 0x41, 0x1c, 0x00]`, producing `sig_bytes = 6656`, `fors_sig_bytes = 3072`, and
-    exact round-trip `pack_bytes = [0x0e, 0x41, 0x1c, 0x00]`. -/
+    `[0x26, 0x8a, 0x03, 0x00]`, producing `sig_bytes = 6960` and exact round-trip `pack_bytes`. -/
 theorem two_layer_core_default_exact :
-    let core4 : Array Std.U8 4#usize := Array.make 4#usize [0x0e#u8, 0x41#u8, 0x1c#u8, 0x00#u8]
+    let core4 : Array Std.U8 4#usize := Array.make 4#usize [0x26#u8, 0x8a#u8, 0x03#u8, 0x00#u8]
     Accord.Obj_validate_shape4.f0 (array4ToBytes core4) = (1 : UInt64) ∧
     shape.Shape.unpack_bytes core4 ⦃ res =>
       ∃ s : shape.Shape, res = core.result.Result.Ok s ∧
-        s.d = 3#usize ∧ s.a = 11#usize ∧ s.h_total = 30#usize ∧
-        shape.Shape.sig_bytes s ⦃ sb => sb = 6656#usize ⦄ ∧
-        shape.Shape.fors_sig_bytes s ⦃ fb => fb = 3072#usize ⦄ ∧
+        s.d = 3#usize ∧ s.h_total = 33#usize ∧
+        shape.Shape.sig_bytes s ⦃ sb => sb = 6960#usize ⦄ ∧
         shape.Shape.pack_bytes s ⦃ p => p = core4 ⦄ ⦄ := by
   dsimp only
   refine ⟨BlincsAccordBridge.accord_validate_shape4_core_default, ?_⟩
-  have hval_spec := two_layer_validate_shape4_iff (Array.make 4#usize [0x0e#u8, 0x41#u8, 0x1c#u8, 0x00#u8])
+  have hval_spec := two_layer_validate_shape4_iff (Array.make 4#usize [0x26#u8, 0x8a#u8, 0x03#u8, 0x00#u8])
   unfold shape.Shape.unpack_bytes
   step with hval_spec as ⟨b, hb_ode, _⟩
   have hb_true : b = true := hb_ode.mpr BlincsAccordBridge.accord_validate_shape4_core_default
   subst hb_true
   simp only [↓reduceIte]
-  have hv : core.num.U32.from_le_bytes (Array.make 4#usize [0x0e#u8, 0x41#u8, 0x1c#u8, 0x00#u8]) = 0x001c410e#u32 := by
+  have hv : core.num.U32.from_le_bytes (Array.make 4#usize [0x26#u8, 0x8a#u8, 0x03#u8, 0x00#u8]) = 0x00038a26#u32 := by
     apply UScalar.eq_of_val_eq
     rw [from_le_bytes_u32_val]; rfl
   step with core.num.U32.from_le_bytes.step_spec as ⟨v0, hv0⟩
-  have hv_eq : v0 = 0x001c410e#u32 := UScalar.eq_of_val_eq (by change v0.bv.toNat = _; rw [hv0, ← hv]; rfl)
+  have hv_eq : v0 = 0x00038a26#u32 := UScalar.eq_of_val_eq (by change v0.bv.toNat = _; rw [hv0, ← hv]; rfl)
   subst hv_eq
   step*
-  · scalar_tac
-  · scalar_tac
-  · scalar_tac
-  · have hd3 : d = 3#usize := UScalar.eq_of_val_eq (by
-      have h0 : i.val = 2 := by rw [i_post]; decide
-      scalar_tac)
-    have ha11 : a = 11#usize := UScalar.eq_of_val_eq (by
-      have h2 : i2.val = 0x001c410e >>> 2 := i2_post
-      have h3 : i3.val = 3 := by rw [i3_post]; change (i2.val &&& 7) = 3; rw [h2]; rfl
-      scalar_tac)
-    have hh0 : i7 = 8#u8 := UScalar.eq_of_val_eq (by
-      have h5 : i5.val = 0x001c410e >>> 5 := i5_post
-      have h6 : i6.val = 8 := by rw [i6_post]; change (i5.val &&& 63) = 8; rw [h5]; rfl
-      scalar_tac)
-    have hh1 : i10 = 8#u8 := UScalar.eq_of_val_eq (by
-      have h8 : i8.val = 0x001c410e >>> 11 := i8_post
-      have h9 : i9.val = 8 := by rw [i9_post]; change (i8.val &&& 63) = 8; rw [h8]; rfl
-      scalar_tac)
-    have hh2 : i13 = 14#u8 := UScalar.eq_of_val_eq (by
-      have h11 : i11.val = 0x001c410e >>> 17 := i11_post
-      have h12 : i12.val = 14 := by rw [i12_post]; change (i11.val &&& 63) = 14; rw [h11]; rfl
-      scalar_tac)
-    have hh3 : i16 = 0#u8 := UScalar.eq_of_val_eq (by
-      have h14 : i14.val = 0x001c410e >>> 23 := i14_post
-      have h15 : i15.val = 0 := by rw [i15_post]; change (i14.val &&& 63) = 0; rw [h14]; rfl
-      scalar_tac)
-    have hht : h_total = 30#usize := UScalar.eq_of_val_eq (by
-      have e17 : i17 = 8#u8 := by rw [i17_post, hh0]; rfl
-      have e19 : i19 = 8#u8 := by rw [i19_post, hh1]; rfl
-      have e22 : i22 = 14#u8 := by rw [i22_post, hh2]; rfl
-      have e25 : i25 = 0#u8 := by rw [i25_post, hh3]; rfl
-      scalar_tac)
-    subst hd3; subst ha11; subst hh0; subst hh1; subst hh2; subst hh3; subst hht
-    refine ⟨_, rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩
-    · unfold shape.Shape.sig_bytes; step*
-    · unfold shape.Shape.fors_sig_bytes; step*
-    · exact pack_core_default_exact
+  have hd3 : d = 3#usize := UScalar.eq_of_val_eq (by
+    have h0 : i.val = 2 := by rw [i_post]; decide
+    scalar_tac)
+  have hh0 : i4 = 9#u8 := UScalar.eq_of_val_eq (by
+    have h2 : i2.val = 0x00038a26 >>> 2 := i2_post
+    have h3 : i3.val = 9 := by rw [i3_post]; change (i2.val &&& 63) = 9; rw [h2]; rfl
+    scalar_tac)
+  have hh1 : i7 = 10#u8 := UScalar.eq_of_val_eq (by
+    have h5 : i5.val = 0x00038a26 >>> 8 := i5_post
+    have h6 : i6.val = 10 := by rw [i6_post]; change (i5.val &&& 63) = 10; rw [h5]; rfl
+    scalar_tac)
+  have hh2 : i10 = 14#u8 := UScalar.eq_of_val_eq (by
+    have h8 : i8.val = 0x00038a26 >>> 14 := i8_post
+    have h9 : i9.val = 14 := by rw [i9_post]; change (i8.val &&& 63) = 14; rw [h8]; rfl
+    scalar_tac)
+  have hh3 : i13 = 0#u8 := UScalar.eq_of_val_eq (by
+    have h11 : i11.val = 0x00038a26 >>> 20 := i11_post
+    have h12 : i12.val = 0 := by rw [i12_post]; change (i11.val &&& 63) = 0; rw [h11]; rfl
+    scalar_tac)
+  have hht : h_total = 33#usize := UScalar.eq_of_val_eq (by
+    have e14 : i14 = 9#u8 := by rw [i14_post, hh0]; rfl
+    have e16 : i16 = 10#u8 := by rw [i16_post, hh1]; rfl
+    have e19 : i19 = 14#u8 := by rw [i19_post, hh2]; rfl
+    have e22 : i22 = 0#u8 := by rw [i22_post, hh3]; rfl
+    scalar_tac)
+  subst hd3; subst hh0; subst hh1; subst hh2; subst hh3; subst hht
+  refine ⟨_, rfl, rfl, rfl, ?_, ?_⟩
+  · unfold shape.Shape.sig_bytes shape.FORS_TOTAL_BYTES; step*
+  · exact pack_core_default_exact
 
 -- Helper lemmas: bitwise OR of disjoint bitfields in `Std.U64` equals exact integer addition!
 
@@ -776,89 +704,68 @@ theorem rust_t_kdf_spec (dom tag : Std.U64)
   rw [hassoc]
   exact u64_tweak51_close i2 _ 13 (by decide) hhi hlo
 
-theorem rust_t_fors_prf_spec (a : Std.Usize) (j_slot : Std.U64) (ti grp : Std.Usize)
-    (ha : 8 ≤ a.val ∧ a.val ≤ 13) (hj : j_slot.val < 2 ^ (52 - a.val))
-    (hti : ti.val < 16) (hgrp : grp.val < 2 ^ a.val) :
-    shape.t_fors_prf a j_slot ti grp ⦃ t => t.val < 2 ^ 58 ∧ t.val / 2 ^ 56 = 1 ⦄ := by
+theorem rust_t_fors_prf_spec (j_slot : Std.U64) (ti pair : Std.Usize)
+    (hj : j_slot.val < 2 ^ 40) (hti : ti.val < 16) (hpair : pair.val < 128) :
+    shape.t_fors_prf j_slot ti pair ⦃ t => t.val < 2 ^ 58 ∧ t.val / 2 ^ 56 = 1 ⦄ := by
   unfold shape.t_fors_prf
   step*
   have hhi : i.val = 1 * 2 ^ 56 := by rw [i_post, u64_shl_val_eq _ 56 (by decide)]
-  have hj1 : i1.val < 2 ^ (56 - a.val) := by
-    have hpow : 2 ^ (52 - a.val) * 2 ^ 4 = 2 ^ (56 - a.val) := by rw [← Nat.pow_add]; congr 1; omega
-    have hle : j_slot.val * 2 ^ 4 < 2 ^ (56 - a.val) := by
-      rw [← hpow]; exact Nat.mul_lt_mul_of_pos_right hj (by decide)
-    have hlt64 : j_slot.val * 2 ^ 4 < 2 ^ 64 := lt_trans hle (Nat.pow_lt_pow_right (by decide) (by omega))
-    rw [i1_post, u64_shl_val_eq _ 4 hlt64]; exact hle
-  have hi3 : i3.val < 2 ^ (56 - a.val) := by
-    rw [i3_post]; exact u64_or_lt_pow i1 i2 (56 - a.val) hj1 (by
-      have : 16 ≤ 2 ^ (56 - a.val) := by
-        rw [show (16 : Nat) = 2 ^ 4 by decide]; exact Nat.pow_le_pow_right (by decide) (by omega)
-      scalar_tac)
+  have hi1 : i1.val < 2 ^ 56 := by
+    have hmul : j_slot.val * 2 ^ 15 < 2 ^ 56 := by omega
+    rw [i1_post, u64_shl_val_eq _ 15 (lt_trans hmul (by decide))]; exact hmul
   have hi4 : i4.val < 2 ^ 56 := by
-    have hmul : i3.val * 2 ^ a.val < 2 ^ 56 := by
-      have hp : 2 ^ (56 - a.val) * 2 ^ a.val = 2 ^ 56 := by rw [← Nat.pow_add, Nat.sub_add_cancel (by omega)]
-      rw [← hp]; exact Nat.mul_lt_mul_of_pos_right hi3 (Nat.two_pow_pos _)
-    rw [i4_post, u64_shl_val_eq _ a.val (lt_trans hmul (by decide))]; exact hmul
-  have hi5 : i5.val < 2 ^ 56 := lt_trans (by scalar_tac : i5.val < 2 ^ a.val) (Nat.pow_lt_pow_right (by decide) (by omega))
-  exact u64_tweak56_close i i6 1 (by decide) hhi (by rw [i6_post]; exact u64_or_lt_pow i4 i5 56 hi4 hi5)
+    have hmul : i3.val * 2 ^ 11 < 2 ^ 56 := by scalar_tac
+    rw [i4_post, u64_shl_val_eq _ 11 (lt_trans hmul (by decide))]; exact hmul
+  have hi6 : i6.val < 2 ^ 56 := by scalar_tac
+  have hlo : (i1 ||| i4 ||| i6).val < 2 ^ 56 :=
+    u64_or_lt_pow (i1 ||| i4) i6 56 (u64_or_lt_pow i1 i4 56 hi1 hi4) hi6
+  have hassoc : (i5 ||| i6).val = (i ||| (i1 ||| i4 ||| i6)).val := by
+    simp only [u64_or_val, i5_post, i2_post, Nat.lor_assoc]
+  rw [hassoc]
+  exact u64_tweak56_close i _ 1 (by decide) hhi hlo
 
-theorem rust_t_fors_leaf_spec (a : Std.Usize) (j_slot : Std.U64) (ti idx : Std.Usize)
-    (ha : 8 ≤ a.val ∧ a.val ≤ 13) (hj : j_slot.val < 2 ^ (52 - a.val))
-    (hti : ti.val < 16) (hidx : idx.val < 2 ^ a.val) :
-    shape.t_fors_leaf a j_slot ti idx ⦃ t => t.val < 2 ^ 58 ∧ t.val / 2 ^ 56 = 2 ⦄ := by
+theorem rust_t_fors_leaf_spec (j_slot : Std.U64) (ti g : Std.Usize)
+    (hj : j_slot.val < 2 ^ 40) (hti : ti.val < 16) (hg : g.val < 256) :
+    shape.t_fors_leaf j_slot ti g ⦃ t => t.val < 2 ^ 58 ∧ t.val / 2 ^ 56 = 2 ⦄ := by
   unfold shape.t_fors_leaf
   step*
   have hhi : i.val = 2 * 2 ^ 56 := by rw [i_post, u64_shl_val_eq _ 56 (by decide)]
-  have hj1 : i1.val < 2 ^ (56 - a.val) := by
-    have hpow : 2 ^ (52 - a.val) * 2 ^ 4 = 2 ^ (56 - a.val) := by rw [← Nat.pow_add]; congr 1; omega
-    have hle : j_slot.val * 2 ^ 4 < 2 ^ (56 - a.val) := by
-      rw [← hpow]; exact Nat.mul_lt_mul_of_pos_right hj (by decide)
-    have hlt64 : j_slot.val * 2 ^ 4 < 2 ^ 64 := lt_trans hle (Nat.pow_lt_pow_right (by decide) (by omega))
-    rw [i1_post, u64_shl_val_eq _ 4 hlt64]; exact hle
-  have hi3 : i3.val < 2 ^ (56 - a.val) := by
-    rw [i3_post]; exact u64_or_lt_pow i1 i2 (56 - a.val) hj1 (by
-      have : 16 ≤ 2 ^ (56 - a.val) := by
-        rw [show (16 : Nat) = 2 ^ 4 by decide]; exact Nat.pow_le_pow_right (by decide) (by omega)
-      scalar_tac)
+  have hi1 : i1.val < 2 ^ 56 := by
+    have hmul : j_slot.val * 2 ^ 15 < 2 ^ 56 := by omega
+    rw [i1_post, u64_shl_val_eq _ 15 (lt_trans hmul (by decide))]; exact hmul
   have hi4 : i4.val < 2 ^ 56 := by
-    have hmul : i3.val * 2 ^ a.val < 2 ^ 56 := by
-      have hp : 2 ^ (56 - a.val) * 2 ^ a.val = 2 ^ 56 := by rw [← Nat.pow_add, Nat.sub_add_cancel (by omega)]
-      rw [← hp]; exact Nat.mul_lt_mul_of_pos_right hi3 (Nat.two_pow_pos _)
-    rw [i4_post, u64_shl_val_eq _ a.val (lt_trans hmul (by decide))]; exact hmul
-  have hi5 : i5.val < 2 ^ 56 := lt_trans (by scalar_tac : i5.val < 2 ^ a.val) (Nat.pow_lt_pow_right (by decide) (by omega))
-  exact u64_tweak56_close i i6 2 (by decide) hhi (by rw [i6_post]; exact u64_or_lt_pow i4 i5 56 hi4 hi5)
+    have hmul : i3.val * 2 ^ 11 < 2 ^ 56 := by scalar_tac
+    rw [i4_post, u64_shl_val_eq _ 11 (lt_trans hmul (by decide))]; exact hmul
+  have hi6 : i6.val < 2 ^ 56 := by scalar_tac
+  have hlo : (i1 ||| i4 ||| i6).val < 2 ^ 56 :=
+    u64_or_lt_pow (i1 ||| i4) i6 56 (u64_or_lt_pow i1 i4 56 hi1 hi4) hi6
+  have hassoc : (i5 ||| i6).val = (i ||| (i1 ||| i4 ||| i6)).val := by
+    simp only [u64_or_val, i5_post, i2_post, Nat.lor_assoc]
+  rw [hassoc]
+  exact u64_tweak56_close i _ 2 (by decide) hhi hlo
 
-theorem rust_t_fors_node_spec (a : Std.Usize) (j_slot : Std.U64) (ti h : Std.Usize) (u : Std.U64)
-    (ha : 8 ≤ a.val ∧ a.val ≤ 13) (hj : j_slot.val < 2 ^ (52 - a.val))
-    (hti : ti.val < 16) (hh : 1 ≤ h.val ∧ h.val ≤ a.val) (hu : u.val < 2 ^ (a.val - h.val)) :
-    shape.t_fors_node a j_slot ti h u ⦃ t => t.val < 2 ^ 58 ∧ t.val / 2 ^ 56 = 3 ⦄ := by
+theorem rust_t_fors_node_spec (j_slot : Std.U64) (ti h : Std.Usize) (u : Std.U64)
+    (hj : j_slot.val < 2 ^ 40) (hti : ti.val < 16) (hh : 1 ≤ h.val ∧ h.val ≤ 4) (hu : u.val < 64) :
+    shape.t_fors_node j_slot ti h u ⦃ t => t.val < 2 ^ 58 ∧ t.val / 2 ^ 56 = 3 ⦄ := by
   unfold shape.t_fors_node
   step*
-  have hhi : i2.val = 3 * 2 ^ 56 := by rw [i2_post, u64_shl_val_eq _ 56 (by decide)]
-  have hj3 : i3.val < 2 ^ (56 - a.val) := by
-    have hpow : 2 ^ (52 - a.val) * 2 ^ 4 = 2 ^ (56 - a.val) := by rw [← Nat.pow_add]; congr 1; omega
-    have hle : j_slot.val * 2 ^ 4 < 2 ^ (56 - a.val) := by
-      rw [← hpow]; exact Nat.mul_lt_mul_of_pos_right hj (by decide)
-    have hlt64 : j_slot.val * 2 ^ 4 < 2 ^ 64 := lt_trans hle (Nat.pow_lt_pow_right (by decide) (by omega))
-    rw [i3_post, u64_shl_val_eq _ 4 hlt64]; exact hle
-  have hi5 : i5.val < 2 ^ (56 - a.val) := by
-    rw [i5_post]; exact u64_or_lt_pow i3 i4 (56 - a.val) hj3 (by
-      have : 16 ≤ 2 ^ (56 - a.val) := by
-        rw [show (16 : Nat) = 2 ^ 4 by decide]; exact Nat.pow_le_pow_right (by decide) (by omega)
-      scalar_tac)
-  have hi6 : i6.val < 2 ^ 56 := by
-    have hmul : i5.val * 2 ^ a.val < 2 ^ 56 := by
-      have hp : 2 ^ (56 - a.val) * 2 ^ a.val = 2 ^ 56 := by rw [← Nat.pow_add, Nat.sub_add_cancel (by omega)]
-      rw [← hp]; exact Nat.mul_lt_mul_of_pos_right hi5 (Nat.two_pow_pos _)
-    rw [i6_post, u64_shl_val_eq _ a.val (lt_trans hmul (by decide))]; exact hmul
-  have hpow_le : 2 ^ (a.val - h.val) < 2 ^ 56 := Nat.pow_lt_pow_right (by decide) (by omega)
-  have hheap : heap_slot.val < 2 ^ 56 := by
-    rw [heap_slot_post]
-    refine u64_or_lt_pow i1 u 56 ?_ (lt_trans hu hpow_le)
-    rw [i1_post, u64_shl_val_eq _ i.val (by
-      have : 2 ^ i.val < 2 ^ 56 := Nat.pow_lt_pow_right (by decide) (by omega); omega)]
-    simpa [i_post] using hpow_le
-  exact u64_tweak56_close i2 i7 3 (by decide) hhi (by rw [i7_post]; exact u64_or_lt_pow i6 heap_slot 56 hi6 hheap)
+  have hhi : i.val = 3 * 2 ^ 56 := by rw [i_post, u64_shl_val_eq _ 56 (by decide)]
+  have hi1 : i1.val < 2 ^ 56 := by
+    have hmul : j_slot.val * 2 ^ 16 < 2 ^ 56 := by omega
+    rw [i1_post, u64_shl_val_eq _ 16 (lt_trans hmul (by decide))]; exact hmul
+  have hi4 : i4.val < 2 ^ 56 := by
+    have hmul : i3.val * 2 ^ 12 < 2 ^ 56 := by scalar_tac
+    rw [i4_post, u64_shl_val_eq _ 12 (lt_trans hmul (by decide))]; exact hmul
+  have hi7 : i7.val < 2 ^ 56 := by
+    have hmul : i6.val * 2 ^ 9 < 2 ^ 56 := by scalar_tac
+    rw [i7_post, u64_shl_val_eq _ 9 (lt_trans hmul (by decide))]; exact hmul
+  have hu56 : u.val < 2 ^ 56 := by omega
+  have hlo : (i1 ||| i4 ||| i7 ||| u).val < 2 ^ 56 :=
+    u64_or_lt_pow _ u 56 (u64_or_lt_pow _ i7 56 (u64_or_lt_pow i1 i4 56 hi1 hi4) hi7) hu56
+  have hassoc : (i8 ||| u).val = (i ||| (i1 ||| i4 ||| i7 ||| u)).val := by
+    simp only [u64_or_val, i8_post, i5_post, i2_post, Nat.lor_assoc]
+  rw [hassoc]
+  exact u64_tweak56_close i _ 3 (by decide) hhi hlo
 
 -- Theorem 5: Annex C `AuditKey::classify` & `pack_audit_meta` Fail-Closed Exactness!
 theorem rust_audit_classify_exact (prev : Option audit.AuditMeta) (cur : audit.AuditMeta) :

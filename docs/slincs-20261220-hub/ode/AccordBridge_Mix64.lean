@@ -35,7 +35,7 @@ def normativeMix64 (b : List UInt8) : List UInt8 :=
     (xor16 (xor16 (xor16 c0 (rolb16 a2 6)) (rolb16 a2 13)) (rolb16 a2 15))
     (xor16 (xor16 (rolb16 a3 7) (rolb16 a3 11)) (rolb16 a3 15))
   let a1 := xor16
-    (xor16 (xor16 c1 (rolb16 a2 4)) (rolb16 a2 12))
+    (xor16 (xor16 c1 (rolb16 a2 7)) (rolb16 a2 12))
     (xor16 (xor16 (rolb16 a3 1) (rolb16 a3 5)) (rolb16 a3 10))
   a0 ++ a1 ++ a2 ++ a3
 
@@ -48,7 +48,7 @@ def normativeMix64Inv (b : List UInt8) : List UInt8 :=
     (xor16 (xor16 (xor16 a0 (rolb16 a2 6)) (rolb16 a2 13)) (rolb16 a2 15))
     (xor16 (xor16 (rolb16 a3 7) (rolb16 a3 11)) (rolb16 a3 15))
   let c1 := xor16
-    (xor16 (xor16 a1 (rolb16 a2 4)) (rolb16 a2 12))
+    (xor16 (xor16 a1 (rolb16 a2 7)) (rolb16 a2 12))
     (xor16 (xor16 (rolb16 a3 1) (rolb16 a3 5)) (rolb16 a3 10))
   let c2 := xor16 (xor16 (xor16 a2 c0) (rolb16 c1 4)) (rolb16 c1 1)
   let c3 := xor16 (xor16 a3 (rolb16 c0 8)) c1
@@ -485,7 +485,7 @@ theorem accord_mix64_simd_eq_normative (b : List UInt8) (hb : b.length = 64) :
   have hr15 : 15 < 16 := by omega
   simp only [hbytes_step, hrot, hf1_len, hf2_len, hl4, hr1, hr4, hr5, hr6, hr7, hr8, hr10, hr11, hr12, hr13, hr15]
   change xor16 (xor16 (xor16 (xor16 (Accord.bytes_of v0) (rolb16 (xor16 (xor16 (xor16 (Accord.bytes_of v2) (Accord.bytes_of v0)) (rolb16 (Accord.bytes_of v1) 4)) (rolb16 (Accord.bytes_of v1) 1)) 6)) (rolb16 (xor16 (xor16 (xor16 (Accord.bytes_of v2) (Accord.bytes_of v0)) (rolb16 (Accord.bytes_of v1) 4)) (rolb16 (Accord.bytes_of v1) 1)) 13)) (rolb16 (xor16 (xor16 (xor16 (Accord.bytes_of v2) (Accord.bytes_of v0)) (rolb16 (Accord.bytes_of v1) 4)) (rolb16 (Accord.bytes_of v1) 1)) 15)) (xor16 (xor16 (rolb16 (xor16 (xor16 (Accord.bytes_of v3) (rolb16 (Accord.bytes_of v0) 8)) (Accord.bytes_of v1)) 7) (rolb16 (xor16 (xor16 (Accord.bytes_of v3) (rolb16 (Accord.bytes_of v0) 8)) (Accord.bytes_of v1)) 11)) (rolb16 (xor16 (xor16 (Accord.bytes_of v3) (rolb16 (Accord.bytes_of v0) 8)) (Accord.bytes_of v1)) 15)) ++
-         xor16 (xor16 (xor16 (Accord.bytes_of v1) (rolb16 (xor16 (xor16 (xor16 (Accord.bytes_of v2) (Accord.bytes_of v0)) (rolb16 (Accord.bytes_of v1) 4)) (rolb16 (Accord.bytes_of v1) 1)) 4)) (rolb16 (xor16 (xor16 (xor16 (Accord.bytes_of v2) (Accord.bytes_of v0)) (rolb16 (Accord.bytes_of v1) 4)) (rolb16 (Accord.bytes_of v1) 1)) 12)) (xor16 (xor16 (rolb16 (xor16 (xor16 (Accord.bytes_of v3) (rolb16 (Accord.bytes_of v0) 8)) (Accord.bytes_of v1)) 1) (rolb16 (xor16 (xor16 (Accord.bytes_of v3) (rolb16 (Accord.bytes_of v0) 8)) (Accord.bytes_of v1)) 5)) (rolb16 (xor16 (xor16 (Accord.bytes_of v3) (rolb16 (Accord.bytes_of v0) 8)) (Accord.bytes_of v1)) 10)) ++
+         xor16 (xor16 (xor16 (Accord.bytes_of v1) (rolb16 (xor16 (xor16 (xor16 (Accord.bytes_of v2) (Accord.bytes_of v0)) (rolb16 (Accord.bytes_of v1) 4)) (rolb16 (Accord.bytes_of v1) 1)) 7)) (rolb16 (xor16 (xor16 (xor16 (Accord.bytes_of v2) (Accord.bytes_of v0)) (rolb16 (Accord.bytes_of v1) 4)) (rolb16 (Accord.bytes_of v1) 1)) 12)) (xor16 (xor16 (rolb16 (xor16 (xor16 (Accord.bytes_of v3) (rolb16 (Accord.bytes_of v0) 8)) (Accord.bytes_of v1)) 1) (rolb16 (xor16 (xor16 (Accord.bytes_of v3) (rolb16 (Accord.bytes_of v0) 8)) (Accord.bytes_of v1)) 5)) (rolb16 (xor16 (xor16 (Accord.bytes_of v3) (rolb16 (Accord.bytes_of v0) 8)) (Accord.bytes_of v1)) 10)) ++
          xor16 (xor16 (xor16 (Accord.bytes_of v2) (Accord.bytes_of v0)) (rolb16 (Accord.bytes_of v1) 4)) (rolb16 (Accord.bytes_of v1) 1) ++
          xor16 (xor16 (Accord.bytes_of v3) (rolb16 (Accord.bytes_of v0) 8)) (Accord.bytes_of v1) = _
   rw [hv0, hv1, hv2, hv3]

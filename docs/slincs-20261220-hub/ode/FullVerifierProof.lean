@@ -48,6 +48,16 @@ def mkPad16 (x : Bytes16) : Bytes64 :=
 def mkPadPair (l r : Bytes16) : Bytes64 :=
   Array.make 64#usize (l.val ++ r.val ++ List.replicate 32 0#u8) (by simp [l.property, r.property])
 
+def mkPad4 (c0 c1 c2 c3 : Bytes16) : Bytes64 :=
+  Array.make 64#usize (c0.val ++ c1.val ++ c2.val ++ c3.val)
+    (by simp [c0.property, c1.property, c2.property, c3.property])
+
+def mk4qChildBlk (pos : Nat) (cur s0 s1 s2 : Bytes16) : Bytes64 :=
+  if pos = 0 then mkPad4 cur s0 s1 s2
+  else if pos = 1 then mkPad4 s0 cur s1 s2
+  else if pos = 2 then mkPad4 s0 s1 cur s2
+  else mkPad4 s0 s1 s2 cur
+
 /-- Extract a fixed 16-byte array from a byte list at offset `off` (defaulting out-of-range to `0`). -/
 def take16At (bytes : List Std.U8) (off : Nat) : Bytes16 :=
   Array.make 16#usize (List.ofFn (fun i : Fin 16 => bytes.getD (off + i.val) 0#u8)) (by simp)
@@ -70,40 +80,38 @@ private theorem usize_ge_32 : 32 ≤ System.Platform.numBits := by
 private theorem lt_usize_pow {n : Nat} (h : n < 2 ^ 32) : n < 2 ^ UScalarTy.Usize.numBits :=
   lt_of_lt_of_le h (Nat.pow_le_pow_right (by decide) usize_ge_32)
 
-/-- Pure mathematical `Shape` unpacked from a 4-byte `shape4` header. -/
+/-- Pure mathematical `Shape` unpacked from a 26-bit 4-byte `shape4` header (`rev 2026-12-23`). -/
 def unpackShapePure (b4 : Array Std.U8 4#usize) : shape.Shape :=
   let v := shape4Val b4
   let d := v % 4 + 1
-  let a := (v / 4) % 8 + 8
-  let h0 := (v / 32) % 64
-  let h1 := (v / 2048) % 64
-  let h2 := (v / 131072) % 64
-  let h3 := (v / 8388608) % 64
+  let h0 := (v / 4) % 64
+  let h1 := (v / 256) % 64
+  let h2 := (v / 16384) % 64
+  let h3 := (v / 1048576) % 64
   { d := UScalar.ofNatCore (ty := .Usize) d (lt_usize_pow (by omega)),
     heights := Array.make 4#usize [
       UScalar.ofNatCore (ty := .U8) h0 (by change h0 < 256; omega),
       UScalar.ofNatCore (ty := .U8) h1 (by change h1 < 256; omega),
       UScalar.ofNatCore (ty := .U8) h2 (by change h2 < 256; omega),
       UScalar.ofNatCore (ty := .U8) h3 (by change h3 < 256; omega)],
-    a := UScalar.ofNatCore (ty := .Usize) a (lt_usize_pow (by omega)),
     h_total := UScalar.ofNatCore (ty := .Usize) (h0 + h1 + h2 + h3) (lt_usize_pow (by omega)) }
 
 def sigBytesPure (s : shape.Shape) : Nat :=
-  32 + 16 * (s.a.val + 1) * 16 + s.d.val * 1024 + s.h_total.val * 16
+  32 + 3328 + s.d.val * 1024 + s.h_total.val * 16
 
 /-- Pure mathematical context frame `0x00 || u8(ctx.len) || ctx || msg`. -/
 def ctxFramePure (ctx msg : List Std.U8) : List Std.U8 :=
   0#u8 :: UScalar.ofNatCore (ty := .U8) (ctx.length % 256) (by change ctx.length % 256 < 256; omega) :: (ctx ++ msg)
 
-/-- Pure mathematical tweak formulas (matching normative §1 & `TwoLayerBridge.lean`). -/
+/-- Pure mathematical constant-shift `< 2^58` tweak formulas (`rev 2026-12-23`). -/
 def tWotsChainPure (l pos c s : Nat) : Std.U64 :=
   u64OfNat ((((8 * 2 ^ 51 + l * 2 ^ 49) + pos * 2 ^ 9) + c * 4) + s)
 
-def tForsLeafPure (a j_slot ti idx : Nat) : Std.U64 :=
-  u64OfNat (2 * 2 ^ 56 + ((j_slot * 16 + ti) * 2 ^ a + idx))
+def tForsLeafPure (j_slot ti g : Nat) : Std.U64 :=
+  u64OfNat (2 * 2 ^ 56 + j_slot * 2 ^ 15 + ti * 2 ^ 11 + g)
 
-def tForsNodePure (a j_slot ti h u : Nat) : Std.U64 :=
-  u64OfNat (3 * 2 ^ 56 + ((j_slot * 16 + ti) * 2 ^ a + (2 ^ (a - h) + u)))
+def tForsNodePure (j_slot ti h u : Nat) : Std.U64 :=
+  u64OfNat (3 * 2 ^ 56 + j_slot * 2 ^ 16 + ti * 2 ^ 12 + h * 2 ^ 9 + u)
 
 /-- Exact fixed-type `(23, 14, 12, 9, 6)` predicate on a 64-byte WOTS-MT digit array. -/
 def IsFixedTypeWots (v : Array Std.U8 64#usize) : Prop :=
@@ -114,19 +122,19 @@ def IsFixedTypeWots (v : Array Std.U8 64#usize) : Prop :=
   (v.val.countP (fun b => b.val == 3) = 9) ∧
   (v.val.countP (fun b => b.val == 4) = 6)
 
-/-- Pure mathematical BLINCS-128 vNext cryptographic oracle (platform-independent `Nat` indices). -/
+/-- Pure mathematical BLINCS (`rev 2026-12-23`) cryptographic oracle. -/
 structure SpecOracle where
   h_msg_core     : Bytes52 → Bytes32 → List Std.U8 → Bytes32
   parse_digest   : shape.Shape → Bytes32 → Array Std.U16 16#usize × Std.U64
   thash_block16  : Bytes32 → Bytes64 → Std.U64 → Bytes16
   wots_mt_unrank : Bytes16 → Array Std.U8 64#usize
   quad_fold16    : Bytes32 → Array Bytes16 16#usize → Nat → Bytes16
-  quad_fold64    : Bytes32 → Array Bytes16 64#usize → Nat → Nat → Bytes16
+  wots_fold      : Bytes32 → Array Bytes16 64#usize → Nat → Nat → Bytes16
   ht_climb       : Bytes32 → Nat → Bytes16 → List Std.U8 → Nat → Nat → Nat → Bytes16
   parse_bounds   : ∀ s x32,
-    s.a.val ≤ 15 → s.h_total.val ≤ 40 →
+    s.h_total.val ≤ 40 →
     let (fidx, j_slot) := parse_digest s x32
-    (∀ i (hi : i < 16), (fidx.val[i]'(by simp [fidx.property]; exact hi)).val < 2 ^ s.a.val) ∧
+    (∀ i (hi : i < 16), (fidx.val[i]'(by simp [fidx.property]; exact hi)).val < 256) ∧
     j_slot.val < 2 ^ s.h_total.val
   wots_fixed_type : ∀ d16, IsFixedTypeWots (wots_mt_unrank d16)
 
@@ -138,31 +146,34 @@ def specWotsChain (O : SpecOracle) (p : Bytes32) (l pos c : Nat) :
     specWotsChain O p l pos c (start + 1) rem
       (O.thash_block16 p (mkPad16 cur) (tWotsChainPure l pos c start))
 
-/-- Exact pure specification of `wots_verify_pk`. -/
+/-- Exact pure specification of `wots_verify_pk` (using chained 4-lane `wots_fold`). -/
 def specWotsVerifyPk (O : SpecOracle) (p : Bytes32) (d16 : Bytes16)
     (wsig : List Std.U8) (l pos : Nat) : Bytes16 :=
   let v := O.wots_mt_unrank d16
   let ys : Array Bytes16 64#usize := Array.make 64#usize (List.ofFn (fun c : Fin 64 =>
     let vc := (v.val[c.val]'(by simp [v.property])).val
     specWotsChain O p l pos c.val (4 - vc) vc (take16At wsig (c.val * 16)))) (by simp)
-  O.quad_fold64 p ys l pos
+  O.wots_fold p ys l pos
 
-/-- Exact pure specification of one FORS Merkle tree climb (`h = 1..=a`). -/
-def specForsClimb (O : SpecOracle) (p : Bytes32) (a j_slot ti : Nat)
+/-- Exact pure specification of one pure 4-ary FORS tree climb (`h = 1..=4`, `208 B/tree`). -/
+def specForsClimb (O : SpecOracle) (p : Bytes32) (j_slot ti : Nat)
     (stree : List Std.U8) : Nat → Nat → Nat → Bytes16 → Bytes16
   | 0, _, _, cur => cur
   | rem + 1, h, idx, cur =>
-    let sib := take16At stree (h * 16)
-    let blk := if idx % 2 = 1 then mkPadPair sib cur else mkPadPair cur sib
-    let idx' := idx / 2
-    let cur' := O.thash_block16 p blk (tForsNodePure a j_slot ti h idx')
-    specForsClimb O p a j_slot ti stree rem (h + 1) idx' cur'
+    let base := 16 + (h - 1) * 48
+    let s0 := take16At stree base
+    let s1 := take16At stree (base + 16)
+    let s2 := take16At stree (base + 32)
+    let blk := mk4qChildBlk (idx % 4) cur s0 s1 s2
+    let idx' := idx / 4
+    let cur' := O.thash_block16 p blk (tForsNodePure j_slot ti h idx')
+    specForsClimb O p j_slot ti stree rem (h + 1) idx' cur'
 
-/-- Exact pure specification of one FORS tree (`leaf` + `a`-level climb). -/
-def specForsTree (O : SpecOracle) (p : Bytes32) (a j_slot ti idx : Nat)
+/-- Exact pure specification of one pure 4-ary FORS tree (`leaf` + 4-level 4-ary climb). -/
+def specForsTree (O : SpecOracle) (p : Bytes32) (j_slot ti idx : Nat)
     (stree : List Std.U8) : Bytes16 :=
-  let leaf := O.thash_block16 p (mkPad16 (take16At stree 0)) (tForsLeafPure a j_slot ti idx)
-  specForsClimb O p a j_slot ti stree a 1 idx leaf
+  let leaf := O.thash_block16 p (mkPad16 (take16At stree 0)) (tForsLeafPure j_slot ti idx)
+  specForsClimb O p j_slot ti stree 4 1 idx leaf
 
 /-- Exact pure specification of the `d`-layer hypertree verification loop. -/
 def specHtLayers (O : SpecOracle) (p : Bytes32) (s : shape.Shape) (sig : List Std.U8) :
@@ -178,23 +189,21 @@ def specHtLayers (O : SpecOracle) (p : Bytes32) (s : shape.Shape) (sig : List St
     let cur' := O.ht_climb p hl wpk auth l tree_idx leaf
     specHtLayers O p s sig rem (l + 1) (off + 1024 + hl * 16) cur' tree_idx
 
-def specForsRoots (O : SpecOracle) (p : Bytes32) (s : shape.Shape)
+def specForsRoots (O : SpecOracle) (p : Bytes32)
     (fidx : Array Std.U16 16#usize) (j_slot : Std.U64) (sig : List Std.U8) :
     Array Bytes16 16#usize :=
-  let stride := 16 * (1 + s.a.val)
   Array.make 16#usize (List.ofFn (fun ti : Fin 16 =>
-    let stree := (sig.drop (32 + ti.val * stride)).take stride
+    let stree := (sig.drop (32 + ti.val * 208)).take 208
     let idx := (fidx.val[ti.val]'(by simp [fidx.property])).val
-    specForsTree O p s.a.val j_slot.val ti.val idx stree)) (by simp)
+    specForsTree O p j_slot.val ti.val idx stree)) (by simp)
 
 def specVerifyPost (O : SpecOracle) (vk : Bytes52) (s : shape.Shape)
     (fidx : Array Std.U16 16#usize) (j_slot : Std.U64) (sig : List Std.U8) :
     core.result.Result Unit blincs_verify.Error :=
   let p := take32At vk.val 0
   let root16 := take16At vk.val 32
-  let stride := 16 * (1 + s.a.val)
-  let fors_pk := O.quad_fold16 p (specForsRoots O p s fidx j_slot sig) j_slot.val
-  let comp_root := specHtLayers O p s sig s.d.val 0 (32 + 16 * stride) fors_pk j_slot.val
+  let fors_pk := O.quad_fold16 p (specForsRoots O p fidx j_slot sig) j_slot.val
+  let comp_root := specHtLayers O p s sig s.d.val 0 (32 + 3328) fors_pk j_slot.val
   if comp_root = root16 then core.result.Result.Ok ()
   else core.result.Result.Err blincs_verify.Error.VerificationFailed
 
@@ -241,13 +250,12 @@ structure ValidCryptoBackend (O : SpecOracle) {B : Type _}
           (tw.val[i]'(by simp [tw.property]; exact hi)) ⦄
   quad_fold16_spec : ∀ p roots j_slot,
     inst.quad_fold16 p roots j_slot ⦃ out => out = O.quad_fold16 p roots j_slot.val ⦄
-  quad_fold64_spec : ∀ p ys l pos,
-    inst.quad_fold64 p ys l pos ⦃ out => out = O.quad_fold64 p ys l.val pos.val ⦄
-  fors_tree_verify_spec : ∀ p a stree j_slot ti idx,
-    8 ≤ a.val → a.val ≤ 15 → ti.val < 16 → idx.val < 2 ^ a.val →
-    stree.val.length = 16 * (1 + a.val) →
-    inst.fors_tree_verify p a stree j_slot ti idx
-      ⦃ out => out = specForsTree O p a.val j_slot.val ti.val idx.val stree.val ⦄
+  wots_fold_spec : ∀ p ys l pos,
+    inst.wots_fold p ys l pos ⦃ out => out = O.wots_fold p ys l.val pos.val ⦄
+  fors_tree_verify_spec : ∀ p (stree : Array Std.U8 208#usize) j_slot ti idx,
+    ti.val < 16 → idx.val < 256 →
+    inst.fors_tree_verify p stree j_slot ti idx
+      ⦃ out => out = specForsTree O p j_slot.val ti.val idx.val stree.val ⦄
   ht_climb_verify_spec : ∀ p hl wpk auth l tree_idx leaf,
     1 ≤ hl.val → hl.val ≤ 40 → auth.val.length = hl.val * 16 →
     inst.ht_climb_verify p hl wpk auth l tree_idx leaf
@@ -373,123 +381,119 @@ theorem verify_t_wots_chain_spec (l : Std.Usize) (pos : Std.U64) (c s : Std.Usiz
     exact lt_trans ha4 h3
   exact u64_eq_ofNat_of_val hval hlt64
 
-/-- Exact spec of `shape.t_fors_leaf` matching `tForsLeafPure`! -/
-theorem verify_t_fors_leaf_spec (a : Std.Usize) (j_slot : Std.U64) (ti idx : Std.Usize)
-    (ha : a.val ≤ 15) (hja : j_slot.val * 16 * 2 ^ a.val < 2 ^ 56)
-    (hti : ti.val < 16) (hidx : idx.val < 2 ^ a.val) :
-    shape.t_fors_leaf a j_slot ti idx ⦃ t => t = tForsLeafPure a.val j_slot.val ti.val idx.val ⦄ := by
+/-- Exact spec of constant-shift `shape.t_fors_leaf` matching `tForsLeafPure`! -/
+theorem verify_t_fors_leaf_spec (j_slot : Std.U64) (ti g : Std.Usize)
+    (hj : j_slot.val < 2 ^ 40) (hti : ti.val < 16) (hg : g.val < 256) :
+    shape.t_fors_leaf j_slot ti g ⦃ t => t = tForsLeafPure j_slot.val ti.val g.val ⦄ := by
   unfold shape.t_fors_leaf
   repeat step
   have hcast_u : ∀ (x : Std.Usize), x.val < 2 ^ 64 → (UScalar.cast .U64 x).val = x.val := fun x hx => by
     rw [UScalar.cast_val_eq]; exact Nat.mod_eq_of_lt hx
-  have hpow_a : 2 ^ a.val ≤ 2 ^ 15 := Nat.pow_le_pow_right (by decide) ha
-  have h1 : i.val = 2 * 2 ^ 56 := by rw [i_post, nat_shl_mod_u64 2 56 (by decide)]
-  have h2 : i1.val = j_slot.val * 16 := by
-    have hpa : 1 ≤ 2 ^ a.val := Nat.one_le_pow _ _ (by decide)
-    have hmul_le : j_slot.val * 16 ≤ j_slot.val * 16 * 2 ^ a.val := Nat.le_mul_of_pos_right _ hpa
-    have h56 : 2 ^ 56 < 2 ^ 64 := by decide
-    rw [i1_post, nat_shl_mod_u64 _ 4 (by change j_slot.val * 16 < 2 ^ 64; omega)]; rfl
-  have h3 : i2.val = ti.val := by rw [i2_post, hcast_u ti (by omega)]
-  have h4 : i3.val = j_slot.val * 16 + ti.val := by
-    rw [i3_post]; have := u64_or_val_eq_add i1 i2 j_slot.val 4 h2 (by omega); rw [h3] at this; exact this
-  have h5 : i4.val = (j_slot.val * 16 + ti.val) * 2 ^ a.val := by
-    rw [i4_post, h4, nat_shl_mod_u64 _ a.val (by
-      have hti_p : ti.val * 2 ^ a.val < 16 * 2 ^ 15 := Nat.mul_lt_mul_of_lt_of_le hti hpow_a (by decide)
-      have h56 : 2 ^ 56 + 16 * 2 ^ 15 < 2 ^ 64 := by decide
-      rw [Nat.add_mul]; omega)]
-  have h6 : i5.val = idx.val := by rw [i5_post, hcast_u idx (by omega)]
-  have h7 : i6.val = (j_slot.val * 16 + ti.val) * 2 ^ a.val + idx.val := by
-    rw [i6_post]; have := u64_or_val_eq_add i4 i5 (j_slot.val * 16 + ti.val) a.val h5 (by omega); rw [h6] at this; exact this
-  have hlo : i6.val < 2 ^ 56 := by
-    have hti_idx : ti.val * 2 ^ a.val + idx.val < 16 * 2 ^ a.val := by
-      have hstep : (ti.val + 1) * 2 ^ a.val ≤ 16 * 2 ^ a.val := Nat.mul_le_mul_right _ (by omega)
-      rw [Nat.add_mul, Nat.one_mul] at hstep; omega
-    have hstep : j_slot.val * 16 * 2 ^ a.val + 16 * 2 ^ a.val ≤ 2 ^ 56 := by
-      have hdiv : j_slot.val * (16 * 2 ^ a.val) < 2 ^ 56 := by rw [← Nat.mul_assoc]; exact hja
-      have hpow56 : 16 * 2 ^ a.val ∣ 2 ^ 56 := by
-        have : 16 * 2 ^ a.val = 2 ^ (a.val + 4) := by rw [Nat.pow_add]; ring
-        rw [this]; exact Nat.pow_dvd_pow 2 (by omega)
-      rcases hpow56 with ⟨k, hk⟩
-      have hjk : j_slot.val < k := by
-        by_contra hge
-        have : k * (16 * 2 ^ a.val) ≤ j_slot.val * (16 * 2 ^ a.val) := Nat.mul_le_mul_right _ (by omega)
-        rw [Nat.mul_comm] at hk; omega
-      have hle : (j_slot.val + 1) * (16 * 2 ^ a.val) ≤ k * (16 * 2 ^ a.val) := Nat.mul_le_mul_right _ hjk
-      rw [Nat.add_mul, Nat.one_mul, ← Nat.mul_assoc] at hle
-      rw [Nat.mul_comm] at hk; omega
-    rw [h7, Nat.add_mul]; omega
-  have h8 : (i ||| i6).val = 2 * 2 ^ 56 + ((j_slot.val * 16 + ti.val) * 2 ^ a.val + idx.val) := by
-    have := u64_or_val_eq_add i i6 2 56 h1 hlo; rw [h7] at this; exact this
-  exact u64_eq_ofNat_of_val h8 (by
-    have h56 : 3 * 2 ^ 56 < 2 ^ 64 := by decide
-    omega)
+  have h0 : i.val = 2 * 2 ^ 56 := by rw [i_post, nat_shl_mod_u64 2 56 (by decide)]
+  have hj55 : j_slot.val * 2 ^ 15 < 2 ^ 55 := by
+    rw [show (2 ^ 55 : Nat) = 2 ^ 40 * 2 ^ 15 by decide]
+    exact Nat.mul_lt_mul_of_pos_right hj (by decide)
+  have hj56 : j_slot.val * 2 ^ 15 < 2 ^ 56 := lt_trans hj55 (by decide)
+  have h1 : i1.val = j_slot.val * 2 ^ 15 := by
+    rw [i1_post, nat_shl_mod_u64 _ 15 (lt_trans hj56 (by decide))]
+  have h2 : i2.val = 2 * 2 ^ 56 + j_slot.val * 2 ^ 15 := by
+    rw [i2_post]
+    have := u64_or_val_eq_add i i1 2 56 h0 (by rw [h1]; exact hj56)
+    rw [h1] at this; exact this
+  have h3 : i3.val = ti.val := by rw [i3_post, hcast_u ti (lt_trans hti (by decide))]
+  have hti15 : ti.val * 2 ^ 11 < 2 ^ 15 := by
+    rw [show (2 ^ 15 : Nat) = 16 * 2 ^ 11 by decide]
+    exact Nat.mul_lt_mul_of_pos_right hti (by decide)
+  have h4 : i4.val = ti.val * 2 ^ 11 := by
+    rw [i4_post, h3, nat_shl_mod_u64 _ 11 (lt_trans hti15 (by decide))]
+  have h5 : i5.val = (2 * 2 ^ 56 + j_slot.val * 2 ^ 15) + ti.val * 2 ^ 11 := by
+    rw [i5_post]
+    have h2' : i2.val = (2 * 2 ^ 41 + j_slot.val) * 2 ^ 15 := by
+      rw [h2, show (2 * 2 ^ 56 : Nat) = (2 * 2 ^ 41) * 2 ^ 15 by decide, Nat.add_mul]
+    have := u64_or_val_eq_add i2 i4 (2 * 2 ^ 41 + j_slot.val) 15 h2' (by rw [h4]; exact hti15)
+    rw [this, ← h2', h2, h4]
+  have h6 : i6.val = g.val := by rw [i6_post, hcast_u g (lt_trans hg (by decide))]
+  have h7 : (i5 ||| i6).val = 2 * 2 ^ 56 + j_slot.val * 2 ^ 15 + ti.val * 2 ^ 11 + g.val := by
+    have h5' : i5.val = (2 * 2 ^ 45 + j_slot.val * 2 ^ 4 + ti.val) * 2 ^ 11 := by
+      rw [h5, show (2 * 2 ^ 56 : Nat) = (2 * 2 ^ 45) * 2 ^ 11 by decide,
+          show (2 ^ 15 : Nat) = 2 ^ 4 * 2 ^ 11 by decide]
+      ring
+    have := u64_or_val_eq_add i5 i6 (2 * 2 ^ 45 + j_slot.val * 2 ^ 4 + ti.val) 11 h5'
+      (by rw [h6]; exact lt_trans hg (by decide))
+    rw [this, ← h5', h5, h6]
+  have hlt64 : 2 * 2 ^ 56 + j_slot.val * 2 ^ 15 + ti.val * 2 ^ 11 + g.val < 2 ^ 64 := by
+    have h12 : 2 * 2 ^ 56 + j_slot.val * 2 ^ 15 < 2 * 2 ^ 56 + 2 ^ 55 := Nat.add_lt_add_left hj55 _
+    have h13 : 2 * 2 ^ 56 + j_slot.val * 2 ^ 15 + ti.val * 2 ^ 11 < 2 * 2 ^ 56 + 2 ^ 55 + 2 ^ 15 :=
+      Nat.add_lt_add h12 hti15
+    have h14 : 2 * 2 ^ 56 + j_slot.val * 2 ^ 15 + ti.val * 2 ^ 11 + g.val < 2 * 2 ^ 56 + 2 ^ 55 + 2 ^ 15 + 256 :=
+      Nat.add_lt_add h13 hg
+    exact lt_trans h14 (by decide)
+  exact u64_eq_ofNat_of_val h7 hlt64
 
-/-- Exact spec of `shape.t_fors_node` matching `tForsNodePure`! -/
-theorem verify_t_fors_node_spec (a : Std.Usize) (j_slot : Std.U64) (ti h : Std.Usize) (u : Std.U64)
-    (ha : a.val ≤ 15) (hh : 1 ≤ h.val ∧ h.val ≤ a.val)
-    (hja : j_slot.val * 16 * 2 ^ a.val < 2 ^ 56)
-    (hti : ti.val < 16) (hu : u.val < 2 ^ (a.val - h.val)) :
-    shape.t_fors_node a j_slot ti h u ⦃ t => t = tForsNodePure a.val j_slot.val ti.val h.val u.val ⦄ := by
+/-- Exact spec of constant-shift `shape.t_fors_node` matching `tForsNodePure`! -/
+theorem verify_t_fors_node_spec (j_slot : Std.U64) (ti h : Std.Usize) (u : Std.U64)
+    (hj : j_slot.val < 2 ^ 40) (hti : ti.val < 16) (hh : 1 ≤ h.val ∧ h.val ≤ 4) (hu : u.val < 64) :
+    shape.t_fors_node j_slot ti h u ⦃ t => t = tForsNodePure j_slot.val ti.val h.val u.val ⦄ := by
   unfold shape.t_fors_node
   repeat step
   have hcast_u : ∀ (x : Std.Usize), x.val < 2 ^ 64 → (UScalar.cast .U64 x).val = x.val := fun x hx => by
     rw [UScalar.cast_val_eq]; exact Nat.mod_eq_of_lt hx
-  have hpow_a : 2 ^ a.val ≤ 2 ^ 15 := Nat.pow_le_pow_right (by decide) ha
-  have hpow_ah : 2 ^ (a.val - h.val + 1) ≤ 2 ^ a.val := Nat.pow_le_pow_right (by decide) (by omega)
-  have h1 : i1.val = 2 ^ (a.val - h.val) := by
-    rw [i1_post, i_post, nat_shl_mod_u64 1 (a.val - h.val) (by
-      have h15 : 2 ^ (a.val - h.val) ≤ 2 ^ 15 := Nat.pow_le_pow_right (by decide) (by omega)
-      have h64 : 2 ^ 15 < 2 ^ 64 := by decide
-      rw [Nat.one_mul]; omega)]
-    simp
-  have hheap : heap_slot.val = 2 ^ (a.val - h.val) + u.val := by
-    rw [heap_slot_post]
-    have h1' : i1.val = 1 * 2 ^ (a.val - h.val) := by rw [h1, Nat.one_mul]
-    simpa [Nat.one_mul] using u64_or_val_eq_add i1 u 1 (a.val - h.val) h1' hu
-  have hheap_lt : heap_slot.val < 2 ^ a.val := by
-    have : 2 ^ (a.val - h.val + 1) = 2 * 2 ^ (a.val - h.val) := by rw [Nat.pow_succ, Nat.mul_comm]
-    omega
-  have h2 : i2.val = 3 * 2 ^ 56 := by rw [i2_post, nat_shl_mod_u64 3 56 (by decide)]
-  have h3 : i3.val = j_slot.val * 16 := by
-    have hpa : 1 ≤ 2 ^ a.val := Nat.one_le_pow _ _ (by decide)
-    have hmul_le : j_slot.val * 16 ≤ j_slot.val * 16 * 2 ^ a.val := Nat.le_mul_of_pos_right _ hpa
-    have h56 : 2 ^ 56 < 2 ^ 64 := by decide
-    rw [i3_post, nat_shl_mod_u64 _ 4 (by change j_slot.val * 16 < 2 ^ 64; omega)]; rfl
-  have h4 : i4.val = ti.val := by rw [i4_post, hcast_u ti (by omega)]
-  have h5 : i5.val = j_slot.val * 16 + ti.val := by
-    rw [i5_post]; have := u64_or_val_eq_add i3 i4 j_slot.val 4 h3 (by omega); rw [h4] at this; exact this
-  have h6 : i6.val = (j_slot.val * 16 + ti.val) * 2 ^ a.val := by
-    rw [i6_post, h5, nat_shl_mod_u64 _ a.val (by
-      have hti_p : ti.val * 2 ^ a.val < 16 * 2 ^ 15 := Nat.mul_lt_mul_of_lt_of_le hti hpow_a (by decide)
-      have h56 : 2 ^ 56 + 16 * 2 ^ 15 < 2 ^ 64 := by decide
-      rw [Nat.add_mul]; omega)]
-  have h7 : i7.val = (j_slot.val * 16 + ti.val) * 2 ^ a.val + (2 ^ (a.val - h.val) + u.val) := by
-    rw [i7_post]
-    have := u64_or_val_eq_add i6 heap_slot (j_slot.val * 16 + ti.val) a.val h6 hheap_lt
-    rw [hheap] at this; exact this
-  have hlo : i7.val < 2 ^ 56 := by
-    have hti_h : ti.val * 2 ^ a.val + heap_slot.val < 16 * 2 ^ a.val := by
-      have hstep : (ti.val + 1) * 2 ^ a.val ≤ 16 * 2 ^ a.val := Nat.mul_le_mul_right _ (by omega)
-      rw [Nat.add_mul, Nat.one_mul] at hstep; omega
-    have hstep : j_slot.val * 16 * 2 ^ a.val + 16 * 2 ^ a.val ≤ 2 ^ 56 := by
-      have hdiv : j_slot.val * (16 * 2 ^ a.val) < 2 ^ 56 := by rw [← Nat.mul_assoc]; exact hja
-      have hpow56 : 16 * 2 ^ a.val ∣ 2 ^ 56 := by
-        have : 16 * 2 ^ a.val = 2 ^ (a.val + 4) := by rw [Nat.pow_add]; ring
-        rw [this]; exact Nat.pow_dvd_pow 2 (by omega)
-      rcases hpow56 with ⟨k, hk⟩
-      have hjk : j_slot.val < k := by
-        by_contra hge
-        have : k * (16 * 2 ^ a.val) ≤ j_slot.val * (16 * 2 ^ a.val) := Nat.mul_le_mul_right _ (by omega)
-        rw [Nat.mul_comm] at hk; omega
-      have hle : (j_slot.val + 1) * (16 * 2 ^ a.val) ≤ k * (16 * 2 ^ a.val) := Nat.mul_le_mul_right _ hjk
-      rw [Nat.add_mul, Nat.one_mul, ← Nat.mul_assoc] at hle
-      rw [Nat.mul_comm] at hk; omega
-    rw [h7, Nat.add_mul]; rw [hheap] at hti_h; omega
-  have h8 : (i2 ||| i7).val = 3 * 2 ^ 56 + ((j_slot.val * 16 + ti.val) * 2 ^ a.val + (2 ^ (a.val - h.val) + u.val)) := by
-    have := u64_or_val_eq_add i2 i7 3 56 h2 hlo; rw [h7] at this; exact this
-  exact u64_eq_ofNat_of_val h8 (by
-    have h56 : 4 * 2 ^ 56 < 2 ^ 64 := by decide
-    omega)
+  have h0 : i.val = 3 * 2 ^ 56 := by rw [i_post, nat_shl_mod_u64 3 56 (by decide)]
+  have hj56 : j_slot.val * 2 ^ 16 < 2 ^ 56 := by
+    rw [show (2 ^ 56 : Nat) = 2 ^ 40 * 2 ^ 16 by decide]
+    exact Nat.mul_lt_mul_of_pos_right hj (by decide)
+  have h1 : i1.val = j_slot.val * 2 ^ 16 := by
+    rw [i1_post, nat_shl_mod_u64 _ 16 (lt_trans hj56 (by decide))]
+  have h2 : i2.val = 3 * 2 ^ 56 + j_slot.val * 2 ^ 16 := by
+    rw [i2_post]
+    have := u64_or_val_eq_add i i1 3 56 h0 (by rw [h1]; exact hj56)
+    rw [h1] at this; exact this
+  have h3 : i3.val = ti.val := by rw [i3_post, hcast_u ti (lt_trans hti (by decide))]
+  have hti16 : ti.val * 2 ^ 12 < 2 ^ 16 := by
+    rw [show (2 ^ 16 : Nat) = 16 * 2 ^ 12 by decide]
+    exact Nat.mul_lt_mul_of_pos_right hti (by decide)
+  have h4 : i4.val = ti.val * 2 ^ 12 := by
+    rw [i4_post, h3, nat_shl_mod_u64 _ 12 (lt_trans hti16 (by decide))]
+  have h5 : i5.val = 3 * 2 ^ 56 + j_slot.val * 2 ^ 16 + ti.val * 2 ^ 12 := by
+    rw [i5_post]
+    have h2' : i2.val = (3 * 2 ^ 40 + j_slot.val) * 2 ^ 16 := by
+      rw [h2, show (3 * 2 ^ 56 : Nat) = (3 * 2 ^ 40) * 2 ^ 16 by decide, Nat.add_mul]
+    have := u64_or_val_eq_add i2 i4 (3 * 2 ^ 40 + j_slot.val) 16 h2' (by rw [h4]; exact hti16)
+    rw [this, ← h2', h2, h4]
+  have h6 : i6.val = h.val := by rw [i6_post, hcast_u h (by omega)]
+  have hh12 : h.val * 2 ^ 9 < 2 ^ 12 := by
+    have : h.val < 8 := by omega
+    rw [show (2 ^ 12 : Nat) = 8 * 2 ^ 9 by decide]
+    exact Nat.mul_lt_mul_of_pos_right this (by decide)
+  have h7 : i7.val = h.val * 2 ^ 9 := by
+    rw [i7_post, h6, nat_shl_mod_u64 _ 9 (lt_trans hh12 (by decide))]
+  have h8 : i8.val = 3 * 2 ^ 56 + j_slot.val * 2 ^ 16 + ti.val * 2 ^ 12 + h.val * 2 ^ 9 := by
+    rw [i8_post]
+    have h5' : i5.val = (3 * 2 ^ 44 + j_slot.val * 2 ^ 4 + ti.val) * 2 ^ 12 := by
+      rw [h5, show (3 * 2 ^ 56 : Nat) = (3 * 2 ^ 44) * 2 ^ 12 by decide,
+          show (2 ^ 16 : Nat) = 2 ^ 4 * 2 ^ 12 by decide]
+      ring
+    have := u64_or_val_eq_add i5 i7 (3 * 2 ^ 44 + j_slot.val * 2 ^ 4 + ti.val) 12 h5' (by rw [h7]; exact hh12)
+    rw [this, ← h5', h5, h7]
+  have h9 : (i8 ||| u).val = 3 * 2 ^ 56 + j_slot.val * 2 ^ 16 + ti.val * 2 ^ 12 + h.val * 2 ^ 9 + u.val := by
+    have h8' : i8.val = (3 * 2 ^ 47 + j_slot.val * 2 ^ 7 + ti.val * 2 ^ 3 + h.val) * 2 ^ 9 := by
+      rw [h8, show (3 * 2 ^ 56 : Nat) = (3 * 2 ^ 47) * 2 ^ 9 by decide,
+          show (2 ^ 16 : Nat) = 2 ^ 7 * 2 ^ 9 by decide,
+          show (2 ^ 12 : Nat) = 2 ^ 3 * 2 ^ 9 by decide]
+      ring
+    have := u64_or_val_eq_add i8 u (3 * 2 ^ 47 + j_slot.val * 2 ^ 7 + ti.val * 2 ^ 3 + h.val) 9 h8'
+      (lt_trans hu (by decide))
+    rw [this, ← h8', h8]
+  have hlt64 : 3 * 2 ^ 56 + j_slot.val * 2 ^ 16 + ti.val * 2 ^ 12 + h.val * 2 ^ 9 + u.val < 2 ^ 64 := by
+    have h12 : 3 * 2 ^ 56 + j_slot.val * 2 ^ 16 < 3 * 2 ^ 56 + 2 ^ 56 := Nat.add_lt_add_left hj56 _
+    have h13 : 3 * 2 ^ 56 + j_slot.val * 2 ^ 16 + ti.val * 2 ^ 12 < 3 * 2 ^ 56 + 2 ^ 56 + 2 ^ 16 :=
+      Nat.add_lt_add h12 hti16
+    have h14 : 3 * 2 ^ 56 + j_slot.val * 2 ^ 16 + ti.val * 2 ^ 12 + h.val * 2 ^ 9 < 3 * 2 ^ 56 + 2 ^ 56 + 2 ^ 16 + 2 ^ 12 :=
+      Nat.add_lt_add h13 hh12
+    have h15 : 3 * 2 ^ 56 + j_slot.val * 2 ^ 16 + ti.val * 2 ^ 12 + h.val * 2 ^ 9 + u.val < 3 * 2 ^ 56 + 2 ^ 56 + 2 ^ 16 + 2 ^ 12 + 64 :=
+      Nat.add_lt_add h14 hu
+    exact lt_trans h15 (by decide)
+  exact u64_eq_ofNat_of_val h9 hlt64
 
 private theorem list_clone_u8 (l : List Std.U8) :
     List.clone core.clone.CloneU8.clone l ⦃ r => r.val = l ⦄ := by
@@ -543,9 +547,9 @@ theorem verify_ctx_frame_spec (ctx msg : Slice Std.U8)
 
 /-- Exact spec of `shape.Shape.sig_bytes` matching `sigBytesPure`! -/
 theorem verify_sig_bytes_spec (s : shape.Shape)
-    (hd : s.d.val ≤ 4) (ha : s.a.val ≤ 15) (hht : s.h_total.val ≤ 40) :
+    (hd : s.d.val ≤ 4) (hht : s.h_total.val ≤ 40) :
     shape.Shape.sig_bytes s ⦃ sb => sb.val = sigBytesPure s ⦄ := by
-  unfold shape.Shape.sig_bytes sigBytesPure
+  unfold shape.Shape.sig_bytes shape.FORS_TOTAL_BYTES sigBytesPure
   have hmax : 100000 ≤ Usize.max := by scalar_tac
   step*
 
@@ -690,7 +694,7 @@ theorem wots_verify_pk_scalar_spec (O : SpecOracle) {B : Type _}
   have hft := O.wots_fixed_type d16
   apply Std.WP.spec_bind (wots_verify_pk_loop1_spec O inst false hB p wsig l pos v _ hwsig hl hpos (by rw [hv]; exact hft.1))
   intro ys1 hys1
-  apply Std.WP.spec_mono (hB.quad_fold64_spec p ys1 l pos); intro pk hpk
+  apply Std.WP.spec_mono (hB.wots_fold_spec p ys1 l pos); intro pk hpk
   rw [hpk]; unfold specWotsVerifyPk
   congr 1
   apply array_ext_getElem; intro c hc
@@ -1596,7 +1600,7 @@ theorem wots_verify_pk_simd_spec {B : Type _} (O : SpecOracle)
       ht12, hy16_4b, u3_val] at h
     exact h.trans (specWotsChain_step_right O p l.val pos.val c4b.val 0 3 _).symm
   -- Final QuadFold64 + prove EVERY chain c < 64 in ys18 equals specWotsChain!
-  refine Std.WP.spec_mono (hB.quad_fold64_spec p ys18 l pos) ?_
+  refine Std.WP.spec_mono (hB.wots_fold_spec p ys18 l pos) ?_
   intro pk hpk
   rw [hpk]; unfold specWotsVerifyPk; congr 1
   rw [Array.eq_iff]
@@ -1731,13 +1735,10 @@ theorem wots_verify_pk_spec {B : Type _} (O : SpecOracle)
 
 /-! ## Section 3: Shape Unpacking, Hypertree (`loop1`/`loop3`) & FORS (`loop0`/`loop2`) -/
 
-/-- Well-formedness invariants guaranteed by `Shape::validate_raw` / `Obj_validate_shape4`. -/
+/-- Well-formedness invariants guaranteed by `Shape::validate_raw` / `Obj_validate_shape4` (26-bit `rev 2026-12-23`). -/
 def ValidShape (s : shape.Shape) : Prop :=
   1 ≤ s.d.val ∧ s.d.val ≤ 4 ∧
-  8 ≤ s.a.val ∧ s.a.val ≤ 13 ∧
   8 ≤ s.h_total.val ∧ s.h_total.val ≤ 40 ∧
-  s.h_total.val + 16 * s.a.val ≤ 256 ∧
-  s.h_total.val + 4 + s.a.val ≤ 56 ∧
   (∀ l (hl : l < 4),
     let hlv := (s.heights.val[l]'(by simp [s.heights.property]; exact hl)).val
     if l < s.d.val then 1 ≤ hlv ∧ hlv ≤ 40 else hlv = 0) ∧
@@ -1816,31 +1817,30 @@ theorem verify_validate_shape4_iff (b4 : Array Std.U8 4#usize) :
   set v : Std.U32 := core.num.U32.from_le_bytes b4
   have hv_lt : v.val < 2 ^ 32 := v.hBounds
   set Pnorm : Prop :=
-    v.val / 2 ^ 29 = 0 ∧ (v.val / 2 ^ 2) % 8 ≤ 5 ∧
-    (let d := v.val % 4 + 1; let a := (v.val / 2 ^ 2) % 8 + 8
-     let h0 := (v.val / 2 ^ 5) % 64; let h1 := (v.val / 2 ^ 11) % 64
-     let h2 := (v.val / 2 ^ 17) % 64; let h3 := (v.val / 2 ^ 23) % 64
+    v.val / 2 ^ 26 = 0 ∧
+    (let d := v.val % 4 + 1
+     let h0 := (v.val / 2 ^ 2) % 64; let h1 := (v.val / 2 ^ 8) % 64
+     let h2 := (v.val / 2 ^ 14) % 64; let h3 := (v.val / 2 ^ 20) % 64
      (1 ≤ h0 ∧ h0 ≤ 40) ∧
      (if 1 < d then 1 ≤ h1 ∧ h1 ≤ 40 else h1 = 0) ∧
      (if 2 < d then 1 ≤ h2 ∧ h2 ≤ 40 else h2 = 0) ∧
      (if 3 < d then 1 ≤ h3 ∧ h3 ≤ 40 else h3 = 0) ∧
-     8 ≤ h0 + h1 + h2 + h3 ∧ h0 + h1 + h2 + h3 ≤ 40 ∧
-     (h0 + h1 + h2 + h3) + 16 * a ≤ 256 ∧ (h0 + h1 + h2 + h3) + 4 + a ≤ 56)
+     8 ≤ h0 + h1 + h2 + h3 ∧ h0 + h1 + h2 + h3 ≤ 40)
   have hnorm_iff : BlincsAccordBridge.NormativeShape4Valid (array4ToU8List b4) ↔ Pnorm := by
     unfold BlincsAccordBridge.NormativeShape4Valid; rw [hword]; dsimp only [Pnorm]
     have hse : ∀ (P Q : Prop) [Decidable P] [Decidable Q], (P ↔ Q) → ∀ (A B : Prop), (if P then A else B) ↔ (if Q then A else B) := by
       intro P Q _ _ h A B; by_cases hP : P
       · simp [hP, h.mp hP]
       · have hQ : ¬ Q := fun hq => hP (h.mpr hq); simp [hP, hQ]
-    simp only [show 2 ^ 2 = 4 by decide, show 2 ^ 5 = 32 by decide, show 2 ^ 11 = 2048 by decide,
-               show 2 ^ 17 = 131072 by decide, show 2 ^ 23 = 8388608 by decide]
+    simp only [show 2 ^ 2 = 4 by decide, show 2 ^ 8 = 256 by decide, show 2 ^ 14 = 16384 by decide,
+               show 2 ^ 20 = 1048576 by decide]
     constructor
-    · rintro ⟨p0, p1, p2, p3, p4, p5, ⟨p6a, p6b⟩, p7, p8⟩
-      exact ⟨p0, p1, p2, (hse _ _ (by omega) _ _).mp p3, (hse _ _ (by omega) _ _).mp p4,
-             (hse _ _ (by omega) _ _).mp p5, p6a, p6b, p7, p8⟩
-    · rintro ⟨p0, p1, p2, p3, p4, p5, p6a, p6b, p7, p8⟩
-      exact ⟨p0, p1, p2, (hse _ _ (by omega) _ _).mpr p3, (hse _ _ (by omega) _ _).mpr p4,
-             (hse _ _ (by omega) _ _).mpr p5, ⟨p6a, p6b⟩, p7, p8⟩
+    · rintro ⟨p0, p2, p3, p4, p5, ⟨p6a, p6b⟩⟩
+      exact ⟨p0, p2, (hse _ _ (by omega) _ _).mp p3, (hse _ _ (by omega) _ _).mp p4,
+             (hse _ _ (by omega) _ _).mp p5, p6a, p6b⟩
+    · rintro ⟨p0, p2, p3, p4, p5, p6a, p6b⟩
+      exact ⟨p0, p2, (hse _ _ (by omega) _ _).mpr p3, (hse _ _ (by omega) _ _).mpr p4,
+             (hse _ _ (by omega) _ _).mpr p5, ⟨p6a, p6b⟩⟩
   have hmain : shape.Shape.validate_raw b4 ⦃ r => r = true ↔ Pnorm ⦄ := by
     unfold shape.Shape.validate_raw
     step with core.num.U32.from_le_bytes.step_spec as ⟨v0, hv0⟩
@@ -1851,7 +1851,7 @@ theorem verify_validate_shape4_iff (b4 : Array Std.U8 4#usize) :
     have htrue : Pnorm → (ok true : Result Bool) ⦃ r => r = true ↔ Pnorm ⦄ := fun hP =>
       wp_ok true _ ⟨fun _ => hP, fun _ => rfl⟩
     step
-    have hi_val : i.val = v.val / 2 ^ 29 := by rw [i_post, Nat.shiftRight_eq_div_pow]
+    have hi_val : i.val = v.val / 2 ^ 26 := by rw [i_post, Nat.shiftRight_eq_div_pow]
     by_cases htop : i ≠ 0#u32
     · have hc : (i != 0#u32) = true := by simp [htop]
       simp only [hc, ↓reduceIte]; apply hfalse; intro h; apply htop; have : i.val = 0 := by rw [hi_val]; exact h.1
@@ -1859,158 +1859,139 @@ theorem verify_validate_shape4_iff (b4 : Array Std.U8 4#usize) :
     · have h0 : i = 0#u32 := Classical.not_not.mp htop
       have hc : (i != 0#u32) = false := by rw [h0]; rfl
       simp only [hc, Bool.false_eq_true, ↓reduceIte]
-      have hv29 : v.val / 2 ^ 29 = 0 := by rw [← hi_val, h0]; rfl
-      step; step; step; step; step; step
+      have hv26 : v.val / 2 ^ 26 = 0 := by rw [← hi_val, h0]; rfl
+      step; step; step; step; step; step; step; step; step; step; step; step; step; step; step
       have hd_val : d.val = v.val % 4 + 1 := by
         have h1 : i1.val = v.val % 4 := by rw [i1_post]; change (v.val &&& (2 ^ 2 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
         scalar_tac
-      have haraw_val : a_raw.val = (v.val / 2 ^ 2) % 8 := by
-        have h3 : i3.val = v.val / 2 ^ 2 := by rw [i3_post, Nat.shiftRight_eq_div_pow]
-        have h4 : i4.val = i3.val % 8 := by rw [i4_post]; change (i3.val &&& (2 ^ 3 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
+      have hh0 : h0.val = (v.val / 2 ^ 2) % 64 := by
+        have hs : i3.val = v.val / 2 ^ 2 := by rw [i3_post, Nat.shiftRight_eq_div_pow]
+        have hm : i4.val = i3.val % 64 := by rw [i4_post]; change (i3.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
         scalar_tac
-      by_cases habad : a_raw > 5#usize
-      · simp only [habad, ↓reduceIte]; apply hfalse; intro h; have := h.2.1; scalar_tac
-      · simp only [habad, ↓reduceIte]
-        step; step; step; step; step; step; step; step; step; step; step; step; step
-        have ha_val : a.val = (v.val / 2 ^ 2) % 8 + 8 := by scalar_tac
-        have hh0 : h0.val = (v.val / 2 ^ 5) % 64 := by
-          have hs : i5.val = v.val / 2 ^ 5 := by rw [i5_post, Nat.shiftRight_eq_div_pow]
-          have hm : i6.val = i5.val % 64 := by rw [i6_post]; change (i5.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
-          scalar_tac
-        have hh1 : h1.val = (v.val / 2 ^ 11) % 64 := by
-          have hs : i7.val = v.val / 2 ^ 11 := by rw [i7_post, Nat.shiftRight_eq_div_pow]
-          have hm : i8.val = i7.val % 64 := by rw [i8_post]; change (i7.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
-          scalar_tac
-        have hh2 : h2.val = (v.val / 2 ^ 17) % 64 := by
-          have hs : i9.val = v.val / 2 ^ 17 := by rw [i9_post, Nat.shiftRight_eq_div_pow]
-          have hm : i10.val = i9.val % 64 := by rw [i10_post]; change (i9.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
-          scalar_tac
-        have hh3 : h3.val = (v.val / 2 ^ 23) % 64 := by
-          have hs : i11.val = v.val / 2 ^ 23 := by rw [i11_post, Nat.shiftRight_eq_div_pow]
-          have hm : i12.val = i11.val % 64 := by rw [i12_post]; change (i11.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
-          scalar_tac
-        have htail : ∀ (ph0 : 1 ≤ h0.val ∧ h0.val ≤ 40)
-            (ph1 : if 1 < d.val then 1 ≤ h1.val ∧ h1.val ≤ 40 else h1.val = 0)
-            (ph2 : if 2 < d.val then 1 ≤ h2.val ∧ h2.val ≤ 40 else h2.val = 0)
-            (ph3 : if 3 < d.val then 1 ≤ h3.val ∧ h3.val ≤ 40 else h3.val = 0),
-            (do let i13 ← h0 + h1; let i14 ← i13 + h2; let big_h ← i14 + h3
-                if big_h < 8#usize then ok false else if big_h > 40#usize then ok false
-                else let i15 ← 16#usize * a; let i16 ← big_h + i15
-                     if i16 > 256#usize then ok false
-                     else let i17 ← big_h + 4#usize; let i18 ← i17 + a
-                          if i18 > 56#usize then ok false else ok true) ⦃ r => r = true ↔ Pnorm ⦄ := by
-          intro ph0 ph1 ph2 ph3
-          have hb1 : h1.val ≤ 40 := by split at ph1 <;> omega
-          have hb2 : h2.val ≤ 40 := by split at ph2 <;> omega
-          have hb3 : h3.val ≤ 40 := by split at ph3 <;> omega
-          have ha_le : a.val ≤ 15 := by omega
-          have ha_ok : (v.val / 2 ^ 2) % 8 ≤ 5 := by have : ¬ (a_raw.val > 5) := habad; omega
-          step; step; step
-          have hbh : big_h.val = h0.val + h1.val + h2.val + h3.val := by omega
-          by_cases c1 : big_h < 8#usize
-          · simp only [c1, ↓reduceIte]; apply hfalse; intro hP; have : big_h.val < 8 := c1; have := hP.2.2.2.2.2.2.1; omega
-          · simp only [c1, ↓reduceIte]; have hc1 : 8 ≤ big_h.val := Nat.le_of_not_lt c1
-            by_cases c2 : big_h > 40#usize
-            · simp only [c2, ↓reduceIte]; apply hfalse; intro hP; have : 40 < big_h.val := c2; have := hP.2.2.2.2.2.2.2.1; omega
-            · simp only [c2, ↓reduceIte]; have hc2 : big_h.val ≤ 40 := Nat.le_of_not_lt c2
-              step; step; have hi16 : i16.val = big_h.val + 16 * a.val := by omega
-              by_cases c3 : i16 > 256#usize
-              · simp only [c3, ↓reduceIte]; apply hfalse; intro hP; have : 256 < i16.val := c3; have := hP.2.2.2.2.2.2.2.2.1; omega
-              · simp only [c3, ↓reduceIte]; have hc3 : i16.val ≤ 256 := Nat.le_of_not_lt c3
-                step; step; have hi18 : i18.val = big_h.val + 4 + a.val := by omega
-                by_cases c4 : i18 > 56#usize
-                · simp only [c4, ↓reduceIte]; apply hfalse; intro hP; have : 56 < i18.val := c4; have := hP.2.2.2.2.2.2.2.2.2; omega
-                · simp only [c4, ↓reduceIte]; apply htrue
-                  have hc4 : i18.val ≤ 56 := Nat.le_of_not_lt c4
-                  refine ⟨hv29, ha_ok, ?_⟩; dsimp only; rw [← hd_val, ← ha_val, ← hh0, ← hh1, ← hh2, ← hh3]
-                  exact ⟨ph0, ph1, ph2, ph3, by omega, by omega, by omega, by omega⟩
-        by_cases g0a : h0 < 1#usize
-        · simp only [g0a, ↓reduceIte]; apply hfalse; intro hP; have : h0.val < 1 := g0a; have := hP.2.2.1; omega
-        simp only [g0a, ↓reduceIte]
-        by_cases g0b : h0 > 40#usize
-        · simp only [g0b, ↓reduceIte]; apply hfalse; intro hP; have : 40 < h0.val := g0b; have := hP.2.2.1; omega
-        simp only [g0b, ↓reduceIte]
-        have ph0 : 1 ≤ h0.val ∧ h0.val ≤ 40 := ⟨Nat.le_of_not_lt g0a, Nat.le_of_not_lt g0b⟩
-        have h1_bad : (¬ if 1 < d.val then 1 ≤ h1.val ∧ h1.val ≤ 40 else h1.val = 0) → (ok false : Result Bool) ⦃ r => r = true ↔ Pnorm ⦄ := fun h => by
-          apply hfalse; intro hP; apply h; rw [hd_val, hh1]; exact hP.2.2.2.1
-        have h2_bad : (¬ if 2 < d.val then 1 ≤ h2.val ∧ h2.val ≤ 40 else h2.val = 0) → (ok false : Result Bool) ⦃ r => r = true ↔ Pnorm ⦄ := fun h => by
-          apply hfalse; intro hP; apply h; rw [hd_val, hh2]; exact hP.2.2.2.2.1
-        have h3_bad : (¬ if 3 < d.val then 1 ≤ h3.val ∧ h3.val ≤ 40 else h3.val = 0) → (ok false : Result Bool) ⦃ r => r = true ↔ Pnorm ⦄ := fun h => by
-          apply hfalse; intro hP; apply h; rw [hd_val, hh3]; exact hP.2.2.2.2.2.1
-        by_cases g1 : 1#usize < d
-        · simp only [g1, ↓reduceIte]; have hg1d : 1 < d.val := g1
-          by_cases g1a : h1 < 1#usize
-          · simp only [g1a, ↓reduceIte]; exact h1_bad (by have : h1.val < 1 := g1a; simp only [hg1d, ↓reduceIte]; omega)
-          simp only [g1a, ↓reduceIte]
-          by_cases g1b : h1 > 40#usize
-          · simp only [g1b, ↓reduceIte]; exact h1_bad (by have : 40 < h1.val := g1b; simp only [hg1d, ↓reduceIte]; omega)
-          simp only [g1b, ↓reduceIte]
-          have ph1 : if 1 < d.val then 1 ≤ h1.val ∧ h1.val ≤ 40 else h1.val = 0 := by simp only [hg1d, ↓reduceIte]; exact ⟨Nat.le_of_not_lt g1a, Nat.le_of_not_lt g1b⟩
-          by_cases g2 : 2#usize < d
-          · simp only [g2, ↓reduceIte]; have hg2d : 2 < d.val := g2
-            by_cases g2a : h2 < 1#usize
-            · simp only [g2a, ↓reduceIte]; exact h2_bad (by have : h2.val < 1 := g2a; simp only [hg2d, ↓reduceIte]; omega)
-            simp only [g2a, ↓reduceIte]
-            by_cases g2b : h2 > 40#usize
-            · simp only [g2b, ↓reduceIte]; exact h2_bad (by have : 40 < h2.val := g2b; simp only [hg2d, ↓reduceIte]; omega)
-            simp only [g2b, ↓reduceIte]
-            have ph2 : if 2 < d.val then 1 ≤ h2.val ∧ h2.val ≤ 40 else h2.val = 0 := by simp only [hg2d, ↓reduceIte]; exact ⟨Nat.le_of_not_lt g2a, Nat.le_of_not_lt g2b⟩
-            by_cases g3 : 3#usize < d
-            · simp only [g3, ↓reduceIte]; have hg3d : 3 < d.val := g3
-              by_cases g3a : h3 < 1#usize
-              · simp only [g3a, ↓reduceIte]; exact h3_bad (by have : h3.val < 1 := g3a; simp only [hg3d, ↓reduceIte]; omega)
-              simp only [g3a, ↓reduceIte]
-              by_cases g3b : h3 > 40#usize
-              · simp only [g3b, ↓reduceIte]; exact h3_bad (by have : 40 < h3.val := g3b; simp only [hg3d, ↓reduceIte]; omega)
-              simp only [g3b, ↓reduceIte]
-              exact htail ph0 ph1 ph2 (by simp only [hg3d, ↓reduceIte]; exact ⟨Nat.le_of_not_lt g3a, Nat.le_of_not_lt g3b⟩)
-            · simp only [g3, ↓reduceIte]; have hg3d : ¬ (3 < d.val) := g3
-              by_cases g3z : h3 ≠ 0#usize
-              · have hc : (h3 != 0#usize) = true := by simp [g3z]
-                simp only [hc, ↓reduceIte]; exact h3_bad (by simp only [hg3d, ↓reduceIte]; intro hz; apply g3z; exact UScalar.eq_of_val_eq hz)
-              have h3eq : h3 = 0#usize := Classical.not_not.mp g3z; have hc : (h3 != 0#usize) = false := by rw [h3eq]; rfl
-              simp only [hc, Bool.false_eq_true, ↓reduceIte]; exact htail ph0 ph1 ph2 (by simp only [hg3d, ↓reduceIte]; rw [h3eq]; rfl)
-          · simp only [g2, ↓reduceIte]; have hg2d : ¬ (2 < d.val) := g2; have hg3d : ¬ (3 < d.val) := by omega
-            by_cases g2z : h2 ≠ 0#usize
-            · have hc : (h2 != 0#usize) = true := by simp [g2z]
-              simp only [hc, ↓reduceIte]; exact h2_bad (by simp only [hg2d, ↓reduceIte]; intro hz; apply g2z; exact UScalar.eq_of_val_eq hz)
-            have h2eq : h2 = 0#usize := Classical.not_not.mp g2z; have hc2 : (h2 != 0#usize) = false := by rw [h2eq]; rfl
-            simp only [hc2, Bool.false_eq_true, ↓reduceIte]
-            have ph2 : if 2 < d.val then 1 ≤ h2.val ∧ h2.val ≤ 40 else h2.val = 0 := by simp only [hg2d, ↓reduceIte]; rw [h2eq]; rfl
-            have hg3 : ¬ (3#usize < d) := hg3d; simp only [hg3, ↓reduceIte]
+      have hh1 : h1.val = (v.val / 2 ^ 8) % 64 := by
+        have hs : i5.val = v.val / 2 ^ 8 := by rw [i5_post, Nat.shiftRight_eq_div_pow]
+        have hm : i6.val = i5.val % 64 := by rw [i6_post]; change (i5.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
+        scalar_tac
+      have hh2 : h2.val = (v.val / 2 ^ 14) % 64 := by
+        have hs : i7.val = v.val / 2 ^ 14 := by rw [i7_post, Nat.shiftRight_eq_div_pow]
+        have hm : i8.val = i7.val % 64 := by rw [i8_post]; change (i7.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
+        scalar_tac
+      have hh3 : h3.val = (v.val / 2 ^ 20) % 64 := by
+        have hs : i9.val = v.val / 2 ^ 20 := by rw [i9_post, Nat.shiftRight_eq_div_pow]
+        have hm : i10.val = i9.val % 64 := by rw [i10_post]; change (i9.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
+        scalar_tac
+      have htail : ∀ (ph0 : 1 ≤ h0.val ∧ h0.val ≤ 40)
+          (ph1 : if 1 < d.val then 1 ≤ h1.val ∧ h1.val ≤ 40 else h1.val = 0)
+          (ph2 : if 2 < d.val then 1 ≤ h2.val ∧ h2.val ≤ 40 else h2.val = 0)
+          (ph3 : if 3 < d.val then 1 ≤ h3.val ∧ h3.val ≤ 40 else h3.val = 0),
+          (do let i11 ← h0 + h1; let i12 ← i11 + h2; let big_h ← i12 + h3
+              if big_h >= 8#usize then ok (big_h <= 40#usize) else ok false) ⦃ r => r = true ↔ Pnorm ⦄ := by
+        intro ph0 ph1 ph2 ph3
+        have hb1 : h1.val ≤ 40 := by split at ph1 <;> omega
+        have hb2 : h2.val ≤ 40 := by split at ph2 <;> omega
+        have hb3 : h3.val ≤ 40 := by split at ph3 <;> omega
+        step; step; step
+        have hbh : big_h.val = h0.val + h1.val + h2.val + h3.val := by omega
+        by_cases c1 : big_h >= 8#usize
+        · simp only [c1, ↓reduceIte]; have hc1 : 8 ≤ big_h.val := c1
+          by_cases c2 : big_h <= 40#usize
+          · simp only [c2, decide_true]; apply htrue
+            have hc2 : big_h.val ≤ 40 := c2
+            refine ⟨hv26, ?_⟩; dsimp only; rw [← hd_val, ← hh0, ← hh1, ← hh2, ← hh3]
+            exact ⟨ph0, ph1, ph2, ph3, by omega, by omega⟩
+          · simp only [c2, decide_false]; apply hfalse; intro hP
+            have hc2 : 40 < big_h.val := Nat.lt_of_not_le c2
+            have := hP.2.2.2.2.2.2; omega
+        · simp only [c1, ↓reduceIte]; apply hfalse; intro hP
+          have hc1 : big_h.val < 8 := Nat.lt_of_not_le c1
+          have := hP.2.2.2.2.2.1; omega
+      by_cases g0a : h0 < 1#usize
+      · simp only [g0a, ↓reduceIte]; apply hfalse; intro hP; have : h0.val < 1 := g0a; have := hP.2.1; omega
+      simp only [g0a, ↓reduceIte]
+      by_cases g0b : h0 > 40#usize
+      · simp only [g0b, ↓reduceIte]; apply hfalse; intro hP; have : 40 < h0.val := g0b; have := hP.2.1; omega
+      simp only [g0b, ↓reduceIte]
+      have ph0 : 1 ≤ h0.val ∧ h0.val ≤ 40 := ⟨Nat.le_of_not_lt g0a, Nat.le_of_not_lt g0b⟩
+      have h1_bad : (¬ if 1 < d.val then 1 ≤ h1.val ∧ h1.val ≤ 40 else h1.val = 0) → (ok false : Result Bool) ⦃ r => r = true ↔ Pnorm ⦄ := fun h => by
+        apply hfalse; intro hP; apply h; rw [hd_val, hh1]; exact hP.2.2.1
+      have h2_bad : (¬ if 2 < d.val then 1 ≤ h2.val ∧ h2.val ≤ 40 else h2.val = 0) → (ok false : Result Bool) ⦃ r => r = true ↔ Pnorm ⦄ := fun h => by
+        apply hfalse; intro hP; apply h; rw [hd_val, hh2]; exact hP.2.2.2.1
+      have h3_bad : (¬ if 3 < d.val then 1 ≤ h3.val ∧ h3.val ≤ 40 else h3.val = 0) → (ok false : Result Bool) ⦃ r => r = true ↔ Pnorm ⦄ := fun h => by
+        apply hfalse; intro hP; apply h; rw [hd_val, hh3]; exact hP.2.2.2.2.1
+      by_cases g1 : 1#usize < d
+      · simp only [g1, ↓reduceIte]; have hg1d : 1 < d.val := g1
+        by_cases g1a : h1 < 1#usize
+        · simp only [g1a, ↓reduceIte]; exact h1_bad (by have : h1.val < 1 := g1a; simp only [hg1d, ↓reduceIte]; omega)
+        simp only [g1a, ↓reduceIte]
+        by_cases g1b : h1 > 40#usize
+        · simp only [g1b, ↓reduceIte]; exact h1_bad (by have : 40 < h1.val := g1b; simp only [hg1d, ↓reduceIte]; omega)
+        simp only [g1b, ↓reduceIte]
+        have ph1 : if 1 < d.val then 1 ≤ h1.val ∧ h1.val ≤ 40 else h1.val = 0 := by simp only [hg1d, ↓reduceIte]; exact ⟨Nat.le_of_not_lt g1a, Nat.le_of_not_lt g1b⟩
+        by_cases g2 : 2#usize < d
+        · simp only [g2, ↓reduceIte]; have hg2d : 2 < d.val := g2
+          by_cases g2a : h2 < 1#usize
+          · simp only [g2a, ↓reduceIte]; exact h2_bad (by have : h2.val < 1 := g2a; simp only [hg2d, ↓reduceIte]; omega)
+          simp only [g2a, ↓reduceIte]
+          by_cases g2b : h2 > 40#usize
+          · simp only [g2b, ↓reduceIte]; exact h2_bad (by have : 40 < h2.val := g2b; simp only [hg2d, ↓reduceIte]; omega)
+          simp only [g2b, ↓reduceIte]
+          have ph2 : if 2 < d.val then 1 ≤ h2.val ∧ h2.val ≤ 40 else h2.val = 0 := by simp only [hg2d, ↓reduceIte]; exact ⟨Nat.le_of_not_lt g2a, Nat.le_of_not_lt g2b⟩
+          by_cases g3 : 3#usize < d
+          · simp only [g3, ↓reduceIte]; have hg3d : 3 < d.val := g3
+            by_cases g3a : h3 < 1#usize
+            · simp only [g3a, ↓reduceIte]; exact h3_bad (by have : h3.val < 1 := g3a; simp only [hg3d, ↓reduceIte]; omega)
+            simp only [g3a, ↓reduceIte]
+            by_cases g3b : h3 > 40#usize
+            · simp only [g3b, ↓reduceIte]; exact h3_bad (by have : 40 < h3.val := g3b; simp only [hg3d, ↓reduceIte]; omega)
+            simp only [g3b, ↓reduceIte]
+            exact htail ph0 ph1 ph2 (by simp only [hg3d, ↓reduceIte]; exact ⟨Nat.le_of_not_lt g3a, Nat.le_of_not_lt g3b⟩)
+          · simp only [g3, ↓reduceIte]; have hg3d : ¬ (3 < d.val) := g3
             by_cases g3z : h3 ≠ 0#usize
             · have hc : (h3 != 0#usize) = true := by simp [g3z]
               simp only [hc, ↓reduceIte]; exact h3_bad (by simp only [hg3d, ↓reduceIte]; intro hz; apply g3z; exact UScalar.eq_of_val_eq hz)
-            have h3eq : h3 = 0#usize := Classical.not_not.mp g3z; have hc3 : (h3 != 0#usize) = false := by rw [h3eq]; rfl
-            simp only [hc3, Bool.false_eq_true, ↓reduceIte]; exact htail ph0 ph1 ph2 (by simp only [hg3d, ↓reduceIte]; rw [h3eq]; rfl)
-        · simp only [g1, ↓reduceIte]
-          have hg1d : ¬ (1 < d.val) := g1
-          have hg2d : ¬ (2 < d.val) := by omega
-          have hg3d : ¬ (3 < d.val) := by omega
-          by_cases g1z : h1 ≠ 0#usize
-          · have hc : (h1 != 0#usize) = true := by simp [g1z]
-            simp only [hc, ↓reduceIte]; exact h1_bad (by simp only [hg1d, ↓reduceIte]; intro hz; apply g1z; exact UScalar.eq_of_val_eq hz)
-          have h1eq : h1 = 0#usize := Classical.not_not.mp g1z; have hc1 : (h1 != 0#usize) = false := by rw [h1eq]; rfl
-          simp only [hc1, Bool.false_eq_true, ↓reduceIte]
-          have ph1 : if 1 < d.val then 1 ≤ h1.val ∧ h1.val ≤ 40 else h1.val = 0 := by simp only [hg1d, ↓reduceIte]; rw [h1eq]; rfl
-          have hg2 : ¬ (2#usize < d) := hg2d; have hg3 : ¬ (3#usize < d) := hg3d; simp only [hg2, ↓reduceIte]
+            have h3eq : h3 = 0#usize := Classical.not_not.mp g3z; have hc : (h3 != 0#usize) = false := by rw [h3eq]; rfl
+            simp only [hc, Bool.false_eq_true, ↓reduceIte]; exact htail ph0 ph1 ph2 (by simp only [hg3d, ↓reduceIte]; rw [h3eq]; rfl)
+        · simp only [g2, ↓reduceIte]; have hg2d : ¬ (2 < d.val) := g2; have hg3d : ¬ (3 < d.val) := by omega
           by_cases g2z : h2 ≠ 0#usize
           · have hc : (h2 != 0#usize) = true := by simp [g2z]
             simp only [hc, ↓reduceIte]; exact h2_bad (by simp only [hg2d, ↓reduceIte]; intro hz; apply g2z; exact UScalar.eq_of_val_eq hz)
           have h2eq : h2 = 0#usize := Classical.not_not.mp g2z; have hc2 : (h2 != 0#usize) = false := by rw [h2eq]; rfl
           simp only [hc2, Bool.false_eq_true, ↓reduceIte]
           have ph2 : if 2 < d.val then 1 ≤ h2.val ∧ h2.val ≤ 40 else h2.val = 0 := by simp only [hg2d, ↓reduceIte]; rw [h2eq]; rfl
-          simp only [hg3, ↓reduceIte]
+          have hg3 : ¬ (3#usize < d) := hg3d; simp only [hg3, ↓reduceIte]
           by_cases g3z : h3 ≠ 0#usize
           · have hc : (h3 != 0#usize) = true := by simp [g3z]
             simp only [hc, ↓reduceIte]; exact h3_bad (by simp only [hg3d, ↓reduceIte]; intro hz; apply g3z; exact UScalar.eq_of_val_eq hz)
           have h3eq : h3 = 0#usize := Classical.not_not.mp g3z; have hc3 : (h3 != 0#usize) = false := by rw [h3eq]; rfl
           simp only [hc3, Bool.false_eq_true, ↓reduceIte]; exact htail ph0 ph1 ph2 (by simp only [hg3d, ↓reduceIte]; rw [h3eq]; rfl)
+      · simp only [g1, ↓reduceIte]
+        have hg1d : ¬ (1 < d.val) := g1
+        have hg2d : ¬ (2 < d.val) := by omega
+        have hg3d : ¬ (3 < d.val) := by omega
+        by_cases g1z : h1 ≠ 0#usize
+        · have hc : (h1 != 0#usize) = true := by simp [g1z]
+          simp only [hc, ↓reduceIte]; exact h1_bad (by simp only [hg1d, ↓reduceIte]; intro hz; apply g1z; exact UScalar.eq_of_val_eq hz)
+        have h1eq : h1 = 0#usize := Classical.not_not.mp g1z; have hc1 : (h1 != 0#usize) = false := by rw [h1eq]; rfl
+        simp only [hc1, Bool.false_eq_true, ↓reduceIte]
+        have ph1 : if 1 < d.val then 1 ≤ h1.val ∧ h1.val ≤ 40 else h1.val = 0 := by simp only [hg1d, ↓reduceIte]; rw [h1eq]; rfl
+        have hg2 : ¬ (2#usize < d) := hg2d; have hg3 : ¬ (3#usize < d) := hg3d; simp only [hg2, ↓reduceIte]
+        by_cases g2z : h2 ≠ 0#usize
+        · have hc : (h2 != 0#usize) = true := by simp [g2z]
+          simp only [hc, ↓reduceIte]; exact h2_bad (by simp only [hg2d, ↓reduceIte]; intro hz; apply g2z; exact UScalar.eq_of_val_eq hz)
+        have h2eq : h2 = 0#usize := Classical.not_not.mp g2z; have hc2 : (h2 != 0#usize) = false := by rw [h2eq]; rfl
+        simp only [hc2, Bool.false_eq_true, ↓reduceIte]
+        have ph2 : if 2 < d.val then 1 ≤ h2.val ∧ h2.val ≤ 40 else h2.val = 0 := by simp only [hg2d, ↓reduceIte]; rw [h2eq]; rfl
+        simp only [hg3, ↓reduceIte]
+        by_cases g3z : h3 ≠ 0#usize
+        · have hc : (h3 != 0#usize) = true := by simp [g3z]
+          simp only [hc, ↓reduceIte]; exact h3_bad (by simp only [hg3d, ↓reduceIte]; intro hz; apply g3z; exact UScalar.eq_of_val_eq hz)
+        have h3eq : h3 = 0#usize := Classical.not_not.mp g3z; have hc3 : (h3 != 0#usize) = false := by rw [h3eq]; rfl
+        simp only [hc3, Bool.false_eq_true, ↓reduceIte]; exact htail ph0 ph1 ph2 (by simp only [hg3d, ↓reduceIte]; rw [h3eq]; rfl)
   step with hmain as ⟨r, hr⟩
   have hr' : r = true ↔ Pnorm := by
     rw [hr]; dsimp only [Pnorm]; constructor
-    · rintro ⟨a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10⟩; exact ⟨a0, a1, ⟨a2, a3⟩, a4, a5, a6, a7, a8, a9, a10⟩
-    · rintro ⟨a0, a1, ⟨a2, a3⟩, a4, a5, a6, a7, a8, a9, a10⟩; exact ⟨a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10⟩
+    · rintro ⟨a0, a2, a3, a4, a5, a6, a7, a8⟩; exact ⟨a0, ⟨a2, a3⟩, a4, a5, a6, a7, a8⟩
+    · rintro ⟨a0, ⟨a2, a3⟩, a4, a5, a6, a7, a8⟩; exact ⟨a0, a2, a3, a4, a5, a6, a7, a8⟩
   have hnorm : r = true ↔ BlincsAccordBridge.NormativeShape4Valid (array4ToU8List b4) := hr'.trans hnorm_iff.symm
   exact ⟨hnorm.trans hode.symm, hnorm⟩
 
@@ -2034,38 +2015,34 @@ theorem verify_unpack_bytes_spec (b4 : Array Std.U8 4#usize) :
         change v.bv.toNat = (core.num.U32.from_le_bytes b4).bv.toNat; rw [hv]; rfl)
       rw [this]; exact from_le_bytes_u32_eq_shape4Val b4
     step; step; step; step; step; step; step; step; step; step; step; step; step; step; step
-    step; step; step; step; step; step; step; step; step; step; step; step; step; step; step
+    step; step; step; step; step; step; step; step; step; step; step
     have hd_eq : d.val = shape4Val b4 % 4 + 1 := by
       have h0 : i.val = v.val % 4 := by rw [i_post]; change (v.val &&& (2 ^ 2 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
       scalar_tac
-    have ha_eq : a.val = (shape4Val b4 / 4) % 8 + 8 := by
+    have hh0_eq : i4.val = (shape4Val b4 / 4) % 64 := by
       have h2 : i2.val = v.val / 4 := by rw [i2_post, Nat.shiftRight_eq_div_pow]
-      have h3 : i3.val = i2.val % 8 := by rw [i3_post]; change (i2.val &&& (2 ^ 3 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
+      have h3 : i3.val = i2.val % 64 := by rw [i3_post]; change (i2.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
       scalar_tac
-    have hh0_eq : i7.val = (shape4Val b4 / 32) % 64 := by
-      have h5 : i5.val = v.val / 32 := by rw [i5_post, Nat.shiftRight_eq_div_pow]
+    have hh1_eq : i7.val = (shape4Val b4 / 256) % 64 := by
+      have h5 : i5.val = v.val / 256 := by rw [i5_post, Nat.shiftRight_eq_div_pow]
       have h6 : i6.val = i5.val % 64 := by rw [i6_post]; change (i5.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
       scalar_tac
-    have hh1_eq : i10.val = (shape4Val b4 / 2048) % 64 := by
-      have h8 : i8.val = v.val / 2048 := by rw [i8_post, Nat.shiftRight_eq_div_pow]
+    have hh2_eq : i10.val = (shape4Val b4 / 16384) % 64 := by
+      have h8 : i8.val = v.val / 16384 := by rw [i8_post, Nat.shiftRight_eq_div_pow]
       have h9 : i9.val = i8.val % 64 := by rw [i9_post]; change (i8.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
       scalar_tac
-    have hh2_eq : i13.val = (shape4Val b4 / 131072) % 64 := by
-      have h11 : i11.val = v.val / 131072 := by rw [i11_post, Nat.shiftRight_eq_div_pow]
+    have hh3_eq : i13.val = (shape4Val b4 / 1048576) % 64 := by
+      have h11 : i11.val = v.val / 1048576 := by rw [i11_post, Nat.shiftRight_eq_div_pow]
       have h12 : i12.val = i11.val % 64 := by rw [i12_post]; change (i11.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
       scalar_tac
-    have hh3_eq : i16.val = (shape4Val b4 / 8388608) % 64 := by
-      have h14 : i14.val = v.val / 8388608 := by rw [i14_post, Nat.shiftRight_eq_div_pow]
-      have h15 : i15.val = i14.val % 64 := by rw [i15_post]; change (i14.val &&& (2 ^ 6 - 1)) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
-      scalar_tac
-    have hhtot_eq : h_total.val = i7.val + i10.val + i13.val + i16.val := by
-      have h17 : i17 = i7 := by rw [i17_post]; rfl
+    have hhtot_eq : h_total.val = i4.val + i7.val + i10.val + i13.val := by
+      have h14 : i14 = i4 := by rw [i14_post]; rfl
+      have h16 : i16 = i7 := by rw [i16_post]; rfl
       have h19 : i19 = i10 := by rw [i19_post]; rfl
       have h22 : i22 = i13 := by rw [i22_post]; rfl
-      have h25 : i25 = i16 := by rw [i25_post]; rfl
-      rw [h17] at i18_post; rw [h19] at i20_post; rw [h22] at i23_post; rw [h25] at i26_post
+      rw [h14] at i15_post; rw [h16] at i17_post; rw [h19] at i20_post; rw [h22] at i23_post
       scalar_tac
-    have hs_eq : ({ d, heights := Array.make 4#usize [i7, i10, i13, i16], a, h_total } : shape.Shape) = unpackShapePure b4 := by
+    have hs_eq : ({ d, heights := Array.make 4#usize [i4, i7, i10, i13], h_total } : shape.Shape) = unpackShapePure b4 := by
       unfold unpackShapePure
       congr 1
       · exact UScalar.eq_of_val_eq (by rw [hd_eq]; rfl)
@@ -2074,7 +2051,6 @@ theorem verify_unpack_bytes_spec (b4 : Array Std.U8 4#usize) :
                 UScalar.eq_of_val_eq (by rw [hh1_eq]; rfl),
                 UScalar.eq_of_val_eq (by rw [hh2_eq]; rfl),
                 UScalar.eq_of_val_eq (by rw [hh3_eq]; rfl)⟩
-      · exact UScalar.eq_of_val_eq (by rw [ha_eq]; rfl)
       · exact UScalar.eq_of_val_eq (by rw [hhtot_eq, hh0_eq, hh1_eq, hh2_eq, hh3_eq]; rfl)
     refine ⟨congrArg core.result.Result.Ok hs_eq, ?_⟩
     rw [← hs_eq]
@@ -2087,9 +2063,9 @@ theorem verify_unpack_bytes_spec (b4 : Array Std.U8 4#usize) :
       simp only [List.getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some, hto]; omega
     rw [hsw] at hn
     dsimp only at hn
-    rcases hn with ⟨_, ha_raw_le, ph0, ph1, ph2, ph3, ⟨pht1, pht2⟩, p256, p56⟩
+    rcases hn with ⟨_, ph0, ph1, ph2, ph3, ⟨pht1, pht2⟩⟩
     dsimp only [ValidShape]
-    refine ⟨by omega, by omega, by omega, by omega, by omega, by omega, by omega, by omega, ?_, ?_⟩
+    refine ⟨by omega, by omega, by omega, by omega, ?_, ?_⟩
     · intro l hl
       have h4 : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by omega
       rcases h4 with rfl | rfl | rfl | rfl
@@ -2126,7 +2102,7 @@ def htRemBytes (heights : Array Std.U8 4#usize) : Nat → Nat → Nat
 
 private theorem htRemBytes_eq_total (s : shape.Shape) (hvs : ValidShape s) :
     htRemBytes s.heights s.d.val 0 = s.d.val * 1024 + s.h_total.val * 16 := by
-  rcases hvs with ⟨hd1, hd4, _, _, _, _, _, _, hlay, hsum⟩
+  rcases hvs with ⟨hd1, hd4, _, _, hlay, hsum⟩
   have hget : ∀ k (hk : k < 4), (s.heights.val[k]?.getD 0#u8).val =
       (s.heights.val[k]'(by simp [s.heights.property]; exact hk)).val := by
     intro k hk; rw [List.getElem?_eq_getElem (by simp [s.heights.property]; exact hk)]; rfl
@@ -2173,7 +2149,7 @@ theorem verify_raw_with_loop1_spec {B : Type _} (O : SpecOracle)
       step with core.iter.range.IteratorRange.next_Usize_some_spec iter hlt' as ⟨o, iter1, ho, hst1, hend1⟩
       subst ho
       have hl4 : iter.start.val < 4 := by have := hvs.2.1; omega
-      have hhl_bnd := hvs.2.2.2.2.2.2.2.2.1 iter.start.val hl4
+      have hhl_bnd := hvs.2.2.2.2.1 iter.start.val hl4
       simp only [hlt, ↓reduceIte] at hhl_bnd
       step; step
       have hhl_val : hl.val = (s.heights.val[iter.start.val]'(by simp [s.heights.property]; exact hl4)).val := by
@@ -2270,24 +2246,31 @@ theorem verify_raw_with_loop3_spec {B : Type _} (O : SpecOracle)
     ⦃ root => root = specHtLayers O p s sig.val s.d.val 0 off0.val cur0 j_slot.val ⦄ :=
   verify_raw_with_loop1_spec O inst use_x4 hB sig s p off0 cur0 j_slot hvs h64 hsig_len hj
 
-/-- Complete soundness of the scalar FORS verification loop `core.verify_raw_with_loop2`. -/
+private theorem try_from_shared_slice208_spec (s : Slice Std.U8) (hs : s.val.length = 208) :
+    core.array.TryFromSharedArraySlice.try_from 208#usize s
+    ⦃ r => ∃ arr : Array Std.U8 208#usize, r = core.result.Result.Ok arr ∧ arr.val = s.val ⦄ := by
+  unfold core.array.TryFromSharedArraySlice.try_from
+  have h208 : s.len = 208#usize := UScalar.eq_of_val_eq (by rw [Slice.len_val, Slice.length, hs]; scalar_tac)
+  simp only [h208, ↓reduceDIte]
+  apply wp_ok; exact ⟨_, rfl, Array.from_val _ _⟩
+
+/-- Complete soundness of the scalar 4-ary FORS verification loop `core.verify_raw_with_loop2`. -/
 theorem verify_raw_with_loop2_spec {B : Type _} (O : SpecOracle)
     (inst : primitives.CryptoBackend B) (use_x4 : Bool) (hB : ValidCryptoBackend O inst use_x4)
-    (sig : Slice Std.U8) (a : Std.Usize) (p : Bytes32)
+    (sig : Slice Std.U8) (p : Bytes32)
     (fidx : Array Std.U16 16#usize) (j_slot : Std.U64) (tree_stride : Std.Usize)
-    (ha_lo : 8 ≤ a.val) (ha_hi : a.val ≤ 15)
-    (hstride : tree_stride.val = 16 * (1 + a.val))
-    (hsig_ge : 32 + 16 * tree_stride.val ≤ sig.val.length)
-    (hfidx : ∀ ti (hti : ti < 16), (fidx.val[ti]'(by simp [fidx.property]; exact hti)).val < 2 ^ a.val) :
-    core.verify_raw_with_loop2 inst { start := 0#usize, «end» := 16#usize } sig a p fidx j_slot
+    (hstride : tree_stride.val = 208)
+    (hsig_ge : 32 + 3328 ≤ sig.val.length)
+    (hfidx : ∀ ti (hti : ti < 16), (fidx.val[ti]'(by simp [fidx.property]; exact hti)).val < 256) :
+    core.verify_raw_with_loop2 inst { start := 0#usize, «end» := 16#usize } sig p fidx j_slot
       32#usize tree_stride (Array.repeat 16#usize (Array.repeat 16#usize 0#u8))
     ⦃ res =>
-      res.1.val = 32 + 16 * tree_stride.val ∧
+      res.1.val = 32 + 3328 ∧
       ∀ ti (hti : ti < 16),
         res.2.val[ti]'(by simp [res.2.property]; exact hti) =
-        specForsTree O p a.val j_slot.val ti
+        specForsTree O p j_slot.val ti
           (fidx.val[ti]'(by simp [fidx.property]; exact hti)).val
-          ((sig.val.drop (32 + ti * tree_stride.val)).take tree_stride.val) ⦄ := by
+          ((sig.val.drop (32 + ti * 208)).take 208) ⦄ := by
   unfold core.verify_raw_with_loop2
   have hsig_max : sig.val.length ≤ Usize.max := sig.property
   apply loop.spec_decr_nat
@@ -2295,44 +2278,47 @@ theorem verify_raw_with_loop2_spec {B : Type _} (O : SpecOracle)
     (inv := fun st =>
       let (iter, off, roots) := st
       iter.start.val ≤ 16 ∧ iter.«end» = 16#usize ∧
-      off.val = 32 + iter.start.val * tree_stride.val ∧
+      off.val = 32 + iter.start.val * 208 ∧
       ∀ ti (hti : ti < 16), ti < iter.start.val →
         roots.val[ti]'(by simp [roots.property]; exact hti) =
-        specForsTree O p a.val j_slot.val ti
+        specForsTree O p j_slot.val ti
           (fidx.val[ti]'(by simp [fidx.property]; exact hti)).val
-          ((sig.val.drop (32 + ti * tree_stride.val)).take tree_stride.val))
+          ((sig.val.drop (32 + ti * 208)).take 208))
   · rintro ⟨iter, off, roots⟩ ⟨hle, hend, hoff, hinv⟩
     unfold core.verify_raw_with_loop2.body
     by_cases hlt : iter.start.val < 16
     · have hlt' : iter.start.val < iter.«end».val := by rw [hend]; scalar_tac
       step with core.iter.range.IteratorRange.next_Usize_some_spec iter hlt' as ⟨o, iter1, ho, hst1, hend1⟩
       subst ho
-      have hoff_add : off.val + tree_stride.val ≤ sig.val.length := by
-        rw [hoff]
-        have : (iter.start.val + 1) * tree_stride.val ≤ 16 * tree_stride.val := Nat.mul_le_mul_right _ (by omega)
-        rw [Nat.add_mul, Nat.one_mul] at this; omega
+      have hoff_add : off.val + tree_stride.val ≤ sig.val.length := by omega
       step as ⟨off_end, hoff_end⟩
-      step as ⟨stree, stree_post, _⟩
+      step as ⟨s, s_post, _⟩
+      have hs_len : s.val.length = 208 := by simp [s_post, List.slice]; omega
+      step with try_from_shared_slice208_spec s hs_len as ⟨r, stree_arr, hr_ok, hstree_arr⟩
+      rw [hr_ok]
+      have hunwrap : core.result.Result.unwrap core.fmt.DebugTryFromSliceError (core.result.Result.Ok stree_arr) ⦃ v => v = stree_arr ⦄ := by
+        unfold core.result.Result.unwrap; exact wp_ok _ _ rfl
+      refine Std.WP.spec_bind hunwrap ?_
+      rintro stree rfl
+      step as ⟨i2, i2_post⟩
       step as ⟨i3, i3_post⟩
-      step as ⟨i4, i4_post⟩
-      have hi4_val : i4.val = (fidx.val[iter.start.val]'(by simp [fidx.property]; exact hlt)).val := by
-        rw [i4_post, UScalar.cast_val_eq, i3_post]
+      have hi3_val : i3.val = (fidx.val[iter.start.val]'(by simp [fidx.property]; exact hlt)).val := by
+        rw [i3_post, UScalar.cast_val_eq, i2_post]
         exact Nat.mod_eq_of_lt (lt_trans (fidx.val[iter.start.val]'(by simp [fidx.property]; exact hlt)).hBounds (lt_usize_pow (by decide)))
-      have hstree_len : stree.val.length = 16 * (1 + a.val) := by
-        simp [stree_post, List.slice]; omega
-      step with hB.fors_tree_verify_spec p a stree j_slot iter.start i4 ha_lo ha_hi hlt
-        (by rw [hi4_val]; exact hfidx iter.start.val hlt) hstree_len as ⟨rt, hrt⟩
+      step with hB.fors_tree_verify_spec p stree j_slot iter.start i3 hlt
+        (by rw [hi3_val]; exact hfidx iter.start.val hlt) as ⟨rt, hrt⟩
       step
       refine ⟨by omega, by rw [hend1, hend], ?_, ?_, by omega⟩
-      · rw [hst1, Nat.add_mul, Nat.one_mul]; omega
+      · rw [hst1]; omega
       · intro ti hti hti_lt
         simp only [a1_post, Array.set_val_eq]
         by_cases hteq : ti = iter.start.val
         · subst hteq
-          have hstree_eq : stree.val = (sig.val.drop (32 + iter.start.val * tree_stride.val)).take tree_stride.val := by
-            rw [stree_post, List.slice, hoff]; have : off_end.val - (32 + iter.start.val * tree_stride.val) = tree_stride.val := by omega
+          have hstree_val : stree.val = (sig.val.drop (32 + iter.start.val * 208)).take 208 := by
+            rw [hstree_arr, s_post, List.slice, hoff]
+            have : off_end.val - (32 + iter.start.val * 208) = 208 := by omega
             rw [this]
-          simp only [List.getElem_set_self, hrt, hi4_val, hstree_eq]
+          simp only [List.getElem_set_self, hrt, hi3_val, hstree_val]
         · simp only [List.getElem_set_ne (Ne.symm hteq)]; exact hinv ti hti (by omega)
     · have hge : iter.«end».val ≤ iter.start.val := by rw [hend]; scalar_tac
       have heq16 : iter.start.val = 16 := by omega
@@ -2365,25 +2351,24 @@ private theorem take16At_subslice (bytes : List Std.U8) (base off stride : Nat)
 
 /-- Inner 4-lane FORS leaf batch loader (`core.verify_raw_with_loop0_loop0`). -/
 private theorem verify_fors_x4_leaves_spec
-    (sig : Slice Std.U8) (a : Std.Usize) (fidx : Array Std.U16 16#usize)
+    (sig : Slice Std.U8) (fidx : Array Std.U16 16#usize)
     (j_slot : Std.U64) (tree_stride t0 : Std.Usize)
-    (ha_lo : 8 ≤ a.val) (ha_hi : a.val ≤ 15) (hj : j_slot.val * 16 * 2 ^ a.val < 2 ^ 56)
-    (hstride : tree_stride.val = 16 * (1 + a.val))
+    (hj : j_slot.val < 2 ^ 40) (hstride : tree_stride.val = 208)
     (ht0 : t0.val + 4 ≤ 16)
-    (hsig_ge : 32 + 16 * tree_stride.val ≤ sig.val.length)
-    (hfidx : ∀ ti (hti : ti < 16), (fidx.val[ti]'(by simp [fidx.property]; exact hti)).val < 2 ^ a.val) :
+    (hsig_ge : 32 + 3328 ≤ sig.val.length)
+    (hfidx : ∀ ti (hti : ti < 16), (fidx.val[ti]'(by simp [fidx.property]; exact hti)).val < 256) :
     core.verify_raw_with_loop0_loop0 { start := 0#usize, «end» := 4#usize }
-      sig a fidx j_slot tree_stride t0
+      sig fidx j_slot tree_stride t0
       (Array.repeat 4#usize (Array.repeat 64#usize 0#u8))
       (Array.repeat 4#usize 0#u64) (Array.repeat 4#usize 0#usize)
     ⦃ res =>
       let (blks, tw, idxs) := res
       ∀ j (hj4 : j < 4),
         let ti := t0.val + j
-        let stree := (sig.val.drop (32 + ti * tree_stride.val)).take tree_stride.val
+        let stree := (sig.val.drop (32 + ti * 208)).take 208
         let idx := (fidx.val[ti]'(by simp [fidx.property]; omega)).val
         blks.val[j]'(by simp [blks.property]; exact hj4) = mkPad16 (take16At stree 0) ∧
-        tw.val[j]'(by simp [tw.property]; exact hj4) = tForsLeafPure a.val j_slot.val ti idx ∧
+        tw.val[j]'(by simp [tw.property]; exact hj4) = tForsLeafPure j_slot.val ti idx ∧
         (idxs.val[j]'(by simp [idxs.property]; exact hj4)).val = idx ⦄ := by
   unfold core.verify_raw_with_loop0_loop0
   have hsig_max : sig.val.length ≤ Usize.max := sig.property
@@ -2394,10 +2379,10 @@ private theorem verify_fors_x4_leaves_spec
       iter.start.val ≤ 4 ∧ iter.«end» = 4#usize ∧
       (∀ j (hj4 : j < 4), j < iter.start.val →
         let ti := t0.val + j
-        let stree := (sig.val.drop (32 + ti * tree_stride.val)).take tree_stride.val
+        let stree := (sig.val.drop (32 + ti * 208)).take 208
         let idx := (fidx.val[ti]'(by simp [fidx.property]; omega)).val
         blks.val[j]'(by simp [blks.property]; exact hj4) = mkPad16 (take16At stree 0) ∧
-        tw.val[j]'(by simp [tw.property]; exact hj4) = tForsLeafPure a.val j_slot.val ti idx ∧
+        tw.val[j]'(by simp [tw.property]; exact hj4) = tForsLeafPure j_slot.val ti idx ∧
         (idxs.val[j]'(by simp [idxs.property]; exact hj4)).val = idx) ∧
       (∀ j (hj4 : j < 4), iter.start.val ≤ j →
         blks.val[j]'(by simp [blks.property]; exact hj4) = zero64))
@@ -2407,39 +2392,36 @@ private theorem verify_fors_x4_leaves_spec
     · have hlt' : iter.start.val < iter.«end».val := by rw [hend]; scalar_tac
       step with core.iter.range.IteratorRange.next_Usize_some_spec iter hlt' as ⟨o, iter1, ho, hst1, hend1⟩
       subst ho
-      have hmul_le : (t0.val + iter.start.val + 1) * tree_stride.val ≤ 16 * tree_stride.val :=
-        Nat.mul_le_mul_right _ (by omega)
-      rw [Nat.add_mul, Nat.one_mul] at hmul_le
       step as ⟨ti, ti_post⟩; step; step
       step as ⟨a0, b0, ha0, hb0⟩
       step as ⟨s, b1, hs, hs_len, hb1⟩
       step; step; step
       step; step; step; step
-      have hi4_val : i4.val = (fidx.val[ti.val]'(by simp [fidx.property]; omega)).val := by
-        rw [i4_post, UScalar.cast_val_eq, i3_post]
+      have hi3_val : i3.val = (fidx.val[ti.val]'(by simp [fidx.property]; omega)).val := by
+        rw [i3_post, UScalar.cast_val_eq, i2_post]
         exact Nat.mod_eq_of_lt (lt_trans (fidx.val[ti.val]'(by simp [fidx.property]; omega)).hBounds (lt_usize_pow (by decide)))
-      have hi5_eq : i5 = i4 := by simp [i5_post, idxs1_post, Array.set_val_eq]
-      have hidx_lt : i5.val < 2 ^ a.val := by rw [hi5_eq, hi4_val]; exact hfidx ti.val (by omega)
-      step with verify_t_fors_leaf_spec a j_slot ti i5 ha_hi hj (by omega) hidx_lt as ⟨tw_lane, htw_lane⟩
+      have hi4_eq : i4 = i3 := by simp [i4_post, idxs1_post, Array.set_val_eq]
+      have hidx_lt : i4.val < 256 := by rw [hi4_eq, hi3_val]; exact hfidx ti.val (by omega)
+      step with verify_t_fors_leaf_spec j_slot ti i4 hj (by omega) hidx_lt as ⟨tw_lane, htw_lane⟩
       step
       refine ⟨by omega, by rw [hend1, hend], ?_, ?_, by omega⟩
       · intro j hj4 hjlt
         by_cases hjeq : j = iter.start.val
         · subst hjeq
-          have hblk_eq : b1 s2 = mkPad16 (take16At ((sig.val.drop (32 + (t0.val + iter.start.val) * tree_stride.val)).take tree_stride.val) 0) := by
-            rw [take16At_subslice sig.val (32 + (t0.val + iter.start.val) * tree_stride.val) 0 tree_stride.val (by omega) (by omega),
+          have hblk_eq : b1 s2 = mkPad16 (take16At ((sig.val.drop (32 + (t0.val + iter.start.val) * 208)).take 208) 0) := by
+            rw [take16At_subslice sig.val (32 + (t0.val + iter.start.val) * 208) 0 208 (by omega) (by omega),
                 Nat.add_zero, Array.eq_iff, hb1, s2_post, s1_post, ha0, hzero iter.start.val hlt (le_refl _)]
             unfold zero64 mkPad16
-            have hbase : base.val = 32 + (t0.val + iter.start.val) * tree_stride.val := by rw [base_post, i1_post, ti_post]
-            have hlen16 : (List.slice base.val i2.val sig.val).length = 16 := by simp [List.slice]; omega
+            have hbase : base.val = 32 + (t0.val + iter.start.val) * 208 := by rw [base_post, i_post, ti_post, hstride]
+            have hlen16 : (List.slice base.val i1.val sig.val).length = 16 := by simp [List.slice]; omega
             rw [list_setSlice_zero _ _ (by simp [Array.repeat_val, hlen16]), Array.repeat_val,
                 List.drop_replicate, Array.make_val, take16At_eq_of_slice sig.val _ (by omega),
                 hlen16, show (64#usize).val = 64 by scalar_tac, List.slice, hbase,
-                show i2.val - (32 + (t0.val + iter.start.val) * tree_stride.val) = 16 by omega]
+                show i1.val - (32 + (t0.val + iter.start.val) * 208) = 16 by omega]
           refine ⟨?_, ?_, ?_⟩
           · simp only [hb0, Array.set_val_eq, List.getElem_set_self, hblk_eq]
-          · simp only [a1_post, Array.set_val_eq, List.getElem_set_self, htw_lane, ti_post, hi5_eq, hi4_val]
-          · simp only [idxs1_post, Array.set_val_eq, List.getElem_set_self, hi4_val, ti_post]
+          · simp only [a1_post, Array.set_val_eq, List.getElem_set_self, htw_lane, ti_post, hi4_eq, hi3_val]
+          · simp only [idxs1_post, Array.set_val_eq, List.getElem_set_self, hi3_val, ti_post]
         · have hjl : j < iter.start.val := by omega
           rcases hdone j hj4 hjl with ⟨h1, h2, h3⟩
           refine ⟨?_, ?_, ?_⟩
@@ -2455,31 +2437,220 @@ private theorem verify_fors_x4_leaves_spec
       subst ho; apply wp_ok; exact fun j hj4 => hdone j hj4 (by omega)
   · exact ⟨by scalar_tac, rfl, fun _ _ h => by scalar_tac, fun j hj4 _ => repeat4_zero64_get j hj4⟩
 
-/-- Inner 4-lane FORS sibling-pair assembler (`core.verify_raw_with_loop0_loop1_loop0`). -/
+private theorem list_setSlice_eq_concat (xs ys : List Std.U8) (off : Nat)
+    (hxs : xs.length = 64) (hys : ys.length = 16) (hoff : off + 16 ≤ 64) :
+    xs.setSlice! off ys = xs.take off ++ ys ++ xs.drop (off + 16) := by
+  dsimp only [List.setSlice!]
+  have hmin : min ys.length (xs.length - off) = 16 := by omega
+  rw [hmin, show ys.take 16 = ys from List.take_of_length_le (by omega)]
+
+private theorem list_setSlice_getElem_inside (xs ys : List Std.U8) (off i : Nat)
+    (hxs : xs.length = 64) (hys : ys.length = 16) (hoff : off + 16 ≤ 64) (hi1 : off ≤ i) (hi2 : i < off + 16) :
+    (xs.setSlice! off ys)[i]'(by simp [List.setSlice!, hxs, hys]; omega) = ys[i - off]'(by omega) := by
+  have heq := list_setSlice_eq_concat xs ys off hxs hys hoff
+  simp only [heq]
+  have hlen_t : (xs.take off).length = off := by simp [hxs]; omega
+  rw [List.getElem_append_left (by simp [hlen_t, hys]; omega),
+      List.getElem_append_right (by omega)]
+  congr 1; omega
+
+private theorem list_setSlice_getElem_outside (xs ys : List Std.U8) (off i : Nat)
+    (hxs : xs.length = 64) (hys : ys.length = 16) (hoff : off + 16 ≤ 64)
+    (hi : i < 64) (hout : i < off ∨ off + 16 ≤ i) :
+    (xs.setSlice! off ys)[i]'(by simp [List.setSlice!, hxs, hys]; omega) = xs[i]'(by omega) := by
+  have heq := list_setSlice_eq_concat xs ys off hxs hys hoff
+  simp only [heq]
+  have hlen_t : (xs.take off).length = off := by simp [hxs]; omega
+  rcases hout with hlt | hge
+  · rw [List.getElem_append_left (by simp [hlen_t, hys]; omega),
+        List.getElem_append_left (by omega), List.getElem_take]
+  · rw [List.getElem_append_right (by simp [hlen_t, hys]; omega),
+        List.getElem_drop]
+    congr 1; simp [hlen_t, hys]; omega
+
+private theorem mkPad4_getElem (c0 c1 c2 c3 : Bytes16) (idx : Nat) (h : idx < 64) :
+    (mkPad4 c0 c1 c2 c3).val[idx]'(by simp [mkPad4]; exact h) =
+      if idx / 16 = 0 then c0.val[idx % 16]'(by simp [c0.property]; omega)
+      else if idx / 16 = 1 then c1.val[idx % 16]'(by simp [c1.property]; omega)
+      else if idx / 16 = 2 then c2.val[idx % 16]'(by simp [c2.property]; omega)
+      else c3.val[idx % 16]'(by simp [c3.property]; omega) := by
+  unfold mkPad4
+  simp only [Array.make_val]
+  have h0 : c0.val.length = 16 := by simp [c0.property]
+  have h1 : c1.val.length = 16 := by simp [c1.property]
+  have h2 : c2.val.length = 16 := by simp [c2.property]
+  by_cases d0 : idx < 16
+  · have : idx / 16 = 0 := by omega
+    simp only [this, ↓reduceIte]
+    rw [List.getElem_append_left (by simp [h0, h1, h2]; omega),
+        List.getElem_append_left (by simp [h0, h1]; omega),
+        List.getElem_append_left (by omega)]
+    congr 1; omega
+  · by_cases d1 : idx < 32
+    · have : idx / 16 = 1 := by omega
+      simp only [this, show ¬ (1 = 0) by decide, ↓reduceIte]
+      rw [List.getElem_append_left (by simp [h0, h1, h2]; omega),
+          List.getElem_append_left (by simp [h0, h1]; omega),
+          List.getElem_append_right (by omega)]
+      congr 1; omega
+    · by_cases d2 : idx < 48
+      · have : idx / 16 = 2 := by omega
+        simp only [this, show ¬ (2 = 0) by decide, show ¬ (2 = 1) by decide, ↓reduceIte]
+        rw [List.getElem_append_left (by simp [h0, h1, h2]; omega),
+            List.getElem_append_right (by simp [h0, h1]; omega)]
+        congr 1; simp [h0, h1]; omega
+      · have : idx / 16 = 3 := by omega
+        simp only [this, show ¬ (3 = 0) by decide, show ¬ (3 = 1) by decide, show ¬ (3 = 2) by decide, ↓reduceIte]
+        rw [List.getElem_append_right (by simp [h0, h1, h2]; omega)]
+        congr 1; simp [h0, h1, h2]; omega
+
+/-- Innermost 4-child insertion loop (`core.verify_raw_with_loop0_loop1_loop0_loop0`):
+    slots `cur[lane]` at child index `pos ∈ {0,1,2,3}` and the 3 ascending siblings from `sig[base..base+48)`
+    into the remaining 3 positions of `pblks[lane]`, leaving all other lanes untouched! -/
+private theorem verify_fors_x4_insert4_spec
+    (sig : Slice Std.U8) (cur : Array Bytes16 4#usize) (pblks0 : Array Bytes64 4#usize)
+    (lane base pos : Std.Usize)
+    (hlane : lane.val < 4) (hpos : pos.val < 4) (hbase : base.val + 48 ≤ sig.val.length) :
+    core.verify_raw_with_loop0_loop1_loop0_loop0 { start := 0#usize, «end» := 4#usize }
+      sig cur pblks0 lane base pos 0#usize
+    ⦃ pblks1 =>
+      pblks1.val[lane.val]'(by simp [pblks1.property]; exact hlane) =
+        mk4qChildBlk pos.val
+          (cur.val[lane.val]'(by simp [cur.property]; exact hlane))
+          (take16At sig.val base.val)
+          (take16At sig.val (base.val + 16))
+          (take16At sig.val (base.val + 32)) ∧
+      ∀ j (hj4 : j < 4), j ≠ lane.val →
+        pblks1.val[j]'(by simp [pblks1.property]; exact hj4) =
+        pblks0.val[j]'(by simp [pblks0.property]; exact hj4) ⦄ := by
+  unfold core.verify_raw_with_loop0_loop1_loop0_loop0
+  have hsig_max : sig.val.length ≤ Usize.max := sig.property
+  let slotVec : Nat → Bytes16 := fun c =>
+    if c = pos.val then cur.val[lane.val]'(by simp [cur.property]; exact hlane)
+    else take16At sig.val (base.val + (if c < pos.val then c else c - 1) * 16)
+  apply loop.spec_decr_nat
+    (measure := fun st => 4 - st.1.start.val)
+    (inv := fun st =>
+      let (iter, pblks, k) := st
+      iter.start.val ≤ 4 ∧ iter.«end» = 4#usize ∧
+      k.val = (if iter.start.val ≤ pos.val then iter.start.val else iter.start.val - 1) ∧
+      (∀ c, c < iter.start.val → ∀ (hc4 : c < 4) b (hb : b < 16),
+        (pblks.val[lane.val]'(by simp [pblks.property]; exact hlane)).val[c * 16 + b]'(by simp [(pblks.val[lane.val]'(by simp [pblks.property]; exact hlane)).property]; omega) =
+        (slotVec c).val[b]'(by simp [(slotVec c).property]; exact hb)) ∧
+      (∀ j (hj4 : j < 4), j ≠ lane.val →
+        pblks.val[j]'(by simp [pblks.property]; exact hj4) =
+        pblks0.val[j]'(by simp [pblks0.property]; exact hj4)))
+  · rintro ⟨iter, pblks, k⟩ ⟨hst, hend, hk_val, hbytes, hother⟩
+    unfold core.verify_raw_with_loop0_loop1_loop0_loop0.body
+    by_cases hlt : iter.start.val < 4
+    · have hlt' : iter.start.val < iter.«end».val := by rw [hend]; scalar_tac
+      step with core.iter.range.IteratorRange.next_Usize_some_spec iter hlt' as ⟨o, iter1, ho, hst1, hend1⟩
+      subst ho
+      by_cases hcp : iter.start = pos
+      · simp only [hcp, ↓reduceIte]
+        have hcpv : iter.start.val = pos.val := congrArg UScalar.val hcp
+        step as ⟨a0, b0, ha0, hb0⟩; step; step; step
+        step as ⟨s, b1, _, hs_len, hb1⟩; step; step
+        step as ⟨s2, s2_post⟩
+        · simp [hs_len, s1_post]; omega
+        refine ⟨by omega, by rw [hend1, hend], ?_, ?_, ?_, by omega⟩
+        · rw [hst1]; split <;> split at hk_val <;> omega
+        · intro c hc hc4 b hb
+          have hblk_val : ((b0 (b1 s2)).val[lane.val]'(by simp [(b0 (b1 s2)).property]; exact hlane)).val =
+              (pblks.val[lane.val]'(by simp [pblks.property]; exact hlane)).val.setSlice! i.val (cur.val[lane.val]'(by simp [cur.property]; exact hlane)).val := by
+            have hset_l : (b0 (b1 s2)).val[lane.val]'(by simp [(b0 (b1 s2)).property]; exact hlane) = b1 s2 := by
+              simp [hb0, Array.set_val_eq]
+            rw [hset_l, hb1, s2_post, s1_post, ha0, a1_post]; simp [Array.to_slice]
+          simp only [hblk_val]
+          have hcur_len : (cur.val[lane.val]'(by simp [cur.property]; exact hlane)).val.length = 16 := by simp
+          have hpblk_len : (pblks.val[lane.val]'(by simp [pblks.property]; exact hlane)).val.length = 64 := by simp
+          by_cases hceq : c = iter.start.val
+          · subst hceq
+            rw [list_setSlice_getElem_inside _ _ i.val (iter.start.val * 16 + b) hpblk_len hcur_len (by omega) (by omega) (by omega)]
+            simp only [slotVec, hcpv, ↓reduceIte]
+            congr 1; omega
+          · rw [list_setSlice_getElem_outside _ _ i.val (c * 16 + b) hpblk_len hcur_len (by omega) (by omega) (by omega)]
+            exact hbytes c (by omega) hc4 b hb
+        · intro j hj4 hjne
+          simp only [hb0, Array.set_val_eq, List.getElem_set_ne (Ne.symm hjne)]
+          exact hother j hj4 hjne
+      · simp only [hcp, ↓reduceIte]
+        have hcpv : iter.start.val ≠ pos.val := fun h => hcp (UScalar.eq_of_val_eq h)
+        have hk_lt3 : k.val < 3 := by split at hk_val <;> omega
+        step as ⟨a0, b0, ha0, hb0⟩; step; step; step
+        step as ⟨s, b1, _, hs_len, hb1⟩; step; step; step; step; step; step
+        step as ⟨s2, s2_post⟩
+        · simp [hs_len, s1_post, List.slice]; omega
+        refine ⟨by omega, by rw [hend1, hend], ?_, ?_, ?_, by omega⟩
+        · rw [hst1, i5_post]; split <;> split at hk_val <;> omega
+        · intro c hc hc4 b hb
+          have hblk_val : ((b0 (b1 s2)).val[lane.val]'(by simp [(b0 (b1 s2)).property]; exact hlane)).val =
+              (pblks.val[lane.val]'(by simp [pblks.property]; exact hlane)).val.setSlice! i.val s1.val := by
+            have hset_l : (b0 (b1 s2)).val[lane.val]'(by simp [(b0 (b1 s2)).property]; exact hlane) = b1 s2 := by
+              simp [hb0, Array.set_val_eq]
+            rw [hset_l, hb1, s2_post, ha0]
+          have hs1_len : s1.val.length = 16 := by simp [s1_post, List.slice]; omega
+          have hpblk_len : (pblks.val[lane.val]'(by simp [pblks.property]; exact hlane)).val.length = 64 := by simp
+          simp only [hblk_val]
+          by_cases hceq : c = iter.start.val
+          · subst hceq
+            rw [list_setSlice_getElem_inside _ _ i.val (iter.start.val * 16 + b) hpblk_len hs1_len (by omega) (by omega) (by omega)]
+            have hk_eq : k.val = (if iter.start.val < pos.val then iter.start.val else iter.start.val - 1) := by
+              split <;> split at hk_val <;> omega
+            simp only [slotVec, hcpv, ↓reduceIte, ← hk_eq, s1_post, List.slice,
+                       take16At_eq_of_slice sig.val (base.val + k.val * 16) (by omega),
+                       List.getElem_take, List.getElem_drop]
+            congr 1; omega
+          · rw [list_setSlice_getElem_outside _ _ i.val (c * 16 + b) hpblk_len hs1_len (by omega) (by omega) (by omega)]
+            exact hbytes c (by omega) hc4 b hb
+        · intro j hj4 hjne
+          simp only [hb0, Array.set_val_eq, List.getElem_set_ne (Ne.symm hjne)]
+          exact hother j hj4 hjne
+    · have hge : iter.«end».val ≤ iter.start.val := by rw [hend]; scalar_tac
+      have heq4 : iter.start.val = 4 := by omega
+      step with core.iter.range.IteratorRange.next_Usize_none_spec iter hge as ⟨o, iter1, ho, _⟩
+      subst ho; apply wp_ok
+      refine ⟨?_, hother⟩
+      rw [Array.eq_iff]
+      apply List.ext_getElem (by simp)
+      intro idx hidx1 _
+      have hidx64 : idx < 64 := by simpa using hidx1
+      have hc4 : idx / 16 < 4 := by omega
+      have hb16 : idx % 16 < 16 := by omega
+      have hbyt := hbytes (idx / 16) (by omega) hc4 (idx % 16) hb16
+      have hdivmod : idx / 16 * 16 + idx % 16 = idx := by omega
+      simp only [hdivmod] at hbyt
+      rw [hbyt]
+      have hp4 : pos.val = 0 ∨ pos.val = 1 ∨ pos.val = 2 ∨ pos.val = 3 := by omega
+      have hd4 : idx / 16 = 0 ∨ idx / 16 = 1 ∨ idx / 16 = 2 ∨ idx / 16 = 3 := by omega
+      rcases hp4 with hp | hp | hp | hp <;> rcases hd4 with hd | hd | hd | hd <;>
+        simp [mk4qChildBlk, mkPad4_getElem _ _ _ _ idx hidx64, slotVec, hp, hd]
+  · exact ⟨by scalar_tac, rfl, by simp [show (0#usize).val = 0 by scalar_tac], fun _ h => by scalar_tac, fun _ _ _ => rfl⟩
+
+/-- Inner 4-lane pure 4-ary FORS sibling assembler (`core.verify_raw_with_loop0_loop1_loop0`). -/
 private theorem verify_fors_x4_climb_lanes_spec
-    (sig : Slice Std.U8) (a : Std.Usize) (j_slot : Std.U64)
+    (sig : Slice Std.U8) (j_slot : Std.U64)
     (tree_stride t0 : Std.Usize) (tw0 : Array Std.U64 4#usize)
     (idxs0 : Array Std.Usize 4#usize) (cur : Array Bytes16 4#usize) (h : Std.Usize)
-    (ha_lo : 8 ≤ a.val) (ha_hi : a.val ≤ 15) (hj : j_slot.val * 16 * 2 ^ a.val < 2 ^ 56)
-    (hstride : tree_stride.val = 16 * (1 + a.val)) (ht0 : t0.val + 4 ≤ 16)
-    (hh_lo : 1 ≤ h.val) (hh_hi : h.val ≤ a.val)
-    (hsig_ge : 32 + 16 * tree_stride.val ≤ sig.val.length)
-    (hidxs0 : ∀ j (hj4 : j < 4), (idxs0.val[j]'(by simp [idxs0.property]; exact hj4)).val < 2 ^ (a.val - h.val + 1)) :
+    (hj : j_slot.val < 2 ^ 40) (hstride : tree_stride.val = 208) (ht0 : t0.val + 4 ≤ 16)
+    (hh_lo : 1 ≤ h.val) (hh_hi : h.val ≤ 4)
+    (hsig_ge : 32 + 3328 ≤ sig.val.length)
+    (hidxs0 : ∀ j (hj4 : j < 4), (idxs0.val[j]'(by simp [idxs0.property]; exact hj4)).val < 256) :
     core.verify_raw_with_loop0_loop1_loop0 { start := 0#usize, «end» := 4#usize }
-      sig a j_slot tree_stride t0 tw0 idxs0 cur h
+      sig j_slot tree_stride t0 tw0 idxs0 cur h
       (Array.repeat 4#usize (Array.repeat 64#usize 0#u8))
     ⦃ res =>
       let (tw1, idxs1, pblks1) := res
       ∀ j (hj4 : j < 4),
         let ti := t0.val + j
-        let stree := (sig.val.drop (32 + ti * tree_stride.val)).take tree_stride.val
+        let stree := (sig.val.drop (32 + ti * 208)).take 208
         let idx := (idxs0.val[j]'(by simp [idxs0.property]; exact hj4)).val
-        let sib := take16At stree (h.val * 16)
+        let b := 16 + (h.val - 1) * 48
         let c := cur.val[j]'(by simp [cur.property]; exact hj4)
-        tw1.val[j]'(by simp [tw1.property]; exact hj4) = tForsNodePure a.val j_slot.val ti h.val (idx / 2) ∧
-        (idxs1.val[j]'(by simp [idxs1.property]; exact hj4)).val = idx / 2 ∧
+        tw1.val[j]'(by simp [tw1.property]; exact hj4) = tForsNodePure j_slot.val ti h.val (idx / 4) ∧
+        (idxs1.val[j]'(by simp [idxs1.property]; exact hj4)).val = idx / 4 ∧
         pblks1.val[j]'(by simp [pblks1.property]; exact hj4) =
-          (if idx % 2 = 1 then mkPadPair sib c else mkPadPair c sib) ⦄ := by
+          mk4qChildBlk (idx % 4) c (take16At stree b) (take16At stree (b + 16)) (take16At stree (b + 32)) ⦄ := by
   unfold core.verify_raw_with_loop0_loop1_loop0
   have hsig_max : sig.val.length ≤ Usize.max := sig.property
   apply loop.spec_decr_nat
@@ -2489,175 +2660,114 @@ private theorem verify_fors_x4_climb_lanes_spec
       iter.start.val ≤ 4 ∧ iter.«end» = 4#usize ∧
       (∀ j (hj4 : j < 4), j < iter.start.val →
         let ti := t0.val + j
-        let stree := (sig.val.drop (32 + ti * tree_stride.val)).take tree_stride.val
+        let stree := (sig.val.drop (32 + ti * 208)).take 208
         let idx := (idxs0.val[j]'(by simp [idxs0.property]; exact hj4)).val
-        let sib := take16At stree (h.val * 16)
+        let b := 16 + (h.val - 1) * 48
         let c := cur.val[j]'(by simp [cur.property]; exact hj4)
-        tw.val[j]'(by simp [tw.property]; exact hj4) = tForsNodePure a.val j_slot.val ti h.val (idx / 2) ∧
-        (idxs.val[j]'(by simp [idxs.property]; exact hj4)).val = idx / 2 ∧
+        tw.val[j]'(by simp [tw.property]; exact hj4) = tForsNodePure j_slot.val ti h.val (idx / 4) ∧
+        (idxs.val[j]'(by simp [idxs.property]; exact hj4)).val = idx / 4 ∧
         pblks.val[j]'(by simp [pblks.property]; exact hj4) =
-          (if idx % 2 = 1 then mkPadPair sib c else mkPadPair c sib)) ∧
+          mk4qChildBlk (idx % 4) c (take16At stree b) (take16At stree (b + 16)) (take16At stree (b + 32))) ∧
       (∀ j (hj4 : j < 4), iter.start.val ≤ j →
-        idxs.val[j]'(by simp [idxs.property]; exact hj4) = idxs0.val[j]'(by simp [idxs0.property]; exact hj4) ∧
-        pblks.val[j]'(by simp [pblks.property]; exact hj4) = zero64))
+        idxs.val[j]'(by simp [idxs.property]; exact hj4) = idxs0.val[j]'(by simp [idxs0.property]; exact hj4)))
   · rintro ⟨iter, tw, idxs, pblks⟩ ⟨hst, hend, hdone, hrest⟩
     unfold core.verify_raw_with_loop0_loop1_loop0.body
     by_cases hlt : iter.start.val < 4
     · have hlt' : iter.start.val < iter.«end».val := by rw [hend]; scalar_tac
       step with core.iter.range.IteratorRange.next_Usize_some_spec iter hlt' as ⟨o, iter1, ho, hst1, hend1⟩
       subst ho
-      have hmul_le : (t0.val + iter.start.val + 1) * tree_stride.val ≤ 16 * tree_stride.val :=
-        Nat.mul_le_mul_right _ (by omega)
-      rw [Nat.add_mul, Nat.one_mul] at hmul_le
-      step as ⟨ti, ti_post⟩; step; step; step; step; step; step
-      step; step
-      have hi5_eq : i5 = idxs0.val[iter.start.val]'(by simp [idxs0.property]; exact hlt) := by
-        rw [i5_post]; exact (hrest iter.start.val hlt (le_refl _)).1
-      have hi6_val : i6.val = i5.val % 2 := by
-        rw [i6_post]; change i5.val &&& (2 ^ 1 - 1) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
-      have hsib_eq : sib.val = (take16At ((sig.val.drop (32 + (t0.val + iter.start.val) * tree_stride.val)).take tree_stride.val) (h.val * 16)).val := by
-        have hh16 : h.val * 16 ≤ a.val * 16 := Nat.mul_le_mul_right 16 hh_hi
-        rw [take16At_subslice sig.val (32 + (t0.val + iter.start.val) * tree_stride.val) (h.val * 16) tree_stride.val (by omega) (by omega),
-            take16At_eq_of_slice sig.val _ (by omega), sib_post, List.slice]
-        have hb : base.val = 32 + (t0.val + iter.start.val) * tree_stride.val + h.val * 16 := by rw [base_post, i2_post, i1_post, ti_post, i3_post]
-        have hl16 : i4.val - (32 + (t0.val + iter.start.val) * tree_stride.val + h.val * 16) = 16 := by omega
-        rw [hb, hl16]
-      have hsib_len : sib.val.length = 16 := by rw [hsib_eq]; simp
-      have hpblk_step :
-          (if i6 = 1#usize then
-            do let (a0, b0) ← Array.index_mut_usize pblks iter.start
-               let (s, b1) ← core.array.Array.index_mut (core.ops.index.IndexMutSlice (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) a0 { start := 0#usize, «end» := 16#usize }
-               let s1 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s sib
-               let pblks2 := b0 (b1 s1)
-               let (a2, b2) ← Array.index_mut_usize pblks2 iter.start
-               let (s2, b3) ← core.array.Array.index_mut (core.ops.index.IndexMutSlice (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) a2 { start := 16#usize, «end» := 32#usize }
-               let a3 ← Array.index_usize cur iter.start
-               let s3 ← lift (Array.to_slice a3)
-               let s4 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s2 s3
-               ok (b2 (b3 s4))
-           else
-            do let (a0, b0) ← Array.index_mut_usize pblks iter.start
-               let (s, b1) ← core.array.Array.index_mut (core.ops.index.IndexMutSlice (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) a0 { start := 0#usize, «end» := 16#usize }
-               let a1 ← Array.index_usize cur iter.start
-               let s1 ← lift (Array.to_slice a1)
-               let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
-               let pblks2 := b0 (b1 s2)
-               let (a3, b2) ← Array.index_mut_usize pblks2 iter.start
-               let (s3, b3) ← core.array.Array.index_mut (core.ops.index.IndexMutSlice (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) a3 { start := 16#usize, «end» := 32#usize }
-               let s4 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s3 sib
-               ok (b2 (b3 s4)))
-          ⦃ pb => pb = pblks.set iter.start
-            (if i5.val % 2 = 1 then
-              mkPadPair (take16At ((sig.val.drop (32 + (t0.val + iter.start.val) * tree_stride.val)).take tree_stride.val) (h.val * 16))
-                        (cur.val[iter.start.val]'(by simp [cur.property]; exact hlt))
-             else
-              mkPadPair (cur.val[iter.start.val]'(by simp [cur.property]; exact hlt))
-                        (take16At ((sig.val.drop (32 + (t0.val + iter.start.val) * tree_stride.val)).take tree_stride.val) (h.val * 16))) ⦄ := by
-        have hzero_cur := (hrest iter.start.val hlt (le_refl _)).2
-        by_cases hodd : i5.val % 2 = 1
-        · have hc : i6 = 1#usize := UScalar.eq_of_val_eq (by rw [hi6_val, hodd]; rfl)
-          simp only [hc, hodd, ↓reduceIte]
-          step as ⟨a0, b0, ha0, hb0⟩; step as ⟨s, b1, _, hs_len, hb1⟩; step as ⟨s1, hs1⟩
-          step as ⟨a2, b2, ha2, hb2⟩; step as ⟨s2, b3, _, hs2_len, hb3⟩; step as ⟨a3, ha3⟩; step as ⟨s3, hs3⟩; step as ⟨s4, hs4⟩
-          rw [hb2, hb0, Array.eq_iff, Array.set_val_eq, Array.set_val_eq, Array.set_val_eq, List.set_set]
-          congr 1; rw [Array.eq_iff, hb3, hs4, hs3, ha2, hb0]
-          simp only [Array.set_val_eq, List.getElem_set_self, hb1, hs1, ha0, hzero_cur, ha3]
-          unfold zero64 mkPadPair
-          rw [Array.repeat_val, show (64#usize).val = 64 by scalar_tac, Array.make_val,
-              setSlice_zero64_pair _ _ hsib_len (by simp [(cur.val[iter.start.val]'(by simp [cur.property]; exact hlt)).property]), hsib_eq]
-          simp
-        · have hc : ¬ (i6 = 1#usize) := fun h1 => hodd (by rw [← hi6_val, h1]; rfl)
-          simp only [hc, hodd, ↓reduceIte]
-          step as ⟨a0, b0, ha0, hb0⟩; step as ⟨s, b1, _, hs_len, hb1⟩; step as ⟨a1, ha1⟩; step as ⟨s1, hs1⟩; step as ⟨s2, hs2⟩
-          step as ⟨a3, b2, ha3, hb2⟩; step as ⟨s3, b3, _, hs3_len, hb3⟩; step as ⟨s4, hs4⟩
-          rw [hb2, hb0, Array.eq_iff, Array.set_val_eq, Array.set_val_eq, Array.set_val_eq, List.set_set]
-          congr 1; rw [Array.eq_iff, hb3, hs4, ha3, hb0]
-          simp only [Array.set_val_eq, List.getElem_set_self, hb1, hs2, hs1, ha0, hzero_cur, ha1]
-          unfold zero64 mkPadPair
-          rw [Array.repeat_val, show (64#usize).val = 64 by scalar_tac, Array.make_val,
-              setSlice_zero64_pair _ _ (by simp [(cur.val[iter.start.val]'(by simp [cur.property]; exact hlt)).property]) hsib_len, hsib_eq]
-          simp
-      step with hpblk_step as ⟨pblks1, hpblks1⟩
       have _ := usize_ge_32
+      step as ⟨ti, ti_post⟩; step; step; step; step; step; step
       step; step; step; step
-      have hi7_val : i7.val = i5.val / 2 := by rw [i7_post, Nat.shiftRight_eq_div_pow]
-      have hi8_eq : i8 = i7 := by simp [i8_post, idxs1_post, Array.set_val_eq]
-      have hi9_val : i9.val = i5.val / 2 := by
-        rw [i9_post, UScalar.cast_val_eq, hi8_eq, hi7_val]
-        change i5.val / 2 % 2 ^ 64 = _
-        have hlt_pow : i5.val < 2 ^ (a.val - h.val + 1) := by rw [hi5_eq]; exact hidxs0 iter.start.val hlt
-        have hdiv : i5.val / 2 < 2 ^ (a.val - h.val) := by
-          rw [Nat.pow_succ, Nat.mul_comm] at hlt_pow; exact Nat.div_lt_of_lt_mul hlt_pow
-        exact Nat.mod_eq_of_lt (lt_trans hdiv (Nat.pow_lt_pow_right (by decide) (by omega)))
-      have hu_lt : i9.val < 2 ^ (a.val - h.val) := by
-        rw [hi9_val]
-        have hlt_pow : i5.val < 2 ^ (a.val - h.val + 1) := by rw [hi5_eq]; exact hidxs0 iter.start.val hlt
-        rw [Nat.pow_succ, Nat.mul_comm] at hlt_pow; exact Nat.div_lt_of_lt_mul hlt_pow
-      step with verify_t_fors_node_spec a j_slot ti h i9 ha_hi ⟨hh_lo, hh_hi⟩ hj (by omega) hu_lt as ⟨tw_lane, htw_lane⟩
+      have hi5_eq : i5 = idxs0.val[iter.start.val]'(by simp [idxs0.property]; exact hlt) := by
+        rw [i5_post]; exact hrest iter.start.val hlt (le_refl _)
+      have hpos_val : pos.val = i5.val % 4 := by
+        rw [pos_post]; change i5.val &&& (2 ^ 2 - 1) = _; rw [Nat.and_two_pow_sub_one_eq_mod]
+      have hbase_val : base.val = 32 + (t0.val + iter.start.val) * 208 + (16 + (h.val - 1) * 48) := by
+        rw [base_post, i2_post, i1_post, i_post, ti_post, hstride, i4_post, i3_post]; omega
+      have hins := verify_fors_x4_insert4_spec sig cur pblks iter.start base pos hlt (by omega) (by omega)
+      refine Std.WP.spec_bind hins ?_
+      rintro pblks1 ⟨hpblks_self, hpblks_other⟩
+      step; step; step
+      have hi7_eq : i7 = i5 := by rw [i7_post, ← i5_post]
+      have hi8_val : i8.val = i5.val / 4 := by rw [i8_post, hi7_eq, Nat.shiftRight_eq_div_pow]
+      have hu_val : u.val = i5.val / 4 := by
+        rw [u_post, UScalar.cast_val_eq, i6_post, Nat.shiftRight_eq_div_pow]
+        have : i5.val < 256 := by rw [hi5_eq]; exact hidxs0 iter.start.val hlt
+        exact Nat.mod_eq_of_lt (by change i5.val / 4 < 2 ^ 64; omega)
+      have hu64 : u.val < 64 := by
+        have : i5.val < 256 := by rw [hi5_eq]; exact hidxs0 iter.start.val hlt
+        omega
+      step with verify_t_fors_node_spec j_slot ti h u hj (by omega) ⟨hh_lo, hh_hi⟩ hu64 as ⟨tw_lane, htw_lane⟩
       step as ⟨a1, a1_post⟩
       refine ⟨by omega, by rw [hend1, hend], ?_, ?_, by omega⟩
       · intro j hj4 hjlt
         by_cases hjeq : j = iter.start.val
         · subst hjeq
+          have hsub0 : take16At ((sig.val.drop (32 + (t0.val + iter.start.val) * 208)).take 208) (16 + (h.val - 1) * 48) = take16At sig.val base.val := by
+            rw [take16At_subslice sig.val _ _ 208 (by omega) (by omega), ← hbase_val]
+          have hsub1 : take16At ((sig.val.drop (32 + (t0.val + iter.start.val) * 208)).take 208) (16 + (h.val - 1) * 48 + 16) = take16At sig.val (base.val + 16) := by
+            rw [take16At_subslice sig.val _ _ 208 (by omega) (by omega), show 32 + (t0.val + iter.start.val) * 208 + (16 + (h.val - 1) * 48 + 16) = base.val + 16 by omega]
+          have hsub2 : take16At ((sig.val.drop (32 + (t0.val + iter.start.val) * 208)).take 208) (16 + (h.val - 1) * 48 + 32) = take16At sig.val (base.val + 32) := by
+            rw [take16At_subslice sig.val _ _ 208 (by omega) (by omega), show 32 + (t0.val + iter.start.val) * 208 + (16 + (h.val - 1) * 48 + 32) = base.val + 32 by omega]
           refine ⟨?_, ?_, ?_⟩
-          · simp only [a1_post, Array.set_val_eq, List.getElem_set_self, htw_lane, ti_post, hi9_val, hi5_eq]
-          · simp only [idxs1_post, Array.set_val_eq, List.getElem_set_self, hi7_val, hi5_eq]
-          · simp only [hpblks1, Array.set_val_eq, List.getElem_set_self, hi5_eq]
+          · simp only [a1_post, Array.set_val_eq, List.getElem_set_self, htw_lane, ti_post, hu_val, hi5_eq]
+          · simp only [a_post, Array.set_val_eq, List.getElem_set_self, hi8_val, hi5_eq]
+          · rw [hpblks_self, hpos_val, hi5_eq, hsub0, hsub1, hsub2]
         · rcases hdone j hj4 (by omega) with ⟨h1, h2, h3⟩
           refine ⟨?_, ?_, ?_⟩
           · simp only [a1_post, Array.set_val_eq, List.getElem_set_ne (Ne.symm hjeq), h1]
-          · simp only [idxs1_post, Array.set_val_eq, List.getElem_set_ne (Ne.symm hjeq), h2]
-          · simp only [hpblks1, Array.set_val_eq, List.getElem_set_ne (Ne.symm hjeq), h3]
+          · simp only [a_post, Array.set_val_eq, List.getElem_set_ne (Ne.symm hjeq), h2]
+          · rw [hpblks_other j hj4 hjeq, h3]
       · intro j hj4 hjge
         have hne : iter.start.val ≠ j := by omega
-        rcases hrest j hj4 (by omega) with ⟨h1, h2⟩
-        exact ⟨by simp only [idxs1_post, Array.set_val_eq, List.getElem_set_ne hne, h1],
-               by simp only [hpblks1, Array.set_val_eq, List.getElem_set_ne hne, h2]⟩
+        simp only [a_post, Array.set_val_eq, List.getElem_set_ne hne]
+        exact hrest j hj4 (by omega)
     · have hge : iter.«end».val ≤ iter.start.val := by rw [hend]; scalar_tac
       step with core.iter.range.IteratorRange.next_Usize_none_spec iter hge as ⟨o, iter1, ho, _⟩
       subst ho; apply wp_ok; exact fun j hj4 => hdone j hj4 (by omega)
-  · exact ⟨by scalar_tac, rfl, fun _ _ h => by scalar_tac, fun j hj4 _ => ⟨rfl, repeat4_zero64_get j hj4⟩⟩
+  · exact ⟨by scalar_tac, rfl, fun _ _ h => by scalar_tac, fun _ _ _ => rfl⟩
 
-/-- Parallel 4-lane FORS Merkle climb (`RangeInclusive 1..=a`, `core.verify_raw_with_loop0_loop1`). -/
+/-- Parallel 4-lane pure 4-ary FORS climb (`RangeInclusive 1..=4`, `core.verify_raw_with_loop0_loop1`). -/
 private theorem verify_fors_x4_climb_spec {B : Type _} (O : SpecOracle)
     (inst : primitives.CryptoBackend B) (use_x4 : Bool) (hB : ValidCryptoBackend O inst use_x4)
-    (sig : Slice Std.U8) (a : Std.Usize) (p : Bytes32) (j_slot : Std.U64)
+    (sig : Slice Std.U8) (p : Bytes32) (j_slot : Std.U64)
     (tree_stride t0 : Std.Usize) (tw0 : Array Std.U64 4#usize)
     (idxs0 : Array Std.Usize 4#usize) (cur0 : Array Bytes16 4#usize)
-    (ha_lo : 8 ≤ a.val) (ha_hi : a.val ≤ 15) (hj : j_slot.val * 16 * 2 ^ a.val < 2 ^ 56)
-    (hstride : tree_stride.val = 16 * (1 + a.val)) (ht0 : t0.val + 4 ≤ 16)
-    (hsig_ge : 32 + 16 * tree_stride.val ≤ sig.val.length)
-    (hidxs0 : ∀ j (hj4 : j < 4), (idxs0.val[j]'(by simp [idxs0.property]; exact hj4)).val < 2 ^ a.val) :
-    core.verify_raw_with_loop0_loop1 inst { start := 1#usize, «end» := a, exhausted := false }
-      sig a p j_slot tree_stride t0 tw0 idxs0 cur0
+    (hj : j_slot.val < 2 ^ 40)
+    (hstride : tree_stride.val = 208) (ht0 : t0.val + 4 ≤ 16)
+    (hsig_ge : 32 + 3328 ≤ sig.val.length)
+    (hidxs0 : ∀ j (hj4 : j < 4), (idxs0.val[j]'(by simp [idxs0.property]; exact hj4)).val < 256) :
+    core.verify_raw_with_loop0_loop1 inst { start := 1#usize, «end» := 4#usize, exhausted := false }
+      sig p j_slot tree_stride t0 tw0 idxs0 cur0
     ⦃ roots =>
       ∀ j (hj4 : j < 4),
         let ti := t0.val + j
-        let stree := (sig.val.drop (32 + ti * tree_stride.val)).take tree_stride.val
+        let stree := (sig.val.drop (32 + ti * 208)).take 208
         let idx := (idxs0.val[j]'(by simp [idxs0.property]; exact hj4)).val
         roots.val[j]'(by simp [roots.property]; exact hj4) =
-        specForsClimb O p a.val j_slot.val ti stree a.val 1 idx
+        specForsClimb O p j_slot.val ti stree 4 1 idx
           (cur0.val[j]'(by simp [cur0.property]; exact hj4)) ⦄ := by
   unfold core.verify_raw_with_loop0_loop1
   let target : ∀ j, j < 4 → Bytes16 := fun j hj4 =>
     let ti := t0.val + j
-    let stree := (sig.val.drop (32 + ti * tree_stride.val)).take tree_stride.val
+    let stree := (sig.val.drop (32 + ti * 208)).take 208
     let idx := (idxs0.val[j]'(by simp [idxs0.property]; exact hj4)).val
-    specForsClimb O p a.val j_slot.val ti stree a.val 1 idx
+    specForsClimb O p j_slot.val ti stree 4 1 idx
       (cur0.val[j]'(by simp [cur0.property]; exact hj4))
   apply loop.spec_decr_nat
-    (measure := fun st => if st.1.exhausted then 0 else a.val + 1 - st.1.start.val)
+    (measure := fun st => if st.1.exhausted then 0 else 5 - st.1.start.val)
     (inv := fun st =>
       let (iter, _tw, idxs, cur) := st
-      iter.«end» = a ∧ 1 ≤ iter.start.val ∧ iter.start.val ≤ a.val ∧
+      iter.«end» = 4#usize ∧ 1 ≤ iter.start.val ∧ iter.start.val ≤ 4 ∧
       (iter.exhausted = true → ∀ j (hj4 : j < 4), cur.val[j]'(by simp [cur.property]; exact hj4) = target j hj4) ∧
       (iter.exhausted = false →
         (∀ j (hj4 : j < 4),
-          (idxs.val[j]'(by simp [idxs.property]; exact hj4)).val < 2 ^ (a.val - iter.start.val + 1)) ∧
+          (idxs.val[j]'(by simp [idxs.property]; exact hj4)).val < 256) ∧
         (∀ j (hj4 : j < 4),
           let ti := t0.val + j
-          let stree := (sig.val.drop (32 + ti * tree_stride.val)).take tree_stride.val
-          specForsClimb O p a.val j_slot.val ti stree (a.val + 1 - iter.start.val) iter.start.val
+          let stree := (sig.val.drop (32 + ti * 208)).take 208
+          specForsClimb O p j_slot.val ti stree (5 - iter.start.val) iter.start.val
             (idxs.val[j]'(by simp [idxs.property]; exact hj4)).val
             (cur.val[j]'(by simp [cur.property]; exact hj4)) = target j hj4)))
   · rintro ⟨iter, tw, idxs, cur⟩ ⟨hend, hlo, hhi, hdone, hcont⟩
@@ -2670,83 +2780,78 @@ private theorem verify_fors_x4_climb_spec {B : Type _} (O : SpecOracle)
       apply wp_ok; exact hdone hexh
     · have hnf : iter.exhausted = false := Bool.eq_false_iff.mpr hexh
       have hnot_empty : ¬ (iter.exhausted ∨ iter.«end».val < iter.start.val) := by
-        rw [hend]; intro h; rcases h with h | h; exact hexh h; omega
+        rw [hend]; intro h; rcases h with h | h; exact hexh h; scalar_tac
       simp only [hnot_empty, ↓reduceIte] at hnext
       rcases hcont hnf with ⟨hidxs_bnd, hclimb⟩
       have hsplit : o = some iter.start ∧
-          (if iter.start.val < a.val then
-            iter1.start.val = iter.start.val + 1 ∧ iter1.«end» = a ∧ iter1.exhausted = false
+          (if iter.start.val < 4 then
+            iter1.start.val = iter.start.val + 1 ∧ iter1.«end» = 4#usize ∧ iter1.exhausted = false
            else
-            iter1.start = iter.start ∧ iter1.«end» = a ∧ iter1.exhausted = true) := by
-        by_cases hlt : iter.start.val < a.val
-        · have hlt' : iter.start.val < iter.«end».val := by rw [hend]; exact hlt
+            iter1.start = iter.start ∧ iter1.«end» = 4#usize ∧ iter1.exhausted = true) := by
+        by_cases hlt : iter.start.val < 4
+        · have hlt' : iter.start.val < iter.«end».val := by rw [hend]; scalar_tac
           simp only [hlt', ↓reduceIte] at hnext
           simp only [hlt, ↓reduceIte]
           exact ⟨hnext.1, hnext.2.1, hnext.2.2.1.trans hend, hnext.2.2.2⟩
-        · have hlt' : ¬ (iter.start.val < iter.«end».val) := by rw [hend]; exact hlt
+        · have hlt' : ¬ (iter.start.val < iter.«end».val) := by rw [hend]; scalar_tac
           simp only [hlt', ↓reduceIte] at hnext
           simp only [hlt, ↓reduceIte]
           exact ⟨hnext.1, hnext.2.1, hnext.2.2.1.trans hend, hnext.2.2.2⟩
       rcases hsplit with ⟨rfl, hit'⟩
-      step with verify_fors_x4_climb_lanes_spec sig a j_slot tree_stride t0 tw idxs cur iter.start
-        ha_lo ha_hi hj hstride ht0 hlo hhi hsig_ge hidxs_bnd as ⟨tw1, idxs1, pblks1, hlanes⟩
+      step with verify_fors_x4_climb_lanes_spec sig j_slot tree_stride t0 tw idxs cur iter.start
+        hj hstride ht0 hlo hhi hsig_ge hidxs_bnd as ⟨tw1, idxs1, pblks1, hlanes⟩
       step with hB.thash_mix16_x4_spec p pblks1 tw1 as ⟨cur1, hcur1⟩
       have hstep_eq : ∀ j (hj4 : j < 4),
           let ti := t0.val + j
-          let stree := (sig.val.drop (32 + ti * tree_stride.val)).take tree_stride.val
-          specForsClimb O p a.val j_slot.val ti stree (a.val - iter.start.val) (iter.start.val + 1)
+          let stree := (sig.val.drop (32 + ti * 208)).take 208
+          specForsClimb O p j_slot.val ti stree (4 - iter.start.val) (iter.start.val + 1)
             (idxs1.val[j]'(by simp [idxs1.property]; exact hj4)).val
             (cur1.val[j]'(by simp [cur1.property]; exact hj4)) = target j hj4 := by
         intro j hj4
         have hc := hclimb j hj4
-        have hunf : a.val + 1 - iter.start.val = (a.val - iter.start.val) + 1 := by omega
+        have hunf : 5 - iter.start.val = (4 - iter.start.val) + 1 := by omega
         rw [hunf] at hc; unfold specForsClimb at hc; dsimp only at hc
         rcases hlanes j hj4 with ⟨htw_j, hidx_j, hpb_j⟩
         have hcur_j := hcur1 j hj4
         rw [hpb_j, htw_j] at hcur_j; rw [hidx_j, hcur_j]; exact hc
-      by_cases hlt : iter.start.val < a.val
+      by_cases hlt : iter.start.val < 4
       · simp only [hlt, ↓reduceIte] at hit'
         rcases hit' with ⟨hst', hend', hexh'⟩
         refine ⟨hend', by omega, by omega, fun h => Bool.noConfusion (hexh'.symm.trans h), fun _ => ⟨?_, ?_⟩, ?_⟩
         · intro j hj4
           have h1 := hidxs_bnd j hj4; have h2 := (hlanes j hj4).2.1
-          rw [h2, hst']
-          have hexp : a.val - iter.start.val + 1 = (a.val - (iter.start.val + 1) + 1) + 1 := by omega
-          rw [hexp, Nat.pow_succ, Nat.mul_comm] at h1; exact Nat.div_lt_of_lt_mul h1
+          rw [h2]; omega
         · intro j hj4
-          have hsub : a.val + 1 - iter1.start.val = a.val - iter.start.val := by omega
+          have hsub : 5 - iter1.start.val = 4 - iter.start.val := by omega
           rw [hsub, hst']; exact hstep_eq j hj4
         · simp only [hexh', hnf, Bool.false_eq_true, ↓reduceIte]; omega
       · simp only [hlt, ↓reduceIte] at hit'
         rcases hit' with ⟨hst', hend', hexh'⟩
-        have heqa : iter.start.val = a.val := by omega
+        have heq4 : iter.start.val = 4 := by omega
         refine ⟨hend', by rw [hst']; exact hlo, by rw [hst']; exact hhi, fun _ j hj4 => ?_, fun h => Bool.noConfusion (hexh'.symm.trans h), ?_⟩
-        · have h0 := hstep_eq j hj4; rw [heqa, Nat.sub_self] at h0; exact h0
+        · have h0 := hstep_eq j hj4; rw [heq4, Nat.sub_self] at h0; exact h0
         · simp only [hexh', hnf, Bool.false_eq_true, ↓reduceIte]; omega
-  · refine ⟨rfl, by scalar_tac, by scalar_tac, fun h => Bool.noConfusion h, fun _ => ⟨?_, ?_⟩⟩
-    · intro j hj4; have h1 : (1#usize).val = 1 := by scalar_tac
-      rw [h1, show a.val - 1 + 1 = a.val by omega]; exact hidxs0 j hj4
-    · intro j hj4; have h1 : (1#usize).val = 1 := by scalar_tac
-      simp only [h1, show a.val + 1 - 1 = a.val by omega, target]
+  · refine ⟨rfl, by scalar_tac, by scalar_tac, fun h => Bool.noConfusion h, fun _ => ⟨hidxs0, ?_⟩⟩
+    intro j hj4; have h1 : (1#usize).val = 1 := by scalar_tac
+    simp only [h1, show 5 - 1 = 4 by decide, target]
 
-/-- Complete soundness of the 4-way SIMD FORS verification loop `core.verify_raw_with_loop0`:
+/-- Complete soundness of the 4-way SIMD pure 4-ary FORS verification loop `core.verify_raw_with_loop0`:
     computes the EXACT same 16 FORS roots as scalar `verify_raw_with_loop2` and `specForsTree`! -/
 theorem verify_raw_with_loop0_spec {B : Type _} (O : SpecOracle)
     (inst : primitives.CryptoBackend B) (use_x4 : Bool) (hB : ValidCryptoBackend O inst use_x4)
-    (sig : Slice Std.U8) (a : Std.Usize) (p : Bytes32)
+    (sig : Slice Std.U8) (p : Bytes32)
     (fidx : Array Std.U16 16#usize) (j_slot : Std.U64) (tree_stride : Std.Usize)
-    (ha_lo : 8 ≤ a.val) (ha_hi : a.val ≤ 15) (hj : j_slot.val * 16 * 2 ^ a.val < 2 ^ 56)
-    (hstride : tree_stride.val = 16 * (1 + a.val))
-    (hsig_ge : 32 + 16 * tree_stride.val ≤ sig.val.length)
-    (hfidx : ∀ ti (hti : ti < 16), (fidx.val[ti]'(by simp [fidx.property]; exact hti)).val < 2 ^ a.val) :
-    core.verify_raw_with_loop0 inst { start := 0#usize, «end» := 4#usize } sig a p fidx j_slot
+    (hj : j_slot.val < 2 ^ 40) (hstride : tree_stride.val = 208)
+    (hsig_ge : 32 + 3328 ≤ sig.val.length)
+    (hfidx : ∀ ti (hti : ti < 16), (fidx.val[ti]'(by simp [fidx.property]; exact hti)).val < 256) :
+    core.verify_raw_with_loop0 inst { start := 0#usize, «end» := 4#usize } sig p fidx j_slot
       tree_stride (Array.repeat 16#usize (Array.repeat 16#usize 0#u8))
     ⦃ roots =>
       ∀ ti (hti : ti < 16),
         roots.val[ti]'(by simp [roots.property]; exact hti) =
-        specForsTree O p a.val j_slot.val ti
+        specForsTree O p j_slot.val ti
           (fidx.val[ti]'(by simp [fidx.property]; exact hti)).val
-          ((sig.val.drop (32 + ti * tree_stride.val)).take tree_stride.val) ⦄ := by
+          ((sig.val.drop (32 + ti * 208)).take 208) ⦄ := by
   unfold core.verify_raw_with_loop0
   apply loop.spec_decr_nat
     (measure := fun st => 4 - st.1.start.val)
@@ -2755,9 +2860,9 @@ theorem verify_raw_with_loop0_spec {B : Type _} (O : SpecOracle)
       iter.start.val ≤ 4 ∧ iter.«end» = 4#usize ∧
       ∀ ti (hti : ti < 16), ti < 4 * iter.start.val →
         roots.val[ti]'(by simp [roots.property]; exact hti) =
-        specForsTree O p a.val j_slot.val ti
+        specForsTree O p j_slot.val ti
           (fidx.val[ti]'(by simp [fidx.property]; exact hti)).val
-          ((sig.val.drop (32 + ti * tree_stride.val)).take tree_stride.val))
+          ((sig.val.drop (32 + ti * 208)).take 208))
   · rintro ⟨iter, roots⟩ ⟨hst, hend, hinv⟩
     unfold core.verify_raw_with_loop0.body
     by_cases hlt : iter.start.val < 4
@@ -2765,15 +2870,15 @@ theorem verify_raw_with_loop0_spec {B : Type _} (O : SpecOracle)
       step with core.iter.range.IteratorRange.next_Usize_some_spec iter hlt' as ⟨o, iter1, ho, hst1, hend1⟩
       subst ho
       step as ⟨t0, ht0⟩
-      step with verify_fors_x4_leaves_spec sig a fidx j_slot tree_stride t0
-        ha_lo ha_hi hj hstride (by omega) hsig_ge hfidx as ⟨blks1, tw1, idxs1, hleaves⟩
+      step with verify_fors_x4_leaves_spec sig fidx j_slot tree_stride t0
+        hj hstride (by omega) hsig_ge hfidx as ⟨blks1, tw1, idxs1, hleaves⟩
       step with hB.thash_mix16_x4_spec p blks1 tw1 as ⟨cur, hcur⟩
-      step with core.ops.range.RangeInclusive.new_spec 1#usize a as ⟨iter2, hs2, he2, hex2⟩
-      have hiter2 : iter2 = { start := 1#usize, «end» := a, exhausted := false } := by
-        cases iter2; dsimp at hs2 he2 hex2; subst hs2 he2 hex2; rfl
+      step with core.ops.range.RangeInclusive.new_spec 1#usize shape.FORS_Q_LEVELS as ⟨iter2, hs2, he2, hex2⟩
+      have hiter2 : iter2 = { start := 1#usize, «end» := 4#usize, exhausted := false } := by
+        cases iter2; dsimp at hs2 he2 hex2; subst hs2 he2 hex2; unfold shape.FORS_Q_LEVELS; rfl
       rw [hiter2]
-      step with verify_fors_x4_climb_spec O inst use_x4 hB sig a p j_slot tree_stride t0 tw1 idxs1 cur
-        ha_lo ha_hi hj hstride (by omega) hsig_ge
+      step with verify_fors_x4_climb_spec O inst use_x4 hB sig p j_slot tree_stride t0 tw1 idxs1 cur
+        hj hstride (by omega) hsig_ge
         (fun j hj4 => by rw [(hleaves j hj4).2.2]; exact hfidx (t0.val + j) (by omega)) as ⟨cur1, hcur1⟩
       step as ⟨i1, hi1⟩
       step as ⟨s, b_back, hs, hs_len, hb_back⟩
@@ -2941,9 +3046,8 @@ theorem full_verify_raw_exact {B : Type _} (O : SpecOracle)
     refine Std.WP.spec_bind (branch_ok_spec s) ?_
     rintro cf rfl
     have hs_d4 : s.d.val ≤ 4 := hvs.2.1
-    have hs_a15 : s.a.val ≤ 15 := by have := hvs.2.2.2.1; omega
-    have hs_h40 : s.h_total.val ≤ 40 := hvs.2.2.2.2.2.1
-    refine Std.WP.spec_bind (verify_sig_bytes_spec s hs_d4 hs_a15 hs_h40) ?_
+    have hs_h40 : s.h_total.val ≤ 40 := hvs.2.2.2.1
+    refine Std.WP.spec_bind (verify_sig_bytes_spec s hs_d4 hs_h40) ?_
     intro i1 hi1
     by_cases hlen_eq : sig.val.length = sigBytesPure s
     · have hne_false : (Slice.len sig != i1) = false := by
@@ -3011,47 +3115,34 @@ theorem full_verify_raw_exact {B : Type _} (O : SpecOracle)
           simp [alloc.vec.Vec.deref, hval1]
         refine Std.WP.spec_bind (hB.parse_digest_spec s x32) ?_
         rintro ⟨fidx, j_slot⟩ hparse
-        have hpb := O.parse_bounds s x32 hs_a15 hs_h40
+        have hpb := O.parse_bounds s x32 hs_h40
         rw [← hparse] at hpb
         rcases hpb with ⟨hfidx_bnd, hj_htot⟩
         have hj40 : j_slot.val < 2 ^ 40 := lt_of_lt_of_le hj_htot (Nat.pow_le_pow_right (by decide) hs_h40)
-        have hj56 : j_slot.val * 16 * 2 ^ s.a.val < 2 ^ 56 := by
-          have h16 : (16 : Nat) = 2 ^ 4 := by decide
-          rw [h16]
-          have hmul : j_slot.val * 2 ^ 4 * 2 ^ s.a.val < 2 ^ s.h_total.val * 2 ^ 4 * 2 ^ s.a.val :=
-            Nat.mul_lt_mul_of_pos_right (Nat.mul_lt_mul_of_pos_right hj_htot (by decide)) (Nat.pow_pos (by decide))
-          have hpow : 2 ^ s.h_total.val * 2 ^ 4 * 2 ^ s.a.val = 2 ^ (s.h_total.val + 4 + s.a.val) := by
-            rw [Nat.pow_add, Nat.pow_add]
-          rw [hpow] at hmul
-          exact lt_of_lt_of_le hmul (Nat.pow_le_pow_right (by decide) hvs.2.2.2.2.2.2.2.1)
-        refine Std.WP.spec_bind (Usize.add_spec (x := 1#usize) (y := s.a) (by scalar_tac)) ?_
-        rintro i2 hi2
-        refine Std.WP.spec_bind (Usize.mul_spec (x := 16#usize) (y := i2) (by scalar_tac)) ?_
-        rintro tree_stride hstride
-        have hstride_val : tree_stride.val = 16 * (1 + s.a.val) := by scalar_tac
-        have hsig_ge_fors : 32 + 16 * tree_stride.val ≤ sig.val.length := by
-          rw [hlen_eq, hstride_val]; unfold sigBytesPure; omega
-        have hht_rem : (32 + 16 * tree_stride.val) + htRemBytes s.heights s.d.val 0 = sig.val.length := by
-          rw [htRemBytes_eq_total s hvs, hlen_eq, hstride_val]; unfold sigBytesPure; omega
+        have hstride_val : shape.FORS_TREE_BYTES.val = 208 := by unfold shape.FORS_TREE_BYTES; scalar_tac
+        have hsig_ge_fors : 32 + 3328 ≤ sig.val.length := by
+          rw [hlen_eq]; unfold sigBytesPure; omega
+        have hht_rem : (32 + 3328) + htRemBytes s.heights s.d.val 0 = sig.val.length := by
+          rw [htRemBytes_eq_total s hvs, hlen_eq]; unfold sigBytesPure; omega
         have htarget_roots : ∀ roots : Array Bytes16 16#usize,
             (∀ ti (hti : ti < 16), roots.val[ti]'(by simp [roots.property]; exact hti) =
-              specForsTree O p s.a.val j_slot.val ti
+              specForsTree O p j_slot.val ti
                 (fidx.val[ti]'(by simp [fidx.property]; exact hti)).val
-                ((sig.val.drop (32 + ti * tree_stride.val)).take tree_stride.val)) →
-            roots = specForsRoots O p s fidx j_slot sig.val := by
+                ((sig.val.drop (32 + ti * 208)).take 208)) →
+            roots = specForsRoots O p fidx j_slot sig.val := by
           intro roots hroots
           unfold specForsRoots
           rw [Array.eq_iff]
           apply List.ext_getElem (by simp [roots.property])
           intro ti hti1 _
           have hti : ti < 16 := by simpa [roots.property] using hti1
-          simp only [Array.make_val, List.getElem_ofFn, hroots ti hti, hstride_val]
+          simp only [Array.make_val, List.getElem_ofFn, hroots ti hti]
         refine Std.WP.spec_bind hB.has_x4_spec ?_
         rintro b rfl
         cases b
         · rw [ite_eq_right (by decide)]
-          refine Std.WP.spec_bind (verify_raw_with_loop2_spec O inst false hB sig s.a p fidx j_slot
-            tree_stride hvs.2.2.1 hs_a15 hstride_val hsig_ge_fors hfidx_bnd) ?_
+          refine Std.WP.spec_bind (verify_raw_with_loop2_spec O inst false hB sig p fidx j_slot
+            shape.FORS_TREE_BYTES hstride_val hsig_ge_fors hfidx_bnd) ?_
           rintro ⟨off, fors_roots1⟩ ⟨hoff_val, hroots1⟩
           refine Std.WP.spec_bind (hB.quad_fold16_spec p fors_roots1 j_slot) ?_
           intro cur hcur
@@ -3061,10 +3152,10 @@ theorem full_verify_raw_exact {B : Type _} (O : SpecOracle)
           refine Std.WP.spec_bind (hB.ct_eq16_spec cur1 root16) ?_
           intro b1 hb1
           have hcur1_spec : cur1 = specHtLayers O (take32At vk.val 0) s sig.val s.d.val 0
-              (32 + 16 * (16 * (1 + s.a.val)))
-              (O.quad_fold16 (take32At vk.val 0) (specForsRoots O (take32At vk.val 0) s fidx j_slot sig.val) j_slot.val)
+              (32 + 3328)
+              (O.quad_fold16 (take32At vk.val 0) (specForsRoots O (take32At vk.val 0) fidx j_slot sig.val) j_slot.val)
               j_slot.val := by
-            rw [hcur1, hcur, htarget_roots fors_roots1 hroots1, hoff_val, hstride_val, hp_exact]
+            rw [hcur1, hcur, htarget_roots fors_roots1 hroots1, hoff_val, hp_exact]
           have hspec_ok := specVerify_eval_ok O vk ctx.val msg.val sig.val hvalid hlen_eq hctx fidx j_slot
             (by rw [← hx32_eq, ← hparse])
           by_cases heq : cur1 = root16
@@ -3077,28 +3168,27 @@ theorem full_verify_raw_exact {B : Type _} (O : SpecOracle)
             change core.result.Result.Err Error.VerificationFailed = specVerify O vk ctx.val msg.val sig.val
             rw [hspec_ok]; unfold specVerifyPost; dsimp only; rw [← hcur1_spec, ← hrt_exact, ite_eq_right heq]
         · rw [ite_eq_left rfl]
-          refine Std.WP.spec_bind (verify_raw_with_loop0_spec O inst true hB sig s.a p fidx j_slot
-            tree_stride hvs.2.2.1 hs_a15 hj56 hstride_val hsig_ge_fors hfidx_bnd) ?_
+          refine Std.WP.spec_bind (verify_raw_with_loop0_spec O inst true hB sig p fidx j_slot
+            shape.FORS_TREE_BYTES hj40 hstride_val hsig_ge_fors hfidx_bnd) ?_
           intro fors_roots1 hroots1
           have hsig_max : sig.val.length ≤ Usize.max := sig.property
-          refine Std.WP.spec_bind (Usize.mul_spec (x := 16#usize) (y := tree_stride) (by scalar_tac)) ?_
-          rintro i3 hi3
-          refine Std.WP.spec_bind (Usize.add_spec (x := 32#usize) (y := i3) (by scalar_tac)) ?_
+          refine Std.WP.spec_bind (Usize.mul_spec (x := 16#usize) (y := shape.FORS_TREE_BYTES) (by scalar_tac)) ?_
+          rintro i2 hi2
+          refine Std.WP.spec_bind (Usize.add_spec (x := 32#usize) (y := i2) (by scalar_tac)) ?_
           rintro off hoff_val
+          have hoff_3360 : off.val = 32 + 3328 := by rw [hoff_val, hi2, hstride_val]; scalar_tac
           refine Std.WP.spec_bind (hB.quad_fold16_spec p fors_roots1 j_slot) ?_
           intro cur hcur
           refine Std.WP.spec_bind (verify_raw_with_loop1_spec O inst true hB sig s p off cur j_slot
-            hvs h64 (by rw [hoff_val, hi3]; exact hht_rem) hj40) ?_
+            hvs h64 (by rw [hoff_3360]; exact hht_rem) hj40) ?_
           intro cur1 hcur1
           refine Std.WP.spec_bind (hB.ct_eq16_spec cur1 root16) ?_
           intro b1 hb1
           have hcur1_spec : cur1 = specHtLayers O (take32At vk.val 0) s sig.val s.d.val 0
-              (32 + 16 * (16 * (1 + s.a.val)))
-              (O.quad_fold16 (take32At vk.val 0) (specForsRoots O (take32At vk.val 0) s fidx j_slot sig.val) j_slot.val)
+              (32 + 3328)
+              (O.quad_fold16 (take32At vk.val 0) (specForsRoots O (take32At vk.val 0) fidx j_slot sig.val) j_slot.val)
               j_slot.val := by
-            have h32 : (32#usize).val = 32 := by scalar_tac
-            have h16 : (16#usize).val = 16 := by scalar_tac
-            rw [hcur1, hcur, htarget_roots fors_roots1 hroots1, hoff_val, hi3, hstride_val, hp_exact, h32, h16]
+            rw [hcur1, hcur, htarget_roots fors_roots1 hroots1, hoff_3360, hp_exact]
           have hspec_ok := specVerify_eval_ok O vk ctx.val msg.val sig.val hvalid hlen_eq hctx fidx j_slot
             (by rw [← hx32_eq, ← hparse])
           by_cases heq : cur1 = root16

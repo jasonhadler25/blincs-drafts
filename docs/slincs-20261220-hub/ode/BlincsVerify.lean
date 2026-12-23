@@ -19,7 +19,7 @@ set_option maxRecDepth 2048
 namespace blincs_verify
 
 /-- [blincs_vnext::shape::t_wots_chain_base]:
-    Source: 'src/shape.rs', lines 167:0-169:1
+    Source: 'src/shape.rs', lines 153:0-155:1
     Visibility: public -/
 def shape.t_wots_chain_base
   (l : Std.Usize) (pos : Std.U64) (c : Std.Usize) : Result Std.U64 := do
@@ -34,7 +34,7 @@ def shape.t_wots_chain_base
   ok (i5 ||| i7)
 
 /-- [blincs_vnext::shape::t_wots_chain]:
-    Source: 'src/shape.rs', lines 172:0-174:1
+    Source: 'src/shape.rs', lines 158:0-160:1
     Visibility: public -/
 def shape.t_wots_chain
   (l : Std.Usize) (pos : Std.U64) (c : Std.Usize) (step : Std.Usize) :
@@ -45,16 +45,15 @@ def shape.t_wots_chain
   ok (i ||| i1)
 
 /-- [blincs_vnext::shape::Shape]
-    Source: 'src/shape.rs', lines 24:0-29:1
+    Source: 'src/shape.rs', lines 27:0-31:1
     Visibility: public -/
 structure shape.Shape where
   d : Std.Usize
   heights : Array Std.U8 4#usize
-  a : Std.Usize
   h_total : Std.Usize
 
 /-- Trait declaration: [blincs_vnext::primitives::CryptoBackend]
-    Source: 'src/primitives.rs', lines 25:0-159:1
+    Source: 'src/primitives.rs', lines 25:0-158:1
     Visibility: public -/
 structure primitives.CryptoBackend (Self : Type _) where
   mix64_star : Array Std.U8 64#usize → Result (Array Std.U8 64#usize)
@@ -83,9 +82,9 @@ structure primitives.CryptoBackend (Self : Type _) where
     (Array Std.U8 16#usize)
   quad_fold16 : Array Std.U8 32#usize → Array (Array Std.U8 16#usize)
     16#usize → Std.U64 → Result (Array Std.U8 16#usize)
-  quad_fold64 : Array Std.U8 32#usize → Array (Array Std.U8 16#usize)
-    64#usize → Std.Usize → Std.U64 → Result (Array Std.U8 16#usize)
-  fors_tree_verify : Array Std.U8 32#usize → Std.Usize → Slice Std.U8 →
+  wots_fold : Array Std.U8 32#usize → Array (Array Std.U8 16#usize) 64#usize
+    → Std.Usize → Std.U64 → Result (Array Std.U8 16#usize)
+  fors_tree_verify : Array Std.U8 32#usize → Array Std.U8 208#usize →
     Std.U64 → Std.Usize → Std.Usize → Result (Array Std.U8 16#usize)
   ht_climb_verify : Array Std.U8 32#usize → Std.Usize → Array Std.U8
     16#usize → Slice Std.U8 → Std.Usize → Std.U64 → Std.Usize →
@@ -705,66 +704,67 @@ def core.wots_verify_pk
     let ys17 ← Array.update ys16 c4a a55
     let a56 ← Array.index_usize r3 1#usize
     let ys18 ← Array.update ys17 c4b a56
-    primitivesCryptoBackendInst.quad_fold64 p ys18 l pos
+    primitivesCryptoBackendInst.wots_fold p ys18 l pos
   else
     let ys1 ←
       core.wots_verify_pk_loop1 primitivesCryptoBackendInst
         { start := 0#usize, «end» := 64#usize } p wsig l pos v ys
-    primitivesCryptoBackendInst.quad_fold64 p ys1 l pos
+    primitivesCryptoBackendInst.wots_fold p ys1 l pos
 
 /-- [blincs_vnext::shape::t_fors_node]:
-    Source: 'src/shape.rs', lines 218:0-221:1
+    Source: 'src/shape.rs', lines 204:0-206:1
     Visibility: public -/
 def shape.t_fors_node
-  (a : Std.Usize) (j_slot : Std.U64) (ti : Std.Usize) (h : Std.Usize)
-  (u : Std.U64) :
+  (j_slot : Std.U64) (ti : Std.Usize) (h : Std.Usize) (u : Std.U64) :
   Result Std.U64
   := do
-  let i ← a - h
-  let i1 ← 1#u64 <<< i
-  let heap_slot ← lift (i1 ||| u)
-  let i2 ← 3#u64 <<< 56#i32
-  let i3 ← j_slot <<< 4#i32
-  let i4 ← lift (UScalar.cast .U64 ti)
-  let i5 ← lift (i3 ||| i4)
-  let i6 ← i5 <<< a
-  let i7 ← lift (i6 ||| heap_slot)
-  ok (i2 ||| i7)
+  let i ← 3#u64 <<< 56#i32
+  let i1 ← j_slot <<< 16#i32
+  let i2 ← lift (i ||| i1)
+  let i3 ← lift (UScalar.cast .U64 ti)
+  let i4 ← i3 <<< 12#i32
+  let i5 ← lift (i2 ||| i4)
+  let i6 ← lift (UScalar.cast .U64 h)
+  let i7 ← i6 <<< 9#i32
+  let i8 ← lift (i5 ||| i7)
+  ok (i8 ||| u)
 
 /-- [blincs_vnext::shape::t_fors_leaf]:
-    Source: 'src/shape.rs', lines 213:0-215:1
+    Source: 'src/shape.rs', lines 199:0-201:1
     Visibility: public -/
 def shape.t_fors_leaf
-  (a : Std.Usize) (j_slot : Std.U64) (ti : Std.Usize) (idx : Std.Usize) :
-  Result Std.U64
-  := do
+  (j_slot : Std.U64) (ti : Std.Usize) (g : Std.Usize) : Result Std.U64 := do
   let i ← 2#u64 <<< 56#i32
-  let i1 ← j_slot <<< 4#i32
-  let i2 ← lift (UScalar.cast .U64 ti)
-  let i3 ← lift (i1 ||| i2)
-  let i4 ← i3 <<< a
-  let i5 ← lift (UScalar.cast .U64 idx)
-  let i6 ← lift (i4 ||| i5)
-  ok (i ||| i6)
+  let i1 ← j_slot <<< 15#i32
+  let i2 ← lift (i ||| i1)
+  let i3 ← lift (UScalar.cast .U64 ti)
+  let i4 ← i3 <<< 11#i32
+  let i5 ← lift (i2 ||| i4)
+  let i6 ← lift (UScalar.cast .U64 g)
+  ok (i5 ||| i6)
+
+/-- [blincs_vnext::shape::FORS_TOTAL_BYTES]
+    Source: 'src/shape.rs', lines 15:0-15:41
+    Visibility: public -/
+@[global_simps, irreducible]
+def shape.FORS_TOTAL_BYTES : Std.Usize := 3328#usize
 
 /-- [blincs_vnext::shape::{blincs_vnext::shape::Shape}::sig_bytes]:
-    Source: 'src/shape.rs', lines 155:4-157:5
+    Source: 'src/shape.rs', lines 145:4-147:5
     Visibility: public -/
 def shape.Shape.sig_bytes (self : shape.Shape) : Result Std.Usize := do
-  let i ← 1#usize + self.a
-  let i1 ← 16#usize * i
-  let i2 ← self.d * 64#usize
-  let i3 ← i1 + i2
-  let i4 ← i3 + self.h_total
-  let i5 ← 16#usize * i4
-  32#usize + i5
+  let i ← 32#usize + shape.FORS_TOTAL_BYTES
+  let i1 ← self.d * 64#usize
+  let i2 ← i1 + self.h_total
+  let i3 ← 16#usize * i2
+  i + i3
 
 /-- [blincs_vnext::shape::{blincs_vnext::shape::Shape}::validate_raw]:
-    Source: 'src/shape.rs', lines 72:4-122:5
+    Source: 'src/shape.rs', lines 78:4-114:5
     Visibility: public -/
 def shape.Shape.validate_raw (b4 : Array Std.U8 4#usize) : Result Bool := do
   let v ← lift (core.num.U32.from_le_bytes b4)
-  let i ← v >>> 29#i32
+  let i ← v >>> 26#i32
   if i != 0#u32
   then ok false
   else
@@ -772,152 +772,29 @@ def shape.Shape.validate_raw (b4 : Array Std.U8 4#usize) : Result Bool := do
     let i2 ← i1 + 1#u32
     let d ← lift (UScalar.cast .Usize i2)
     let i3 ← v >>> 2#i32
-    let i4 ← lift (i3 &&& 7#u32)
-    let a_raw ← lift (UScalar.cast .Usize i4)
-    if a_raw > 5#usize
+    let i4 ← lift (i3 &&& 63#u32)
+    let h0 ← lift (UScalar.cast .Usize i4)
+    let i5 ← v >>> 8#i32
+    let i6 ← lift (i5 &&& 63#u32)
+    let h1 ← lift (UScalar.cast .Usize i6)
+    let i7 ← v >>> 14#i32
+    let i8 ← lift (i7 &&& 63#u32)
+    let h2 ← lift (UScalar.cast .Usize i8)
+    let i9 ← v >>> 20#i32
+    let i10 ← lift (i9 &&& 63#u32)
+    let h3 ← lift (UScalar.cast .Usize i10)
+    if h0 < 1#usize
     then ok false
     else
-      let a ← a_raw + 8#usize
-      let i5 ← v >>> 5#i32
-      let i6 ← lift (i5 &&& 63#u32)
-      let h0 ← lift (UScalar.cast .Usize i6)
-      let i7 ← v >>> 11#i32
-      let i8 ← lift (i7 &&& 63#u32)
-      let h1 ← lift (UScalar.cast .Usize i8)
-      let i9 ← v >>> 17#i32
-      let i10 ← lift (i9 &&& 63#u32)
-      let h2 ← lift (UScalar.cast .Usize i10)
-      let i11 ← v >>> 23#i32
-      let i12 ← lift (i11 &&& 63#u32)
-      let h3 ← lift (UScalar.cast .Usize i12)
-      if h0 < 1#usize
+      if h0 > 40#usize
       then ok false
       else
-        if h0 > 40#usize
-        then ok false
-        else
-          if 1#usize < d
-          then
-            if h1 < 1#usize
-            then ok false
-            else
-              if h1 > 40#usize
-              then ok false
-              else
-                if 2#usize < d
-                then
-                  if h2 < 1#usize
-                  then ok false
-                  else
-                    if h2 > 40#usize
-                    then ok false
-                    else
-                      if 3#usize < d
-                      then
-                        if h3 < 1#usize
-                        then ok false
-                        else
-                          if h3 > 40#usize
-                          then ok false
-                          else
-                            let i13 ← h0 + h1
-                            let i14 ← i13 + h2
-                            let big_h ← i14 + h3
-                            if big_h < 8#usize
-                            then ok false
-                            else
-                              if big_h > 40#usize
-                              then ok false
-                              else
-                                let i15 ← 16#usize * a
-                                let i16 ← big_h + i15
-                                if i16 > 256#usize
-                                then ok false
-                                else
-                                  let i17 ← big_h + 4#usize
-                                  let i18 ← i17 + a
-                                  if i18 > 56#usize
-                                  then ok false
-                                  else ok true
-                      else
-                        if h3 != 0#usize
-                        then ok false
-                        else
-                          let i13 ← h0 + h1
-                          let i14 ← i13 + h2
-                          let big_h ← i14 + h3
-                          if big_h < 8#usize
-                          then ok false
-                          else
-                            if big_h > 40#usize
-                            then ok false
-                            else
-                              let i15 ← 16#usize * a
-                              let i16 ← big_h + i15
-                              if i16 > 256#usize
-                              then ok false
-                              else
-                                let i17 ← big_h + 4#usize
-                                let i18 ← i17 + a
-                                if i18 > 56#usize
-                                then ok false
-                                else ok true
-                else
-                  if h2 != 0#usize
-                  then ok false
-                  else
-                    if 3#usize < d
-                    then
-                      if h3 < 1#usize
-                      then ok false
-                      else
-                        if h3 > 40#usize
-                        then ok false
-                        else
-                          let i13 ← h0 + h1
-                          let i14 ← i13 + h2
-                          let big_h ← i14 + h3
-                          if big_h < 8#usize
-                          then ok false
-                          else
-                            if big_h > 40#usize
-                            then ok false
-                            else
-                              let i15 ← 16#usize * a
-                              let i16 ← big_h + i15
-                              if i16 > 256#usize
-                              then ok false
-                              else
-                                let i17 ← big_h + 4#usize
-                                let i18 ← i17 + a
-                                if i18 > 56#usize
-                                then ok false
-                                else ok true
-                    else
-                      if h3 != 0#usize
-                      then ok false
-                      else
-                        let i13 ← h0 + h1
-                        let i14 ← i13 + h2
-                        let big_h ← i14 + h3
-                        if big_h < 8#usize
-                        then ok false
-                        else
-                          if big_h > 40#usize
-                          then ok false
-                          else
-                            let i15 ← 16#usize * a
-                            let i16 ← big_h + i15
-                            if i16 > 256#usize
-                            then ok false
-                            else
-                              let i17 ← big_h + 4#usize
-                              let i18 ← i17 + a
-                              if i18 > 56#usize
-                              then ok false
-                              else ok true
+        if 1#usize < d
+        then
+          if h1 < 1#usize
+          then ok false
           else
-            if h1 != 0#usize
+            if h1 > 40#usize
             then ok false
             else
               if 2#usize < d
@@ -936,48 +813,22 @@ def shape.Shape.validate_raw (b4 : Array Std.U8 4#usize) : Result Bool := do
                         if h3 > 40#usize
                         then ok false
                         else
-                          let i13 ← h0 + h1
-                          let i14 ← i13 + h2
-                          let big_h ← i14 + h3
-                          if big_h < 8#usize
-                          then ok false
-                          else
-                            if big_h > 40#usize
-                            then ok false
-                            else
-                              let i15 ← 16#usize * a
-                              let i16 ← big_h + i15
-                              if i16 > 256#usize
-                              then ok false
-                              else
-                                let i17 ← big_h + 4#usize
-                                let i18 ← i17 + a
-                                if i18 > 56#usize
-                                then ok false
-                                else ok true
+                          let i11 ← h0 + h1
+                          let i12 ← i11 + h2
+                          let big_h ← i12 + h3
+                          if big_h >= 8#usize
+                          then ok (big_h <= 40#usize)
+                          else ok false
                     else
                       if h3 != 0#usize
                       then ok false
                       else
-                        let i13 ← h0 + h1
-                        let i14 ← i13 + h2
-                        let big_h ← i14 + h3
-                        if big_h < 8#usize
-                        then ok false
-                        else
-                          if big_h > 40#usize
-                          then ok false
-                          else
-                            let i15 ← 16#usize * a
-                            let i16 ← big_h + i15
-                            if i16 > 256#usize
-                            then ok false
-                            else
-                              let i17 ← big_h + 4#usize
-                              let i18 ← i17 + a
-                              if i18 > 56#usize
-                              then ok false
-                              else ok true
+                        let i11 ← h0 + h1
+                        let i12 ← i11 + h2
+                        let big_h ← i12 + h3
+                        if big_h >= 8#usize
+                        then ok (big_h <= 40#usize)
+                        else ok false
               else
                 if h2 != 0#usize
                 then ok false
@@ -990,51 +841,89 @@ def shape.Shape.validate_raw (b4 : Array Std.U8 4#usize) : Result Bool := do
                       if h3 > 40#usize
                       then ok false
                       else
-                        let i13 ← h0 + h1
-                        let i14 ← i13 + h2
-                        let big_h ← i14 + h3
-                        if big_h < 8#usize
-                        then ok false
-                        else
-                          if big_h > 40#usize
-                          then ok false
-                          else
-                            let i15 ← 16#usize * a
-                            let i16 ← big_h + i15
-                            if i16 > 256#usize
-                            then ok false
-                            else
-                              let i17 ← big_h + 4#usize
-                              let i18 ← i17 + a
-                              if i18 > 56#usize
-                              then ok false
-                              else ok true
+                        let i11 ← h0 + h1
+                        let i12 ← i11 + h2
+                        let big_h ← i12 + h3
+                        if big_h >= 8#usize
+                        then ok (big_h <= 40#usize)
+                        else ok false
                   else
                     if h3 != 0#usize
                     then ok false
                     else
-                      let i13 ← h0 + h1
-                      let i14 ← i13 + h2
-                      let big_h ← i14 + h3
-                      if big_h < 8#usize
+                      let i11 ← h0 + h1
+                      let i12 ← i11 + h2
+                      let big_h ← i12 + h3
+                      if big_h >= 8#usize
+                      then ok (big_h <= 40#usize)
+                      else ok false
+        else
+          if h1 != 0#usize
+          then ok false
+          else
+            if 2#usize < d
+            then
+              if h2 < 1#usize
+              then ok false
+              else
+                if h2 > 40#usize
+                then ok false
+                else
+                  if 3#usize < d
+                  then
+                    if h3 < 1#usize
+                    then ok false
+                    else
+                      if h3 > 40#usize
                       then ok false
                       else
-                        if big_h > 40#usize
-                        then ok false
-                        else
-                          let i15 ← 16#usize * a
-                          let i16 ← big_h + i15
-                          if i16 > 256#usize
-                          then ok false
-                          else
-                            let i17 ← big_h + 4#usize
-                            let i18 ← i17 + a
-                            if i18 > 56#usize
-                            then ok false
-                            else ok true
+                        let i11 ← h0 + h1
+                        let i12 ← i11 + h2
+                        let big_h ← i12 + h3
+                        if big_h >= 8#usize
+                        then ok (big_h <= 40#usize)
+                        else ok false
+                  else
+                    if h3 != 0#usize
+                    then ok false
+                    else
+                      let i11 ← h0 + h1
+                      let i12 ← i11 + h2
+                      let big_h ← i12 + h3
+                      if big_h >= 8#usize
+                      then ok (big_h <= 40#usize)
+                      else ok false
+            else
+              if h2 != 0#usize
+              then ok false
+              else
+                if 3#usize < d
+                then
+                  if h3 < 1#usize
+                  then ok false
+                  else
+                    if h3 > 40#usize
+                    then ok false
+                    else
+                      let i11 ← h0 + h1
+                      let i12 ← i11 + h2
+                      let big_h ← i12 + h3
+                      if big_h >= 8#usize
+                      then ok (big_h <= 40#usize)
+                      else ok false
+                else
+                  if h3 != 0#usize
+                  then ok false
+                  else
+                    let i11 ← h0 + h1
+                    let i12 ← i11 + h2
+                    let big_h ← i12 + h3
+                    if big_h >= 8#usize
+                    then ok (big_h <= 40#usize)
+                    else ok false
 
 /-- [blincs_vnext::Error]
-    Source: 'src/lib.rs', lines 65:0-74:1
+    Source: 'src/lib.rs', lines 66:0-75:1
     Visibility: public -/
 @[discriminant isize]
 inductive Error where
@@ -1048,7 +937,7 @@ inductive Error where
 | AuditCountExhausted : Error
 
 /-- [blincs_vnext::shape::{blincs_vnext::shape::Shape}::unpack_bytes]:
-    Source: 'src/shape.rs', lines 124:4-153:5
+    Source: 'src/shape.rs', lines 116:4-143:5
     Visibility: public -/
 def shape.Shape.unpack_bytes
   (b4 : Array Std.U8 4#usize) :
@@ -1062,39 +951,45 @@ def shape.Shape.unpack_bytes
     let i1 ← i + 1#u32
     let d ← lift (UScalar.cast .Usize i1)
     let i2 ← v >>> 2#i32
-    let i3 ← lift (i2 &&& 7#u32)
-    let i4 ← i3 + 8#u32
-    let a ← lift (UScalar.cast .Usize i4)
-    let i5 ← v >>> 5#i32
+    let i3 ← lift (i2 &&& 63#u32)
+    let i4 ← lift (UScalar.cast .U8 i3)
+    let i5 ← v >>> 8#i32
     let i6 ← lift (i5 &&& 63#u32)
     let i7 ← lift (UScalar.cast .U8 i6)
-    let i8 ← v >>> 11#i32
+    let i8 ← v >>> 14#i32
     let i9 ← lift (i8 &&& 63#u32)
     let i10 ← lift (UScalar.cast .U8 i9)
-    let i11 ← v >>> 17#i32
+    let i11 ← v >>> 20#i32
     let i12 ← lift (i11 &&& 63#u32)
     let i13 ← lift (UScalar.cast .U8 i12)
-    let i14 ← v >>> 23#i32
-    let i15 ← lift (i14 &&& 63#u32)
-    let i16 ← lift (UScalar.cast .U8 i15)
-    let i17 ←
-      Array.index_usize (Array.make 4#usize [ i7, i10, i13, i16 ]) 0#usize
-    let i18 ← lift (UScalar.cast .Usize i17)
+    let i14 ←
+      Array.index_usize (Array.make 4#usize [ i4, i7, i10, i13 ]) 0#usize
+    let i15 ← lift (UScalar.cast .Usize i14)
+    let i16 ←
+      Array.index_usize (Array.make 4#usize [ i4, i7, i10, i13 ]) 1#usize
+    let i17 ← lift (UScalar.cast .Usize i16)
+    let i18 ← i15 + i17
     let i19 ←
-      Array.index_usize (Array.make 4#usize [ i7, i10, i13, i16 ]) 1#usize
+      Array.index_usize (Array.make 4#usize [ i4, i7, i10, i13 ]) 2#usize
     let i20 ← lift (UScalar.cast .Usize i19)
     let i21 ← i18 + i20
     let i22 ←
-      Array.index_usize (Array.make 4#usize [ i7, i10, i13, i16 ]) 2#usize
+      Array.index_usize (Array.make 4#usize [ i4, i7, i10, i13 ]) 3#usize
     let i23 ← lift (UScalar.cast .Usize i22)
-    let i24 ← i21 + i23
-    let i25 ←
-      Array.index_usize (Array.make 4#usize [ i7, i10, i13, i16 ]) 3#usize
-    let i26 ← lift (UScalar.cast .Usize i25)
-    let h_total ← i24 + i26
+    let h_total ← i21 + i23
     ok (core.result.Result.Ok
-      { d, heights := (Array.make 4#usize [ i7, i10, i13, i16 ]), a, h_total })
+      { d, heights := (Array.make 4#usize [ i4, i7, i10, i13 ]), h_total })
   else ok (core.result.Result.Err Error.InvalidShape)
+
+/-- [blincs_vnext::shape::FORS_TREE_BYTES]
+    Source: 'src/shape.rs', lines 14:0-14:39
+    Visibility: public -/
+@[global_simps, irreducible] def shape.FORS_TREE_BYTES : Std.Usize := 208#usize
+
+/-- [blincs_vnext::shape::FORS_Q_LEVELS]
+    Source: 'src/shape.rs', lines 13:0-13:35
+    Visibility: public -/
+@[global_simps, irreducible] def shape.FORS_Q_LEVELS : Std.Usize := 4#usize
 
 /-- [blincs_vnext::primitives::ctx_frame]:
     Source: 'src/primitives.rs', lines 13:0-23:1
@@ -1121,12 +1016,12 @@ def primitives.ctx_frame
     ok (core.result.Result.Ok out4)
 
 /-- [blincs_vnext::core::verify_raw_with]: loop body 1:
-    Source: 'src/core.rs', lines 605:12-611:13
+    Source: 'src/core.rs', lines 686:12-692:13
     Visibility: public -/
 @[rust_loop_body]
 def core.verify_raw_with_loop0_loop0.body
-  (sig : Slice Std.U8) (i : Std.Usize) (fidx : Array Std.U16 16#usize)
-  (j_slot : Std.U64) (tree_stride : Std.Usize) (t0 : Std.Usize)
+  (sig : Slice Std.U8) (fidx : Array Std.U16 16#usize) (j_slot : Std.U64)
+  (tree_stride : Std.Usize) (t0 : Std.Usize)
   (iter : core.ops.range.Range Std.Usize)
   (blks : Array (Array Std.U8 64#usize) 4#usize) (tw : Array Std.U64 4#usize)
   (idxs : Array Std.Usize 4#usize) :
@@ -1141,34 +1036,34 @@ def core.verify_raw_with_loop0_loop0.body
   | none => ok (done (blks, tw, idxs))
   | some lane =>
     let ti ← t0 + lane
-    let i1 ← ti * tree_stride
-    let base ← 32#usize + i1
+    let i ← ti * tree_stride
+    let base ← 32#usize + i
     let (a, index_mut_back) ← Array.index_mut_usize blks lane
     let (s, index_mut_back1) ←
       core.array.Array.index_mut (core.ops.index.IndexMutSlice
         (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) a
         { start := 0#usize, «end» := 16#usize }
-    let i2 ← base + 16#usize
+    let i1 ← base + 16#usize
     let s1 ←
       core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
-        Std.U8) sig { start := base, «end» := i2 }
+        Std.U8) sig { start := base, «end» := i1 }
     let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
-    let i3 ← Array.index_usize fidx ti
-    let i4 ← lift (UScalar.cast .Usize i3)
-    let idxs1 ← Array.update idxs lane i4
-    let i5 ← Array.index_usize idxs1 lane
-    let i6 ← shape.t_fors_leaf i j_slot ti i5
-    let a1 ← Array.update tw lane i6
+    let i2 ← Array.index_usize fidx ti
+    let i3 ← lift (UScalar.cast .Usize i2)
+    let idxs1 ← Array.update idxs lane i3
+    let i4 ← Array.index_usize idxs1 lane
+    let i5 ← shape.t_fors_leaf j_slot ti i4
+    let a1 ← Array.update tw lane i5
     let a2 := index_mut_back1 s2
     let a3 := index_mut_back a2
     ok (cont (iter1, a3, a1, idxs1))
 
 /-- [blincs_vnext::core::verify_raw_with]: loop 1:
-    Source: 'src/core.rs', lines 605:12-611:13
+    Source: 'src/core.rs', lines 686:12-692:13
     Visibility: public -/
 @[rust_loop]
 def core.verify_raw_with_loop0_loop0
-  (iter : core.ops.range.Range Std.Usize) (sig : Slice Std.U8) (i : Std.Usize)
+  (iter : core.ops.range.Range Std.Usize) (sig : Slice Std.U8)
   (fidx : Array Std.U16 16#usize) (j_slot : Std.U64) (tree_stride : Std.Usize)
   (t0 : Std.Usize) (blks : Array (Array Std.U8 64#usize) 4#usize)
   (tw : Array Std.U64 4#usize) (idxs : Array Std.Usize 4#usize) :
@@ -1177,19 +1072,91 @@ def core.verify_raw_with_loop0_loop0
   := do
   loop
     (fun (iter1, blks1, tw1, idxs1) => core.verify_raw_with_loop0_loop0.body
-      sig i fidx j_slot tree_stride t0 iter1 blks1 tw1 idxs1)
+      sig fidx j_slot tree_stride t0 iter1 blks1 tw1 idxs1)
     (iter, blks, tw, idxs)
 
+/-- [blincs_vnext::core::verify_raw_with]: loop body 4:
+    Source: 'src/core.rs', lines 702:20-710:21
+    Visibility: public -/
+@[rust_loop_body]
+def core.verify_raw_with_loop0_loop1_loop0_loop0.body
+  (sig : Slice Std.U8) (cur : Array (Array Std.U8 16#usize) 4#usize)
+  (lane : Std.Usize) (base : Std.Usize) (pos : Std.Usize)
+  (iter : core.ops.range.Range Std.Usize)
+  (pblks : Array (Array Std.U8 64#usize) 4#usize) (k : Std.Usize) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array (Array Std.U8
+    64#usize) 4#usize) × Std.Usize) (Array (Array Std.U8 64#usize) 4#usize))
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done pblks)
+  | some c =>
+    if c = pos
+    then
+      let (a, index_mut_back) ← Array.index_mut_usize pblks lane
+      let i ← c * 16#usize
+      let i1 ← c + 1#usize
+      let i2 ← i1 * 16#usize
+      let (s, index_mut_back1) ←
+        core.array.Array.index_mut (core.ops.index.IndexMutSlice
+          (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) a
+          { start := i, «end» := i2 }
+      let a1 ← Array.index_usize cur lane
+      let s1 ← lift (Array.to_slice a1)
+      let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
+      let a2 := index_mut_back1 s2
+      let a3 := index_mut_back a2
+      ok (cont (iter1, a3, k))
+    else
+      let (a, index_mut_back) ← Array.index_mut_usize pblks lane
+      let i ← c * 16#usize
+      let i1 ← c + 1#usize
+      let i2 ← i1 * 16#usize
+      let (s, index_mut_back1) ←
+        core.array.Array.index_mut (core.ops.index.IndexMutSlice
+          (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) a
+          { start := i, «end» := i2 }
+      let i3 ← k * 16#usize
+      let i4 ← base + i3
+      let i5 ← k + 1#usize
+      let i6 ← i5 * 16#usize
+      let i7 ← base + i6
+      let s1 ←
+        core.slice.index.Slice.index
+          (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) sig
+          { start := i4, «end» := i7 }
+      let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
+      let a1 := index_mut_back1 s2
+      let a2 := index_mut_back a1
+      ok (cont (iter1, a2, i5))
+
+/-- [blincs_vnext::core::verify_raw_with]: loop 4:
+    Source: 'src/core.rs', lines 702:20-710:21
+    Visibility: public -/
+@[rust_loop]
+def core.verify_raw_with_loop0_loop1_loop0_loop0
+  (iter : core.ops.range.Range Std.Usize) (sig : Slice Std.U8)
+  (cur : Array (Array Std.U8 16#usize) 4#usize)
+  (pblks : Array (Array Std.U8 64#usize) 4#usize) (lane : Std.Usize)
+  (base : Std.Usize) (pos : Std.Usize) (k : Std.Usize) :
+  Result (Array (Array Std.U8 64#usize) 4#usize)
+  := do
+  loop
+    (fun (iter1, pblks1, k1) =>
+      core.verify_raw_with_loop0_loop1_loop0_loop0.body sig cur lane base pos
+      iter1 pblks1 k1)
+    (iter, pblks, k)
+
 /-- [blincs_vnext::core::verify_raw_with]: loop body 3:
-    Source: 'src/core.rs', lines 615:16-628:17
+    Source: 'src/core.rs', lines 696:16-713:17
     Visibility: public -/
 @[rust_loop_body]
 def core.verify_raw_with_loop0_loop1_loop0.body
-  (sig : Slice Std.U8) (i : Std.Usize) (j_slot : Std.U64)
-  (tree_stride : Std.Usize) (t0 : Std.Usize)
-  (cur : Array (Array Std.U8 16#usize) 4#usize) (h : Std.Usize)
-  (iter : core.ops.range.Range Std.Usize) (tw : Array Std.U64 4#usize)
-  (idxs : Array Std.Usize 4#usize)
+  (sig : Slice Std.U8) (j_slot : Std.U64) (tree_stride : Std.Usize)
+  (t0 : Std.Usize) (cur : Array (Array Std.U8 16#usize) 4#usize)
+  (h : Std.Usize) (iter : core.ops.range.Range Std.Usize)
+  (tw : Array Std.U64 4#usize) (idxs : Array Std.Usize 4#usize)
   (pblks : Array (Array Std.U8 64#usize) 4#usize) :
   Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array Std.U64
     4#usize) × (Array Std.Usize 4#usize) × (Array (Array Std.U8 64#usize)
@@ -1202,72 +1169,33 @@ def core.verify_raw_with_loop0_loop1_loop0.body
   | none => ok (done (tw, idxs, pblks))
   | some lane =>
     let ti ← t0 + lane
-    let i1 ← ti * tree_stride
-    let i2 ← 32#usize + i1
-    let i3 ← h * 16#usize
-    let base ← i2 + i3
-    let i4 ← base + 16#usize
-    let sib ←
-      core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
-        Std.U8) sig { start := base, «end» := i4 }
+    let i ← ti * tree_stride
+    let i1 ← 32#usize + i
+    let i2 ← i1 + 16#usize
+    let i3 ← h - 1#usize
+    let i4 ← i3 * 48#usize
+    let base ← i2 + i4
     let i5 ← Array.index_usize idxs lane
-    let i6 ← lift (i5 &&& 1#usize)
+    let pos ← lift (i5 &&& 3#usize)
+    let i6 ← i5 >>> 2#i32
+    let u ← lift (UScalar.cast .U64 i6)
     let pblks1 ←
-      if i6 = 1#usize
-      then
-        do
-        let (a, index_mut_back) ← Array.index_mut_usize pblks lane
-        let (s, index_mut_back1) ←
-          core.array.Array.index_mut (core.ops.index.IndexMutSlice
-            (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) a
-            { start := 0#usize, «end» := 16#usize }
-        let s1 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s sib
-        let a1 := index_mut_back1 s1
-        let pblks2 := index_mut_back a1
-        let (a2, index_mut_back2) ← Array.index_mut_usize pblks2 lane
-        let (s2, index_mut_back3) ←
-          core.array.Array.index_mut (core.ops.index.IndexMutSlice
-            (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) a2
-            { start := 16#usize, «end» := 32#usize }
-        let a3 ← Array.index_usize cur lane
-        let s3 ← lift (Array.to_slice a3)
-        let s4 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s2 s3
-        let a4 := index_mut_back3 s4
-        ok (index_mut_back2 a4)
-      else
-        do
-        let (a, index_mut_back) ← Array.index_mut_usize pblks lane
-        let (s, index_mut_back1) ←
-          core.array.Array.index_mut (core.ops.index.IndexMutSlice
-            (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) a
-            { start := 0#usize, «end» := 16#usize }
-        let a1 ← Array.index_usize cur lane
-        let s1 ← lift (Array.to_slice a1)
-        let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
-        let a2 := index_mut_back1 s2
-        let pblks2 := index_mut_back a2
-        let (a3, index_mut_back2) ← Array.index_mut_usize pblks2 lane
-        let (s3, index_mut_back3) ←
-          core.array.Array.index_mut (core.ops.index.IndexMutSlice
-            (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)) a3
-            { start := 16#usize, «end» := 32#usize }
-        let s4 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s3 sib
-        let a4 := index_mut_back3 s4
-        ok (index_mut_back2 a4)
-    let i7 ← i5 >>> 1#i32
-    let idxs1 ← Array.update idxs lane i7
-    let i8 ← Array.index_usize idxs1 lane
-    let i9 ← lift (UScalar.cast .U64 i8)
-    let i10 ← shape.t_fors_node i j_slot ti h i9
-    let a ← Array.update tw lane i10
-    ok (cont (iter1, a, idxs1, pblks1))
+      core.verify_raw_with_loop0_loop1_loop0_loop0
+        { start := 0#usize, «end» := 4#usize } sig cur pblks lane base pos
+        0#usize
+    let i7 ← Array.index_usize idxs lane
+    let i8 ← i7 >>> 2#i32
+    let a ← Array.update idxs lane i8
+    let i9 ← shape.t_fors_node j_slot ti h u
+    let a1 ← Array.update tw lane i9
+    ok (cont (iter1, a1, a, pblks1))
 
 /-- [blincs_vnext::core::verify_raw_with]: loop 3:
-    Source: 'src/core.rs', lines 615:16-628:17
+    Source: 'src/core.rs', lines 696:16-713:17
     Visibility: public -/
 @[rust_loop]
 def core.verify_raw_with_loop0_loop1_loop0
-  (iter : core.ops.range.Range Std.Usize) (sig : Slice Std.U8) (i : Std.Usize)
+  (iter : core.ops.range.Range Std.Usize) (sig : Slice Std.U8)
   (j_slot : Std.U64) (tree_stride : Std.Usize) (t0 : Std.Usize)
   (tw : Array Std.U64 4#usize) (idxs : Array Std.Usize 4#usize)
   (cur : Array (Array Std.U8 16#usize) 4#usize) (h : Std.Usize)
@@ -1277,18 +1205,18 @@ def core.verify_raw_with_loop0_loop1_loop0
   := do
   loop
     (fun (iter1, tw1, idxs1, pblks1) =>
-      core.verify_raw_with_loop0_loop1_loop0.body sig i j_slot tree_stride t0
-      cur h iter1 tw1 idxs1 pblks1)
+      core.verify_raw_with_loop0_loop1_loop0.body sig j_slot tree_stride t0 cur
+      h iter1 tw1 idxs1 pblks1)
     (iter, tw, idxs, pblks)
 
 /-- [blincs_vnext::core::verify_raw_with]: loop body 2:
-    Source: 'src/core.rs', lines 613:12-630:13
+    Source: 'src/core.rs', lines 694:12-715:13
     Visibility: public -/
 @[rust_loop_body]
 def core.verify_raw_with_loop0_loop1.body
   {B : Type _} (primitivesCryptoBackendInst : primitives.CryptoBackend B)
-  (sig : Slice Std.U8) (i : Std.Usize) (p : Array Std.U8 32#usize)
-  (j_slot : Std.U64) (tree_stride : Std.Usize) (t0 : Std.Usize)
+  (sig : Slice Std.U8) (p : Array Std.U8 32#usize) (j_slot : Std.U64)
+  (tree_stride : Std.Usize) (t0 : Std.Usize)
   (iter : core.ops.range.RangeInclusive Std.Usize) (tw : Array Std.U64 4#usize)
   (idxs : Array Std.Usize 4#usize)
   (cur : Array (Array Std.U8 16#usize) 4#usize) :
@@ -1306,37 +1234,37 @@ def core.verify_raw_with_loop0_loop1.body
     let pblks := Array.repeat 4#usize a
     let (tw1, idxs1, pblks1) ←
       core.verify_raw_with_loop0_loop1_loop0
-        { start := 0#usize, «end» := 4#usize } sig i j_slot tree_stride t0 tw
+        { start := 0#usize, «end» := 4#usize } sig j_slot tree_stride t0 tw
         idxs cur h pblks
     let cur1 ← primitivesCryptoBackendInst.thash_mix16_x4 p pblks1 tw1
     ok (cont (iter1, tw1, idxs1, cur1))
 
 /-- [blincs_vnext::core::verify_raw_with]: loop 2:
-    Source: 'src/core.rs', lines 613:12-630:13
+    Source: 'src/core.rs', lines 694:12-715:13
     Visibility: public -/
 @[rust_loop]
 def core.verify_raw_with_loop0_loop1
   {B : Type _} (primitivesCryptoBackendInst : primitives.CryptoBackend B)
   (iter : core.ops.range.RangeInclusive Std.Usize) (sig : Slice Std.U8)
-  (i : Std.Usize) (p : Array Std.U8 32#usize) (j_slot : Std.U64)
-  (tree_stride : Std.Usize) (t0 : Std.Usize) (tw : Array Std.U64 4#usize)
+  (p : Array Std.U8 32#usize) (j_slot : Std.U64) (tree_stride : Std.Usize)
+  (t0 : Std.Usize) (tw : Array Std.U64 4#usize)
   (idxs : Array Std.Usize 4#usize)
   (cur : Array (Array Std.U8 16#usize) 4#usize) :
   Result (Array (Array Std.U8 16#usize) 4#usize)
   := do
   loop
     (fun (iter1, tw1, idxs1, cur1) => core.verify_raw_with_loop0_loop1.body
-      primitivesCryptoBackendInst sig i p j_slot tree_stride t0 iter1 tw1 idxs1
+      primitivesCryptoBackendInst sig p j_slot tree_stride t0 iter1 tw1 idxs1
       cur1)
     (iter, tw, idxs, cur)
 
 /-- [blincs_vnext::core::verify_raw_with]: loop body 0:
-    Source: 'src/core.rs', lines 600:8-632:9
+    Source: 'src/core.rs', lines 681:8-717:9
     Visibility: public -/
 @[rust_loop_body]
 def core.verify_raw_with_loop0.body
   {B : Type _} (primitivesCryptoBackendInst : primitives.CryptoBackend B)
-  (sig : Slice Std.U8) (i : Std.Usize) (p : Array Std.U8 32#usize)
+  (sig : Slice Std.U8) (p : Array Std.U8 32#usize)
   (fidx : Array Std.U16 16#usize) (j_slot : Std.U64) (tree_stride : Std.Usize)
   (iter : core.ops.range.Range Std.Usize)
   (fors_roots : Array (Array Std.U8 16#usize) 16#usize) :
@@ -1355,17 +1283,17 @@ def core.verify_raw_with_loop0.body
     let idxs := Array.repeat 4#usize 0#usize
     let (blks1, tw1, idxs1) ←
       core.verify_raw_with_loop0_loop0 { start := 0#usize, «end» := 4#usize }
-        sig i fidx j_slot tree_stride t0 blks tw idxs
+        sig fidx j_slot tree_stride t0 blks tw idxs
     let cur ← primitivesCryptoBackendInst.thash_mix16_x4 p blks1 tw1
-    let iter2 ← core.ops.range.RangeInclusive.new 1#usize i
+    let iter2 ← core.ops.range.RangeInclusive.new 1#usize shape.FORS_Q_LEVELS
     let cur1 ←
-      core.verify_raw_with_loop0_loop1 primitivesCryptoBackendInst iter2 sig i
-        p j_slot tree_stride t0 tw1 idxs1 cur
-    let i1 ← t0 + 4#usize
+      core.verify_raw_with_loop0_loop1 primitivesCryptoBackendInst iter2 sig p
+        j_slot tree_stride t0 tw1 idxs1 cur
+    let i ← t0 + 4#usize
     let (s, index_mut_back) ←
       core.array.Array.index_mut (core.ops.index.IndexMutSlice
         (core.slice.index.SliceIndexRangeUsizeSlice (Array Std.U8 16#usize)))
-        fors_roots { start := t0, «end» := i1 }
+        fors_roots { start := t0, «end» := i }
     let s1 ← lift (Array.to_slice cur1)
     let s2 ←
       core.slice.Slice.copy_from_slice (Array.Insts.CoreMarkerCopy 16#usize
@@ -1374,12 +1302,12 @@ def core.verify_raw_with_loop0.body
     ok (cont (iter1, fors_roots1))
 
 /-- [blincs_vnext::core::verify_raw_with]: loop 0:
-    Source: 'src/core.rs', lines 600:8-632:9
+    Source: 'src/core.rs', lines 681:8-717:9
     Visibility: public -/
 @[rust_loop]
 def core.verify_raw_with_loop0
   {B : Type _} (primitivesCryptoBackendInst : primitives.CryptoBackend B)
-  (iter : core.ops.range.Range Std.Usize) (sig : Slice Std.U8) (i : Std.Usize)
+  (iter : core.ops.range.Range Std.Usize) (sig : Slice Std.U8)
   (p : Array Std.U8 32#usize) (fidx : Array Std.U16 16#usize)
   (j_slot : Std.U64) (tree_stride : Std.Usize)
   (fors_roots : Array (Array Std.U8 16#usize) 16#usize) :
@@ -1387,12 +1315,12 @@ def core.verify_raw_with_loop0
   := do
   loop
     (fun (iter1, fors_roots1) => core.verify_raw_with_loop0.body
-      primitivesCryptoBackendInst sig i p fidx j_slot tree_stride iter1
+      primitivesCryptoBackendInst sig p fidx j_slot tree_stride iter1
       fors_roots1)
     (iter, fors_roots)
 
-/-- [blincs_vnext::core::verify_raw_with]: loop body 4:
-    Source: 'src/core.rs', lines 644:4-656:5
+/-- [blincs_vnext::core::verify_raw_with]: loop body 5:
+    Source: 'src/core.rs', lines 729:4-741:5
     Visibility: public -/
 @[rust_loop_body]
 def core.verify_raw_with_loop1.body
@@ -1434,8 +1362,8 @@ def core.verify_raw_with_loop1.body
       primitivesCryptoBackendInst.ht_climb_verify p hl wpk auth l tree_idx leaf
     ok (cont (iter1, off1, cur1, tree_idx))
 
-/-- [blincs_vnext::core::verify_raw_with]: loop 4:
-    Source: 'src/core.rs', lines 644:4-656:5
+/-- [blincs_vnext::core::verify_raw_with]: loop 5:
+    Source: 'src/core.rs', lines 729:4-741:5
     Visibility: public -/
 @[rust_loop]
 def core.verify_raw_with_loop1
@@ -1450,13 +1378,13 @@ def core.verify_raw_with_loop1
       primitivesCryptoBackendInst sig a p iter1 off1 cur1 rem1)
     (iter, off, cur, rem)
 
-/-- [blincs_vnext::core::verify_raw_with]: loop body 5:
-    Source: 'src/core.rs', lines 635:8-639:9
+/-- [blincs_vnext::core::verify_raw_with]: loop body 6:
+    Source: 'src/core.rs', lines 720:8-724:9
     Visibility: public -/
 @[rust_loop_body]
 def core.verify_raw_with_loop2.body
   {B : Type _} (primitivesCryptoBackendInst : primitives.CryptoBackend B)
-  (sig : Slice Std.U8) (i : Std.Usize) (p : Array Std.U8 32#usize)
+  (sig : Slice Std.U8) (p : Array Std.U8 32#usize)
   (fidx : Array Std.U16 16#usize) (j_slot : Std.U64) (tree_stride : Std.Usize)
   (iter : core.ops.range.Range Std.Usize) (off : Std.Usize)
   (fors_roots : Array (Array Std.U8 16#usize) 16#usize) :
@@ -1468,25 +1396,26 @@ def core.verify_raw_with_loop2.body
     core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
   match o with
   | none => ok (done (off, fors_roots))
-  | some i1 =>
-    let i2 ← off + tree_stride
-    let stree ←
+  | some i =>
+    let i1 ← off + tree_stride
+    let s ←
       core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
-        Std.U8) sig { start := off, «end» := i2 }
-    let i3 ← Array.index_usize fidx i1
-    let i4 ← lift (UScalar.cast .Usize i3)
-    let a ←
-      primitivesCryptoBackendInst.fors_tree_verify p i stree j_slot i1 i4
-    let a1 ← Array.update fors_roots i1 a
-    ok (cont (iter1, i2, a1))
+        Std.U8) sig { start := off, «end» := i1 }
+    let r ← core.array.TryFromSharedArraySlice.try_from 208#usize s
+    let stree ← core.result.Result.unwrap core.fmt.DebugTryFromSliceError r
+    let i2 ← Array.index_usize fidx i
+    let i3 ← lift (UScalar.cast .Usize i2)
+    let a ← primitivesCryptoBackendInst.fors_tree_verify p stree j_slot i i3
+    let a1 ← Array.update fors_roots i a
+    ok (cont (iter1, i1, a1))
 
-/-- [blincs_vnext::core::verify_raw_with]: loop 5:
-    Source: 'src/core.rs', lines 635:8-639:9
+/-- [blincs_vnext::core::verify_raw_with]: loop 6:
+    Source: 'src/core.rs', lines 720:8-724:9
     Visibility: public -/
 @[rust_loop]
 def core.verify_raw_with_loop2
   {B : Type _} (primitivesCryptoBackendInst : primitives.CryptoBackend B)
-  (iter : core.ops.range.Range Std.Usize) (sig : Slice Std.U8) (i : Std.Usize)
+  (iter : core.ops.range.Range Std.Usize) (sig : Slice Std.U8)
   (p : Array Std.U8 32#usize) (fidx : Array Std.U16 16#usize)
   (j_slot : Std.U64) (off : Std.Usize) (tree_stride : Std.Usize)
   (fors_roots : Array (Array Std.U8 16#usize) 16#usize) :
@@ -1494,12 +1423,12 @@ def core.verify_raw_with_loop2
   := do
   loop
     (fun (iter1, off1, fors_roots1) => core.verify_raw_with_loop2.body
-      primitivesCryptoBackendInst sig i p fidx j_slot tree_stride iter1 off1
+      primitivesCryptoBackendInst sig p fidx j_slot tree_stride iter1 off1
       fors_roots1)
     (iter, off, fors_roots)
 
-/-- [blincs_vnext::core::verify_raw_with]: loop body 6:
-    Source: 'src/core.rs', lines 644:4-656:5
+/-- [blincs_vnext::core::verify_raw_with]: loop body 7:
+    Source: 'src/core.rs', lines 729:4-741:5
     Visibility: public -/
 @[rust_loop_body]
 def core.verify_raw_with_loop3.body
@@ -1541,8 +1470,8 @@ def core.verify_raw_with_loop3.body
       primitivesCryptoBackendInst.ht_climb_verify p hl wpk auth l tree_idx leaf
     ok (cont (iter1, off1, cur1, tree_idx))
 
-/-- [blincs_vnext::core::verify_raw_with]: loop 6:
-    Source: 'src/core.rs', lines 644:4-656:5
+/-- [blincs_vnext::core::verify_raw_with]: loop 7:
+    Source: 'src/core.rs', lines 729:4-741:5
     Visibility: public -/
 @[rust_loop]
 def core.verify_raw_with_loop3
@@ -1558,7 +1487,7 @@ def core.verify_raw_with_loop3
     (iter, off, cur, rem)
 
 /-- [blincs_vnext::core::verify_raw_with]:
-    Source: 'src/core.rs', lines 578:0-663:1
+    Source: 'src/core.rs', lines 659:0-748:1
     Visibility: public -/
 def core.verify_raw_with
   {B : Type _} (primitivesCryptoBackendInst : primitives.CryptoBackend B)
@@ -1609,8 +1538,6 @@ def core.verify_raw_with
         let s4 := alloc.vec.Vec.deref val1
         let x32 ← primitivesCryptoBackendInst.h_msg_core vk r32 s4
         let (fidx, j_slot) ← primitivesCryptoBackendInst.parse_digest val x32
-        let i2 ← 1#usize + val.a
-        let tree_stride ← 16#usize * i2
         let a1 := Array.repeat 16#usize 0#u8
         let fors_roots := Array.repeat 16#usize a1
         let b ← primitivesCryptoBackendInst.has_x4
@@ -1618,10 +1545,10 @@ def core.verify_raw_with
         then
           let fors_roots1 ←
             core.verify_raw_with_loop0 primitivesCryptoBackendInst
-              { start := 0#usize, «end» := 4#usize } sig val.a p fidx j_slot
-              tree_stride fors_roots
-          let i3 ← 16#usize * tree_stride
-          let off ← 32#usize + i3
+              { start := 0#usize, «end» := 4#usize } sig p fidx j_slot
+              shape.FORS_TREE_BYTES fors_roots
+          let i2 ← 16#usize * shape.FORS_TREE_BYTES
+          let off ← 32#usize + i2
           let cur ←
             primitivesCryptoBackendInst.quad_fold16 p fors_roots1 j_slot
           let cur1 ←
@@ -1635,8 +1562,8 @@ def core.verify_raw_with
         else
           let (off, fors_roots1) ←
             core.verify_raw_with_loop2 primitivesCryptoBackendInst
-              { start := 0#usize, «end» := 16#usize } sig val.a p fidx j_slot
-              32#usize tree_stride fors_roots
+              { start := 0#usize, «end» := 16#usize } sig p fidx j_slot
+              32#usize shape.FORS_TREE_BYTES fors_roots
           let cur ←
             primitivesCryptoBackendInst.quad_fold16 p fors_roots1 j_slot
           let cur1 ←
@@ -1655,14 +1582,14 @@ def core.verify_raw_with
       Unit (core.convert.FromSame Error) residual
 
 /-- [blincs_vnext::primitives::CryptoBackend::has_x4]:
-    Source: 'src/primitives.rs', lines 70:4-72:5
+    Source: 'src/primitives.rs', lines 69:4-71:5
     Visibility: public -/
 @[trait_default]
 def primitives.CryptoBackend.has_x4.default (Self : Type _) : Result Bool := do
   ok false
 
 /-- [blincs_vnext::primitives::CryptoBackend::thash_mix16_x4]:
-    Source: 'src/primitives.rs', lines 75:4-82:5
+    Source: 'src/primitives.rs', lines 74:4-81:5
     Visibility: public -/
 @[trait_default]
 def primitives.CryptoBackend.thash_mix16_x4.default
@@ -1686,7 +1613,7 @@ def primitives.CryptoBackend.thash_mix16_x4.default
   ok (Array.make 4#usize [ a1, a3, a5, a7 ])
 
 /-- [blincs_vnext::primitives::CryptoBackend::thash_mix16_x4_mk]:
-    Source: 'src/primitives.rs', lines 85:4-96:5
+    Source: 'src/primitives.rs', lines 84:4-95:5
     Visibility: public -/
 @[trait_default]
 def primitives.CryptoBackend.thash_mix16_x4_mk.default
@@ -1715,7 +1642,7 @@ def primitives.CryptoBackend.thash_mix16_x4_mk.default
   ok (Array.make 4#usize [ a2, a5, a8, a11 ])
 
 /-- [blincs_vnext::primitives::CryptoBackend::thash_raw32_x4]:
-    Source: 'src/primitives.rs', lines 99:4-106:5
+    Source: 'src/primitives.rs', lines 98:4-105:5
     Visibility: public -/
 @[trait_default]
 def primitives.CryptoBackend.thash_raw32_x4.default
@@ -1734,7 +1661,7 @@ def primitives.CryptoBackend.thash_raw32_x4.default
   ok (Array.make 4#usize [ a, a1, a2, a3 ])
 
 /-- [blincs_vnext::primitives::CryptoBackend::thash_pad32]:
-    Source: 'src/primitives.rs', lines 108:4-113:5
+    Source: 'src/primitives.rs', lines 107:4-112:5
     Visibility: public -/
 @[trait_default]
 def primitives.CryptoBackend.thash_pad32.default
@@ -1755,7 +1682,7 @@ def primitives.CryptoBackend.thash_pad32.default
   CryptoBackendInst.thash_block_mix32 key blk1 tweak
 
 /-- [blincs_vnext::primitives::CryptoBackend::thash_pad16]:
-    Source: 'src/primitives.rs', lines 115:4-120:5
+    Source: 'src/primitives.rs', lines 114:4-119:5
     Visibility: public -/
 @[trait_default]
 def primitives.CryptoBackend.thash_pad16.default
@@ -1776,7 +1703,7 @@ def primitives.CryptoBackend.thash_pad16.default
   CryptoBackendInst.thash_block_mix16 key blk1 tweak
 
 /-- [blincs_vnext::shape::t_kdf]:
-    Source: 'src/shape.rs', lines 203:0-205:1
+    Source: 'src/shape.rs', lines 189:0-191:1
     Visibility: public -/
 def shape.t_kdf (dom : Std.U64) (tag : Std.U64) : Result Std.U64 := do
   let i ← 1#u64 <<< 54#i32
@@ -1787,7 +1714,7 @@ def shape.t_kdf (dom : Std.U64) (tag : Std.U64) : Result Std.U64 := do
   ok (i4 ||| tag)
 
 /-- [blincs_vnext::primitives::CryptoBackend::k_in_for_opt_rand]:
-    Source: 'src/primitives.rs', lines 123:4-125:5
+    Source: 'src/primitives.rs', lines 122:4-124:5
     Visibility: public -/
 @[trait_default]
 def primitives.CryptoBackend.k_in_for_opt_rand.default
@@ -1800,7 +1727,7 @@ def primitives.CryptoBackend.k_in_for_opt_rand.default
   CryptoBackendInst.thash_pad32 sk_prf s i
 
 /-- [blincs_vnext::primitives::CryptoBackend::r_from_d_salt]:
-    Source: 'src/primitives.rs', lines 128:4-133:5
+    Source: 'src/primitives.rs', lines 127:4-132:5
     Visibility: public -/
 @[trait_default]
 def primitives.CryptoBackend.r_from_d_salt.default
@@ -1828,7 +1755,7 @@ def primitives.CryptoBackend.r_from_d_salt.default
   CryptoBackendInst.thash_block_mix32 sk_prf cat2 i
 
 /-- [blincs_vnext::primitives::CryptoBackend::k_msg_for_r28]:
-    Source: 'src/primitives.rs', lines 136:4-143:5
+    Source: 'src/primitives.rs', lines 135:4-142:5
     Visibility: public -/
 @[trait_default]
 def primitives.CryptoBackend.k_msg_for_r28.default
@@ -1875,7 +1802,7 @@ def primitives.CryptoBackend.k_msg_for_r28.default
   CryptoBackendInst.thash_pad32 p s10 i
 
 /-- [blincs_vnext::primitives::CryptoBackend::h_msg_prepare]:
-    Source: 'src/primitives.rs', lines 147:4-150:5
+    Source: 'src/primitives.rs', lines 146:4-149:5
     Visibility: public -/
 @[trait_default]
 def primitives.CryptoBackend.h_msg_prepare.default
@@ -1888,7 +1815,7 @@ def primitives.CryptoBackend.h_msg_prepare.default
   CryptoBackendInst.keyed_hash k_msg payload
 
 /-- [blincs_vnext::primitives::CryptoBackend::h_msg_finalize]:
-    Source: 'src/primitives.rs', lines 153:4-158:5
+    Source: 'src/primitives.rs', lines 152:4-157:5
     Visibility: public -/
 @[trait_default]
 def primitives.CryptoBackend.h_msg_finalize.default

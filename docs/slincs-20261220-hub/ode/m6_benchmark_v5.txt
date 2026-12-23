@@ -1,0 +1,17 @@
+Ode runtime executable byte-identity check: 33/33 kernels VERIFIED LIVE IN MEMORY.
+
+Operation (Apple M6, 1 core)           Ode (verified)   Stock blake3      Ratio
+--------------------------------------------------------------------------------
+thash_block_mix16_x4 (per lane)               29.6 ns        51.3 ns      1.73x
+thash_block_raw32_x4 (per lane)               23.4 ns        47.3 ns      2.02x
+WOTS-MT unrank (w=5, L=64, S=89)             398.9 ns       822.8 ns      2.06x
+Mix64* (64 B)                                  5.5 ns         4.8 ns      0.86x
+Verify [8] 4q (1-sig, 4,512 B)                8.28 us       12.82 us      1.55x
+BatchVerify x4 [8] 4q (per sig)               7.57 us       12.33 us      1.63x
+Verify [7,14] 4q (1-sig, 5,744 B)            14.02 us       21.21 us      1.51x
+BatchVerify x4 [7,14] (per sig)              12.30 us       20.17 us      1.64x
+VerifyingKey::verify Core (6,960 B)          19.66 us       29.35 us      1.49x
+verify_batch_same_message Core / sig         17.03 us       28.05 us      1.65x
+Crosslink 1,024-sig Core batch (total)       17.44 ms       28.66 ms      1.64x
+KeyGen Core [9,10,14] (top 2^14)            163.57 ms      285.92 ms      1.75x
+Sign Core [9,10,14] (cached top)             15.57 ms       27.09 ms      1.74x

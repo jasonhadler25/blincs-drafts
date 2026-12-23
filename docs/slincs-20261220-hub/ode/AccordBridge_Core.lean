@@ -2,15 +2,13 @@
   AccordBridge_Core.lean — Pure-kernel Mathlib-free Lean 4.36.0 bridge proofs
   directly over the MACHINE-EXTRACTED `.accord` contracts of:
     - ct_eq16.o         (akdkrxwfctqbbxtbeqvo4z3ksrqgeohmu7mnsvomzn452apg4ywq)
-    - validate_shape4.o (uybn4rkewnh665ecxrapbbhn3wsazacygz22oh5ovjik7wqpaloq)
-    - parse_x32_a11.o   (hjyvy52nahz4sy5l6kp2qwcu5i45sqk5y2wan4nd4jnix3btsmta)
-    - parse_x32_a8.o    (s5sbionhb4nrvgqx3wvb5534mraboazxaeezuxlii5sc4vda6tda)
+    - validate_shape4.o (zvdiqd3j4yotnoivnuacwiesnyyzh2itmlj2m5i4ykdz32jimxlq)
+    - parse_x32.o       (s5sbionhb4nrvgqx3wvb5534mraboazxaeezuxlii5sc4vda6tda)
   Zero hand-transcription, zero Mathlib, zero sorryAx, zero Lean.ofReduceBool!
 -/
 import Obj_ct_eq16
 import Obj_validate_shape4
-import Obj_parse_x32_a11
-import Obj_parse_x32_a8
+import Obj_parse_x32
 
 namespace BlincsAccordBridge
 
@@ -47,7 +45,7 @@ private theorem u8_toU64_xor_eq_zero (x y : UInt8) :
     exact UInt8.eq_of_toBitVec_eq (BitVec.eq_of_toNat_eq hnat)
   · rintro rfl; simp
 
-private theorem ct_eq16_f1_eq_zero_iff (a b : List UInt8) (n : Nat) :
+private theorem ct_eq16_f1_eq_zero_iff (a b : List UInt8) (n : Nat) (hn : n ≤ 16) :
     Accord.Obj_ct_eq16.f1 a b n = 0 ↔ ∀ i < n, Accord.getU8 a i = Accord.getU8 b i := by
   induction n with
   | zero =>
@@ -55,8 +53,10 @@ private theorem ct_eq16_f1_eq_zero_iff (a b : List UInt8) (n : Nat) :
     simp
   | succ k ih =>
     unfold Accord.Obj_ct_eq16.f1
-    simp only [Nat.add_one_ne_zero, decide_false, Bool.false_eq_true, ↓reduceIte,
-      Nat.add_sub_cancel, u64_or_eq_zero, u8_toU64_xor_eq_zero, ih]
+    have hle : k + 1 ≤ 16 := hn
+    have ih' := ih (by omega)
+    simp only [hle, decide_true, ↓reduceIte, Nat.add_one_ne_zero, decide_false,
+      Bool.false_eq_true, Nat.add_sub_cancel, u64_or_eq_zero, u8_toU64_xor_eq_zero, ih']
     constructor
     · rintro ⟨h1, h2⟩ i hi
       by_cases hk : i < k
@@ -81,11 +81,11 @@ theorem accord_ct_eq16_iff (a b : List UInt8) (ha : a.length = 16) (hb : b.lengt
   constructor
   · intro h
     by_cases h0 : Accord.Obj_ct_eq16.f1 a b 16 = 0
-    · exact list_eq_of_getU8_eq ha hb ((ct_eq16_f1_eq_zero_iff a b 16).mp h0)
+    · exact list_eq_of_getU8_eq ha hb ((ct_eq16_f1_eq_zero_iff a b 16 (by omega)).mp h0)
     · simp [h0] at h
   · rintro rfl
     have h0 : Accord.Obj_ct_eq16.f1 a a 16 = 0 :=
-      (ct_eq16_f1_eq_zero_iff a a 16).mpr (fun _ _ => rfl)
+      (ct_eq16_f1_eq_zero_iff a a 16 (by omega)).mpr (fun _ _ => rfl)
     simp [h0]
 
 theorem accord_ct_eq16_binary_output (a b : List UInt8) :
@@ -103,24 +103,19 @@ def shape4Word (b : List UInt8) : Nat :=
 
 def NormativeShape4Valid (b : List UInt8) : Prop :=
   let w  := shape4Word b
-  let rsv := w / (2 ^ 29)
+  let rsv := w / (2 ^ 26)
   let d   := (w % 4) + 1
-  let ac  := (w / 4) % 8
-  let a   := ac + 8
-  let h0  := (w / 32) % 64
-  let h1  := (w / 2048) % 64
-  let h2  := (w / 131072) % 64
-  let h3  := (w / 8388608) % 64
+  let h0  := (w / 4) % 64
+  let h1  := (w / 256) % 64
+  let h2  := (w / 16384) % 64
+  let h3  := (w / 1048576) % 64
   let H   := h0 + h1 + h2 + h3
   rsv = 0 ∧
-  ac ≤ 5 ∧
   (1 ≤ h0 ∧ h0 ≤ 40) ∧
   (if d ≥ 2 then 1 ≤ h1 ∧ h1 ≤ 40 else h1 = 0) ∧
   (if d ≥ 3 then 1 ≤ h2 ∧ h2 ≤ 40 else h2 = 0) ∧
   (if d ≥ 4 then 1 ≤ h3 ∧ h3 ≤ 40 else h3 = 0) ∧
-  (8 ≤ H ∧ H ≤ 40) ∧
-  H + 16 * a ≤ 256 ∧
-  H + 4 + a ≤ 56
+  (8 ≤ H ∧ H ≤ 40)
 
 private theorem u64_ofNat_toNat (k : Nat) (hk : k < 2 ^ 64) : (UInt64.ofNat k).toNat = k :=
   Nat.mod_eq_of_lt hk
@@ -161,24 +156,20 @@ private theorem ite_zero_eq_one_iff {c : Bool} {rest : UInt64} :
     (if c = true then (0 : UInt64) else rest) = 1 ↔ c = false ∧ rest = 1 := by
   cases c <;> simp
 
-private theorem shape4_chain_iff (rsv d ac h0 h1 h2 h3 : Nat) :
-    (rsv = 0 ∧ ¬(5 < ac) ∧ (¬(h0 < 1) ∧ ¬(40 < h0)) ∧
+private theorem shape4_chain_iff (rsv d h0 h1 h2 h3 : Nat) :
+    (rsv = 0 ∧ (¬(h0 < 1) ∧ ¬(40 < h0)) ∧
      (¬(2 ≤ d) ∨ ¬(h1 < 1) ∧ ¬(40 < h1)) ∧ (¬(d < 2) ∨ h1 = 0) ∧
      (¬(3 ≤ d) ∨ ¬(h2 < 1) ∧ ¬(40 < h2)) ∧ (¬(d < 3) ∨ h2 = 0) ∧
      (¬(4 ≤ d) ∨ ¬(h3 < 1) ∧ ¬(40 < h3)) ∧ (¬(d < 4) ∨ h3 = 0) ∧
-     (¬(h0 + h1 + h2 + h3 < 8) ∧ ¬(40 < h0 + h1 + h2 + h3)) ∧
-     ¬(256 < h0 + h1 + h2 + h3 + 16 * (ac + 8)) ∧
-     ¬(56 < h0 + h1 + h2 + h3 + 4 + (ac + 8))) ↔
-    (rsv = 0 ∧ ac ≤ 5 ∧ (1 ≤ h0 ∧ h0 ≤ 40) ∧
+     (¬(h0 + h1 + h2 + h3 < 8) ∧ ¬(40 < h0 + h1 + h2 + h3))) ↔
+    (rsv = 0 ∧ (1 ≤ h0 ∧ h0 ≤ 40) ∧
      (if d ≥ 2 then 1 ≤ h1 ∧ h1 ≤ 40 else h1 = 0) ∧
      (if d ≥ 3 then 1 ≤ h2 ∧ h2 ≤ 40 else h2 = 0) ∧
      (if d ≥ 4 then 1 ≤ h3 ∧ h3 ≤ 40 else h3 = 0) ∧
-     (8 ≤ h0 + h1 + h2 + h3 ∧ h0 + h1 + h2 + h3 ≤ 40) ∧
-     h0 + h1 + h2 + h3 + 16 * (ac + 8) ≤ 256 ∧
-     h0 + h1 + h2 + h3 + 4 + (ac + 8) ≤ 56) := by
+     (8 ≤ h0 + h1 + h2 + h3 ∧ h0 + h1 + h2 + h3 ≤ 40)) := by
   constructor
-  · rintro ⟨c1, c2, ⟨c3a, c3b⟩, c4, c5, c6, c7, c8, c9, ⟨c10a, c10b⟩, c11, c12⟩
-    refine ⟨c1, by omega, ⟨by omega, by omega⟩, ?_, ?_, ?_, ⟨by omega, by omega⟩, by omega, by omega⟩
+  · rintro ⟨c1, ⟨c3a, c3b⟩, c4, c5, c6, c7, c8, c9, ⟨c10a, c10b⟩⟩
+    refine ⟨c1, ⟨by omega, by omega⟩, ?_, ?_, ?_, ⟨by omega, by omega⟩⟩
     · split
       · rcases c4 with h | ⟨h1a, h1b⟩ <;> omega
       · rcases c5 with h | h <;> omega
@@ -188,8 +179,8 @@ private theorem shape4_chain_iff (rsv d ac h0 h1 h2 h3 : Nat) :
     · split
       · rcases c8 with h | ⟨h3a, h3b⟩ <;> omega
       · rcases c9 with h | h <;> omega
-  · rintro ⟨r1, r2, ⟨r3a, r3b⟩, r4, r5, r6, ⟨r7a, r7b⟩, r8, r9⟩
-    refine ⟨r1, by omega, ⟨by omega, by omega⟩, ?_, ?_, ?_, ?_, ?_, ?_, ⟨by omega, by omega⟩, by omega, by omega⟩
+  · rintro ⟨r1, ⟨r3a, r3b⟩, r4, r5, r6, ⟨r7a, r7b⟩⟩
+    refine ⟨r1, ⟨by omega, by omega⟩, ?_, ?_, ?_, ?_, ?_, ?_, ⟨by omega, by omega⟩⟩
     · by_cases hd : d ≥ 2
       · simp only [hd, ↓reduceIte] at r4; right; exact ⟨by omega, by omega⟩
       · left; omega
@@ -209,135 +200,79 @@ private theorem shape4_chain_iff (rsv d ac h0 h1 h2 h3 : Nat) :
       · left; omega
       · simp only [hd, ↓reduceIte] at r6; right; exact r6
 
-/-- Machine-extracted `validate_shape4.o` `.accord` contract ≡ normative BLINCS-128 vNext `shape4` validity on all 2^32 4-byte headers! -/
+/-- Machine-extracted `validate_shape4.o` `.accord` contract ≡ normative BLINCS (`rev 2026-12-23`) 26-bit `shape4` validity on all 2^32 4-byte headers! -/
 theorem accord_validate_shape4_iff (b : List UInt8) :
     Accord.Obj_validate_shape4.f0 b = 1 ↔ NormativeShape4Valid b := by
   unfold Accord.Obj_validate_shape4.f0 NormativeShape4Valid
   have hv0 : (Accord.Obj_validate_shape4.f1 b).toNat = shape4Word b := f1_toNat b
   generalize Accord.Obj_validate_shape4.f1 b = v0 at hv0 ⊢
   rw [← hv0]
-  have hv1 : (v0 >>> UInt64.ofNat 29).toNat = v0.toNat / 2 ^ 29 := u64_shr_toNat v0 29 (by omega)
+  have hv1 : (v0 >>> UInt64.ofNat 26).toNat = v0.toNat / 2 ^ 26 := u64_shr_toNat v0 26 (by omega)
   have hv2 : ((v0 &&& (3 : UInt64)) + (1 : UInt64)).toNat = v0.toNat % 4 + 1 := by
     have h3 : (v0 &&& (3 : UInt64)).toNat = v0.toNat % 4 := by
       rw [show (3 : UInt64) = UInt64.ofNat (2 ^ 2 - 1) by decide]
       exact u64_and_mask_toNat v0 2 (by omega)
     rw [UInt64.toNat_add, h3]; change (v0.toNat % 4 + 1) % 2 ^ 64 = _; omega
-  have hv3 : ((v0 >>> UInt64.ofNat 2) &&& (7 : UInt64)).toNat = (v0.toNat / 4) % 8 := by
-    rw [show (7 : UInt64) = UInt64.ofNat (2 ^ 3 - 1) by decide,
-      u64_and_mask_toNat _ 3 (by omega), u64_shr_toNat v0 2 (by omega)]
-  have hv4 : (((v0 >>> UInt64.ofNat 2) &&& (7 : UInt64)) + (8 : UInt64)).toNat = (v0.toNat / 4) % 8 + 8 := by
-    rw [UInt64.toNat_add, hv3]; change ((v0.toNat / 4) % 8 + 8) % 2 ^ 64 = _; omega
-  have hv5 : ((v0 >>> UInt64.ofNat 5) &&& (63 : UInt64)).toNat = (v0.toNat / 32) % 64 := by
+  have hv5 : ((v0 >>> UInt64.ofNat 2) &&& (63 : UInt64)).toNat = (v0.toNat / 4) % 64 := by
     rw [show (63 : UInt64) = UInt64.ofNat (2 ^ 6 - 1) by decide,
-      u64_and_mask_toNat _ 6 (by omega), u64_shr_toNat v0 5 (by omega)]
-  have hv6 : ((v0 >>> UInt64.ofNat 11) &&& (63 : UInt64)).toNat = (v0.toNat / 2048) % 64 := by
+      u64_and_mask_toNat _ 6 (by omega), u64_shr_toNat v0 2 (by omega)]
+  have hv6 : ((v0 >>> UInt64.ofNat 8) &&& (63 : UInt64)).toNat = (v0.toNat / 256) % 64 := by
     rw [show (63 : UInt64) = UInt64.ofNat (2 ^ 6 - 1) by decide,
-      u64_and_mask_toNat _ 6 (by omega), u64_shr_toNat v0 11 (by omega)]
-  have hv7 : ((v0 >>> UInt64.ofNat 17) &&& (63 : UInt64)).toNat = (v0.toNat / 131072) % 64 := by
+      u64_and_mask_toNat _ 6 (by omega), u64_shr_toNat v0 8 (by omega)]
+  have hv7 : ((v0 >>> UInt64.ofNat 14) &&& (63 : UInt64)).toNat = (v0.toNat / 16384) % 64 := by
     rw [show (63 : UInt64) = UInt64.ofNat (2 ^ 6 - 1) by decide,
-      u64_and_mask_toNat _ 6 (by omega), u64_shr_toNat v0 17 (by omega)]
-  have hv8 : ((v0 >>> UInt64.ofNat 23) &&& (63 : UInt64)).toNat = (v0.toNat / 8388608) % 64 := by
+      u64_and_mask_toNat _ 6 (by omega), u64_shr_toNat v0 14 (by omega)]
+  have hv8 : ((v0 >>> UInt64.ofNat 20) &&& (63 : UInt64)).toNat = (v0.toNat / 1048576) % 64 := by
     rw [show (63 : UInt64) = UInt64.ofNat (2 ^ 6 - 1) by decide,
-      u64_and_mask_toNat _ 6 (by omega), u64_shr_toNat v0 23 (by omega)]
-  have hv9 : (((((v0 >>> UInt64.ofNat 5) &&& (63 : UInt64)) +
-      ((v0 >>> UInt64.ofNat 11) &&& (63 : UInt64))) +
-      ((v0 >>> UInt64.ofNat 17) &&& (63 : UInt64))) +
-      ((v0 >>> UInt64.ofNat 23) &&& (63 : UInt64))).toNat =
-      (v0.toNat / 32) % 64 + (v0.toNat / 2048) % 64 +
-      (v0.toNat / 131072) % 64 + (v0.toNat / 8388608) % 64 := by
+      u64_and_mask_toNat _ 6 (by omega), u64_shr_toNat v0 20 (by omega)]
+  have hv9 : (((((v0 >>> UInt64.ofNat 2) &&& (63 : UInt64)) +
+      ((v0 >>> UInt64.ofNat 8) &&& (63 : UInt64))) +
+      ((v0 >>> UInt64.ofNat 14) &&& (63 : UInt64))) +
+      ((v0 >>> UInt64.ofNat 20) &&& (63 : UInt64))).toNat =
+      (v0.toNat / 4) % 64 + (v0.toNat / 256) % 64 +
+      (v0.toNat / 16384) % 64 + (v0.toNat / 1048576) % 64 := by
     simp only [UInt64.toNat_add, hv5, hv6, hv7, hv8]; omega
-  have h16 : ((((((v0 >>> UInt64.ofNat 5) &&& (63 : UInt64)) +
-      ((v0 >>> UInt64.ofNat 11) &&& (63 : UInt64))) +
-      ((v0 >>> UInt64.ofNat 17) &&& (63 : UInt64))) +
-      ((v0 >>> UInt64.ofNat 23) &&& (63 : UInt64))) +
-      (16 : UInt64) * (((v0 >>> UInt64.ofNat 2) &&& (7 : UInt64)) + (8 : UInt64))).toNat =
-      ((v0.toNat / 32) % 64 + (v0.toNat / 2048) % 64 +
-       (v0.toNat / 131072) % 64 + (v0.toNat / 8388608) % 64) +
-      16 * ((v0.toNat / 4) % 8 + 8) := by
-    rw [UInt64.toNat_add, UInt64.toNat_mul, hv9, hv4]
-    have h16n : (16 : UInt64).toNat = 16 := rfl
-    rw [h16n]; omega
-  have h56 : (((((((v0 >>> UInt64.ofNat 5) &&& (63 : UInt64)) +
-      ((v0 >>> UInt64.ofNat 11) &&& (63 : UInt64))) +
-      ((v0 >>> UInt64.ofNat 17) &&& (63 : UInt64))) +
-      ((v0 >>> UInt64.ofNat 23) &&& (63 : UInt64))) + (4 : UInt64)) +
-      (((v0 >>> UInt64.ofNat 2) &&& (7 : UInt64)) + (8 : UInt64))).toNat =
-      ((v0.toNat / 32) % 64 + (v0.toNat / 2048) % 64 +
-       (v0.toNat / 131072) % 64 + (v0.toNat / 8388608) % 64) + 4 +
-      ((v0.toNat / 4) % 8 + 8) := by
-    rw [UInt64.toNat_add, UInt64.toNat_add, hv9, hv4]
-    have h4n : (4 : UInt64).toNat = 4 := rfl
-    rw [h4n]; omega
   dsimp only
   simp only [ite_zero_eq_one_iff, Bool.or_eq_false_iff, Bool.and_eq_false_iff,
     decide_eq_false_iff_not, ne_eq, Decidable.not_not]
   simp only [gt_iff_lt, ge_iff_le, UInt64.lt_iff_toNat_lt, UInt64.le_iff_toNat_le,
-    ← UInt64.toNat_inj, hv1, hv2, hv3, hv5, hv6, hv7, hv8, hv9, h16, h56]
+    ← UInt64.toNat_inj, hv1, hv2, hv5, hv6, hv7, hv8, hv9]
   have h0n : (0 : UInt64).toNat = 0 := rfl
   have h1n : (1 : UInt64).toNat = 1 := rfl
   have h2n : (2 : UInt64).toNat = 2 := rfl
   have h3n : (3 : UInt64).toNat = 3 := rfl
   have h4n : (4 : UInt64).toNat = 4 := rfl
-  have h5n : (5 : UInt64).toNat = 5 := rfl
   have h8n : (8 : UInt64).toNat = 8 := rfl
   have h40n : (40 : UInt64).toNat = 40 := rfl
-  have h56n : (56 : UInt64).toNat = 56 := rfl
-  have h256n : (256 : UInt64).toNat = 256 := rfl
-  simp only [h0n, h1n, h2n, h3n, h4n, h5n, h8n, h40n, h56n, h256n, and_true]
-  exact shape4_chain_iff (v0.toNat / 2 ^ 29) (v0.toNat % 4 + 1) ((v0.toNat / 4) % 8)
-    ((v0.toNat / 32) % 64) ((v0.toNat / 2048) % 64) ((v0.toNat / 131072) % 64) ((v0.toNat / 8388608) % 64)
+  simp only [h0n, h1n, h2n, h3n, h4n, h8n, h40n, and_true]
+  exact shape4_chain_iff (v0.toNat / 2 ^ 26) (v0.toNat % 4 + 1)
+    ((v0.toNat / 4) % 64) ((v0.toNat / 256) % 64) ((v0.toNat / 16384) % 64) ((v0.toNat / 1048576) % 64)
 
-/-- Core Default `shape4 = 0x001c410e` (`[8,8,14] a=11`) is accepted by `validate_shape4.o`. -/
+/-- Core Default `shape4 = 0x00038a26` (`[9, 10, 14]`) is accepted by `validate_shape4.o`. -/
 theorem accord_validate_shape4_core_default :
-    Accord.Obj_validate_shape4.f0 [0x0e, 0x41, 0x1c, 0x00] = 1 := by
+    Accord.Obj_validate_shape4.f0 [0x26, 0x8a, 0x03, 0x00] = 1 := by
   decide
 
-/-! ### 3. `parse_x32_a11.o` & `parse_x32_a8.o` — Exact FORS Index Bounds & 40-Bit `J_slot` -/
+/-! ### 3. `parse_x32.o` — Exact Byte-Indexed FORS Indices & 40-Bit `J_slot` -/
 
-theorem accord_parse_x32_a11_idx_lt_2048 (x : List UInt8) (i : Nat) :
-    (Accord.Obj_parse_x32_a11.f2 x i).toNat < 2048 := by
-  unfold Accord.Obj_parse_x32_a11.f2
-  dsimp only
-  rw [show (2047 : UInt64) = UInt64.ofNat (2 ^ 11 - 1) by decide,
-    u64_and_mask_toNat _ 11 (by omega)]
-  exact Nat.mod_lt _ (by omega)
-
-theorem accord_parse_x32_a11_j_exact (x : List UInt8) :
-    (Accord.Obj_parse_x32_a11.f4 x).toNat =
-      (Accord.getU8 x 22).toNat +
-      (Accord.getU8 x 23).toNat * 2 ^ 8 +
-      (Accord.getU8 x 24).toNat * 2 ^ 16 +
-      (Accord.getU8 x 25).toNat * 2 ^ 24 +
-      (Accord.getU8 x 26).toNat * 2 ^ 32 := by
-  unfold Accord.Obj_parse_x32_a11.f4
-  have h22 : (Accord.getU8 x 22).toNat < 256 := (Accord.getU8 x 22).toNat_lt
-  have h23 : (Accord.getU8 x 23).toNat < 256 := (Accord.getU8 x 23).toNat_lt
-  have h24 : (Accord.getU8 x 24).toNat < 256 := (Accord.getU8 x 24).toNat_lt
-  have h25 : (Accord.getU8 x 25).toNat < 256 := (Accord.getU8 x 25).toNat_lt
-  have h26 : (Accord.getU8 x 26).toNat < 256 := (Accord.getU8 x 26).toNat_lt
-  simp only [UInt64.toNat_add, UInt8.toNat_toUInt64,
-    u8_shl_toNat _ 8 (by omega), u8_shl_toNat _ 16 (by omega),
-    u8_shl_toNat _ 24 (by omega), u8_shl_toNat _ 32 (by omega)]
-  omega
-
-theorem accord_parse_x32_a8_exact (x : List UInt8) (i : Nat) (hi : i < 16) :
-    Accord.getU8 (Accord.Obj_parse_x32_a8.f0 x) (2 * i) = Accord.getU8 x i ∧
-    Accord.getU8 (Accord.Obj_parse_x32_a8.f0 x) (2 * i + 1) = 0 := by
-  unfold Accord.Obj_parse_x32_a8.f0 Accord.Obj_parse_x32_a8.f1 Accord.getU8
+theorem accord_parse_x32_exact (x : List UInt8) (i : Nat) (hi : i < 16) :
+    Accord.getU8 (Accord.Obj_parse_x32.f0 x) (2 * i) = Accord.getU8 x i ∧
+    Accord.getU8 (Accord.Obj_parse_x32.f0 x) (2 * i + 1) = 0 := by
+  unfold Accord.Obj_parse_x32.f0 Accord.Obj_parse_x32.f1 Accord.getU8
   constructor
   · rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range (by omega)]
     simp
   · rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range (by omega)]
     simp
 
-theorem accord_parse_x32_a8_j_exact (x : List UInt8) :
-    (Accord.Obj_parse_x32_a8.f2 x).toNat =
+theorem accord_parse_x32_j_exact (x : List UInt8) :
+    (Accord.Obj_parse_x32.f2 x).toNat =
       (Accord.getU8 x 16).toNat +
       (Accord.getU8 x 17).toNat * 2 ^ 8 +
       (Accord.getU8 x 18).toNat * 2 ^ 16 +
       (Accord.getU8 x 19).toNat * 2 ^ 24 +
       (Accord.getU8 x 20).toNat * 2 ^ 32 := by
-  unfold Accord.Obj_parse_x32_a8.f2
+  unfold Accord.Obj_parse_x32.f2
   have h16 : (Accord.getU8 x 16).toNat < 256 := (Accord.getU8 x 16).toNat_lt
   have h17 : (Accord.getU8 x 17).toNat < 256 := (Accord.getU8 x 17).toNat_lt
   have h18 : (Accord.getU8 x 18).toNat < 256 := (Accord.getU8 x 18).toNat_lt
@@ -350,9 +285,7 @@ theorem accord_parse_x32_a8_j_exact (x : List UInt8) :
 
 #print axioms accord_ct_eq16_iff
 #print axioms accord_validate_shape4_iff
-#print axioms accord_parse_x32_a11_idx_lt_2048
-#print axioms accord_parse_x32_a11_j_exact
-#print axioms accord_parse_x32_a8_exact
-#print axioms accord_parse_x32_a8_j_exact
+#print axioms accord_parse_x32_exact
+#print axioms accord_parse_x32_j_exact
 
 end BlincsAccordBridge

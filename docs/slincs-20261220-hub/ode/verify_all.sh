@@ -5,15 +5,15 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 LEAN_BIN="${LEAN_BIN:-$(command -v lean || true)}"
 CARGO_FLAGS="${CARGO_FLAGS:---offline}"
 
-echo "=== BLINCS-128 vNext + Ode 2.0 End-to-End Verification (v3) ==="
+echo "=== BLINCS (rev 2026-12-23) + Ode 2.0 End-to-End Verification (v5) ==="
 echo "Root: $ROOT"
 
 echo ""
-echo "[1/6] Pure-Rust ode-embed crate (68 ELF64 .o objects + 6 negative controls, zero Python)..."
+echo "[1/6] Pure-Rust ode-embed crate (66 ELF64 .o objects + 6 negative controls, zero Python)..."
 (cd "$ROOT/ode-embed" && cargo test $CARGO_FLAGS)
 
 echo ""
-echo "[2/6] blincs-vnext-rs across all 8 feature profiles (standard SigningKey/VerifyingKey/Signature API + Crosslink batch verify, zero Python)..."
+echo "[2/6] blincs-vnext-rs across all 8 feature profiles (locked rev 2026-12-23 blincs_kat.json + Crosslink quorum batch verify, zero Python)..."
 (
   cd "$ROOT/blincs-vnext-rs"
   cargo test --release $CARGO_FLAGS --no-default-features
@@ -33,7 +33,7 @@ if [ -z "$LEAN_BIN" ]; then
 fi
 
 echo ""
-echo "[3/6] Replaying AccordPrelude + 34/34 machine-extracted .accord ELF64 contracts (Mathlib-free)..."
+echo "[3/6] Replaying AccordPrelude + 33/33 machine-extracted .accord ELF64 contracts (Mathlib-free)..."
 WORK_LEAN="$(mktemp -d "${TMPDIR:-/tmp}/blincs-accord-XXXXXX")"
 trap 'rm -rf "$WORK_LEAN"' EXIT
 cp "$ROOT/accord-lean/"*.lean "$WORK_LEAN/"
@@ -46,11 +46,11 @@ cp "$ROOT/accord-lean/"*.lean "$WORK_LEAN/"
     LEAN_PATH="$WORK_LEAN" "$LEAN_BIN" -DwarningAsError=true -o "${base}.olean" "$f"
     COUNT=$((COUNT + 1))
   done
-  echo "  OK: AccordPrelude + ${COUNT}/34 Obj_*.lean compiled cleanly (-DwarningAsError=true, 0 Mathlib)."
+  echo "  OK: AccordPrelude + ${COUNT}/33 Obj_*.lean compiled cleanly (-DwarningAsError=true, 0 Mathlib)."
 )
 
 echo ""
-echo "[4/6] Replaying 4/4 machine-extracted .accord Lean bridge suites (17 theorems, 0 sorryAx)..."
+echo "[4/6] Replaying 4/4 machine-extracted .accord Lean bridge suites (14 theorems, 0 sorryAx)..."
 (
   cd "$WORK_LEAN"
   for mod in AccordBridge_Core AccordBridge_ThashX4 AccordBridge_Mix64 AccordBridge_Wots; do
