@@ -294,7 +294,7 @@
     return [19, Math.floor((H - 33) / 2), Math.ceil((H - 33) / 2), 14];
   }
 
-  // Evaluate all metrics for (qs, persist) with 32 B VK (P[32]||shape4[4]||R[32] = 68 B sig header, +1 H_VK call):
+  // Evaluate all metrics for (qs, persist) with 24 B VK (trunc_24(H_VK(P||root||shape4)), P[32]||shape4[4]||R[32] = 68 B sig header, +1 H_VK call):
   //   persist=false (Default):        F2(11x2^12) binary FORS (2,288 B), W64(w5) (1,024 B/layer)
   //   persist=true  (Cached-Subtree): F4(11x2^12) 4-ary FORS  (3,344 B), W64(w5) (1,024 B/layer)
   // Epoch PR #14 w64: 126*n16 + 145*n32 + 168*n64 + forsMux + 2*H + 768*d
@@ -527,7 +527,7 @@
   }
 
   function renderStructure(p) {
-    document.getElementById("shapePill").textContent = `F${p.ar}(11×2¹²) · [${p.layers.join(",")}] · VK 32 B`;
+    document.getElementById("shapePill").textContent = `F${p.ar}(11×2¹²) · [${p.layers.join(",")}] · VK 24 B`;
     const svg = document.getElementById("structSvg");
     const W = 460, H = 205;
     let out = `<rect x="0" y="0" width="${W}" height="${H}" rx="7" fill="#090f1b"/>`;
