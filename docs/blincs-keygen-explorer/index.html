@@ -215,6 +215,7 @@
         <button class="pill" data-m="m6v" type="button" aria-pressed="false" title="Apple M6 single-core verification time"><i style="background:#34d399"></i>M6 ver</button>
         <button class="pill" data-m="m33s" type="button" aria-pressed="false" title="Cortex-M33 (100 MHz) signing time"><i style="background:#fb923c"></i>M33 sign</button>
         <button class="pill" data-m="m33v" type="button" aria-pressed="false" title="Cortex-M33 (100 MHz) verification time"><i style="background:#f472b6"></i>M33 ver</button>
+        <button class="pill" data-m="cap" type="button" aria-pressed="false" title="Quantized max signing budget capacity for this key shape (log2)"><i style="background:#e2e8f0"></i>budget</button>
       </div>
     </div>
     <div id="epTip" class="ep-tip hidden"><b>Epoch</b> is the zero-knowledge verifier circuit cost in Shielded Labs' Epoch (<code>binius64</code>-style) proving system, measured in 64-bit gate words (<code>w64</code>; 1 w64 ≈ 60 bit-level R1CS constraints).</div>
@@ -350,7 +351,7 @@
   const fmtS = (s) => s < 1 ? `${Math.round(s * 1000)}ms` : s < 10 ? `${s.toFixed(2)}s` : `${s.toFixed(1)}s`;
   const sCls = (b) => b >= 127.99 ? "s-ok" : b >= 70 ? "s-mid" : "s-low";
 
-  const state = { step: 60, persist: true, metrics: { sig: true, ew64: true, m6s: false, m6v: false, m33s: false, m33v: false }, showPersist: false, showBudget: false, showEpoch: false }; // 60 = 2^30 = 1.07B (lowest rung >= 10^9)
+  const state = { step: 60, persist: true, metrics: { sig: true, ew64: true, m6s: false, m6v: false, m33s: false, m33v: false, cap: false }, showPersist: false, showBudget: false, showEpoch: false }; // 60 = 2^30 = 1.07B (lowest rung >= 10^9)
   const slider = document.getElementById("bSlider");
   const fmtBytes = (b) => b === 0 ? "0 B" : b >= 1024 ? `${Math.round(b / 1024)} KiB` : `${b} B`;
 
@@ -440,6 +441,7 @@
       { id: "m6v",  col: "#34d399", bg: "rgba(52,211,153,0.18)",  tip: "Apple M6 single-core verification time", get: (ev) => ev.m6VerUs, fmt: (v) => `${v.toFixed(1)}µs` },
       { id: "m33s", col: "#fb923c", bg: "rgba(251,146,60,0.18)",  tip: "Cortex-M33 (100 MHz) signing time", get: (ev) => Math.log10(Math.max(0.05, ev.m33SignS)), fmt: (v) => fmtS(Math.pow(10, v)) },
       { id: "m33v", col: "#f472b6", bg: "rgba(244,114,182,0.18)", tip: "Cortex-M33 (100 MHz) verification time", get: (ev) => ev.m33VerMs, fmt: (v) => `${v.toFixed(1)}ms` },
+      { id: "cap",  col: "#e2e8f0", bg: "rgba(226,232,240,0.18)", tip: "Quantized max signing budget for this key shape", get: (ev) => Math.log2(ev.persist ? ev.cap75 : Math.pow(2, ev.H - 4) * 1.0614), fmt: (v) => fmtQ(Math.pow(2, v)) },
     ];
     const allEv = [];
     for (let s = 14; s <= 74; s++) {
@@ -537,12 +539,11 @@
     const r = ev.currentTarget.getBoundingClientRect();
     const x = ((ev.clientX - r.left) / r.width) * 420;
     const lx = 7 + ((x - 42) / (420 - 42 - 10)) * 30.6;
-    let bestS = 61, bestD = 1e9;
+    let ceilS = 74;
     for (let s = 14; s <= 74; s++) {
-      const d = Math.abs(Math.log2(stepToQs(s)) - lx);
-      if (d < bestD) { bestD = d; bestS = s; }
+      if (Math.log2(stepToQs(s)) >= lx) { ceilS = s; break; }
     }
-    state.step = bestS;
+    state.step = ceilS;
     slider.value = String(state.step);
     render();
   });
