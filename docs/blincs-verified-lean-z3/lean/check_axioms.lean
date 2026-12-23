@@ -1,0 +1,46 @@
+import BlincsSpec
+import PrimitivesProof
+import EndToEndVerifierProof
+
+#print axioms BlincsSpec.tWotsChain_bound_tag
+#print axioms BlincsSpec.tWotsPrf_bound_tag
+#print axioms BlincsSpec.tWotsFold_bound_tag
+#print axioms BlincsSpec.tForsFold_bound_tag
+#print axioms BlincsSpec.tHtNode_bound_tag
+#print axioms BlincsSpec.tKdf_bound_tag
+#print axioms BlincsSpec.tForsPrf_bound_tag
+#print axioms BlincsSpec.tForsLeaf_bound_tag
+#print axioms BlincsSpec.tForsNode_bound_tag
+#print axioms BlincsSpec.prefix00_ne_prefix_nonzero
+
+#print axioms BlincsPrimitivesProof.rust_blake3_compress_spec
+#print axioms BlincsPrimitivesProof.rust_thash_16_spec
+#print axioms BlincsPrimitivesProof.rust_thash_32_spec
+#print axioms BlincsPrimitivesProof.rust_thash_block_raw32_spec
+#print axioms BlincsPrimitivesProof.rust_ct_eq16_spec
+#print axioms BlincsPrimitivesProof.rust_ct_eq_bytes_spec
+#print axioms BlincsPrimitivesProof.rust_glitch_compare_sig_spec
+#print axioms BlincsPrimitivesProof.rust_validate_shape4_u32_spec
+#print axioms BlincsPrimitivesProof.rust_t_wots_chain_spec
+#print axioms BlincsPrimitivesProof.rust_t_wots_prf_spec
+#print axioms BlincsPrimitivesProof.rust_t_wots_fold_spec
+#print axioms BlincsPrimitivesProof.rust_t_fors_fold_spec
+#print axioms BlincsPrimitivesProof.rust_t_ht_node_spec
+#print axioms BlincsPrimitivesProof.rust_t_kdf_spec
+#print axioms BlincsPrimitivesProof.rust_t_fors_prf_spec
+#print axioms BlincsPrimitivesProof.rust_t_fors_leaf_spec
+#print axioms BlincsPrimitivesProof.rust_t_fors_node_spec
+#print axioms BlincsPrimitivesProof.rust_audit_meta_roundtrip
+#print axioms BlincsPrimitivesProof.rust_classify_audit_spec
+
+#print axioms BlincsEndToEndProof.rust_pack_quad16_spec
+#print axioms BlincsEndToEndProof.rust_quad_fold16_pure_eq_spec
+#print axioms BlincsEndToEndProof.rust_quad_fold16_simd_eq_scalar
+#print axioms BlincsEndToEndProof.rust_wots_fold_pure_eq_spec
+#print axioms BlincsEndToEndProof.rust_wots_fold_simd_eq_scalar
+#print axioms BlincsEndToEndProof.rust_parse_digest_spec
+#print axioms BlincsEndToEndProof.rust_parse_vk_core_iff
+#print axioms BlincsEndToEndProof.rust_release_sig_if_verified_iff
+#print axioms BlincsEndToEndProof.rust_verify_core_pure_rejects_bad_vk_len
+#print axioms BlincsEndToEndProof.rust_verify_raw_pure_rejects_bad_vk_or_ctx
+#print axioms BlincsEndToEndProof.rust_verify_raw_pure_rejects_invalid_shape4

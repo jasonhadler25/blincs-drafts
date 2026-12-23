@@ -1,0 +1,127 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>BLINCS · Zero-Ode End-to-End Formally Verified Executable (Lean 4 + leanchecker + Z3)</title>
+<style>
+:root{--ink:#1c2e34;--muted:#50636a;--teal:#006961;--line:#d3ded9;--accent:#a13e1c;--paper:#fdfcf8;--shade:#eff5f2;--serif:Charter,'Iowan Old Style',Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 var(--serif)}
+header{border-top:6px solid var(--teal);background:#f3f5ed;border-bottom:1px solid var(--line);padding:30px 24px 26px}
+.wrap{max-width:1020px;margin:auto;padding:0 24px}header .wrap{padding:0}
+.kicker{font:700 12px/1.3 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{margin:.2em 0 .18em;font-size:clamp(28px,4.5vw,42px);line-height:1.12;letter-spacing:-.025em}
+.deck{color:var(--muted);font:15.5px/1.5 var(--sans);max-width:74ch;margin:0}
+main{padding:28px 0 54px}
+h2{font:700 13px/1.3 var(--sans);letter-spacing:.11em;text-transform:uppercase;color:var(--accent);margin:2.1rem 0 .8rem;padding-bottom:6px;border-bottom:2px solid var(--teal)}
+main section:first-child h2{margin-top:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:7px;padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between}
+.card h3{margin:0 0 .45em;font:680 17.5px/1.25 var(--sans);color:#1b4142}
+.card p{margin:0 0 .85em;font-size:15.5px}
+.meta{font:13px/1.45 var(--sans);color:var(--muted);margin-bottom:.85em}
+.links{display:flex;flex-wrap:wrap;gap:8px;font-family:var(--sans);font-size:13.5px}
+a{color:var(--teal);text-underline-offset:.16em}
+.btn{display:inline-block;padding:7px 12px;border-radius:5px;border:1px solid var(--teal);text-decoration:none;font-weight:600}
+.btn.pri{background:var(--teal);color:#fff}
+.btn:hover{border-color:var(--accent);color:var(--accent)}.btn.pri:hover{background:var(--accent);color:#fff}
+code{font:13px/1.4 var(--mono);background:#edf3f0;padding:1px 4px;border-radius:3px}
+pre{background:#182428;color:#eaf2ef;padding:14px 16px;border-radius:6px;overflow-x:auto;font:13px/1.45 var(--mono)}
+.spine{background:var(--shade);padding:14px 18px;border-radius:6px;font:14.5px/1.55 var(--sans)}
+.tscroll{overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:6px;background:#fff}
+table{width:100%;border-collapse:collapse;font:14px/1.45 var(--sans)}
+th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #e2eae6;overflow-wrap:anywhere}
+th{background:#e1ede7;color:#1b4142;font-size:13px}tr:last-child td{border-bottom:0}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font:13px/1.5 var(--sans);color:var(--muted)}
+</style></head><body>
+<header><div class="wrap">
+<div class="kicker">23 December 2026 &nbsp;/&nbsp; Trusted Tools Only (Lean 4.36.0 + leanchecker + Z3 + Rust/Clang)</div>
+<h1>BLINCS · Zero-Ode End-to-End Formally Verified Executable</h1>
+<p class="deck">Standalone, zero-dependency Rust + ARM64 NEON implementation and CLI executable for the locked BLINCS profile (<strong>pure unmodified stock BLAKE3</strong> + <strong>21-call 3-level 4-ary <code>QuadFold64</code></strong> + <strong>32&nbsp;B folded PRF</strong> + <strong>3-call <code>HPRF</code></strong>), verified end-to-end on a local machine using only trusted open-source tools.</p>
+<p style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+  <a class="btn pri" href="blincs-verified-lean-z3-20261223.tar.gz">Download 128&nbsp;KiB Portable Tarball (.tar.gz)</a>
+  <a class="btn" href="fresh_replay.log">Clean Fresh-Extract Replay Log (3m58s)</a>
+  <a class="btn" href="lean/axioms_report.txt">All 40/40 Axiom Reports</a>
+  <a class="btn" href="README.md">README.md</a>
+  <a class="btn" href="../">Back to Hub</a>
+</p>
+</div></header>
+<main class="wrap">
+
+<section>
+<h2>1 · Verification Summary (Fresh-Extract Replay Receipt)</h2>
+<div class="spine">
+  <strong>Tarball:</strong> <code>blincs-verified-lean-z3-20261223.tar.gz</code> (128&nbsp;KiB · BLAKE3 <code>b3fc24f7a3132a0cd863…</code> · SHA-256 <code>07fe6ce612e7ebd98d85…</code>)<br>
+  <strong>Layer 1 (Reference Parity):</strong> 100% match across Python&nbsp;3 (<code>blincs_ref.py</code>), C++17 (<code>clang++ -Werror</code>), and Rust (<code>PureRustBackend</code> + <code>NeonBackend</code>) on 20 domain KATs, 5 chunk KATs, WOTS-MT CNS, 3 Core E2E (+4 caches, C3 abort), 7 Annex&nbsp;A–C, 6 reject shapes, and 102 negatives (Core VK <code>e31a34b7…268a0300</code>).<br>
+  <strong>Layer 2 (Zero-Dependency Rust &amp; CLI):</strong> Empty <code>[dependencies]</code>, compiles clean under <code>RUSTFLAGS="-D warnings"</code> across <code>pure-rust</code> and <code>full</code>; CLI <code>keygen/sign/verify</code> + tampered-message rejection passed.<br>
+  <strong>Layer 3 (Z3 Direct Machine-Code Binary Verification):</strong> All <strong>9/9</strong> linked ARM64 NEON kernels inside <code>target/release/blincs</code> proved <code>UNSAT</code> in <strong>11.03s</strong> (<code>5,770</code> ARM64 insns, <code>0</code> branches, <code>8,135</code> Z3 <code>UNSAT</code> obligations, symbolic <code>block_len</code>) + <strong>9/9</strong> tweaks <code>&lt; 2<sup>58</sup></code> &amp; <strong>36/36</strong> pairwise disjoint + <strong>4/4</strong> tampered-executable controls rejected.<br>
+  <strong>Layer 4 (Lean 4.36.0 + <code>leanchecker</code> Zero-Oracle Proof):</strong> Fresh live Charon + Aeneas extraction (<code>81/81</code> transparent Rust functions, <code>164</code> defs, <strong>0 axioms</strong>), all 4 modules compiled <code>-DwarningAsError=true</code> &amp; passed independent <code>leanchecker</code>, <strong>40/40 theorems</strong> depend strictly on <code>[propext, Classical.choice, Quot.sound]</code> (<code>0 sorryAx</code>, <code>0 ofReduceBool</code>, <code>0 trustCompiler</code>), and <strong>4/4 planted Rust source fault controls</strong> rejected.
+</div>
+</section>
+
+<section>
+<h2>2 · Lean 4.36.0 + Independent leanchecker Proof Artifacts</h2>
+<div class="cards">
+  <div class="card">
+    <div>
+      <h3>Zero-Oracle Rust-to-Math Proofs</h3>
+      <p>Proves the extracted Rust crate unconditionally down to 7-round stock <code>BLAKE3f</code>, <code>thash_16/32/raw32</code>, <code>ct_eq16</code>, <code>ct_eq_bytes</code> (<code>glitch_compare_sig</code>), 26-bit <code>validate_shape4_u32</code>, all 9 disjoint tweaks, <code>AuditKey</code> roundtrip &amp; classify, 5-call <code>QuadFold16</code>, 21-call <code>QuadFold64</code> (scalar, SIMD, and <code>SIMD == scalar</code>), <code>parse_digest</code>, <code>parse_vk_core</code>, <code>release_sig_if_verified</code>, and fail-closed verifier framing.</p>
+    </div>
+    <div class="links">
+      <a class="btn pri" href="lean/PrimitivesProof.lean">PrimitivesProof.lean</a>
+      <a class="btn pri" href="lean/EndToEndVerifierProof.lean">EndToEndVerifierProof.lean</a>
+      <a class="btn" href="lean/BlincsSpec.lean">BlincsSpec.lean</a>
+      <a class="btn" href="lean/BlincsVerified.lean">BlincsVerified.lean</a>
+      <a class="btn" href="lean/check_axioms.lean">check_axioms.lean</a>
+    </div>
+  </div>
+  <div class="card">
+    <div>
+      <h3>Live Extraction &amp; 4 Planted Rust Source Fault Controls</h3>
+      <p>Re-extracts <code>BlincsVerified.lean</code> live via Charon + Aeneas and mutates 4 real Rust lines in disposable copies: (1) BLAKE3 rot <code>16 &rarr; 15</code>, (2) <code>ct_eq_bytes</code> skip last byte, (3) <code>shape4</code> <code>H &le; 40 &rarr; 41</code>, (4) <code>wots_fold</code> tip tweak <code>20 &rarr; 21</code>. All 4 mutants elaborate cleanly in <code>BlincsVerified</code> and are rejected by Lean&nbsp;4.36.0.</p>
+    </div>
+    <div class="links">
+      <a class="btn" href="lean/extract_rust.sh">extract_rust.sh</a>
+      <a class="btn" href="lean/run_rust_controls.sh">run_rust_controls.sh</a>
+      <a class="btn" href="lean/axioms_report.txt">axioms_report.txt</a>
+    </div>
+  </div>
+</div>
+</section>
+
+<section>
+<h2>3 · Z3 Direct Linked-Executable Verification (9/9 ARM64 NEON Kernels)</h2>
+<div class="tscroll"><table>
+<thead><tr><th>Linked ARM64 Symbol</th><th>Insns</th><th>Branches</th><th>Z3 UNSAT</th><th>Verified Contract</th></tr></thead>
+<tbody>
+<tr><td><code>blincs_ct_eq16</code></td><td>6</td><td>0</td><td>1</td><td>Exact 128-bit equality, constant-time</td></tr>
+<tr><td><code>blincs_validate_shape4</code></td><td>38</td><td>0</td><td>1</td><td>Exact 26-bit <code>shape4</code> across all 2<sup>32</sup> headers</td></tr>
+<tr><td><code>blincs_parse_x32</code></td><td>7</td><td>0</td><td>17</td><td>Exact 16-index FORS + 40-bit position decode</td></tr>
+<tr><td><code>blincs_thash_raw32</code></td><td>748</td><td>0</td><td>900</td><td>7-round stock <code>BLAKE3f</code> empty-block 32&nbsp;B</td></tr>
+<tr><td><code>blincs_thash_16</code></td><td>906</td><td>0</td><td>892</td><td>7-round stock <code>BLAKE3f</code> 16&nbsp;B, symbolic <code>block_len</code></td></tr>
+<tr><td><code>blincs_thash_32</code></td><td>951</td><td>0</td><td>900</td><td>7-round stock <code>BLAKE3f</code> 32&nbsp;B, symbolic <code>block_len</code></td></tr>
+<tr><td><code>blincs_thash_raw32_x4</code></td><td>896</td><td>0</td><td>1,840</td><td>4-way NEON parallel <code>BLAKE3f</code> empty-block 32&nbsp;B</td></tr>
+<tr><td><code>blincs_thash_16_x4</code></td><td>1,099</td><td>0</td><td>1,792</td><td>4-way NEON parallel stock <code>BLAKE3f</code>, symbolic <code>block_len</code></td></tr>
+<tr><td><code>blincs_thash_16_x4_mk</code></td><td>1,119</td><td>0</td><td>1,792</td><td>4-way NEON multi-key stock <code>BLAKE3f</code> (Crosslink batch verify)</td></tr>
+</tbody></table></div>
+<p style="margin-top:10px" class="links">
+  <a class="btn" href="z3/z3_verify_binary.py">z3_verify_binary.py</a>
+  <a class="btn" href="z3/arm64_sym.py">arm64_sym.py</a>
+  <a class="btn" href="verify_local.sh">verify_local.sh</a>
+</p>
+</section>
+
+<section>
+<h2>4 · Measured Apple M6 Performance &amp; Local Replay Command</h2>
+<div class="tscroll"><table>
+<thead><tr><th>Operation (Core <code>[9,10,14]</code>, <code>--features full</code>)</th><th>Measured Time (Fresh Replay)</th></tr></thead>
+<tbody>
+<tr><td>Core KeyGen</td><td><strong>128.21 ms</strong></td></tr>
+<tr><td>Core Sign (cached + mandatory self-verify)</td><td><strong>24.46 ms</strong></td></tr>
+<tr><td>Core Verify (single)</td><td><strong>15.23 &mu;s</strong></td></tr>
+<tr><td>Core BatchVerify (1,024 signers, 4-way multi-key NEON)</td><td><strong>15.14 ms</strong> (<strong>14.79 &mu;s/sig</strong>)</td></tr>
+</tbody></table></div>
+<pre>tar -xzf blincs-verified-lean-z3-20261223.tar.gz &amp;&amp; cd blincs-verified-lean-z3
+AENEAS_LP=/path/to/aeneas-lean-path ./verify_local.sh
+# Add --controls with CHARON=... AENEAS=... to re-extract live + run all 4 Rust fault controls</pre>
+</section>
+
+<footer>Published on <code>jasonhadler25/blincs-drafts</code> · Zero third-party Cargo crates · Zero Ode dependencies · Independently verifiable locally.</footer>
+</main></body></html>

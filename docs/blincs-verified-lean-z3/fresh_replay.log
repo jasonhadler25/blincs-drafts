@@ -1,0 +1,277 @@
+========================================================================
+  [1/4] Reference Python 3 + C++17 Parity vs Canonical Stock-BLAKE3 KATs
+========================================================================
+PASS blincs_ref.py --verify-kat <replay>/blincs-verified-lean-z3/blincs-rs/tests/blincs_kat_stockb3.json: 20 domains, 5 chunks, CNS, 3 Core E2E (+4 caches, C3 abort), 7 Annex A-C, 6 reject shapes, 102 negatives
+PASS blincs_ref.cpp parity: Core VK=e31a34b7f6d049c9... + 3/3 Core E2E + 6/6 reject shapes
+
+========================================================================
+  [2/4] Zero-Dependency Rust Build, Conformance Suites & CLI Smoke Test
+========================================================================
+   Compiling blincs-verified v0.2.0 (<replay>/blincs-verified-lean-z3/blincs-rs)
+    Finished `release` profile [optimized] target(s) in 1.66s
+     Running unittests src/lib.rs (<tmp>/blincs_verify_local_4f8sid/target-pure/release/build/blincs-verified/241dcc79be256bb2/out/blincs_verified-241dcc79be256bb2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/blincs.rs (<tmp>/blincs_verify_local_4f8sid/target-pure/release/build/blincs-verified/1f7c5441d483b747/out/blincs-1f7c5441d483b747)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/conformance.rs (<tmp>/blincs_verify_local_4f8sid/target-pure/release/build/blincs-verified/b4862dff98b42898/out/conformance-b4862dff98b42898)
+
+running 4 tests
+test test_domains_chunks_cns_kats ... ok
+test test_os_entropy_and_api_roundtrip ... ok
+test test_core_e2e_kats_caches_c3_and_102_negatives ... ok
+test test_annex_kats_and_reject_shapes ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s
+
+   Doc-tests blincs_verified
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling blincs-verified v0.2.0 (<replay>/blincs-verified-lean-z3/blincs-rs)
+    Finished `release` profile [optimized] target(s) in 2.06s
+     Running unittests src/lib.rs (target/release/build/blincs-verified/bf16ce5182693bb6/out/blincs_verified-bf16ce5182693bb6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/blincs.rs (target/release/build/blincs-verified/e63de0d852795405/out/blincs-e63de0d852795405)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/conformance.rs (target/release/build/blincs-verified/34849bcd12332ae0/out/conformance-34849bcd12332ae0)
+
+running 4 tests
+test test_domains_chunks_cns_kats ... ok
+test test_os_entropy_and_api_roundtrip ... ok
+test test_core_e2e_kats_caches_c3_and_102_negatives ... ok
+test test_annex_kats_and_reject_shapes ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+
+   Doc-tests blincs_verified
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `release` profile [optimized] target(s) in 0.00s
+PASS blincs self-test: Core [9,10,14] QuadFold VK=e31a34b7f6d049c9d7462fc8060109f2878837709271d414a4815de7fdcbd952ce3925f62bba61a3910bbdaf004390f0268a0300 sig_b3=883a040fd269dd04de4c133e8268d81b68ff8bcd518278d8c57b73aa6843c44d
+signed 31 bytes -> <tmp>/blincs_verify_local_4f8sid/msg.sig (vk=e31a34b7f6d049c9d7462fc8060109f2878837709271d414a4815de7fdcbd952ce3925f62bba61a3910bbdaf004390f0268a0300)
+VALID
+PASS CLI keygen/sign/verify roundtrip + tampered-message rejection
+
+========================================================================
+  [3/4] Z3 Direct Machine-Code Verification of Linked ARM64 Binary
+========================================================================
+=== Z3 Direct Executable Binary Verification: <replay>/blincs-verified-lean-z3/blincs-rs/target/release/blincs (Z3 5.4.1) ===
+  [Z3-MATH] PASS 9/9 tweaks < 2^58 + 36/36 pairwise disjoint (UNSAT)
+  [Z3-BIN]  PASS blincs_ct_eq16             (   6 ARM64 insns, 0 branches,    1 Z3 UNSAT, 0.02s)
+  [Z3-BIN]  PASS blincs_validate_shape4     (  38 ARM64 insns, 0 branches,    1 Z3 UNSAT, 0.02s)
+  [Z3-BIN]  PASS blincs_parse_x32           (   7 ARM64 insns, 0 branches,   17 Z3 UNSAT, 0.02s)
+  [Z3-BIN]  PASS blincs_thash_raw32         ( 748 ARM64 insns, 0 branches,  900 Z3 UNSAT, 0.29s)
+  [Z3-BIN]  PASS blincs_thash_16            ( 906 ARM64 insns, 0 branches,  892 Z3 UNSAT, 0.36s)
+  [Z3-BIN]  PASS blincs_thash_32            ( 951 ARM64 insns, 0 branches,  900 Z3 UNSAT, 0.37s)
+  [Z3-BIN]  PASS blincs_thash_raw32_x4      ( 896 ARM64 insns, 0 branches, 1840 Z3 UNSAT, 0.70s)
+  [Z3-BIN]  PASS blincs_thash_16_x4         (1099 ARM64 insns, 0 branches, 1792 Z3 UNSAT, 0.87s)
+  [Z3-BIN]  PASS blincs_thash_16_x4_mk      (1119 ARM64 insns, 0 branches, 1792 Z3 UNSAT, 0.87s)
+  [Z3-NEG]  PASS rejected tampered executable: cset eq->ne in ct_eq16
+  [Z3-NEG]  PASS rejected tampered executable: total H<=40 -> H<=41 in validate_shape4
+  [Z3-NEG]  PASS rejected tampered executable: corrupt 1-bit IV constant in thash_16
+  [Z3-NEG]  PASS rejected tampered executable: corrupt 1-bit IV constant in thash_16_x4
+=== ALL 9/9 LINKED EXECUTABLE KERNELS (5770 ARM64 insns, 8135 Z3 UNSAT) + 4/4 TAMPER CONTROLS PASSED in 11.03s ===
+
+========================================================================
+  [4/4] Lean 4.36.0 + Independent leanchecker Zero-Oracle Source Proofs
+========================================================================
+--- Freshly re-extracting BlincsVerified.lean from blincs-rs/src/ ---
+=== [1/2] Charon extraction from <replay>/blincs-verified-lean-z3/blincs-rs (--no-default-features --features pure-rust) ===
+warning: `cargo miri setup` failed for target `aarch64-apple-darwin`; falling back to rustc's default sysroot: error: 'cargo-miri' is not installed for the toolchain 'nightly-2026-11-25-aarch64-apple-darwin'.
+help: run `rustup component add --toolchain nightly-2026-11-25-aarch64-apple-darwin miri` to install it
+   Compiling blincs-verified v0.2.0 (<replay>/blincs-verified-lean-z3/blincs-rs)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.39s
+=== [2/2] Aeneas Lean translation -> <replay>/blincs-verified-lean-z3/verify/lean/BlincsVerified.lean ===
+[Info ] Imported: <tmp>/blincs_extract_nRfQsW/blincs_verified.llbc
+Applied prepasses:  [------------------------------------------------]   0/137 ⠋
+
+Applied prepasses:  [------------------------------------------------]   1/137 ⠋
+
+Applied prepasses:  [######------------------------------------------]  18/137 ⠋
+
+Applied prepasses:  [#####################---------------------------]  60/137 ⠋
+
+Applied prepasses:  [#########################-----------------------]  72/137 ⠙
+
+Applied prepasses:  [###############################-----------------]  89/137 ⠙
+
+Applied prepasses:  [#################################---------------]  97/137 ⠙
+
+Applied prepasses:  [#########################################-------] 119/137 ⠹
+Applied prepasses:  [################################################] 137/137 ✔️
+Translated globals:  [-------------------------------------------------]  0/14 ⠋
+Translated globals:  [#################################################] 14/14 ✔️
+Translated opaque functions:  [----------------------------------------]  0/41 ⠋
+Translated opaque functions:  [########################################] 41/41 ✔️
+Translated transparent functions:  [-----------------------------------]  0/81 ⠋
+
+Translated transparent functions:  [-----------------------------------]  1/81 ⠋
+
+Translated transparent functions:  [######-----------------------------] 15/81 ⠋
+
+Translated transparent functions:  [##########-------------------------] 24/81 ⠋
+
+Translated transparent functions:  [##############---------------------] 33/81 ⠙
+
+Translated transparent functions:  [###############--------------------] 36/81 ⠙
+
+Translated transparent functions:  [################-------------------] 39/81 ⠹
+
+Translated transparent functions:  [#################------------------] 41/81 ⠹
+
+Translated transparent functions:  [##################-----------------] 42/81 ⠹
+
+Translated transparent functions:  [##################-----------------] 43/81 ⠸
+
+Translated transparent functions:  [###################----------------] 44/81 ⠸
+
+Translated transparent functions:  [###################----------------] 45/81 ⠸
+
+Translated transparent functions:  [###################----------------] 46/81 ⠸
+
+Translated transparent functions:  [#####################--------------] 49/81 ⠼
+
+Translated transparent functions:  [#####################--------------] 50/81 ⠼
+
+Translated transparent functions:  [######################-------------] 52/81 ⠼
+
+Translated transparent functions:  [#######################------------] 54/81 ⠴
+
+Translated transparent functions:  [#######################------------] 55/81 ⠴
+
+Translated transparent functions:  [########################-----------] 57/81 ⠴
+
+Translated transparent functions:  [#########################----------] 58/81 ⠴
+
+Translated transparent functions:  [#########################----------] 60/81 ⠦
+
+Translated transparent functions:  [##########################---------] 61/81 ⠦
+
+Translated transparent functions:  [###########################--------] 63/81 ⠧
+
+Translated transparent functions:  [###########################--------] 64/81 ⠧
+
+Translated transparent functions:  [############################-------] 65/81 ⠇
+
+Translated transparent functions:  [############################-------] 66/81 ⠇
+
+Translated transparent functions:  [#############################------] 68/81 ⠇
+
+Translated transparent functions:  [###############################----] 72/81 ⠏
+
+Translated transparent functions:  [###############################----] 73/81 ⠏
+
+Translated transparent functions:  [###############################----] 74/81 ⠏
+
+Translated transparent functions:  [################################---] 75/81 ⠋
+
+Translated transparent functions:  [################################---] 76/81 ⠙
+
+Translated transparent functions:  [#################################--] 77/81 ⠹
+
+Translated transparent functions:  [#################################--] 78/81 ⠸
+
+Translated transparent functions:  [##################################-] 79/81 ⠸
+
+Translated transparent functions:  [##################################-] 80/81 ⠼
+
+Translated transparent functions:  [###################################] 81/81 ⠴
+Translated transparent functions:  [###################################] 81/81 ✔️
+Translated trait declarations:  [----------------------------------------] 0/7 ⠋
+Translated trait declarations:  [##################################------] 6/7 ✔️
+Translated trait impls:  [---------------------------------------------]  0/25 ⠋
+Translated trait impls:  [#######################----------------------] 13/25 ✔️
+Post-processed translated opaque functions:  [-------------------------]  0/41 ⠋
+
+Post-processed translated opaque functions:  [-------------------------]  1/41 ⠋
+Post-processed translated opaque functions:  [#########################] 41/41 ✔️
+Post-processed translated transparent functions:  [--------------------]  0/81 ⠋
+
+Post-processed translated transparent functions:  [--------------------]  1/81 ⠋
+
+Post-processed translated transparent functions:  [####----------------] 19/81 ⠋
+
+Post-processed translated transparent functions:  [######--------------] 26/81 ⠋
+
+Post-processed translated transparent functions:  [#######-------------] 30/81 ⠙
+
+Post-processed translated transparent functions:  [########------------] 33/81 ⠙
+
+Post-processed translated transparent functions:  [#########-----------] 37/81 ⠙
+
+Post-processed translated transparent functions:  [#########-----------] 40/81 ⠙
+
+Post-processed translated transparent functions:  [##########----------] 43/81 ⠙
+
+Post-processed translated transparent functions:  [###########---------] 45/81 ⠹
+
+Post-processed translated transparent functions:  [###########---------] 47/81 ⠹
+
+Post-processed translated transparent functions:  [############--------] 49/81 ⠹
+
+Post-processed translated transparent functions:  [############--------] 51/81 ⠹
+
+Post-processed translated transparent functions:  [#############-------] 54/81 ⠸
+
+Post-processed translated transparent functions:  [#############-------] 56/81 ⠸
+
+Post-processed translated transparent functions:  [###############-----] 61/81 ⠸
+
+Post-processed translated transparent functions:  [################----] 65/81 ⠸
+
+Post-processed translated transparent functions:  [#################---] 70/81 ⠼
+
+Post-processed translated transparent functions:  [##################--] 76/81 ⠼
+
+Post-processed translated transparent functions:  [###################-] 77/81 ⠴
+
+Post-processed translated transparent functions:  [###################-] 78/81 ⠦
+
+Post-processed translated transparent functions:  [###################-] 79/81 ⠧
+
+Post-processed translated transparent functions:  [###################-] 80/81 ⠇
+
+Post-processed translated transparent functions:  [####################] 81/81 ⠏
+Post-processed translated transparent functions:  [####################] 81/81 ✔️
+[Info ] Generated: <replay>/blincs-verified-lean-z3/verify/lean/BlincsVerified.lean
+[Info ] Total execution time: 21.681413 seconds
+PASS: Extracted BlincsVerified.lean has 0 axioms (164 transparent Rust defs).
+PASS Lean 4.36.0 + leanchecker: 40/40 theorems clean (ONLY {propext, Classical.choice, Quot.sound}; 0 sorryAx, 0 ofReduceBool)
+=== Running 4 Planted Rust Source Fault Controls (Charon + Aeneas + Lean 4.36.0) ===
+  [LEAN-NEG] PASS rejected Rust fault [blake3_rot16_to_15] (PrimitivesProof.lean): PrimitivesProof.lean:104:49: error: unsolved goals
+  [LEAN-NEG] PASS rejected Rust fault [ct_eq_bytes_skip_last] (PrimitivesProof.lean): PrimitivesProof.lean:812:10: error: `dsimp` made no progress
+  [LEAN-NEG] PASS rejected Rust fault [shape4_max_40_to_41] (PrimitivesProof.lean): PrimitivesProof.lean:1007:12: error: Type mismatch
+  [LEAN-NEG] PASS rejected Rust fault [wots_fold_tip_20_to_21] (EndToEndVerifierProof.lean): EndToEndVerifierProof.lean:503:2: error: unsolved goals
+=== ALL 4/4 PLANTED RUST SOURCE FAULT CONTROLS REJECTED BY LEAN 4.36.0! ===
+
+========================================================================
+  ALL 4/4 VERIFICATION LAYERS PASSED (ZERO ODE — TRUSTED TOOLS ONLY)
+========================================================================
+
+=== Apple M6 Benchmark ===
+BLINCS Zero-Ode (rev 2026-12-23 + 21-call QuadFold) Benchmark:
+  Core [9,10,14] KeyGen:                    128.21 ms
+  Core [9,10,14] Sign (cached + selfver):    24.46 ms
+  Core [9,10,14] Verify (single):            15.23 us
+  Core [9,10,14] BatchVerify (1024 sigs):    15.14 ms (14.79 us/sig)
