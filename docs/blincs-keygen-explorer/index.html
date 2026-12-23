@@ -50,8 +50,11 @@
     color: var(--muted); font-weight: 700; white-space: nowrap;
   }
   .bval {
-    font-family: var(--mono); font-size: 16px; font-weight: 700; color: #fff;
-    min-width: 72px; text-align: right;
+    font-family: var(--mono); font-size: 14px; font-weight: 700; color: #fff;
+    white-space: nowrap;
+  }
+  .bcap {
+    font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap;
   }
   input[type=range] {
     flex: 1 1 180px; accent-color: var(--blue); cursor: pointer; height: 5px; margin: 0;
@@ -141,8 +144,11 @@
   <div class="bar">
     <div class="ctrl-budget">
       <span class="lbl">sigbudget</span>
-      <span class="bval" id="bVal">10⁹</span>
-      <input id="bSlider" type="range" min="2" max="11" step="0.05" value="9">
+      <button class="pill" id="btnStepDn" type="button" title="Step down 1 quantization level">−1 lvl</button>
+      <span class="bval" id="bVal">1,000,000,000</span>
+      <button class="pill" id="btnStepUp" type="button" title="Step up 1 quantization level">+1 lvl</button>
+      <span class="bcap" id="bCap"></span>
+      <input id="bSlider" type="range" min="2" max="11" step="0.01" value="9">
       <div class="pills" id="bPills"></div>
     </div>
     <div class="ctrl-persist">
@@ -161,7 +167,8 @@
           <th>
             <span style="margin-right:8px">Setting</span>
             <span class="pills" style="display:inline-flex;vertical-align:middle" id="nbrMode">
-              <button class="pill on" data-nm="decade" type="button">±10×</button>
+              <button class="pill on" data-nm="lvl" type="button">±1 lvl</button>
+              <button class="pill" data-nm="decade" type="button">±10×</button>
               <button class="pill" data-nm="cliff" type="button">±Cliff</button>
             </span>
           </th>
@@ -358,6 +365,18 @@
   }
   function secCls(b) { return b >= 127.99 ? "s-ok" : b >= 100 ? "s-mid" : "s-low"; }
 
+  // Exact max budget supported by quantization level H for each mode
+  function maxBudgetForH(H, persist) {
+    if (persist) return Math.pow(2, H - 1);
+    return MAX_QS_U1[H] || 0;
+  }
+  function fmtBudgetExact(n) {
+    if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + "k";
+    return String(Math.round(n));
+  }
+
   function findLayerCliffExps(exp, persist) {
     const curD = evaluate(Math.pow(10, exp), persist).d;
     let prev = null, next = null;
@@ -370,7 +389,7 @@
     return [prev !== null ? prev : Math.max(2, exp - 1), next !== null ? next : Math.min(11, exp + 1)];
   }
 
-  const state = { exp: 9.0, persist: false, nbrMode: "decade", metric: "sig" };
+  const state = { exp: 9.0, persist: false, nbrMode: "lvl", metric: "sig" };
 
   // Build budget preset pills
   const bPills = document.getElementById("bPills");
@@ -403,7 +422,7 @@
       const cls = ["data-row", isSelectedBand ? "band-mid" : "", isActive ? (p.persist ? "active-cch" : "active-def") : ""].join(" ");
       const col = p.persist ? "var(--green)" : "var(--blue)";
       const name = p.persist ? "true" : "false";
-      const bandTag = fmtExp(r.e);
+      const bandTag = fmtBudgetExact(r.ev.qs);
       const bar = (pct) => `<span class="mbar"><i style="width:${pct.toFixed(1)}%;background:${col};opacity:0.48"></i></span>`;
 
       html += `<tr class="${cls}" data-e="${r.e.toFixed(3)}" data-p="${p.persist ? "1" : "0"}">` +
@@ -549,26 +568,56 @@
   }
 
   function render() {
-    document.getElementById("bVal").textContent = fmtExp(state.exp);
+    const qsCur = Math.round(Math.pow(10, state.exp));
+    const cur = evaluate(qsCur, state.persist);
+    const maxHere = maxBudgetForH(cur.H, state.persist);
+    document.getElementById("bVal").textContent = fmtBudgetExact(qsCur);
+    document.getElementById("bCap").textContent = `≤ ${fmtBudgetExact(maxHere)}`;
     bPills.querySelectorAll(".pill").forEach(el => {
-      el.classList.toggle("on", Math.abs(parseFloat(el.dataset.e) - state.exp) < 0.08);
+      el.classList.toggle("on", Math.abs(parseFloat(el.dataset.e) - state.exp) < 0.05);
     });
     document.getElementById("btnFalse").className = !state.persist ? "on-def" : "";
     document.getElementById("btnTrue").className = state.persist ? "on-cch" : "";
 
+    const prevH = Math.max(8, cur.H - 1);
+    const nextH = Math.min(46, cur.H + 1);
+    const prevMaxQ = Math.max(100, maxBudgetForH(prevH, state.persist));
+    const nextMaxQ = Math.min(1e11, maxBudgetForH(nextH, state.persist));
+    const prevLvlE = Math.max(2, Math.log10(prevMaxQ));
+    const nextLvlE = Math.min(11, Math.log10(nextMaxQ));
+    document.getElementById("btnStepDn").disabled = (cur.H <= 8 || prevMaxQ >= qsCur * 0.99);
+    document.getElementById("btnStepUp").disabled = (cur.H >= 46 || maxHere >= 1e11);
+
     let loE, hiE;
-    if (state.nbrMode === "cliff") {
+    if (state.nbrMode === "lvl") {
+      loE = prevLvlE;
+      hiE = nextLvlE;
+    } else if (state.nbrMode === "cliff") {
       [loE, hiE] = findLayerCliffExps(state.exp, state.persist);
     } else {
       loE = Math.max(2, state.exp - 1);
       hiE = Math.min(11, state.exp + 1);
     }
     const exps = [loE, state.exp, hiE];
-    const cur = evaluate(Math.round(Math.pow(10, state.exp)), state.persist);
     renderMatrix(exps);
     renderStaircase(cur);
     renderStructure(cur);
   }
+
+  document.getElementById("btnStepDn").addEventListener("click", () => {
+    const cur = evaluate(Math.round(Math.pow(10, state.exp)), state.persist);
+    const q = Math.max(100, maxBudgetForH(Math.max(8, cur.H - 1), state.persist));
+    state.exp = Math.max(2, Math.log10(q));
+    bSlider.value = state.exp.toFixed(3);
+    render();
+  });
+  document.getElementById("btnStepUp").addEventListener("click", () => {
+    const cur = evaluate(Math.round(Math.pow(10, state.exp)), state.persist);
+    const q = Math.min(1e11, maxBudgetForH(Math.min(46, cur.H + 1), state.persist));
+    state.exp = Math.min(11, Math.log10(q));
+    bSlider.value = state.exp.toFixed(3);
+    render();
+  });
 
   bSlider.addEventListener("input", () => { state.exp = parseFloat(bSlider.value); render(); });
   document.getElementById("btnFalse").addEventListener("click", () => { state.persist = false; render(); });
