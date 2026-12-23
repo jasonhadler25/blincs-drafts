@@ -157,8 +157,8 @@
         <button id="btnInfoP" class="ibtn" type="button" aria-pressed="false" title="Toggle persistent-storage info">ⓘ</button>
       </span>
       <div class="seg">
-        <button id="btnTrue" class="on-t" type="button">true</button>
-        <button id="btnFalse" type="button">false</button>
+        <button id="btnTrue" class="on-t" type="button">Persistent</button>
+        <button id="btnFalse" type="button">Volatile</button>
       </div>
     </div>
     <div class="cbudget">
@@ -180,8 +180,8 @@
       <thead>
         <tr>
           <th><span class="vktag">VK 24 B</span></th>
-          <th class="col-t act" id="hdT">● true</th>
-          <th class="col-f" id="hdF">● false</th>
+          <th class="col-t act" id="hdT">● Persistent</th>
+          <th class="col-f" id="hdF">● Volatile</th>
         </tr>
       </thead>
       <tbody id="tbody"></tbody>
@@ -217,41 +217,33 @@
 </div>
 <script>
 (() => {
-  const K = 11, A = 12, FORS_FOLD = 4;
-  const SIGN_F2 = K * ((1 << (A - 1)) + (1 << A) + ((1 << A) - 1)) + FORS_FOLD;
-  const SIGN_F4 = K * ((1 << (A - 1)) + (1 << A) + Math.floor(((1 << A) - 1) / 3)) + FORS_FOLD;
+  // Persistent: F4(16x2^8) (QuadFold16 = 5 calls, 3/4 fill watermark = 1.5x free headroom, counter-balanced lazy DB)
+  // Volatile:   F2(11x2^12) (Fold11 = 4 calls, zero persistent state)
+  const KP = 16, AP = 8, FOLD_P = 5;
+  const KV = 11, AV = 12, FOLD_V = 4;
+  const SIGN_F4_P = KP * ((1 << (AP - 1)) + (1 << AP) + Math.floor(((1 << AP) - 1) / 3)) + FOLD_P; // 7,509
+  const SIGN_F2_V = KV * ((1 << (AV - 1)) + (1 << AV) + ((1 << AV) - 1)) + FOLD_V; // 112,633
+  const ALPHA = 0.75; // 3/4 fill watermark sweet spot
 
   function coverExact(a, k, r) {
     return r <= 0 ? 0 : Math.pow(-Math.expm1(r * Math.log1p(-Math.pow(2, -a))), k);
   }
-  function forsBitsU1(qs, H) {
+  function forsBitsU1(qs, H, k, a) {
     const q = Math.max(1, Math.round(qs)), N = Math.pow(2, H), p = 1 / N, lam0 = q * p;
-    if (lam0 > 35) return Math.max(0, -Math.log2(coverExact(A, K, Math.round(lam0))));
+    if (lam0 > 35) return Math.max(0, -Math.log2(coverExact(a, k, Math.round(lam0))));
     const rMax = Math.max(80, Math.floor(lam0 + 30 * Math.sqrt(Math.max(lam0, 1)) + 150));
     let lp = q * Math.log1p(-p), val = 0;
     for (let r = 1; r <= rMax && r <= q; r++) {
       lp += Math.log((q + 1 - r) / (r * (N - 1)));
-      val += Math.exp(lp) * coverExact(A, K, r);
+      val += Math.exp(lp) * coverExact(a, k, r);
     }
     return val > 0 ? -Math.log2(val) : 999;
   }
-  function sfOverrunBits(qsActual, H) {
-    const cap50 = Math.pow(2, H - 1), pFull = Math.floor(qsActual / cap50);
-    const remP = (qsActual - pFull * cap50) / Math.pow(2, H);
-    let dist = [1.0];
-    for (let s = 0; s < pFull; s++) {
-      const nd = new Array(dist.length + 1).fill(0);
-      for (let i = 0; i < dist.length; i++) { nd[i] += dist[i] * 0.5; nd[i + 1] += dist[i] * 0.5; }
-      dist = nd;
-    }
-    if (remP > 0) {
-      const nd = new Array(dist.length + 1).fill(0);
-      for (let i = 0; i < dist.length; i++) { nd[i] += dist[i] * (1 - remP); nd[i + 1] += dist[i] * remP; }
-      dist = nd;
-    }
-    let val = 0;
-    for (let r = 1; r < dist.length; r++) val += dist[r] * coverExact(A, K, r);
-    return val > 0 ? -Math.log2(val) : 132;
+  function balancedOverrunBits(qsActual, H, k, a) {
+    const avg = qsActual / Math.pow(2, H);
+    const rLo = Math.floor(avg), frac = avg - rLo;
+    const pr = (1 - frac) * coverExact(a, k, rLo) + frac * coverExact(a, k, rLo + 1);
+    return pr > 0 ? -Math.log2(pr) : 128;
   }
 
   function buildDefaultLayers(H) {
@@ -279,45 +271,49 @@
     const H = persist ? pow2 + 1 : pow2 + 4;
     const layers = persist ? buildCachedLayers(H) : buildDefaultLayers(H);
     const d = layers.length, ar = persist ? 4 : 2;
-    const sigF = ar === 4 ? K * (3 * (A / 2) + 1) * 16 : K * (A + 1) * 16;
+    const k = persist ? KP : KV, a = persist ? AP : AV, fold = persist ? FOLD_P : FOLD_V;
+    const sigF = ar === 4 ? k * (3 * (a / 2) + 1) * 16 : k * (a + 1) * 16;
     const sigBytes = 68 + sigF + 16 * (64 * d + H);
-    const n16 = K + 89 * d, n32 = (ar === 2 ? K * A : 0) + H;
-    const n64 = (ar === 4 ? K * (A / 2) : 0) + FORS_FOLD + 21 * d + 4;
+    const n16 = k + 89 * d, n32 = (ar === 2 ? k * a : 0) + H;
+    const n64 = (ar === 4 ? k * (a / 2) : 0) + fold + 21 * d + 4;
     const verCalls = n16 + n32 + n64;
-    const forsMux = ar === 4 ? K * (A / 2) * 8 : K * A * 2;
+    const forsMux = ar === 4 ? k * (a / 2) * 8 : k * a * 2;
     const ew64 = n16 * 126 + n32 * 145 + n64 * 168 + forsMux + 2 * H + 768 * d;
     const r1cs = verCalls * 10298 - n16 * 2604 - n32 * 1736 - 868;
 
     let signCalls, m6SignMs;
     if (!persist) {
-      const rb = layers.slice(0, d - 1).reduce((a, h) => a + 310 * Math.pow(2, h), 0);
-      signCalls = SIGN_F2 + 300 + rb;
+      const rb = layers.slice(0, d - 1).reduce((s, h) => s + 310 * Math.pow(2, h), 0);
+      signCalls = SIGN_F2_V + 300 + rb;
       m6SignMs = signCalls * (23.55 / 483872);
     } else if (d === 1) {
-      signCalls = SIGN_F4 + 300;
+      const gr = (-Math.log(1 - ALPHA) / ALPHA);
+      signCalls = SIGN_F4_P + 300 + gr;
       m6SignMs = signCalls * (23.55 / 483872);
     } else {
-      const gr = Math.pow(2, H - layers[0]);
-      const mid = layers.slice(1, d - 1).reduce((a, h) => a + 310 * Math.pow(2, h), 0);
-      signCalls = SIGN_F4 + 300 + gr + mid;
-      m6SignMs = (SIGN_F4 + 300 + mid) * (23.55 / 483872) + gr * (122.65 / 5079042);
+      const gr = Math.pow(2, H - layers[0]) * (-Math.log(1 - ALPHA) / ALPHA); // avg grind across [0, 75%] watermark
+      const mid = layers.slice(1, d - 1).reduce((s, h) => s + 310 * Math.pow(2, h), 0);
+      signCalls = SIGN_F4_P + 300 + gr + mid;
+      m6SignMs = (SIGN_F4_P + 300 + mid) * (23.55 / 483872) + gr * (122.65 / 5079042);
     }
     const m6VerUs = verCalls * (14.59 / 451);
     const m33SignS = (signCalls * 757.1) / 1e8;
     const m33VerMs = (verCalls * 757.1 + 15328) / 1e5;
 
-    const u1 = forsBitsU1(qs, H), u1_10 = forsBitsU1(qs * 10, H);
-    const intended = persist ? 132.0 : u1;
+    const u1 = forsBitsU1(qs, H, k, a), u1_10 = forsBitsU1(qs * 10, H, k, a);
+    // Persistent: full-space security at 50% nominal (129.0b clean, 128.6b with 10k lost yolo writes; 128.0b up to 75% cap = 1.5x budget)
+    const cap75 = ALPHA * Math.pow(2, H);
+    const intended = persist ? 128.6 : u1;
     const pFail = persist ? u1 : intended;
-    const over10 = persist ? sfOverrunBits(qs * 10, H) : u1_10;
+    const over10 = persist ? balancedOverrunBits(qs * 10, H, k, a) : u1_10;
     const both = u1_10;
-    return { pow2, qs, persist, ar, sigF, H, d, layers, sigBytes, verCalls, ew64, r1cs, m6SignMs, m6VerUs, m33SignS, m33VerMs, intended, pFail, over10, both };
+    return { pow2, qs, cap75, persist, ar, k, a, sigF, H, d, layers, sigBytes, verCalls, ew64, r1cs, m6SignMs, m6VerUs, m33SignS, m33VerMs, intended, pFail, over10, both };
   }
 
   const fmtQ = (n) => n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n);
   const fmtMs = (ms) => ms < 1 ? `${Math.round(ms * 1000)}µs` : ms < 10 ? `${ms.toFixed(1)}ms` : `${Math.round(ms)}ms`;
   const fmtS = (s) => s < 1 ? `${Math.round(s * 1000)}ms` : s < 10 ? `${s.toFixed(2)}s` : `${s.toFixed(1)}s`;
-  const sCls = (b) => b >= 127.99 ? "s-ok" : b >= 80 ? "s-mid" : "s-low";
+  const sCls = (b) => b >= 127.99 ? "s-ok" : b >= 70 ? "s-mid" : "s-low";
 
   const state = { p: 30, persist: true, metric: "sig", showPersist: false, showBudget: false };
   const slider = document.getElementById("bSlider");
@@ -348,7 +344,7 @@
     const ct = "ct" + (state.persist ? " act" : "");
     const cf = "cf" + (!state.persist ? " act" : "");
     const rows = [
-      { m: "meta", l: "Shape", tv: `F4 [${t.layers.join(",")}]`, fv: `F2 [${f.layers.join(",")}]` },
+      { m: "meta", l: "Shape", tv: `F4(16×2⁸) [${t.layers.join(",")}]`, fv: `F2(11×2¹²) [${f.layers.join(",")}]` },
       { l: "Sig size", tv: `${t.sigBytes.toLocaleString("en-US")} B`, fv: `${f.sigBytes.toLocaleString("en-US")} B` },
       { l: "Epoch R1CS", tv: `${(t.ew64 / 1000).toFixed(1)}k w64`, fv: `${(f.ew64 / 1000).toFixed(1)}k w64`,
         tt: `${(t.r1cs / 1e6).toFixed(2)}M F2-R1CS (${t.verCalls} calls)`, ft: `${(f.r1cs / 1e6).toFixed(2)}M F2-R1CS (${f.verCalls} calls)` },
@@ -376,9 +372,9 @@
     boxB.classList.toggle("hidden", !state.showBudget);
     boxBoth.classList.toggle("hidden", !(state.showPersist && state.showBudget));
     if (state.showPersist) {
-      const bmBytes = t.d > 1 ? Math.ceil(Math.pow(2, t.H - t.layers[0]) / 8) : Math.ceil(Math.pow(2, t.H) / 8);
+      const bmBytes = Math.ceil(Math.pow(2, t.layers[0]) / 8);
       document.getElementById("infoTextP").innerHTML =
-        `<b>Persistent storage</b> saves a tiny <b>${fmtBytes(bmBytes)}</b> bitmap to probabilistically prefer unused slots. If storage fails, you lose some bits of security, but not catastrophically.`;
+        `<b>Persistent storage</b> lazily tracks used slots (<b>${fmtBytes(bmBytes)}</b> active bitmap, 75% fill cap = <b>${fmtQ(t.cap75)}</b> sigs) to probabilistically prefer unused slots. If storage fails, you lose some bits of security, but not catastrophically.`;
       document.getElementById("bodyP").innerHTML =
         `<tr><td>Storage fails</td><td class="${ct} ${sCls(t.pFail)}">${t.pFail.toFixed(1)} b</td><td class="${cf} ${sCls(f.pFail)}">${f.pFail.toFixed(1)} b</td></tr>`;
     }
