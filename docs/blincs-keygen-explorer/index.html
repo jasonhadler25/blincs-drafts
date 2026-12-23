@@ -119,24 +119,28 @@
   svg { width: 100%; height: 100%; display: block; }
   .lbl-wrap { display: inline-flex; align-items: center; gap: 6px; }
   .ibtn {
-    width: 19px; height: 19px; border-radius: 50%; padding: 0;
+    height: 19px; padding: 0 6px; border-radius: 99px;
     border: 1px solid var(--border); background: #0a101c; color: var(--muted);
-    font-family: var(--sans); font-size: 11px; font-weight: 700; line-height: 1;
-    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700; line-height: 1;
+    display: inline-flex; align-items: center; gap: 3px; cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
   }
-  .ibtn:hover { border-color: var(--green); color: #fff; }
-  .ibtn.on { background: rgba(52,211,153,0.22); border-color: var(--green); color: #d1fae5; }
-  .ibtn.on-b { background: rgba(56,189,248,0.22); border-color: var(--blue); color: #e0f2fe; }
+  .ibtn:hover { border-color: var(--text); color: #fff; }
+  .ibtn.on { background: rgba(52,211,153,0.24); border-color: var(--green); color: #d1fae5; box-shadow: 0 0 0 1px rgba(52,211,153,0.35); }
+  .ibtn.on-b { background: rgba(56,189,248,0.24); border-color: var(--blue); color: #e0f2fe; box-shadow: 0 0 0 1px rgba(56,189,248,0.35); }
   .info-box {
-    margin-top: 6px; padding: 7px 8px; border-radius: 7px;
+    margin-top: 5px; padding: 6px 8px; border-radius: 7px;
     background: #0a1120; border: 1px solid var(--border);
-    font-size: 11px; line-height: 1.4; color: #b8c7de;
+    font-size: 10.5px; line-height: 1.38; color: #b8c7de;
   }
+  .info-box.p-box { border-left: 2.5px solid var(--green); }
+  .info-box.b-box { border-left: 2.5px solid var(--blue); }
+  .info-box.both-box { border-left: 2.5px solid var(--amber); padding: 4px 8px; }
   .info-box.hidden { display: none; }
-  .info-box p { margin: 0 0 5px; }
+  .info-box p { margin: 0 0 4px; }
   .info-box b { color: #e6eef9; font-weight: 600; }
   .info-box table { border-spacing: 0 1px; }
-  .info-box td { padding: 3.5px 5px; font-size: 11.5px; }
+  .info-box td { padding: 3px 5px; font-size: 11.5px; }
   .wbar {
     display: flex; height: 8px; border-radius: 4px; overflow: hidden;
     border: 1px solid var(--border); margin-top: 6px; flex: 0 0 auto;
@@ -150,7 +154,7 @@
     <div class="crow">
       <span class="lbl-wrap">
         <span class="lbl">persistentstorage</span>
-        <button id="btnInfoP" class="ibtn" type="button" aria-expanded="false" title="About persistent storage">i</button>
+        <button id="btnInfoP" class="ibtn" type="button" aria-pressed="false" title="Toggle persistent-storage info">ⓘ</button>
       </span>
       <div class="seg">
         <button id="btnTrue" class="on-t" type="button">true</button>
@@ -160,7 +164,7 @@
     <div class="cbudget">
       <span class="lbl-wrap">
         <span class="lbl">sigbudget</span>
-        <button id="btnInfoB" class="ibtn" type="button" aria-expanded="false" title="About 10× budget overrun">i</button>
+        <button id="btnInfoB" class="ibtn" type="button" aria-pressed="false" title="Toggle 10× budget-overrun info">ⓘ</button>
       </span>
       <button class="step" id="btnDn" type="button">÷2</button>
       <span class="bval" id="bVal">2³⁰</span>
@@ -182,12 +186,16 @@
       </thead>
       <tbody id="tbody"></tbody>
     </table>
-    <div id="infoBox" class="info-box hidden">
-      <p id="infoText"></p>
-      <table>
-        <colgroup><col class="c-lbl"><col class="c-val"><col class="c-val"></colgroup>
-        <tbody id="misuseBody"></tbody>
-      </table>
+    <div id="infoP" class="info-box p-box hidden">
+      <p id="infoTextP"></p>
+      <table><colgroup><col class="c-lbl"><col class="c-val"><col class="c-val"></colgroup><tbody id="bodyP"></tbody></table>
+    </div>
+    <div id="infoB" class="info-box b-box hidden">
+      <p id="infoTextB"></p>
+      <table><colgroup><col class="c-lbl"><col class="c-val"><col class="c-val"></colgroup><tbody id="bodyB"></tbody></table>
+    </div>
+    <div id="infoBoth" class="info-box both-box hidden">
+      <table><colgroup><col class="c-lbl"><col class="c-val"><col class="c-val"></colgroup><tbody id="bodyBoth"></tbody></table>
     </div>
     <div class="wbar" id="wireBar"></div>
   </div>
@@ -311,7 +319,7 @@
   const fmtS = (s) => s < 1 ? `${Math.round(s * 1000)}ms` : s < 10 ? `${s.toFixed(2)}s` : `${s.toFixed(1)}s`;
   const sCls = (b) => b >= 127.99 ? "s-ok" : b >= 80 ? "s-mid" : "s-low";
 
-  const state = { p: 30, persist: true, metric: "sig", infoTab: null };
+  const state = { p: 30, persist: true, metric: "sig", showPersist: false, showBudget: false };
   const slider = document.getElementById("bSlider");
   const fmtBytes = (b) => b === 0 ? "0 B" : b >= 1024 ? `${Math.round(b / 1024)} KiB` : `${b} B`;
 
@@ -330,10 +338,12 @@
     document.getElementById("hdF").className = "col-f" + (!state.persist ? " act" : "");
 
     const ibP = document.getElementById("btnInfoP"), ibB = document.getElementById("btnInfoB");
-    ibP.className = "ibtn" + (state.infoTab === "persist" ? " on" : "");
-    ibP.setAttribute("aria-expanded", String(state.infoTab === "persist"));
-    ibB.className = "ibtn" + (state.infoTab === "budget" ? " on-b" : "");
-    ibB.setAttribute("aria-expanded", String(state.infoTab === "budget"));
+    ibP.className = "ibtn" + (state.showPersist ? " on" : "");
+    ibP.setAttribute("aria-pressed", String(state.showPersist));
+    ibP.textContent = state.showPersist ? "ⓘ on" : "ⓘ";
+    ibB.className = "ibtn" + (state.showBudget ? " on-b" : "");
+    ibB.setAttribute("aria-pressed", String(state.showBudget));
+    ibB.textContent = state.showBudget ? "ⓘ on" : "ⓘ";
 
     const ct = "ct" + (state.persist ? " act" : "");
     const cf = "cf" + (!state.persist ? " act" : "");
@@ -359,24 +369,28 @@
       state.persist = td.dataset.p === "1"; render();
     }));
 
-    const infoBox = document.getElementById("infoBox");
-    infoBox.classList.toggle("hidden", !state.infoTab);
-    if (state.infoTab === "persist") {
+    const boxP = document.getElementById("infoP");
+    const boxB = document.getElementById("infoB");
+    const boxBoth = document.getElementById("infoBoth");
+    boxP.classList.toggle("hidden", !state.showPersist);
+    boxB.classList.toggle("hidden", !state.showBudget);
+    boxBoth.classList.toggle("hidden", !(state.showPersist && state.showBudget));
+    if (state.showPersist) {
       const bmBytes = t.d > 1 ? Math.ceil(Math.pow(2, t.H - t.layers[0]) / 8) : Math.ceil(Math.pow(2, t.H) / 8);
-      document.getElementById("infoText").innerHTML =
+      document.getElementById("infoTextP").innerHTML =
         `<b>Persistent storage</b> saves a tiny <b>${fmtBytes(bmBytes)}</b> bitmap to probabilistically prefer unused slots. If storage fails, you lose some bits of security, but not catastrophically.`;
-      document.getElementById("misuseBody").innerHTML =
+      document.getElementById("bodyP").innerHTML =
         `<tr><td>Storage fails</td><td class="${ct} ${sCls(t.pFail)}">${t.pFail.toFixed(1)} b</td><td class="${cf} ${sCls(f.pFail)}">${f.pFail.toFixed(1)} b</td></tr>`;
-    } else if (state.infoTab === "budget") {
-      document.getElementById("infoText").innerHTML =
+    }
+    if (state.showBudget) {
+      document.getElementById("infoTextB").innerHTML =
         `<b>Budget overrun:</b> if you exceed the signature budget by 10×, you lose some bits of security, but not catastrophically.`;
-      const bRows = [
-        { l: "10× overrun", tv: `${t.over10.toFixed(1)} b`, fv: `${f.over10.toFixed(1)} b`, tc: sCls(t.over10), fc: sCls(f.over10) },
-        { l: "Both misuses", tv: `${t.both.toFixed(1)} b`, fv: `${f.both.toFixed(1)} b`, tc: sCls(t.both), fc: sCls(f.both) },
-      ];
-      document.getElementById("misuseBody").innerHTML = bRows.map(r =>
-        `<tr><td>${r.l}</td><td class="${ct} ${r.tc}">${r.tv}</td><td class="${cf} ${r.fc}">${r.fv}</td></tr>`
-      ).join("");
+      document.getElementById("bodyB").innerHTML =
+        `<tr><td>10× overrun</td><td class="${ct} ${sCls(t.over10)}">${t.over10.toFixed(1)} b</td><td class="${cf} ${sCls(f.over10)}">${f.over10.toFixed(1)} b</td></tr>`;
+    }
+    if (state.showPersist && state.showBudget) {
+      document.getElementById("bodyBoth").innerHTML =
+        `<tr><td>Both misuses</td><td class="${ct} ${sCls(t.both)}">${t.both.toFixed(1)} b</td><td class="${cf} ${sCls(f.both)}">${f.both.toFixed(1)} b</td></tr>`;
     }
 
     // Compact wire-format bar for active setting
@@ -427,8 +441,8 @@
     });
   }
 
-  document.getElementById("btnInfoP").addEventListener("click", () => { state.infoTab = state.infoTab === "persist" ? null : "persist"; render(); });
-  document.getElementById("btnInfoB").addEventListener("click", () => { state.infoTab = state.infoTab === "budget" ? null : "budget"; render(); });
+  document.getElementById("btnInfoP").addEventListener("click", () => { state.showPersist = !state.showPersist; render(); });
+  document.getElementById("btnInfoB").addEventListener("click", () => { state.showBudget = !state.showBudget; render(); });
   document.getElementById("btnTrue").addEventListener("click", () => { state.persist = true; render(); });
   document.getElementById("btnFalse").addEventListener("click", () => { state.persist = false; render(); });
   document.getElementById("hdT").addEventListener("click", () => { state.persist = true; render(); });
