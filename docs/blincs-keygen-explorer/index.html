@@ -117,6 +117,28 @@
   .pill.on-b { background: rgba(56,189,248,0.16); border-color: var(--blue); color: #fff; font-weight: 700; }
   .svgwrap { flex: 1 1 auto; min-height: 0; }
   svg { width: 100%; height: 100%; display: block; }
+  .lbl-wrap { display: inline-flex; align-items: center; gap: 6px; }
+  .ibtn {
+    width: 19px; height: 19px; border-radius: 50%; padding: 0;
+    border: 1px solid var(--border); background: #0a101c; color: var(--muted);
+    font-family: var(--sans); font-size: 11px; font-weight: 700; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .ibtn:hover { border-color: var(--green); color: #fff; }
+  .ibtn.on { background: rgba(52,211,153,0.22); border-color: var(--green); color: #d1fae5; }
+  .sec-tog { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; color: var(--text) !important; }
+  .sec-tog .caret { font-size: 9px; color: var(--muted); transition: transform 0.14s; }
+  .sec-tog.open .caret { transform: rotate(90deg); color: var(--green); }
+  .info-box {
+    margin-top: 6px; padding: 7px 8px; border-radius: 7px;
+    background: #0a1120; border: 1px solid var(--border);
+    font-size: 11px; line-height: 1.4; color: #b8c7de;
+  }
+  .info-box.hidden { display: none; }
+  .info-box p { margin: 0 0 5px; }
+  .info-box b { color: #e6eef9; font-weight: 600; }
+  .info-box table { border-spacing: 0 1px; }
+  .info-box td { padding: 3.5px 5px; font-size: 11.5px; }
   .wbar {
     display: flex; height: 8px; border-radius: 4px; overflow: hidden;
     border: 1px solid var(--border); margin-top: 6px; flex: 0 0 auto;
@@ -128,7 +150,10 @@
 <div class="app">
   <div class="card bar">
     <div class="crow">
-      <span class="lbl">persistentstorage</span>
+      <span class="lbl-wrap">
+        <span class="lbl">persistentstorage</span>
+        <button id="btnInfo" class="ibtn" type="button" aria-expanded="false" title="About persistent storage &amp; misuse security">i</button>
+      </span>
       <div class="seg">
         <button id="btnTrue" class="on-t" type="button">true</button>
         <button id="btnFalse" type="button">false</button>
@@ -156,6 +181,13 @@
       </thead>
       <tbody id="tbody"></tbody>
     </table>
+    <div id="infoBox" class="info-box hidden">
+      <p id="infoText"></p>
+      <table>
+        <colgroup><col class="c-lbl"><col class="c-val"><col class="c-val"></colgroup>
+        <tbody id="misuseBody"></tbody>
+      </table>
+    </div>
     <div class="wbar" id="wireBar"></div>
   </div>
 
@@ -278,8 +310,9 @@
   const fmtS = (s) => s < 1 ? `${Math.round(s * 1000)}ms` : s < 10 ? `${s.toFixed(2)}s` : `${s.toFixed(1)}s`;
   const sCls = (b) => b >= 127.99 ? "s-ok" : b >= 100 ? "s-mid" : "s-low";
 
-  const state = { p: 30, persist: true, metric: "sig" };
+  const state = { p: 30, persist: true, metric: "sig", infoOpen: false };
   const slider = document.getElementById("bSlider");
+  const fmtBytes = (b) => b === 0 ? "0 B" : b >= 1024 ? `${Math.round(b / 1024)} KiB` : `${b} B`;
 
   function render() {
     const t = evaluate(state.p, true), f = evaluate(state.p, false);
@@ -295,6 +328,10 @@
     document.getElementById("hdT").className = "col-t" + (state.persist ? " act" : "");
     document.getElementById("hdF").className = "col-f" + (!state.persist ? " act" : "");
 
+    const ib = document.getElementById("btnInfo");
+    ib.className = "ibtn" + (state.infoOpen ? " on" : "");
+    ib.setAttribute("aria-expanded", String(state.infoOpen));
+
     const ct = "ct" + (state.persist ? " act" : "");
     const cf = "cf" + (!state.persist ? " act" : "");
     const rows = [
@@ -305,22 +342,40 @@
       { l: "M6 Sign · Ver", tv: `${fmtMs(t.m6SignMs)} · ${t.m6VerUs.toFixed(1)}µs`, fv: `${fmtMs(f.m6SignMs)} · ${f.m6VerUs.toFixed(1)}µs` },
       { l: "M33 Sign · Ver", tv: `${fmtS(t.m33SignS)} · ${t.m33VerMs.toFixed(1)}ms`, fv: `${fmtS(f.m33SignS)} · ${f.m33VerMs.toFixed(1)}ms` },
       { div: true },
-      { l: "Intended", tv: `${t.intended.toFixed(1)} b`, fv: `${f.intended.toFixed(1)} b`, tc: sCls(t.intended), fc: sCls(f.intended) },
-      { l: "Storage fails", tv: `${t.pFail.toFixed(1)} b`, fv: `${f.pFail.toFixed(1)} b`, tc: sCls(t.pFail), fc: sCls(f.pFail) },
-      { l: "10× overrun", tv: `${t.over10.toFixed(1)} b`, fv: `${f.over10.toFixed(1)} b`, tc: sCls(t.over10), fc: sCls(f.over10) },
-      { l: "Both misuses", tv: `${t.both.toFixed(1)} b`, fv: `${f.both.toFixed(1)} b`, tc: sCls(t.both), fc: sCls(f.both) },
+      { sec: true, l: "Security", tv: `${t.intended.toFixed(1)} b`, fv: `${f.intended.toFixed(1)} b`, tc: sCls(t.intended), fc: sCls(f.intended) },
     ];
     const tb = document.getElementById("tbody");
     tb.innerHTML = rows.map(r => {
       if (r.div) return `<tr class="div"><td colspan="3"></td></tr>`;
       const cls = r.m ? "meta-r" : "";
-      return `<tr class="${cls}"><td>${r.l}</td>` +
+      const lCell = r.sec
+        ? `<td id="secTog" class="sec-tog${state.infoOpen ? " open" : ""}" title="Show misuse &amp; storage-failure security">Security <span class="caret">▸</span></td>`
+        : `<td>${r.l}</td>`;
+      return `<tr class="${cls}">${lCell}` +
         `<td class="${ct} ${r.tc || ""}" data-p="1" ${r.tt ? `title="${r.tt}"` : ""}>${r.tv}</td>` +
         `<td class="${cf} ${r.fc || ""}" data-p="0" ${r.ft ? `title="${r.ft}"` : ""}>${r.fv}</td></tr>`;
     }).join("");
     tb.querySelectorAll("td[data-p]").forEach(td => td.addEventListener("click", () => {
       state.persist = td.dataset.p === "1"; render();
     }));
+    const secTog = document.getElementById("secTog");
+    if (secTog) secTog.addEventListener("click", () => { state.infoOpen = !state.infoOpen; render(); });
+
+    const infoBox = document.getElementById("infoBox");
+    infoBox.classList.toggle("hidden", !state.infoOpen);
+    if (state.infoOpen) {
+      const bmBytes = t.d > 1 ? Math.ceil(Math.pow(2, t.H - t.layers[0]) / 8) : Math.ceil(Math.pow(2, t.H) / 8);
+      document.getElementById("infoText").innerHTML =
+        `<b>Persistent storage</b> saves a tiny <b>${fmtBytes(bmBytes)}</b> bitmap of used subtrees so slots aren't reused across restarts. If storage fails or the budget is overrun, you lose some bits of security — never catastrophically:`;
+      const mRows = [
+        { l: "Storage fails", tv: `${t.pFail.toFixed(1)} b`, fv: `${f.pFail.toFixed(1)} b`, tc: sCls(t.pFail), fc: sCls(f.pFail) },
+        { l: "10× overrun", tv: `${t.over10.toFixed(1)} b`, fv: `${f.over10.toFixed(1)} b`, tc: sCls(t.over10), fc: sCls(f.over10) },
+        { l: "Both misuses", tv: `${t.both.toFixed(1)} b`, fv: `${f.both.toFixed(1)} b`, tc: sCls(t.both), fc: sCls(f.both) },
+      ];
+      document.getElementById("misuseBody").innerHTML = mRows.map(r =>
+        `<tr><td>${r.l}</td><td class="${ct} ${r.tc}">${r.tv}</td><td class="${cf} ${r.fc}">${r.fv}</td></tr>`
+      ).join("");
+    }
 
     // Compact wire-format bar for active setting
     const fCol = cur.ar === 4 ? "#a78bfa" : "#f472b6";
@@ -370,6 +425,7 @@
     });
   }
 
+  document.getElementById("btnInfo").addEventListener("click", () => { state.infoOpen = !state.infoOpen; render(); });
   document.getElementById("btnTrue").addEventListener("click", () => { state.persist = true; render(); });
   document.getElementById("btnFalse").addEventListener("click", () => { state.persist = false; render(); });
   document.getElementById("hdT").addEventListener("click", () => { state.persist = true; render(); });
