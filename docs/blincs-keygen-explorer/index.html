@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BLINCS KeyGen &amp; Quantization Explorer</title>
+<style>
+  :root {
+    --bg: #0b101b;
+    --panel: #111827;
+    --panel2: #162033;
+    --border: #25324a;
+    --text: #e5edf8;
+    --muted: #93a4be;
+    --accent: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --violet: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 15% -10%, #162642 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.5;
+    padding: 24px 18px 64px;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 16px; margin-bottom: 22px; border-bottom: 1px solid var(--border); padding-bottom: 16px;
+  }
+  h1 { margin: 0; font-size: 1.7rem; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); font-size: 0.95rem; margin-top: 4px; max-width: 760px; }
+  .tag {
+    display: inline-block; font-family: var(--mono); font-size: 0.74rem;
+    padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border);
+    background: rgba(56, 189, 248, 0.1); color: var(--accent);
+  }
+  .card {
+    background: linear-gradient(180deg, rgba(22,32,51,0.92), rgba(17,24,39,0.96));
+    border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+  }
+  .grid-controls { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 920px) { .grid-controls { grid-template-columns: 1fr; } }
+  .section-label {
+    font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--muted); font-weight: 700; margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .budget-readout {
+    font-family: var(--mono); font-size: 1.6rem; font-weight: 700; color: #fff;
+    display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  }
+  .budget-readout small { font-size: 0.85rem; color: var(--muted); font-weight: 400; }
+  input[type=range] {
+    width: 100%; accent-color: var(--accent); margin: 12px 0 8px; cursor: pointer; height: 6px;
+  }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .pill {
+    font-family: var(--mono); font-size: 0.76rem; padding: 5px 9px; border-radius: 8px;
+    border: 1px solid var(--border); background: #0e1626; color: var(--muted);
+    cursor: pointer; transition: all 0.14s ease;
+  }
+  .pill:hover { border-color: var(--accent); color: #fff; }
+  .pill.active { background: rgba(56,189,248,0.18); border-color: var(--accent); color: #fff; font-weight: 700; }
+  .step-btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .btn {
+    font-family: var(--sans); font-size: 0.82rem; font-weight: 600;
+    padding: 7px 12px; border-radius: 9px; border: 1px solid var(--border);
+    background: #132038; color: var(--text); cursor: pointer; transition: all 0.14s ease;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent); background: #192c4d; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .mode-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 560px) { .mode-cards { grid-template-columns: 1fr; } }
+  .mode-card {
+    border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 14px;
+    background: #0d1525; cursor: pointer; transition: all 0.15s ease; text-align: left;
+  }
+  .mode-card:hover { border-color: #466089; }
+  .mode-card.active-default {
+    border-color: var(--accent); background: rgba(56,189,248,0.10);
+    box-shadow: 0 0 0 1px rgba(56,189,248,0.35) inset;
+  }
+  .mode-card.active-cached {
+    border-color: var(--emerald); background: rgba(52,211,153,0.10);
+    box-shadow: 0 0 0 1px rgba(52,211,153,0.35) inset;
+  }
+  .mode-title { font-weight: 700; font-size: 0.98rem; color: #fff; display: flex; justify-content: space-between; align-items: center; }
+  .mode-desc { font-size: 0.80rem; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  .policy-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px;
+    padding-top: 10px; border-top: 1px dashed var(--border);
+  }
+  .policy-bar span { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+  .compare-strip {
+    display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: center;
+    margin-bottom: 16px; background: linear-gradient(90deg, rgba(56,189,248,0.08), rgba(17,24,39,0.95) 48%, rgba(52,211,153,0.08));
+  }
+  @media (max-width: 820px) { .compare-strip { grid-template-columns: 1fr; } }
+  .cmp-col h3 { margin: 0 0 6px; font-size: 0.92rem; display: flex; align-items: center; gap: 8px; }
+  .cmp-stats { font-family: var(--mono); font-size: 0.83rem; color: var(--text); display: flex; flex-wrap: wrap; gap: 10px; }
+  .cmp-vs {
+    text-align: center; padding: 8px 14px; border-radius: 10px;
+    background: #0d1525; border: 1px solid var(--border); font-family: var(--mono); font-size: 0.78rem;
+  }
+  .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 16px; }
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 620px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px;
+  }
+  .kpi-lbl { font-size: 0.73rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
+  .kpi-val { font-family: var(--mono); font-size: 1.32rem; font-weight: 700; color: #fff; margin: 4px 0 2px; }
+  .kpi-sub { font-size: 0.77rem; color: var(--muted); line-height: 1.35; }
+  .ok { color: var(--emerald); }
+  .warn { color: var(--amber); }
+  .bad { color: var(--rose); }
+  .info { color: var(--accent); }
+  .badge {
+    display: inline-block; font-family: var(--mono); font-size: 0.71rem; font-weight: 700;
+    padding: 2px 7px; border-radius: 6px; vertical-align: middle;
+  }
+  .b-ok { background: rgba(52,211,153,0.16); color: var(--emerald); border: 1px solid rgba(52,211,153,0.35); }
+  .b-warn { background: rgba(251,191,36,0.16); color: var(--amber); border: 1px solid rgba(251,191,36,0.35); }
+  .b-bad { background: rgba(251,113,133,0.16); color: var(--rose); border: 1px solid rgba(251,113,133,0.35); }
+  .b-info { background: rgba(56,189,248,0.16); color: var(--accent); border: 1px solid rgba(56,189,248,0.35); }
+  .viz-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 980px) { .viz-grid { grid-template-columns: 1fr; } }
+  .neighbor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 680px) { .neighbor-grid { grid-template-columns: 1fr; } }
+  .nbr {
+    background: #0d1525; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    font-size: 0.81rem;
+  }
+  .nbr h4 { margin: 0 0 4px; font-size: 0.82rem; color: #fff; display: flex; justify-content: space-between; }
+  .nbr .mono { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); }
+  svg { width: 100%; height: auto; display: block; }
+  .wire-bar {
+    display: flex; height: 34px; border-radius: 8px; overflow: hidden;
+    border: 1px solid var(--border); margin: 10px 0 8px; background: #0a101d;
+  }
+  .wire-seg {
+    display: flex; align-items: center; justify-content: center; font-family: var(--mono);
+    font-size: 0.70rem; font-weight: 700; color: #08101c; overflow: hidden; white-space: nowrap;
+    border-right: 1px solid rgba(0,0,0,0.35); transition: width 0.2s ease;
+  }
+  .wire-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.76rem; color: var(--muted); font-family: var(--mono); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .matrix-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .matrix-grid { grid-template-columns: 1fr; } }
+  table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .callout {
+    margin-top: 12px; padding: 11px 14px; border-radius: 10px; font-size: 0.83rem;
+    border: 1px solid rgba(56,189,248,0.35); background: rgba(56,189,248,0.07); color: var(--text);
+  }
+  .callout.warn-box {
+    border-color: rgba(251,191,36,0.45); background: rgba(251,191,36,0.08);
+  }
+  code { font-family: var(--mono); font-size: 0.85em; color: #bae6fd; }
+  footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: 0.78rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>BLINCS KeyGen &amp; Quantization Explorer</h1>
+      <div class="subtitle">
+        Interactive two-control KeyGen UI for BLINCS (<code>k=16, a=8</code> 4-ary FORS, WOTS-MT <code>w=5, L=64, S=89</code>,
+        21-call <code>QuadFold64</code>, unmodified stock BLAKE3). Compare <strong>Default</strong> (pure stateless) vs.
+        <strong>Cached-Subtree</strong> (<code>SubtreeCache + SlotFilter</code>) at the <em>exact same</em> security level.
+      </div>
+    </div>
+    <div>
+      <span class="tag">rev 2026-12-23 · exact Binomial &amp; Multinomial NA</span>
+    </div>
+  </header>
+
+  <div class="grid-controls">
+    <div class="card">
+      <div class="section-label">
+        <span>Control 1 — Signature Budget (q<sub>s</sub>)</span>
+        <span id="cliffHint" class="badge b-info">Default: 10⁹</span>
+      </div>
+      <div class="budget-readout">
+        <span id="budgetVal">1,000,000,000</span>
+        <small id="budgetPow">(10⁹ · ≈ 2²⁹·⁹⁰ signatures)</small>
+      </div>
+      <input id="budgetSlider" type="range" min="2" max="11" step="0.01" value="9">
+      <div class="pill-row" id="presetPills"></div>
+      <div class="step-btns">
+        <button class="btn" id="btnPrevH">← Step Down 1 H-bit</button>
+        <button class="btn" id="btnNextH">Step Up 1 H-bit →</button>
+        <button class="btn" id="btnPrevD">⟸ Lower Layer Cliff (d−1)</button>
+        <button class="btn" id="btnNextD">Next Layer Cliff (d+1) ⟹</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">
+        <span>Control 2 — Signing Profile</span>
+        <span class="badge b-ok">SubtreeCache ≡ SlotFilter</span>
+      </div>
+      <div class="mode-cards">
+        <button class="mode-card" id="cardDefault" type="button">
+          <div class="mode-title">
+            <span>Default</span>
+            <span class="badge b-info">Stateless</span>
+          </div>
+          <div class="mode-desc">
+            <code>SlotFilter OFF</code> · <code>SubtreeCache OFF</code>.<br>
+            Safe under arbitrary restarts, VM rollbacks/clones, uncoordinated multi-device replication, cold-start CLI, and &lt; 1 MiB RAM.
+          </div>
+        </button>
+        <button class="mode-card" id="cardCached" type="button">
+          <div class="mode-title">
+            <span>Cached-Subtree</span>
+            <span class="badge b-ok">SubtreeCache + SF</span>
+          </div>
+          <div class="mode-desc">
+            <code>SubtreeCache + SlotFilter ON</code> together.<br>
+            Single coordinated long-lived signer with 4–16 MiB volatile RAM (0 B persistent disk needed) or rollback-safe storage.
+          </div>
+        </button>
+      </div>
+      <div class="policy-bar">
+        <span>Shape selector:</span>
+        <button class="pill active" data-policy="u1_128_fast" type="button">≥ 128 b Single-User (Fast Sign)</button>
+        <button class="pill" data-policy="u1_128_compact" type="button">≥ 128 b Single-User (Min Layers)</button>
+        <button class="pill" data-policy="u12_128" type="button">≥ 128 b Multi-User (10¹²)</button>
+        <button class="pill" data-policy="spec_appA" type="button">Compare rev 2026-12-23 App A</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card compare-strip" id="compareStrip">
+    <div class="cmp-col">
+      <h3><span class="dot" style="background:var(--accent)"></span>Default (Stateless, SlotFilter OFF) <span id="cmpDefShape" class="badge b-info"></span></h3>
+      <div class="cmp-stats" id="cmpDefStats"></div>
+    </div>
+    <div class="cmp-vs" id="cmpDelta"></div>
+    <div class="cmp-col">
+      <h3><span class="dot" style="background:var(--emerald)"></span>Cached-Subtree (SubtreeCache + SF ON) <span id="cmpCchShape" class="badge b-ok"></span></h3>
+      <div class="cmp-stats" id="cmpCchStats"></div>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpiGrid">
+    <div class="kpi">
+      <div class="kpi-lbl">Single-User Security (U=1)</div>
+      <div class="kpi-val" id="kpiU1">—</div>
+      <div class="kpi-sub" id="kpiU1Sub">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Multi-User Security (10¹²)</div>
+      <div class="kpi-val" id="kpiU12">—</div>
+      <div class="kpi-sub" id="kpiU12Sub">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Signature Size &amp; shape4</div>
+      <div class="kpi-val" id="kpiSig">—</div>
+      <div class="kpi-sub" id="kpiSigSub">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Verify Cost (CPU &amp; R1CS)</div>
+      <div class="kpi-val" id="kpiVer">—</div>
+      <div class="kpi-sub" id="kpiVerSub">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Sign Cost</div>
+      <div class="kpi-val" id="kpiSign">—</div>
+      <div class="kpi-sub" id="kpiSignSub">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">KeyGen &amp; Signer RAM</div>
+      <div class="kpi-val" id="kpiRam">—</div>
+      <div class="kpi-sub" id="kpiRamSub">—</div>
+    </div>
+  </div>
+
+  <div class="viz-grid">
+    <div class="card">
+      <div class="section-label">
+        <span>Quantization Staircase Across Budget 10² → 10¹¹ (click chart to jump)</span>
+        <div class="pill-row" style="margin:0" id="chartMetricPills">
+          <button class="pill active" data-metric="sig" type="button">Sig Size (B)</button>
+          <button class="pill" data-metric="ver" type="button">Verify Calls</button>
+          <button class="pill" data-metric="sign" type="button">Sign (log₁₀)</button>
+          <button class="pill" data-metric="sec" type="button">U=1 Bits</button>
+        </div>
+      </div>
+      <svg id="staircaseSvg" viewBox="0 0 640 300"></svg>
+      <div class="neighbor-grid">
+        <div class="nbr" id="nbrDown"></div>
+        <div class="nbr" id="nbrUp"></div>
+      </div>
+      <div class="callout" id="policyCallout"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">
+        <span>Resulting Cryptographic Structure</span>
+        <span id="structTag" class="badge b-info">—</span>
+      </div>
+      <svg id="treeSvg" viewBox="0 0 540 385"></svg>
+      <div class="section-label" style="margin-top:12px;margin-bottom:4px">
+        <span>Signature Wire Layout (Global Level-Major FORS + Bucketed WOTS-MT)</span>
+        <span id="wireBytesLbl" class="mono" style="font-family:var(--mono);color:#fff"></span>
+      </div>
+      <div class="wire-bar" id="wireBar"></div>
+      <div class="wire-legend" id="wireLegend"></div>
+    </div>
+  </div>
+
+  <div class="matrix-grid">
+    <div class="card">
+      <div class="section-label"><span>Why SubtreeCache ≡ SlotFilter (2×2 Truth Table)</span></div>
+      <table>
+        <thead>
+          <tr><th>SubtreeCache</th><th>SlotFilter</th><th>Sign Speed</th><th>Security @ 10⁹</th><th>Verdict</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>OFF</td><td>OFF</td><td>484k ([9,10,14]) / 246k ([8,8,8,14])</td><td>112 b (H=33) / 128.4 b (H=38)</td><td><span class="badge b-info">Default</span></td></tr>
+          <tr><td><strong>ON</strong></td><td><strong>OFF</strong></td><td>~24k</td><td class="bad">103.5 b rot / 98.3 b stuck!</td><td><span class="badge b-bad">Footgun — Never</span></td></tr>
+          <tr><td>OFF</td><td>ON</td><td>Needs 1 GiB bitmap (2³³ bits)</td><td>128.00 b</td><td><span class="badge b-warn">Impractical</span></td></tr>
+          <tr><td><strong>ON</strong></td><td><strong>ON</strong></td><td><strong>~24k</strong> (20× faster, −1..2 KiB sig)</td><td class="ok"><strong>128.00 b</strong> (U=1 &amp; U=10¹²)</td><td><span class="badge b-ok">Cached-Subtree</span></td></tr>
+        </tbody>
+      </table>
+      <div class="callout" style="margin-top:10px">
+        <strong>Volatile RAM vs. Persistent Disk:</strong> Cached-Subtree requires <strong>zero persistent storage</strong> — keeping <code>SubtreeCache</code> (4–16 MiB) + <code>SlotFilter</code> (16–64 KiB) in volatile RAM and sampling a fresh random subtree on restart prevents VM snapshot rollback attacks. Rollback-safe persistent storage (e.g. HSM/hardware token) is purely an optional optimization to survive frequent reboots without rebuilding the subtree.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label"><span>KeyGen UI Rules &amp; AuditKey Safety</span></div>
+      <table>
+        <thead>
+          <tr><th>Concern</th><th>Where It Lives</th><th>Why</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Signature budget (q<sub>s</sub>)</strong></td><td>Control 1 (default 10⁹)</td><td>Sets minimum tree height H (baked into <code>shape4</code> in VK).</td></tr>
+          <tr><td><strong>Default vs. Cached-Subtree</strong></td><td>Control 2 (default: Default)</td><td>User A needs ≥128 b without SlotFilter (H ≈ log₂q<sub>s</sub>+8); User B uses SlotFilter (H ≈ log₂q<sub>s</sub>+1) + 2-layer caching.</td></tr>
+          <tr><td><strong>Top-tree cache (512 KiB)</strong></td><td>Signer runtime (optional)</td><td>Static, non-secret, immutable from KeyGen — 100% rollback-safe on disk or Flash.</td></tr>
+          <tr><td><strong>AuditKey (App. C)</strong></td><td>Hidden from KeyGen UI</td><td>Hard-coded OFF feeds <code>zeros(8)</code> into secret-keyed <code>HPRF</code>; zero leakage even if attacker knows it is OFF.</td></tr>
+        </tbody>
+      </table>
+      <div class="callout warn-box" style="margin-top:10px" id="specGapNote">
+        <strong>Why rev 2026-12-23 Core [9,10,14] (H=33) gave 111.97 b at 10⁹:</strong> With <code>k=16, a=8</code>, pure stateless single-user <code>≥ 128.00 b</code> requires <code>λ = q<sub>s</sub>/2<sup>H</sup> ≤ 2<sup>−7.96</sup></code>, so <code>H=33</code> stays <code>≥ 128 b</code> up to <strong>34.6M signatures</strong>. Reaching <code>≥ 128 b</code> statelessly at <strong>10⁹</strong> crosses to <code>H=38</code> (e.g. 4-layer <code>[8,8,8,14]</code> at 8,064 B / 246k Sign, or 3-layer <code>[12,12,14]</code> at 7,040 B / 2.55M Sign) — whereas <strong>Cached-Subtree</strong> holds <strong>128.00 b</strong> on 2-layer <code>[17,14]</code> (5,904 B, 4 MiB) or <code>[19,14]</code> (5,936 B, 16 MiB)!
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    BLINCS KeyGen &amp; Quantization Explorer · Pure client-side exact Binomial (U=1) &amp; Multinomial NA (U=10¹²) verified against <code>check_fors_20261223.py</code>.
+  </footer>
+</div>
+<script>
+(() => {
+  // === 1. Exact FORS occupancy math (verified <= 0.01 b against check_fors_20261223.py) ===
+  function coverExact(a, k, r) {
+    if (r <= 0) return 0;
+    return Math.pow(-Math.expm1(r * Math.log1p(-Math.pow(2, -a))), k);
+  }
+
+  const u12Cache = new Map();
+  function forsBits(U, qs, H, k = 16, a = 8) {
+    const q = Math.max(1, Math.round(qs));
+    if (U > 1) {
+      const key = `${U}:${H}:${Math.round(Math.log10(q) * 200)}`;
+      if (u12Cache.has(key)) return u12Cache.get(key);
+    }
+    const N = Math.pow(2, H);
+    const p = 1 / N;
+    const lam0 = q * p;
+    if (lam0 > 25) return Math.max(0, -Math.log2(coverExact(a, k, Math.round(lam0))));
+    const rMax = Math.max(80, Math.floor(lam0 + 30 * Math.sqrt(Math.max(lam0, 1)) + 150));
+    const lp = new Float64Array(rMax + 1);
+    const g = new Float64Array(rMax + 1);
+    lp[0] = q * Math.log1p(-p);
+    for (let r = 1; r <= rMax; r++) {
+      lp[r] = r <= q ? lp[r - 1] + Math.log((q + 1 - r) / (r * (N - 1))) : -Infinity;
+      g[r] = coverExact(a, k, r);
+    }
+    if (U === 1) {
+      let val = 0;
+      for (let r = 1; r <= rMax; r++) val += Math.exp(lp[r]) * g[r];
+      return val > 0 ? -Math.log2(val) : 999;
+    }
+    const lnU = Math.log(U);
+    let best = 1.0;
+    const phi = (Math.sqrt(5) - 1) / 2;
+    const r0Start = Math.max(1, Math.floor(lam0) + 1);
+    const r0End = Math.min(rMax - 5, Math.floor(lam0) + Math.max(40, Math.floor(15 * Math.sqrt(Math.max(lam0, 1)) + 40)));
+    const expLp = new Float64Array(rMax + 1);
+    for (let r = 1; r <= rMax; r++) expLp[r] = Math.exp(lp[r]);
+    const suffixTail = new Float64Array(rMax + 2);
+    for (let r = rMax; r >= 1; r--) suffixTail[r] = suffixTail[r + 1] + expLp[r] * g[r];
+    for (let r0 = r0Start; r0 <= r0End; r0++) {
+      const tail = U * suffixTail[r0 + 1];
+      if (tail >= best) continue;
+      const gr0 = Math.max(g[r0], 1e-300);
+      let lo = Math.log(lnU / gr0) - 8, hi = Math.log(lnU / gr0) + 10;
+      const evalLL = (ll) => {
+        const lam = Math.exp(ll);
+        let s = 0;
+        for (let r = 1; r <= rMax; r++) {
+          const x = lam * g[r < r0 ? r : r0];
+          if (x > 700) return 1e300;
+          s += expLp[r] * Math.expm1(x);
+        }
+        return (lnU + N * Math.log1p(s)) / (lam * N) + tail;
+      };
+      let bestLL = lo, bestV = 1e300;
+      for (let i = 0; i < 30; i++) {
+        const ll = lo + (hi - lo) * i / 29;
+        const v = evalLL(ll);
+        if (v < bestV) { bestV = v; bestLL = ll; }
+      }
+      let aL = bestLL - 0.6, bL = bestLL + 0.6;
+      let cL = bL - phi * (bL - aL), dL = aL + phi * (bL - aL);
+      let fc = evalLL(cL), fd = evalLL(dL);
+      for (let it = 0; it < 18; it++) {
+        if (fc < fd) { bL = dL; dL = cL; fd = fc; cL = bL - phi * (bL - aL); fc = evalLL(cL); }
+        else { aL = cL; cL = dL; fc = fd; dL = aL + phi * (bL - aL); fd = evalLL(dL); }
+      }
+      const vOpt = Math.min(fc, fd);
+      if (vOpt < best) best = vOpt;
+    }
+    const res = -Math.log2(best);
+    const key = `${U}:${H}:${Math.round(Math.log10(q) * 200)}`;
+    u12Cache.set(key, res);
+    return res;
+  }
+
+  // Exact max stateless q_s with U=1 >= 128.00 b for H=8..44 (scaling law ~2^(H - 7.96))
+  const MAX_QS_U1_128 = {};
+  for (let H = 8; H <= 46; H++) {
+    if (forsBits(1, 1, H) < 128.0) { MAX_QS_U1_128[H] = 0; continue; }
+    let lo = 1, hi = Math.pow(2, H - 1);
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi + 1) / 2);
+      if (forsBits(1, mid, H) >= 128.0) lo = mid; else hi = mid - 1;
+    }
+    MAX_QS_U1_128[H] = lo;
+  }
+
+  // Exact precomputed max stateless q_s with U=10^12 >= 128.00 b (verified against check_fors_20261223.py)
+  const MAX_QS_U12_128 = {
+    25:18, 26:367, 27:1017, 28:2216, 29:4593, 30:9341, 31:18840, 32:54804, 33:428737,
+    34:972791, 35:2035211, 36:4153301, 37:8388186, 38:58827305, 39:131857581, 40:274370628,
+    41:558472475, 42:2840245762, 43:6400697108, 44:13306285983, 45:42149850822, 46:118073994375,
+    47:251374711397, 48:531611636922
+  };
+  function minHStatelessU1(qs) {
+    for (let H = 8; H <= 46; H++) if (MAX_QS_U1_128[H] >= qs) return H;
+    return 46;
+  }
+  function minHStatelessU12(qs) {
+    for (let H = 25; H <= 48; H++) if ((MAX_QS_U12_128[H] || 0) >= qs) return H;
+    return 48;
+  }
+  function minHCached(qs) {
+    return Math.max(8, Math.ceil(Math.log2(2 * qs)));
+  }
+
+  // Split total height H into hypertree layers [h_0, ..., h_{d-1}]
+  function buildDefaultLayers(H, compact) {
+    if (H <= 14) return [H];
+    const hTop = Math.min(14, Math.max(8, H - 6));
+    const rem = H - hTop;
+    const maxSub = compact ? 13 : 10;
+    const nLower = Math.max(1, Math.min(3, Math.ceil(rem / maxSub)));
+    const layers = [];
+    const base = Math.floor(rem / nLower);
+    const extra = rem % nLower;
+    for (let i = 0; i < nLower; i++) {
+      layers.push(base + (i >= nLower - extra ? 1 : 0));
+    }
+    layers.push(hTop);
+    return layers;
+  }
+
+  function buildCachedLayers(H) {
+    // d=1 up to H=14 (top tree itself is cached, <= 512 KiB!);
+    // d=2 for 15 <= H <= 33 (h0 <= 19 -> <= 16 MiB RAM, h1 <= 14 -> <= 16k grind);
+    // d=3 for H >= 34 (keeps RAM <= 16 MiB with h0=19, h2=14, middle layer h1=H-33)
+    if (H <= 14) return [H];
+    if (H <= 33) {
+      const h1 = Math.min(14, Math.max(4, Math.floor(H * 0.42)));
+      const h0 = H - h1;
+      if (h0 <= 19 && h1 <= 14) return [h0, h1];
+      return [Math.min(19, H - 14), H - Math.min(19, H - 14)];
+    }
+    // H >= 34: keep h0 = 19 (16 MiB RAM), h_top = 14, middle = H - 33
+    if (H <= 40) return [19, H - 33, 14];
+    return [19, Math.floor((H - 33) / 2), Math.ceil((H - 33) / 2), 14];
+  }
+
+  // Spec Appendix A reference shapes (rev 2026-12-23)
+  function pickSpecAppA(qs, mode) {
+    if (mode === "cached") {
+      if (qs <= 128) return { layers: [8], label: "App A [8]", note: "Single-layer UTXO/tiny budget" };
+      if (qs <= 4096) return { layers: [14], label: "App A [14]", note: "Single-layer 512 KiB tree" };
+      if (qs <= 262144) return { layers: [7, 14], label: "App A [7,14]", note: "2-layer R1CS / small-budget" };
+      if (qs <= 4.29e9) return { layers: [19, 14], label: "App B [19,14]", note: "2-layer Cached-Subtree (16 MiB)" };
+      return { layers: [19, 7, 14], label: "Ext [19,7,14]", note: "3-layer H=40 Cached-Subtree" };
+    }
+    if (qs <= 128) return { layers: [8], label: "App A [8]", note: "Single-layer H=8 (stateless < 128 b!)" };
+    if (qs <= 4096) return { layers: [14], label: "App A [14]", note: "Single-layer H=14 (stateless < 128 b!)" };
+    if (qs <= 262144) return { layers: [7, 14], label: "App A [7,14]", note: "2-layer H=21 (stateless < 128 b!)" };
+    if (qs <= 1e9) return { layers: [9, 10, 14], label: "Spec Core [9,10,14]", note: "rev 2026-12-23 Core (111.97 b @ 10⁹!)" };
+    return { layers: [8, 8, 10, 14], label: "App A [8,8,10,14]", note: "4-layer H=40 (10¹¹ budget)" };
+  }
+
+  function encodeShape4(layers) {
+    const d = layers.length;
+    const H = layers.reduce((a, b) => a + b, 0);
+    if (d < 1 || d > 4 || H < 8 || H > 40) return "ext (H=" + H + " > 40)";
+    let v = (d - 1) & 3;
+    for (let i = 0; i < d; i++) v |= (layers[i] & 0x3f) << (2 + 6 * i);
+    let hex = "";
+    for (let b = 0; b < 4; b++) hex += ((v >>> (8 * b)) & 0xff).toString(16).padStart(2, "0");
+    return "0x" + hex;
+  }
+
+  function selectProfile(qs, mode, policy, needU12 = true) {
+    let layers, label, note = "";
+    if (policy === "spec_appA") {
+      const p = pickSpecAppA(qs, mode);
+      layers = p.layers; label = p.label; note = p.note;
+    } else if (mode === "cached") {
+      const H = minHCached(qs);
+      // Use [19,14] when H=33 or if close to 10^9 show exact min H
+      layers = buildCachedLayers(H);
+      label = `Cached-Subtree [${layers.join(",")}]`;
+    } else {
+      const H = policy === "u12_128" ? minHStatelessU12(qs) : minHStatelessU1(qs);
+      layers = buildDefaultLayers(H, policy === "u1_128_compact");
+      label = `Default [${layers.join(",")}]`;
+    }
+    const d = layers.length;
+    const H = layers.reduce((a, b) => a + b, 0);
+    const sigBytes = 3360 + 16 * (64 * d + H);
+    const verCalls = 88 + 110 * d + H;
+    // Sparse F2-R1CS hash core: n16 = 16 + 89*d (-2604 ANDs), n32 = H (-1736 ANDs), base = 10298*verCalls
+    const n16 = 16 + 89 * d;
+    const r1csSparse = verCalls * 10298 - n16 * 2604 - H * 1736 - 868;
+    // Epoch binius64 64-bit add words: 126*n16 + 145*H + 168*(verCalls - n16 - H)
+    const epochWords = n16 * 126 + H * 145 + (verCalls - n16 - H) * 168;
+    const hTop = layers[d - 1];
+    const kgCalls = 310 * Math.pow(2, hTop) + 2;
+    const topCacheBytes = Math.pow(2, hTop + 1) * 16;
+
+    const u1Stateless = forsBits(1, qs, H);
+    const u12Stateless = needU12 ? forsBits(1e12, qs, H) : 0;
+    const u1Over10 = needU12 ? forsBits(1, qs * 10, H) : 0;
+
+    let signCalls, signSub, ramBytes, ramSub, u1Bits, u12Bits, sfPasses = 1;
+    const cap50 = Math.pow(2, H - 1);
+    if (mode === "cached") {
+      sfPasses = Math.max(1, Math.ceil(qs / cap50));
+      u1Bits = -Math.log2(coverExact(8, 16, sfPasses));
+      u12Bits = u1Bits;
+      if (d === 1) {
+        signCalls = 7712;
+        const sfBytes = Math.ceil(Math.pow(2, H) / 8);
+        ramBytes = topCacheBytes + sfBytes;
+        signSub = `No grinding needed (d=1, 100% cached)`;
+        ramSub = `Top tree ${(topCacheBytes / 1024).toFixed(0)} KiB + SF ${(sfBytes / 1024).toFixed(1)} KiB · 0 B disk`;
+      } else {
+        const h0 = layers[0];
+        const grind = Math.pow(2, H - h0); // expected tries to hit active subtree
+        const midRebuild = layers.slice(1, d - 1).reduce((acc, h) => acc + 310 * Math.pow(2, h), 0);
+        signCalls = 7913 + grind + midRebuild;
+        const subBytes = Math.pow(2, h0 + 1) * 16;
+        const sfBytes = Math.ceil(Math.pow(2, h0) / 8);
+        const buildCalls = 310 * Math.pow(2, h0);
+        ramBytes = subBytes + sfBytes + topCacheBytes;
+        signSub = `~7.9k warm + ${fmtInt(grind)} grind${midRebuild ? " + " + fmtShort(midRebuild) + " mid" : ""} (startup build ${fmtShort(buildCalls)})`;
+        ramSub = `Subtree ${(subBytes / 1048576).toFixed(1)} MiB + SF ${(sfBytes / 1024).toFixed(0)} KiB · 0 B disk`;
+      }
+    } else {
+      u1Bits = u1Stateless;
+      u12Bits = u12Stateless;
+      const rebuild = layers.slice(0, d - 1).reduce((acc, h) => acc + 310 * Math.pow(2, h), 0);
+      signCalls = 7712 + rebuild;
+      ramBytes = 2048; // streaming stack + optional static top cache
+      signSub = d === 1 ? `Zero subtree rebuild (d=1)` : `Stateless rebuild of layers 0..${d - 2} (top cached)`;
+      ramSub = `~2 KiB stack (0 B req; optional ${(topCacheBytes / 1024).toFixed(0)} KiB static top cache)`;
+    }
+
+    return {
+      qs, mode, policy, layers, d, H, label, note,
+      shape4: encodeShape4(layers),
+      sigBytes, verCalls, r1csSparse, epochWords, kgCalls, topCacheBytes,
+      signCalls, signSub, ramBytes, ramSub,
+      u1Bits, u12Bits, u1Stateless, u12Stateless, u1Over10, sfPasses, cap50,
+    };
+  }
+
+  function fmtInt(n) { return Math.round(n).toLocaleString("en-US"); }
+  function fmtShort(n) {
+    if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + "k";
+    return String(Math.round(n));
+  }
+  function fmtRam(b) {
+    if (b >= 1048576) return (b / 1048576).toFixed(1) + " MiB";
+    if (b >= 1024) return (b / 1024).toFixed(0) + " KiB";
+    return b + " B";
+  }
+
+  // === 2. Quantization boundaries (exact cliff finder for current mode + policy) ===
+  function findNeighbors(qs, mode, policy) {
+    const cur = selectProfile(qs, mode, policy);
+    const curSigKey = `${cur.H}:${cur.d}`;
+    // Sweep log10(q_s) in fine steps to locate exact previous/next H-step and d-cliff
+    const pts = [];
+    for (let i = 0; i <= 360; i++) {
+      const e = 2 + (9 * i) / 360;
+      const q = Math.pow(10, e);
+      const p = selectProfile(q, mode, policy, false);
+      pts.push({ e, q, p });
+    }
+    let prevH = null, nextH = null, prevD = null, nextD = null;
+    for (const item of pts) {
+      if (item.q < qs * 0.995) {
+        if (`${item.p.H}:${item.p.d}` !== curSigKey) prevH = item;
+        if (item.p.d < cur.d) prevD = item;
+      } else if (item.q > qs * 1.005) {
+        if (!nextH && `${item.p.H}:${item.p.d}` !== curSigKey) nextH = item;
+        if (!nextD && item.p.d > cur.d) nextD = item;
+      }
+    }
+    return { cur, prevH, nextH, prevD, nextD, pts };
+  }
+
+  // === 3. Staircase SVG Chart ===
+  function renderStaircase(cur, mode, policy, metric) {
+    const svg = document.getElementById("staircaseSvg");
+    const W = 640, H = 300, pad = { l: 56, r: 18, t: 18, b: 36 };
+    const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+
+    const sampleMode = (m) => {
+      const arr = [];
+      for (let i = 0; i <= 180; i++) {
+        const e = 2 + (9 * i) / 180;
+        const p = selectProfile(Math.pow(10, e), m, policy, false);
+        let y;
+        if (metric === "sig") y = p.sigBytes;
+        else if (metric === "ver") y = p.verCalls;
+        else if (metric === "sign") y = Math.log10(Math.max(100, p.signCalls));
+        else y = Math.min(160, p.u1Bits);
+        arr.push({ e, y, d: p.d, H: p.H, p });
+      }
+      return arr;
+    };
+    const defArr = sampleMode("default");
+    const cchArr = sampleMode("cached");
+    const allY = defArr.concat(cchArr).map(o => o.y);
+    let yMin = Math.min(...allY), yMax = Math.max(...allY);
+    if (metric === "sec") { yMin = Math.min(70, yMin - 4); yMax = Math.max(145, yMax + 4); }
+    else { const sp = Math.max(1, yMax - yMin); yMin = Math.max(0, yMin - sp * 0.08); yMax += sp * 0.08; }
+
+    const sx = (e) => pad.l + ((e - 2) / 9) * iw;
+    const sy = (y) => pad.t + ih - ((y - yMin) / (yMax - yMin)) * ih;
+
+    let out = `<rect x="0" y="0" width="${W}" height="${H}" rx="10" fill="#0b1220"/>`;
+    // Grid lines Y
+    for (let i = 0; i <= 4; i++) {
+      const yv = yMin + ((yMax - yMin) * i) / 4;
+      const py = sy(yv);
+      out += `<line x1="${pad.l}" y1="${py}" x2="${W - pad.r}" y2="${py}" stroke="#1d2b44" stroke-dasharray="3 3"/>`;
+      const lbl = metric === "sign" ? `10^${yv.toFixed(1)}` : metric === "sec" ? `${yv.toFixed(0)}b` : fmtInt(yv);
+      out += `<text x="${pad.l - 7}" y="${py + 4}" text-anchor="end" fill="#7f93b0" font-size="10" font-family="monospace">${lbl}</text>`;
+    }
+    // 128-bit reference line
+    if (metric === "sec") {
+      const y128 = sy(128);
+      out += `<line x1="${pad.l}" y1="${y128}" x2="${W - pad.r}" y2="${y128}" stroke="#34d399" stroke-width="1.3" stroke-dasharray="6 4"/>`;
+      out += `<text x="${W - pad.r - 4}" y="${y128 - 4}" text-anchor="end" fill="#34d399" font-size="10" font-family="monospace">128.0 b target</text>`;
+    }
+    // X axis decades 10^2 .. 10^11
+    for (let e = 2; e <= 11; e++) {
+      const px = sx(e);
+      out += `<line x1="${px}" y1="${pad.t}" x2="${px}" y2="${H - pad.b}" stroke="#18243a"/>`;
+      out += `<text x="${px}" y="${H - 14}" text-anchor="middle" fill="#8ca0be" font-size="10" font-family="monospace">10^${e}</text>`;
+    }
+    // Highlight layer-count cliffs (d changes) for active mode
+    const activeArr = mode === "cached" ? cchArr : defArr;
+    for (let i = 1; i < activeArr.length; i++) {
+      if (activeArr[i].d !== activeArr[i - 1].d) {
+        const px = sx(activeArr[i].e);
+        out += `<line x1="${px}" y1="${pad.t}" x2="${px}" y2="${H - pad.b}" stroke="#fbbf24" stroke-opacity="0.55" stroke-dasharray="4 3"/>`;
+        out += `<text x="${px + 3}" y="${pad.t + 12}" fill="#fbbf24" font-size="9.5" font-family="monospace">d=${activeArr[i].d}</text>`;
+      }
+    }
+    const toPath = (arr) => arr.map((pt, i) => `${i === 0 ? "M" : "L"}${sx(pt.e).toFixed(1)},${sy(pt.y).toFixed(1)}`).join(" ");
+    out += `<path d="${toPath(defArr)}" fill="none" stroke="#38bdf8" stroke-width="${mode === "default" ? 2.8 : 1.5}" stroke-opacity="${mode === "default" ? 1 : 0.45}"/>`;
+    out += `<path d="${toPath(cchArr)}" fill="none" stroke="#34d399" stroke-width="${mode === "cached" ? 2.8 : 1.5}" stroke-opacity="${mode === "cached" ? 1 : 0.45}"/>`;
+
+    // Current budget cursor
+    const curE = Math.log10(cur.qs);
+    const cx = sx(curE);
+    const cy = sy(metric === "sig" ? cur.sigBytes : metric === "ver" ? cur.verCalls : metric === "sign" ? Math.log10(Math.max(100, cur.signCalls)) : Math.min(160, cur.u1Bits));
+    const col = mode === "cached" ? "#34d399" : "#38bdf8";
+    out += `<line x1="${cx}" y1="${pad.t}" x2="${cx}" y2="${H - pad.b}" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.2"/>`;
+    out += `<circle cx="${cx}" cy="${cy}" r="5.5" fill="${col}" stroke="#fff" stroke-width="2"/>`;
+
+    // Legend
+    out += `<rect x="${pad.l + 8}" y="${pad.t + 6}" width="10" height="3" fill="#38bdf8"/>`;
+    out += `<text x="${pad.l + 22}" y="${pad.t + 11}" fill="#cfe8ff" font-size="10">Default (Stateless)</text>`;
+    out += `<rect x="${pad.l + 132}" y="${pad.t + 6}" width="10" height="3" fill="#34d399"/>`;
+    out += `<text x="${pad.l + 146}" y="${pad.t + 11}" fill="#c6f6d5" font-size="10">Cached-Subtree (+SF)</text>`;
+    svg.innerHTML = out;
+  }
+
+  // === 4. Hypertree & FORS Architecture SVG ===
+  function renderTree(p) {
+    const svg = document.getElementById("treeSvg");
+    const W = 540, Hsvg = 385;
+    let out = `<rect x="0" y="0" width="${W}" height="${Hsvg}" rx="10" fill="#0b1220"/>`;
+
+    // VK header pill
+    out += `<rect x="135" y="10" width="270" height="30" rx="8" fill="#162642" stroke="#38bdf8" stroke-width="1.2"/>`;
+    out += `<text x="270" y="29" text-anchor="middle" fill="#e5edf8" font-size="11.5" font-family="monospace" font-weight="700">VK (52 B): P[32] || root[16] || ${p.shape4}</text>`;
+
+    // Hypertree layers from top (d-1) down to 0
+    const topY = 54, botY = 264;
+    const nL = p.d;
+    const slotH = (botY - topY) / nL;
+    for (let idx = 0; idx < nL; idx++) {
+      const layerNum = nL - 1 - idx; // d-1 at top, 0 at bottom
+      const hl = p.layers[layerNum];
+      const y = topY + idx * slotH;
+      const boxH = Math.min(46, slotH - 12);
+      const isTop = layerNum === nL - 1;
+      const isCachedL0 = (p.mode === "cached" && layerNum === 0 && (nL > 1 || nL === 1));
+      const stroke = isCachedL0 ? "#34d399" : isTop ? "#38bdf8" : "#64748b";
+      const fill = isCachedL0 ? "rgba(52,211,153,0.12)" : isTop ? "rgba(56,189,248,0.10)" : "#121d31";
+
+      // Connector arrow from above
+      out += `<line x1="270" y1="${y - 11}" x2="270" y2="${y}" stroke="${stroke}" stroke-width="1.5"/>`;
+
+      // Layer box
+      out += `<rect x="28" y="${y}" width="484" height="${boxH}" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="1.4"/>`;
+      // Mini triangle icon for binary Merkle tree
+      const tx = 52, ty = y + 7, th = boxH - 14;
+      out += `<polygon points="${tx},${ty} ${tx - 15},${ty + th} ${tx + 15},${ty + th}" fill="none" stroke="${stroke}" stroke-width="1.4"/>`;
+      out += `<line x1="${tx}" y1="${ty}" x2="${tx + 5}" y2="${ty + th}" stroke="#fbbf24" stroke-width="1.4"/>`;
+
+      const leaves = Math.pow(2, hl);
+      const role = isCachedL0
+        ? (nL === 1 ? `RAM Cache + SlotFilter (${fmtRam(Math.pow(2, hl + 1) * 16)})` : `Cached-Subtree + SlotFilter (${fmtRam(Math.pow(2, hl + 1) * 16)} RAM)`)
+        : isTop
+          ? `Static Top Tree (${fmtRam(Math.pow(2, hl + 1) * 16)} optional)`
+          : `Rebuilt statelessly on Sign (${fmtShort(310 * leaves)} calls)`;
+      out += `<text x="80" y="${y + 18}" fill="#fff" font-size="11.5" font-weight="700" font-family="monospace">Layer ${layerNum}: height h${layerNum} = ${hl}  (${fmtInt(leaves)} leaves)</text>`;
+      out += `<text x="80" y="${y + 33}" fill="${isCachedL0 ? "#6ee7b7" : "#93a4be"}" font-size="10.2">${role} · auth ${hl * 16} B · WOTS-MT (64→QuadFold64: 1,024 B)</text>`;
+    }
+
+    // FORS 16 x 2^8 4-ary Forest box
+    const fy = 278;
+    out += `<line x1="270" y1="${botY - 6}" x2="270" y2="${fy}" stroke="#a78bfa" stroke-width="1.6"/>`;
+    out += `<rect x="28" y="${fy}" width="484" height="58" rx="9" fill="rgba(167,139,250,0.10)" stroke="#a78bfa" stroke-width="1.4"/>`;
+    out += `<text x="44" y="${fy + 18}" fill="#fff" font-size="11.5" font-weight="700" font-family="monospace">4-ary FORS Forest: 16 trees × 2⁸ leaves (4 levels) → QuadFold16 (5 calls)</text>`;
+    out += `<text x="44" y="${fy + 33}" fill="#c4b5fd" font-size="10">3,328 B global level-major · XOR-ordered siblings · ${fmtInt(Math.pow(2, p.H))} total FORS slots (2^${p.H})</text>`;
+    // Draw 16 tiny 4-ary tree glyphs
+    for (let t = 0; t < 16; t++) {
+      const gx = 48 + t * 28.5;
+      out += `<polygon points="${gx + 7},${fy + 39} ${gx},${fy + 51} ${gx + 14},${fy + 51}" fill="rgba(167,139,250,0.3)" stroke="#a78bfa" stroke-width="0.9"/>`;
+    }
+
+    // H_MSG bar at bottom
+    const my = 348;
+    out += `<line x1="270" y1="${fy + 58}" x2="270" y2="${my}" stroke="#93a4be" stroke-width="1.4"/>`;
+    out += `<rect x="70" y="${my}" width="400" height="27" rx="7" fill="#131f35" stroke="#475569" stroke-width="1.1"/>`;
+    out += `<text x="270" y="${my + 17}" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-family="monospace">H_MSG(P, R[32], ctxFrame(ctx, M)) → (x₀..x₁₅, J ∈ [0, 2^${p.H}))</text>`;
+    svg.innerHTML = out;
+  }
+
+  // === 5. Proportional Wire-Format Bar ===
+  function renderWire(p) {
+    const segs = [
+      { name: "R", bytes: 32, color: "#fbbf24" },
+      { name: "FORS (16×208)", bytes: 3328, color: "#a78bfa" },
+    ];
+    const wCols = ["#38bdf8", "#34d399", "#60a5fa", "#2dd4bf"];
+    const aCols = ["#0284c7", "#059669", "#2563eb", "#0d9488"];
+    for (let l = 0; l < p.d; l++) {
+      segs.push({ name: `L${l} WOTS`, bytes: 1024, color: wCols[l % wCols.length] });
+      segs.push({ name: `L${l} auth`, bytes: 16 * p.layers[l], color: aCols[l % aCols.length] });
+    }
+    const tot = p.sigBytes;
+    document.getElementById("wireBytesLbl").textContent = `${fmtInt(tot)} B total (${(tot / 1024).toFixed(2)} KiB)`;
+    document.getElementById("wireBar").innerHTML = segs.map(s => {
+      const pct = (s.bytes / tot) * 100;
+      return `<div class="wire-seg" style="width:${pct.toFixed(3)}%;background:${s.color}" title="${s.name}: ${s.bytes} B">${pct > 7.5 ? s.name : ""}</div>`;
+    }).join("");
+    document.getElementById("wireLegend").innerHTML = segs.map(s =>
+      `<span><span class="dot" style="background:${s.color}"></span>${s.name}: ${s.bytes}B</span>`
+    ).join("");
+  }
+
+  // === 6. Full UI State & Renderer ===
+  const state = { exp: 9.0, mode: "default", policy: "u1_128_fast", metric: "sig" };
+
+  const slider = document.getElementById("budgetSlider");
+  const presetRow = document.getElementById("presetPills");
+  for (let e = 2; e <= 11; e++) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pill";
+    b.dataset.exp = String(e);
+    b.innerHTML = e === 9 ? `<strong>10<sup>${e}</sup></strong>` : `10<sup>${e}</sup>`;
+    b.addEventListener("click", () => { state.exp = e; slider.value = String(e); render(); });
+    presetRow.appendChild(b);
+  }
+
+  function secClass(bits) { return bits >= 127.99 ? "ok" : bits >= 110 ? "warn" : "bad"; }
+  function deltaFmt(v, unit, invertGood = true) {
+    if (v === 0) return `<span style="color:var(--muted)">±0 ${unit}</span>`;
+    const good = invertGood ? v < 0 : v > 0;
+    const sign = v > 0 ? "+" : "";
+    return `<span class="${good ? "ok" : "warn"}">${sign}${fmtInt(v)} ${unit}</span>`;
+  }
+
+  let cachedNeighbors = null;
+
+  function render() {
+    const qs = Math.round(Math.pow(10, state.exp));
+    const p = selectProfile(qs, state.mode, state.policy);
+    const pDef = selectProfile(qs, "default", state.policy);
+    const pCch = selectProfile(qs, "cached", state.policy);
+
+    // Budget readout
+    document.getElementById("budgetVal").textContent = fmtInt(qs);
+    document.getElementById("budgetPow").textContent = `(10^${state.exp.toFixed(2)} · ≈ 2^${Math.log2(qs).toFixed(2)} signatures)`;
+    document.getElementById("cliffHint").textContent = `${p.label} · H=${p.H}, d=${p.d}`;
+    presetRow.querySelectorAll(".pill").forEach(el => {
+      el.classList.toggle("active", Math.abs(parseFloat(el.dataset.exp) - state.exp) < 0.06);
+    });
+
+    // Mode card highlights
+    document.getElementById("cardDefault").className = "mode-card" + (state.mode === "default" ? " active-default" : "");
+    document.getElementById("cardCached").className = "mode-card" + (state.mode === "cached" ? " active-cached" : "");
+
+    // Side-by-side comparison strip
+    document.getElementById("cmpDefShape").textContent = `[${pDef.layers.join(",")}] (H=${pDef.H})`;
+    document.getElementById("cmpDefStats").innerHTML =
+      `<span>Sig: <b>${fmtInt(pDef.sigBytes)} B</b></span>` +
+      `<span>Ver: <b>${pDef.verCalls}</b></span>` +
+      `<span>Sign: <b>${fmtShort(pDef.signCalls)}</b></span>` +
+      `<span class="${secClass(pDef.u1Bits)}">U=1: <b>${pDef.u1Bits.toFixed(1)} b</b></span>`;
+
+    document.getElementById("cmpCchShape").textContent = `[${pCch.layers.join(",")}] (H=${pCch.H})`;
+    document.getElementById("cmpCchStats").innerHTML =
+      `<span>Sig: <b>${fmtInt(pCch.sigBytes)} B</b></span>` +
+      `<span>Ver: <b>${pCch.verCalls}</b></span>` +
+      `<span>Sign: <b>${fmtShort(pCch.signCalls)}</b></span>` +
+      `<span class="${secClass(pCch.u1Bits)}">U=1: <b>${pCch.u1Bits.toFixed(1)} b</b></span>`;
+
+    const dSig = pCch.sigBytes - pDef.sigBytes;
+    const dVer = pCch.verCalls - pDef.verCalls;
+    const ratioSign = pDef.signCalls / Math.max(1, pCch.signCalls);
+    document.getElementById("cmpDelta").innerHTML =
+      `<div style="color:var(--muted);font-size:0.70rem;margin-bottom:2px">CACHED-SUBTREE DIVIDEND</div>` +
+      `${deltaFmt(dSig, "B")} · ${deltaFmt(dVer, "Ver")}<br>` +
+      `<span class="${ratioSign >= 1 ? "ok" : "warn"}">${ratioSign >= 1 ? ratioSign.toFixed(1) + "× faster Sign" : (1 / ratioSign).toFixed(1) + "× slower Sign"}</span> · ` +
+      `<span style="color:var(--emerald)">RAM ${fmtRam(pCch.ramBytes)}</span>`;
+
+    // KPI Cards
+    const u1El = document.getElementById("kpiU1");
+    u1El.className = "kpi-val " + secClass(p.u1Bits);
+    u1El.textContent = `${p.u1Bits.toFixed(2)} bits`;
+    document.getElementById("kpiU1Sub").textContent = p.mode === "cached"
+      ? `SlotFilter r ≤ ${p.sfPasses} (if RAM wiped: ${p.u1Stateless.toFixed(1)} b stateless)`
+      : `10× overrun (${fmtShort(qs * 10)}): ${p.u1Over10.toFixed(1)} b`;
+
+    const u12El = document.getElementById("kpiU12");
+    u12El.className = "kpi-val " + secClass(p.u12Bits);
+    u12El.textContent = `${p.u12Bits.toFixed(2)} bits`;
+    document.getElementById("kpiU12Sub").textContent = p.mode === "cached"
+      ? `Deterministic r ≤ ${p.sfPasses} across all 10¹² users (50% cap ${fmtShort(p.cap50)})`
+      : `Exact Multinomial NA across 10¹² keys (stateless)`;
+
+    document.getElementById("kpiSig").textContent = `${fmtInt(p.sigBytes)} B`;
+    document.getElementById("kpiSigSub").innerHTML = `<code>${p.shape4}</code> · ${p.d} layer${p.d > 1 ? "s" : ""} <code>[${p.layers.join(",")}]</code>`;
+
+    document.getElementById("kpiVer").textContent = `${p.verCalls} calls`;
+    document.getElementById("kpiVerSub").textContent = `Sparse R1CS ~${(p.r1csSparse / 1e6).toFixed(2)}M · Epoch ${(p.epochWords / 1000).toFixed(1)}k w64`;
+
+    document.getElementById("kpiSign").textContent = fmtShort(p.signCalls) + " calls";
+    document.getElementById("kpiSignSub").textContent = p.signSub;
+
+    document.getElementById("kpiRam").textContent = fmtRam(p.ramBytes);
+    document.getElementById("kpiRamSub").textContent = `KeyGen ${fmtShort(p.kgCalls)} · ${p.ramSub}`;
+
+    // Quantization neighbors
+    cachedNeighbors = findNeighbors(qs, state.mode, state.policy);
+    document.getElementById("btnPrevH").disabled = !cachedNeighbors.prevH;
+    document.getElementById("btnNextH").disabled = !cachedNeighbors.nextH;
+    document.getElementById("btnPrevD").disabled = !cachedNeighbors.prevD;
+    document.getElementById("btnNextD").disabled = !cachedNeighbors.nextD;
+
+    const fmtNbr = (title, item) => {
+      if (!item) return `<h4>${title}</h4><div class="mono">Already at boundary of 10²–10¹¹ range.</div>`;
+      const np = item.p;
+      return `<h4><span>${title}</span><span class="badge b-info">[${np.layers.join(",")}] (H=${np.H}, d=${np.d})</span></h4>` +
+        `<div class="mono">Budget ≈ ${fmtShort(item.q)} (10^${item.e.toFixed(2)}) · ` +
+        `${deltaFmt(np.sigBytes - p.sigBytes, "B")} · ${deltaFmt(np.verCalls - p.verCalls, "Ver")} · ` +
+        `Sign ${fmtShort(np.signCalls)} · U=1 ${np.u1Bits.toFixed(1)}b</div>`;
+    };
+    document.getElementById("nbrDown").innerHTML = fmtNbr("← One Quantization Step Lower", cachedNeighbors.prevH);
+    document.getElementById("nbrUp").innerHTML = fmtNbr("One Quantization Step Higher →", cachedNeighbors.nextH);
+
+    // Callout explaining current policy
+    const callout = document.getElementById("policyCallout");
+    if (state.policy === "spec_appA" && p.u1Bits < 128) {
+      callout.className = "callout warn-box";
+      callout.innerHTML = `<strong>Spec comparison notice:</strong> Current <code>${p.label}</code> (${p.note}) gives <strong>${p.u1Bits.toFixed(2)} b</strong> single-user at q<sub>s</sub> = ${fmtShort(qs)}. Switch to <em>≥ 128 b Single-User</em> above to see the exact shape needed to hold ≥ 128.00 b without SlotFilter (or switch Control 2 to <strong>Cached-Subtree</strong>!).`;
+    } else if (state.mode === "cached") {
+      callout.className = "callout";
+      callout.innerHTML = `<strong>Cached-Subtree active:</strong> Because <code>SlotFilter</code> holds r ≤ ${p.sfPasses}, H only needs <code>⌈log₂(2·q<sub>s</sub>)⌉ = ${p.H}</code> (7 bits shorter than stateless!) and collapses the bottom trees into one cached layer-0 subtree (${fmtRam(p.ramBytes)} volatile RAM, 0 B disk).`;
+    } else {
+      callout.className = "callout";
+      callout.innerHTML = `<strong>Default (Stateless) active:</strong> With <code>SlotFilter OFF</code>, holding ≥ 128 b single-user requires <code>λ = q<sub>s</sub>/2<sup>H</sup> ≤ 2<sup>−7.96</sup></code> → <code>H = ${p.H}</code>. Notice the yellow vertical layer cliffs (<code>d = 1→2→3→4</code>) where signature size jumps by <strong>+1,024 B</strong> and Verify jumps by <strong>+110 calls</strong>.`;
+    }
+
+    document.getElementById("structTag").textContent = `${p.label} · H=${p.H}, d=${p.d}`;
+    renderStaircase(p, state.mode, state.policy, state.metric);
+    renderTree(p);
+    renderWire(p);
+  }
+
+  // Event listeners
+  slider.addEventListener("input", () => { state.exp = parseFloat(slider.value); render(); });
+  document.getElementById("cardDefault").addEventListener("click", () => { state.mode = "default"; render(); });
+  document.getElementById("cardCached").addEventListener("click", () => { state.mode = "cached"; render(); });
+  document.querySelectorAll("[data-policy]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.policy = btn.dataset.policy;
+      document.querySelectorAll("[data-policy]").forEach(b => b.classList.toggle("active", b === btn));
+      render();
+    });
+  });
+  document.querySelectorAll("[data-metric]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.metric = btn.dataset.metric;
+      document.querySelectorAll("[data-metric]").forEach(b => b.classList.toggle("active", b === btn));
+      render();
+    });
+  });
+  const jumpTo = (item) => { if (!item) return; state.exp = item.e; slider.value = item.e.toFixed(2); render(); };
+  document.getElementById("btnPrevH").addEventListener("click", () => jumpTo(cachedNeighbors && cachedNeighbors.prevH));
+  document.getElementById("btnNextH").addEventListener("click", () => jumpTo(cachedNeighbors && cachedNeighbors.nextH));
+  document.getElementById("btnPrevD").addEventListener("click", () => jumpTo(cachedNeighbors && cachedNeighbors.prevD));
+  document.getElementById("btnNextD").addEventListener("click", () => jumpTo(cachedNeighbors && cachedNeighbors.nextD));
+  document.getElementById("staircaseSvg").addEventListener("click", (ev) => {
+    const rect = ev.currentTarget.getBoundingClientRect();
+    const xRel = ((ev.clientX - rect.left) / rect.width) * 640;
+    const e = Math.min(11, Math.max(2, 2 + ((xRel - 56) / (640 - 56 - 18)) * 9));
+    state.exp = e; slider.value = e.toFixed(2); render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
