@@ -230,8 +230,8 @@
         <button id="btnInfoP" class="ibtn" type="button" aria-pressed="false" title="Toggle persistent-storage info">ⓘ</button>
       </span>
       <div class="seg">
-        <button id="btnTrue" class="on-t" type="button">Persistent</button>
-        <button id="btnFalse" type="button">Volatile</button>
+        <button id="btnTrue" type="button">Persistent</button>
+        <button id="btnFalse" class="on-f" type="button">Volatile</button>
       </div>
     </div>
     <div class="cbudget">
@@ -252,8 +252,8 @@
       <thead>
         <tr>
           <th><span class="vktag">VK 24 B</span></th>
-          <th class="col-t act" id="hdT">● Persistent</th>
-          <th class="col-f" id="hdF">● Volatile</th>
+          <th class="col-t" id="hdT">● Persistent</th>
+          <th class="col-f act" id="hdF">● Volatile</th>
         </tr>
       </thead>
       <tbody id="tbody"></tbody>
@@ -515,7 +515,7 @@
   const bfSpan = (bits) => `<span class="bf-tip" tabindex="0" data-tip="${escAttr(bfTip(bits))}">${bits.toFixed(1)} b</span>`;
 
   const state = {
-    step: 60, persist: true,
+    step: 60, persist: false,
     metrics: { sig: true, ew64: true, m6s: false, m6v: false, m33s: false, m33v: false, cap: false },
     showPersist: false, showBudget: false,
     opsMant: 2.44, opsExp: 18, nreM: 0, U: 1e12, testBits: 88,
