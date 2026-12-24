@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index 05f51dd..26e5379 100644
+index 05f51dd..24ef47f 100644
 --- a/README.md
 +++ b/README.md
 @@ -2,15 +2,15 @@
@@ -7,7 +7,7 @@ index 05f51dd..26e5379 100644
  *Zooko Wilcox (Shielded Labs) with extensive use of AI*
  
 -**SLINCS** is a framework for stateless post-quantum signatures; **BLINCS** instantiates it with keyed BLAKE3 (48-byte verifying keys, 6,656-byte signatures, 560 compressions to verify a 0–64 B message, and 10^9 signatures per key). The security target is MU-EUF-CMA across 10^15 keys, checked in Lean 4 and HOL Light. See the [BLINCS web portal](https://servil-software-factory.github.io/blincs-paper/) and [the Rust implementation](https://github.com/servil-software-factory/blincs).
-+**SLINCS** is a framework for stateless post-quantum signatures; **BLINCS** instantiates it with unmodified stock keyed BLAKE3 (Option 3 + SME2-Contiguous Design X: 24-byte verifying keys / 39-char Base32, single binary FORS $F_2(11 \times 2^{12})$ + `Fold11`, 21-call `QuadFold64`, 3-call `Hedged-1-NMAC`, and a unified verifier serving both **Volatile** `[10,10,14]` — 5,972 B signatures, 515 compressions to verify, 1.14 B budget — and **Persistent** `[18,13]` — 4,900 B signatures, 402 compressions to verify, 1.61 B budget, plus custom `shape4` up to $H \le 46$ / 52.8 T signatures). The black-box `MU-EUF-CMA` reduction (`v2.5` baseline) is checked in Lean 4 and HOL Light, with Option 3 + Design X wire/tweak/Fold11 invariants and Volatile-only Rust+NEON executable proofs checked in Lean 4.36.0 + `leanchecker` + Z3. See the [BLINCS web portal](https://servil-software-factory.github.io/blincs-paper/) and [the Rust implementation](https://github.com/servil-software-factory/blincs).
++**SLINCS** is a framework for stateless post-quantum signatures; **BLINCS** instantiates it with unmodified stock keyed BLAKE3 (24-byte verifying keys / 39-char Base32, single binary FORS $F_2(11 \times 2^{12})$ + `Fold11`, 21-call `QuadFold64`, 3-call `Hedged-1-NMAC`, and a unified verifier serving both **Volatile** `[10,10,14]` — 5,972 B signatures, 515 compressions to verify, 1.14 B budget — and **Persistent** `[18,13]` — 4,900 B signatures, 402 compressions to verify, 1.61 B budget, plus custom `shape4` up to $H \le 46$ / 52.8 T signatures). The black-box `MU-EUF-CMA` reduction (`v2.5` baseline) is checked in Lean 4 and HOL Light, with BLINCS wire/tweak/Fold11 invariants and Volatile-only Rust+NEON executable proofs checked in Lean 4.36.0 + `leanchecker` + Z3. See the [BLINCS web portal](https://servil-software-factory.github.io/blincs-paper/) and [the Rust implementation](https://github.com/servil-software-factory/blincs).
  
 -## Documents
 +## Supported Set of Documents
@@ -17,7 +17,7 @@ index 05f51dd..26e5379 100644
  - [SLINCS: Stateless Digital Signatures from Symmetric Primitives](BLINCS_SECURITY_REDUCTION.pdf) · [LaTeX](BLINCS_SECURITY_REDUCTION.tex) · [Lean 4 & HOL Light proofs](lean/README.md)
  - [BLINCS in Context: Post-Quantum Signature Trade-Offs](BLINCS_COMPARISON.pdf) · [LaTeX](BLINCS_COMPARISON.tex)
 -- [BLINCS White-Box Cryptanalysis](https://github.com/devonjonte/blincs-paper/blob/e51e378/BLINCS_WHITEBOX.pdf) · [Primitive Headroom Chart](https://servil-software-factory.github.io/blincs-paper/margins.html)
-+- [BLINCS White-Box Cryptanalysis (v4.0, Option 3 + Design X, 15-row invocation map)](https://devonjonte.github.io/blincs-paper/BLINCS_WHITEBOX.pdf) · [Primitive Headroom Chart](https://servil-software-factory.github.io/blincs-paper/margins.html) · [15-Family SLINCS Sufficiency](https://devonjonte.github.io/blincs-paper/slincs-sufficiency.html)
++- [BLINCS White-Box Cryptanalysis (v4.0, BLINCS, 15-row invocation map)](https://devonjonte.github.io/blincs-paper/BLINCS_WHITEBOX.pdf) · [Primitive Headroom Chart](https://servil-software-factory.github.io/blincs-paper/margins.html) · [15-Family SLINCS Sufficiency](https://devonjonte.github.io/blincs-paper/slincs-sufficiency.html)
  
  ## Reproduce the checks
  
@@ -36,7 +36,7 @@ index 05f51dd..26e5379 100644
  )
  ```
 diff --git a/docs/index.html b/docs/index.html
-index b7ad242..0cf5f78 100644
+index b7ad242..f7a481d 100644
 --- a/docs/index.html
 +++ b/docs/index.html
 @@ -665,7 +665,7 @@
@@ -62,7 +62,7 @@ index b7ad242..0cf5f78 100644
            <summary>For cryptographers: exact proof terms and reduction properties</summary>
            <div class="details-body">
 -            Theorem&nbsp;1 in <a href="BLINCS_SECURITY_REDUCTION.pdf"><code>BLINCS_SECURITY_REDUCTION.pdf</code></a> gives nine straight-line reductions bounding the probability of a multi-user existential forgery (<code>MU-EUF-CMA</code>) under the following primitive assumptions, for up to 10<sup>9</sup> signatures per key across 10<sup>15</sup> keys over three keyed primitives (<code>&Pi;<sub>PRF</sub></code>, <code>&Pi;<sub>THF</sub></code>, <code>&Pi;<sub>msg</sub></code>):
-+            Theorem&nbsp;1 in <a href="BLINCS_SECURITY_REDUCTION.pdf"><code>BLINCS_SECURITY_REDUCTION.pdf</code></a> gives nine straight-line reductions bounding the probability of a multi-user existential forgery (<code>MU-EUF-CMA</code>) for the <code>v2.5</code> baseline (commit <code>7532a57</code>) and extends it to Option&nbsp;3 + Design&nbsp;X over four primitive roles (<code>&Pi;<sub>PRF</sub></code>, <code>&Pi;<sub>THF</sub></code>, <code>&Pi;<sub>msg</sub></code>, and 24-byte <code>&Pi;<sub>VK</sub></code> under <code>M-SPR</code>):
++            Theorem&nbsp;1 in <a href="BLINCS_SECURITY_REDUCTION.pdf"><code>BLINCS_SECURITY_REDUCTION.pdf</code></a> gives nine straight-line reductions bounding the probability of a multi-user existential forgery (<code>MU-EUF-CMA</code>) for the archival <code>v2.5</code> baseline (commit <code>7532a57</code>) and extends it to current BLINCS over four primitive roles (<code>&Pi;<sub>PRF</sub></code>, <code>&Pi;<sub>THF</sub></code>, <code>&Pi;<sub>msg</sub></code>, and 24-byte <code>&Pi;<sub>VK</sub></code> under <code>M-SPR</code>):
              <ul>
 -              <li>multi-user pseudorandomness (<code>PRF<sub>S</sub></code>, <code>PRF<sub>msg</sub></code>) for secret derivation and hedged salt keying;</li>
 +              <li>multi-user pseudorandomness (<code>PRF<sub>S</sub></code>, <code>PRF<sub>msg</sub></code>) for secret derivation and 3-call <code>Hedged-1-NMAC</code> salt keying;</li>
@@ -71,7 +71,7 @@ index b7ad242..0cf5f78 100644
 +              <li>two-phase single-block target-collision resistance (<code>SM-TCR</code>), one-stage target-subset resilience (<code>ITSR</code>), and 24-byte verifying-key second-preimage resistance (<code>M-SPR</code>).</li>
              </ul>
 -            Lean&nbsp;4 and HOL&nbsp;Light independently check 32 results covering the classical byte-level probability bound, exact binomial FORS certificates, and worst-user negative association. A companion white-box study analyzes full-round BLAKE3 and reversible-circuit quantum costs.
-+            Lean&nbsp;4 and HOL&nbsp;Light independently check 32 <code>v2.5</code> baseline results covering the classical byte-level probability bound, exact binomial FORS certificates, and worst-user negative association; Option&nbsp;3 + Design&nbsp;X invariants (<code>shape4</code>, <code>Fold11</code>, Design&nbsp;X disjointness across <code>H &le; 46</code>) are checked in standalone Lean&nbsp;4.36.0 + <code>leanchecker</code>. A companion white-box study (v4.0, 15-row invocation map) analyzes full-round BLAKE3 and reversible-circuit quantum costs.
++            Lean&nbsp;4 and HOL&nbsp;Light independently check 32 archival <code>v2.5</code> baseline results covering the classical byte-level probability bound, exact binomial FORS certificates, and worst-user negative association; BLINCS invariants (<code>shape4</code>, <code>Fold11</code>, counter-tweak disjointness across <code>H &le; 46</code>) are checked in standalone Lean&nbsp;4.36.0 + <code>leanchecker</code>. A companion white-box study (v4.0, 15-row invocation map) analyzes full-round BLAKE3 and reversible-circuit quantum costs.
            </div>
          </details>
        </section>
@@ -98,7 +98,7 @@ index b7ad242..0cf5f78 100644
          </div>
          <p class="table-note" style="margin-top:0.65rem">
 -          All Apple&nbsp;M6 numbers are loaded live from <a href="https://servil-software-factory.github.io/bench-sigs/"><code>bench-sigs</code></a> (<span id="m6-dataset-badge">latest canonical dataset</span>; single-core native batch medians across 4 alternating quiet rounds with layout pads 0/512/1024/1536). BLINCS runs a fixed compression count with fixed-work encoding (560 compressions to verify 0&ndash;64&nbsp;B; signing budget q&nbsp;&le;&nbsp;10<sup>9</sup>). Bonsai (Regular) targets q&nbsp;&le;&nbsp;2<sup>21</sup>; leanSPHINCS (single-core <code>Profile::Standard</code>) targets q&nbsp;&le;&nbsp;340,000.
-+          All Apple&nbsp;M6 numbers are loaded live from <a href="https://servil-software-factory.github.io/bench-sigs/"><code>bench-sigs</code></a> (<span id="m6-dataset-badge">latest canonical dataset</span>; single-core native batch medians across 4 alternating quiet rounds with layout pads 0/512/1024/1536). Option&nbsp;3 + Design&nbsp;X BLINCS runs a fixed compression count with fixed-work encoding (515 Verify / 5,972&nbsp;B Volatile <code>[10,10,14]</code> at 1.14&nbsp;B budget; 402 Verify / 4,900&nbsp;B Persistent <code>[18,13]</code> at 1.61&nbsp;B budget; 24&nbsp;B VK). Bonsai (Regular) targets q&nbsp;&le;&nbsp;2<sup>21</sup>; leanSPHINCS (single-core <code>Profile::Standard</code>) targets q&nbsp;&le;&nbsp;340,000.
++          All Apple&nbsp;M6 numbers are loaded live from <a href="https://servil-software-factory.github.io/bench-sigs/"><code>bench-sigs</code></a> (<span id="m6-dataset-badge">latest canonical dataset</span>; single-core native batch medians across 4 alternating quiet rounds with layout pads 0/512/1024/1536). BLINCS runs a fixed compression count with fixed-work encoding (515 Verify / 5,972&nbsp;B Volatile <code>[10,10,14]</code> at 1.14&nbsp;B budget; 402 Verify / 4,900&nbsp;B Persistent <code>[18,13]</code> at 1.61&nbsp;B budget; 24&nbsp;B VK). Bonsai (Regular) targets q&nbsp;&le;&nbsp;2<sup>21</sup>; leanSPHINCS (single-core <code>Profile::Standard</code>) targets q&nbsp;&le;&nbsp;340,000.
          </p>
  
          <p style="margin-top:1rem">
@@ -109,7 +109,7 @@ index b7ad242..0cf5f78 100644
 -                <a href="https://github.com/devonjonte/blincs-paper/blob/e51e378/BLINCS_WHITEBOX.pdf"><strong>BLINCS White-Box Cryptanalysis</strong></a>
 -                <span class="doc-meta">Concrete ARX cryptanalysis of BLAKE3 and physical quantum-circuit cost modeling.</span>
 +                <a href="https://devonjonte.github.io/blincs-paper/BLINCS_WHITEBOX.pdf"><strong>BLINCS White-Box Cryptanalysis (v4.0)</strong></a>
-+                <span class="doc-meta">Option&nbsp;3 + Design&nbsp;X 15-row invocation map, 64-core SAT/DL audit, and physical quantum-circuit cost modeling (PR&nbsp;#167).</span>
++                <span class="doc-meta">BLINCS 15-row invocation map, 64-core SAT/DL audit, and physical quantum-circuit cost modeling (PR&nbsp;#167).</span>
                </li>
              </ul>
            </div>
@@ -118,19 +118,19 @@ index b7ad242..0cf5f78 100644
        var METRICS_URL = "https://servil-software-factory.github.io/bench-sigs/metrics.json";
        var SCHEME_META = [
 -        { id: "blincs", key: "blincs_128", name: "BLINCS", short: "BLINCS", cls: "hash", family: "Hash (BLAKE3)", color: "#1d3c78", assumption: "Hash (BLAKE3, 128-bit)", budget: "q ≤ 10⁹ (1B)", pk: 48, sig: 6656, note: "Fixed compression count (560 verify on 0–64 B, fixed-work encoding); 48 B VK, 6,656 B sig." },
-+        { id: "blincs", key: "blincs_128", name: "BLINCS (Volatile)", short: "BLINCS", cls: "hash", family: "Hash (BLAKE3)", color: "#1d3c78", assumption: "Hash (BLAKE3, 128-bit)", budget: "q ≤ 1.14B (Vol) / 1.61B (Pers)", pk: 24, sig: 5972, note: "Option 3 + Design X: 24 B VK, 5,972 B / 515 Ver (Volatile [10,10,14]) or 4,900 B / 402 Ver (Persistent [18,13])." },
++        { id: "blincs", key: "blincs_128", name: "BLINCS (Volatile)", short: "BLINCS", cls: "hash", family: "Hash (BLAKE3)", color: "#1d3c78", assumption: "Hash (BLAKE3, 128-bit)", budget: "q ≤ 1.14B (Vol) / 1.61B (Pers)", pk: 24, sig: 5972, note: "BLINCS: 24 B VK, 5,972 B / 515 Ver (Volatile [10,10,14]) or 4,900 B / 402 Ver (Persistent [18,13])." },
          { id: "leansphincs", key: "leansphincs", name: "leanSPHINCS", short: "leanSPHINCS", cls: "hash", family: "Hash (Keccak)", color: "#6d28d9", assumption: "Hash (Keccak-256, 143-bit)", budget: "q ≤ 340k (Std) / 32.6M (Auto)", pk: 36, sig: 5646, note: "symbolicsoft/leansphincs-rs (single-core Profile::Standard)." },
          { id: "bonsai", key: "bonsai_regular", name: "Bonsai (Regular)", short: "Bonsai", cls: "hash", family: "Hash (BLAKE2)", color: "#15803d", assumption: "Hash (BLAKE2s/2b, 160-bit*)", budget: "q ≤ 2²¹ Reg / 2²⁸ Cust", pk: 40, sig: 7812, note: "valargroup/bonsai Regular." },
          { id: "slh128s", key: "slh_dsa_sha2_128s", name: "SLH-DSA-128s", short: "SLH-DSA-128s", cls: "hash", family: "Hash (SHA-256)", color: "#0f766e", assumption: "Hash (SHA-256, 128-bit)", budget: "q ≤ 2⁶⁴ (FIPS 205)", pk: 32, sig: 7856, note: "FIPS 205 SHA2-128s (sphincs/sphincsplus)." },
 diff --git a/lean/README.md b/lean/README.md
-index 16392e3..3cead9f 100644
+index 16392e3..b48cc8c 100644
 --- a/lean/README.md
 +++ b/lean/README.md
 @@ -1,14 +1,19 @@
  # Lean 4 and HOL Light Proofs
  
 -Machine-checked formalizations for results **M1–M32** of [`BLINCS_SECURITY_REDUCTION.pdf`](../BLINCS_SECURITY_REDUCTION.pdf) (see *Dual Formal Verification* and *Verification Scope and Trust Boundary* there for theorem statements, audit counts, and verification scope).
-+Machine-checked formalizations for results **M1–M32** of [`BLINCS_SECURITY_REDUCTION.pdf`](../BLINCS_SECURITY_REDUCTION.pdf) (see *Dual Formal Verification* and *Verification Scope and Trust Boundary* there for theorem statements, audit counts, and the explicit `v2.5` vs. Option 3 + Design X proof-scope boundary).
++Machine-checked formalizations for results **M1–M32** of [`BLINCS_SECURITY_REDUCTION.pdf`](../BLINCS_SECURITY_REDUCTION.pdf) (see *Dual Formal Verification* and *Verification Scope and Trust Boundary* there for theorem statements, audit counts, and the explicit `v2.5` vs. BLINCS proof-scope boundary).
  
 -## Entry theorems
 +## Entry theorems (`v2.5` baseline, commit `7532a57`)
@@ -140,9 +140,9 @@ index 16392e3..3cead9f 100644
  
  Each entry theorem bounds the probability of a fresh (message, signature) pair. Every MU-EUF-CMA forgery is such a pair, so the bound applies to MU-EUF-CMA (Remark 2 of the reduction paper).
  
-+## Option 3 + SME2-Contiguous Design X standalone & executable verification
++## BLINCS standalone & executable verification
 +
-+- Standalone Lean 4.36.0 proofs (`BlincsVNext.lean`, verified by external `leanchecker`, zero custom axioms / zero `ofReduceBool`) check the Option 3 `shape4` bijection (`H <= 46`), `Fold11` target-collision extraction, `option3_ehi_shield_ge_31`, `option3_J_bijective`, and pairwise disjointness + injectivity of all 10 Design X domains across $H \le 46$.
++- Standalone Lean 4.36.0 proofs (`BlincsVNext.lean`, verified by external `leanchecker`, zero custom axioms / zero `ofReduceBool`) check the BLINCS `shape4` bijection (`H <= 46`), `Fold11` target-collision extraction, `option3_ehi_shield_ge_31`, `option3_J_bijective`, and pairwise disjointness + injectivity of all 10 BLINCS domains across $H \le 46$.
 +- End-to-end Volatile-only Rust + 15 straight-line ARM64 NEON executable proofs (Charon + Aeneas $\to$ Lean 4.36.0 + `leanchecker` + Z3 5.5.0 direct linked-binary verification + planted Rust/binary negative controls) are staged separately for review.
 +
  ## Reproduce
@@ -153,4 +153,4 @@ index 16392e3..3cead9f 100644
  
  - `Blincs128/`, the Lake project files, and `VerifyKat.lean` are archival; `check_suite.sh` runs the active suite above.
 -- Companion white-box ARX and verifier-model Lean theorems are linked from [`BLINCS_WHITEBOX.pdf`](https://github.com/devonjonte/blincs-paper/blob/e51e378/BLINCS_WHITEBOX.pdf).
-+- Companion white-box ARX and verifier-model Lean theorems are linked from [`BLINCS_WHITEBOX.pdf` (v4.0, Option 3 + Design X)](https://devonjonte.github.io/blincs-paper/BLINCS_WHITEBOX.pdf).
++- Companion white-box ARX and verifier-model Lean theorems are linked from [`BLINCS_WHITEBOX.pdf` (v4.0)](https://devonjonte.github.io/blincs-paper/BLINCS_WHITEBOX.pdf).

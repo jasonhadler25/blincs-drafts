@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SLINCS / BLINCS Paper Suite — Option 3 + Design X Draft Preview</title>
+<title>SLINCS / BLINCS Paper Suite — Staged Preview</title>
 <style>
 :root{--bg:#f8fafc;--card:#ffffff;--ink:#0f172a;--muted:#475569;--border:#cbd5e1;--accent:#0f4c81;--accent-bg:#eff6ff;--ok:#15803d;--ok-bg:#f0fdf4;--add-bg:#dcfce7;--add-ink:#166534;--del-bg:#fee2e2;--del-ink:#991b1b;--hunk-bg:#e0f2fe;--hunk-ink:#075985}
 *{box-sizing:border-box}
@@ -46,7 +46,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 <header>
   <div class="wrap">
-    <h1>SLINCS &amp; BLINCS Paper Suite — Option 3 + Design X Draft Preview</h1>
+    <h1>SLINCS &amp; BLINCS Paper Suite — Staged Preview</h1>
     <p class="sub">Complete 4-paper update diffed against <code>servil-software-factory/blincs-paper:staging</code> @ <code>9860c14</code></p>
     <div class="banner"><strong>Preview Only:</strong> Official <code>blincs-paper</code> branches (<code>main</code> and <code>staging</code>) have <em>not</em> been modified. Review the rendered PDFs and unified TeX diffs below before approving any official PR.</div>
   </div>
@@ -56,7 +56,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   <div class="grid">
     <div class="card">
       <h2>1. Design &amp; Motivation</h2>
-      <p>Updated architecture rationale: unified binary FORS F2(11&times;2<sup>12</sup>) + Fold11, 24&nbsp;B VK, Persistent &amp; Volatile modes, Carry-Forward #1 WAL fallback, Design X tweaks up to H&le;46 (52.8T), and Apple M6 SME2 results.</p>
+      <p>Updated architecture rationale: unified binary FORS F2(11&times;2<sup>12</sup>) + Fold11, 24&nbsp;B VK, Persistent &amp; Volatile modes, Carry-Forward #1 WAL fallback, counter tweaks up to H&le;46 (52.8T), and Apple M6 SME2 results.</p>
       <div class="meta">SLINCS_DESIGN_AND_MOTIVATION.pdf &middot; 200 KiB</div>
       <div class="btns">
         <a class="btn primary" href="SLINCS_DESIGN_AND_MOTIVATION.pdf" target="_blank">Open PDF</a>
@@ -67,7 +67,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
     <div class="card">
       <h2>2. Normative Specification</h2>
-      <p>Locked Option 3 + Design X wire layout (4,900&nbsp;B Persistent / 5,972&nbsp;B Volatile), pure-geometry <code>shape4</code> (<code>ver=1</code>, <code>has_e_hi</code>), SME2-contiguous tweaks, unified 60&nbsp;B <code>K_MSG</code>, upfront verifier checks, and all 6 bit-exact KATs.</p>
+      <p>Normative BLINCS wire layout (4,900&nbsp;B Persistent / 5,972&nbsp;B Volatile), pure-geometry <code>shape4</code> (<code>ver=1</code>, <code>has_e_hi</code>), SME2-contiguous tweaks, unified 60&nbsp;B <code>K_MSG</code>, upfront verifier checks, and all 6 bit-exact KATs.</p>
       <div class="meta">BLINCS_SPEC.pdf &middot; 231 KiB</div>
       <div class="btns">
         <a class="btn primary" href="BLINCS_SPEC.pdf" target="_blank">Open PDF</a>
@@ -89,7 +89,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
     <div class="card">
       <h2>4. Post-Quantum Comparison</h2>
-      <p>Updated scorecard, overrun, MCU, and F<sub>2</sub>-R1CS tables (4.14M uniform / 3.36M sparse), generic Keccak sponge counts, and direct Apple M6 <code>sig-bench-v1</code> Option 3 + Design X benchmarks (6.70&nbsp;&mu;s Verify, sole hash-based All-PQ Pareto contender).</p>
+      <p>Updated scorecard, overrun, MCU, and F<sub>2</sub>-R1CS tables (4.14M uniform / 3.36M sparse), generic Keccak sponge counts, and direct Apple M6 <code>sig-bench-v1</code> BLINCS benchmarks (6.70&nbsp;&mu;s Verify, sole hash-based All-PQ Pareto contender).</p>
       <div class="meta">BLINCS_COMPARISON.pdf &middot; 292 KiB</div>
       <div class="btns">
         <a class="btn primary" href="BLINCS_COMPARISON.pdf" target="_blank">Open PDF</a>
@@ -100,7 +100,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   </div>
 
   <div class="summary">
-    <h3>Locked Option 3 + Design X Metrics Verified Across All 4 Papers</h3>
+    <h3>Canonical BLINCS Metrics Verified Across All 4 Papers</h3>
     <table>
       <thead>
         <tr>
