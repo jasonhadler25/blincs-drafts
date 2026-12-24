@@ -414,9 +414,8 @@
     boxB.classList.toggle("hidden", !state.showBudget);
     boxBoth.classList.toggle("hidden", !(state.showPersist && state.showBudget));
     if (state.showPersist) {
-      const bmBytes = Math.ceil(Math.pow(2, t.layers[0]) / 8);
       document.getElementById("infoTextP").innerHTML =
-        `<b>Persistent storage</b> lazily tracks used slots (<b>${fmtBytes(bmBytes)}</b> active bitmap, 75% fill cap = <b>${fmtQ(t.cap75)}</b> sigs) to probabilistically prefer unused slots. If storage fails, you lose some bits of security, but not catastrophically.`;
+        `<b>Persistent storage</b> is used to optimize signing. If storage fails, you lose some bits of security, but not catastrophically.`;
       document.getElementById("bodyP").innerHTML =
         `<tr><td>Storage fails</td><td class="${ct} ${sCls(t.pFail)}">${t.pFail.toFixed(1)} b</td><td class="${cf} ${sCls(f.pFail)}">${f.pFail.toFixed(1)} b</td></tr>`;
     }
