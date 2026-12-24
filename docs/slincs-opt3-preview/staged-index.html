@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BLINCS — Conservative Hash-Based Post-Quantum Signatures</title>
+  <meta name="description" content="BLINCS is a stateless, hash-based post-quantum signature scheme resting on a single cryptographic hash compression function, backed by 50 years of open cryptanalysis of unstructured primitives and direct standard-model proofs." />
+  <style>
+    :root {
+      --bg: #fcfbf8;
+      --paper: #ffffff;
+      --tint: #f3f0e8;
+      --ink: #1b1e23;
+      --body: #2c313b;
+      --muted: #565d6a;
+      --rule: #e4dfd5;
+      --accent: #1d3c78;
+      --accent-dark: #142a56;
+      --accent-soft: #eef3fb;
+      --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--body);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.64;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(29, 60, 120, 0.32);
+      text-underline-offset: 2.5px;
+    }
+    a:hover { text-decoration-color: var(--accent); }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.86em;
+      background: var(--tint);
+      padding: 0.08em 0.34em;
+      border-radius: 3px;
+      color: var(--ink);
+    }
+
+    /* Top bar */
+    .topbar {
+      border-bottom: 1px solid var(--rule);
+      background: var(--bg);
+    }
+    .topbar-inner {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 0.6rem;
+      white-space: nowrap;
+    }
+    .brand-name {
+      font-family: var(--serif);
+      font-size: 1.24rem;
+      font-weight: 700;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .brand-sl {
+      align-self: center;
+      line-height: 0;
+      margin-left: -2px;
+      padding-right: 0.85rem;
+      margin-right: 0.25rem;
+      border-right: 1px solid var(--rule);
+    }
+    .brand-sl img { display: block; height: 30px; width: auto; }
+    .top-links {
+      display: flex;
+      gap: 1.1rem;
+      font-size: 0.87rem;
+      white-space: nowrap;
+    }
+    .top-links a { color: var(--muted); text-decoration: none; }
+    .top-links a:hover { color: var(--accent); text-decoration: underline; }
+
+    /* Page layout: sticky left TOC + readable content column */
+    .shell {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 4rem;
+      display: grid;
+      grid-template-columns: 176px minmax(0, 760px);
+      gap: 3rem;
+      align-items: start;
+    }
+
+    aside.toc {
+      position: sticky;
+      top: 1.75rem;
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+    .toc-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 0.55rem;
+    }
+    aside.toc ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-left: 1.5px solid var(--rule);
+    }
+    aside.toc li { margin: 0; }
+    aside.toc a {
+      display: block;
+      padding: 0.3rem 0 0.3rem 0.85rem;
+      color: var(--muted);
+      text-decoration: none;
+    }
+    aside.toc a:hover {
+      color: var(--accent);
+      border-left: 1.5px solid var(--accent);
+      margin-left: -1.5px;
+    }
+
+    /* Mobile jump nav */
+    .mobile-toc {
+      display: none;
+      margin: 0 0 1.35rem;
+      padding: 0 1rem 0.65rem 0;
+      border-bottom: 1px solid var(--rule);
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+      font-size: 0.85rem;
+    }
+    .mobile-toc::-webkit-scrollbar { display: none; }
+    .mobile-toc a {
+      display: inline-block;
+      margin-right: 1rem;
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .mobile-toc a:hover { color: var(--accent); }
+
+    /* Typography */
+    article { min-width: 0; }
+    h1 {
+      font-family: var(--serif);
+      font-size: clamp(2.1rem, 4.2vw, 2.85rem);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin: 0 0 0.5rem;
+    }
+    .hero-sub {
+      font-family: var(--serif);
+      font-size: 1.22rem;
+      line-height: 1.44;
+      color: var(--ink);
+      margin: 0 0 0.75rem;
+      max-width: 58ch;
+    }
+    .hero-lead {
+      font-size: 0.99rem;
+      color: var(--body);
+      margin: 0 0 1.25rem;
+      max-width: 64ch;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.6rem;
+      max-width: 500px;
+      margin: 0 0 1.45rem;
+    }
+    @media (max-width: 480px) {
+      .actions { grid-template-columns: 1fr; }
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.54rem 0.95rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      color: var(--ink);
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); color: #ffffff; }
+
+    details.inline-details {
+      margin-top: 0.55rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    details.inline-details summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: inherit;
+    }
+    details.inline-details .details-body {
+      margin-top: 0.45rem;
+      padding-left: 0.85rem;
+      border-left: 2px solid var(--rule);
+      line-height: 1.55;
+    }
+
+    /* Sections */
+    section {
+      padding: 2rem 0 0;
+      margin-top: 2rem;
+      border-top: 1px solid var(--rule);
+    }
+    section.first-sec {
+      padding-top: 0;
+      margin-top: 0;
+      border-top: none;
+    }
+    h2 {
+      font-family: var(--serif);
+      font-size: 1.6rem;
+      line-height: 1.22;
+      color: var(--ink);
+      margin: 0 0 0.7rem;
+      letter-spacing: -0.01em;
+    }
+    h3 {
+      font-size: 1.04rem;
+      line-height: 1.32;
+      color: var(--ink);
+      margin: 1.6rem 0 0.4rem;
+      font-weight: 700;
+    }
+    p { margin: 0 0 0.9rem; }
+    ul { margin: 0.4rem 0 1rem; padding-left: 1.25rem; }
+    li { margin-bottom: 0.45rem; }
+    li:last-child { margin-bottom: 0; }
+
+    /* At a glance box */
+    .summary-box {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 7px;
+      padding: 1.05rem 1.2rem;
+      margin: 0 0 1.8rem;
+    }
+    .summary-box h2 {
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--accent);
+      margin: 0 0 0.65rem;
+    }
+    .summary-box ul { margin: 0; }
+    .summary-box li { font-size: 0.93rem; margin-bottom: 0.42rem; }
+
+    /* 2D Pareto plots */
+    .pareto-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.9rem;
+      margin: 1.1rem 0 0.45rem;
+    }
+    .pareto-card {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: 0.65rem 0.65rem 0.45rem;
+      position: relative;
+    }
+    .pareto-card .pt { cursor: pointer; outline: none; }
+    .pareto-card .pt .dot { transition: stroke-width 0.12s ease, filter 0.12s ease; }
+    .pareto-card .pt:hover .dot,
+    .pareto-card .pt:focus .dot {
+      stroke-width: 2.6;
+      filter: drop-shadow(0 0 3px rgba(27, 30, 35, 0.35));
+    }
+    .pareto-tip {
+      position: fixed;
+      z-index: 50;
+      pointer-events: none;
+      background: #1b1e23;
+      color: #fcfbf8;
+      border-radius: 6px;
+      padding: 0.42rem 0.62rem;
+      font-size: 0.79rem;
+      line-height: 1.4;
+      box-shadow: 0 6px 18px rgba(27, 30, 35, 0.22);
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.1s ease;
+    }
+    .pareto-tip.show { opacity: 1; }
+    .pareto-tip strong { display: block; font-size: 0.82rem; margin-bottom: 0.1rem; }
+    .pareto-tip .tip-row {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: #d8dee9;
+    }
+    .pareto-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 1.15rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin: 0 0 1.25rem;
+    }
+
+    /* Compact Public-Key Chip Strip + 3x3 Small Multiples */
+    .pk-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem 0.45rem;
+      margin: 0.7rem 0 0.7rem;
+      font-size: 0.78rem;
+    }
+    .pk-strip-lbl {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-right: 0.15rem;
+    }
+    .pk-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+      padding: 0.22rem 0.5rem;
+      border-radius: 999px;
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.76rem;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: opacity 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+    .pk-chip:hover, .pk-chip:focus, .pk-chip.is-active {
+      background: #f3f0e8;
+      border-color: var(--accent);
+      outline: none;
+    }
+    .pk-chip-hl {
+      border-color: rgba(29, 60, 120, 0.38);
+      background: rgba(29, 60, 120, 0.045);
+    }
+    .pk-chip-hl .pk-chip-name { font-weight: 700; color: var(--accent); }
+    .pk-chip-name { font-weight: 600; white-space: nowrap; }
+    .pk-chip-pk {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .sm-matrix {
+      margin: 0.25rem 0 0.55rem;
+    }
+    .sm-row-head {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 0.75rem 0 0.32rem;
+      font-size: 0.86rem;
+    }
+    .sm-row-head:first-child { margin-top: 0; }
+    .sm-row-head strong { color: var(--ink); }
+    .sm-row-head span { font-size: 0.78rem; color: var(--muted); }
+    .sm-row {
+      display: grid;
+      grid-template-columns: 304fr 276fr 276fr;
+      gap: 0.55rem;
+    }
+    .sm-cell {
+      padding: 0.48rem 0.42rem 0.35rem;
+    }
+    .sm-cell .pt, .sm-cell .pt-lbl {
+      transition: opacity 0.12s ease;
+    }
+    #tradeoffs.brushing .pk-chip:not(.is-active) {
+      opacity: 0.52;
+    }
+    #tradeoffs.brushing .sm-cell .pt:not(.is-active),
+    #tradeoffs.brushing .sm-cell .pt-lbl:not(.is-active) {
+      opacity: 0.36;
+    }
+    #tradeoffs.brushing .sm-cell .pt.is-active .dot {
+      stroke-width: 2.6;
+      filter: drop-shadow(0 0 3px rgba(27, 30, 35, 0.35));
+    }
+    #tradeoffs.brushing .sm-cell .pt-lbl.is-active {
+      font-weight: 700;
+    }
+    .pareto-tip {
+      max-width: 340px;
+      white-space: normal;
+      padding: 0.5rem 0.7rem;
+    }
+    .pareto-tip .tip-assump {
+      font-size: 0.77rem;
+      color: #cbd5e1;
+      margin-bottom: 0.22rem;
+    }
+    .pareto-tip .tip-prov {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      margin-top: 0.22rem;
+      line-height: 1.35;
+    }
+    .ref-table-details {
+      margin: 0.35rem 0 0.9rem;
+    }
+    .tufte-ref-table {
+      font-size: 0.78rem;
+      min-width: 720px;
+    }
+    .tufte-ref-table tr.group-head th {
+      background: var(--paper);
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 0.28rem;
+      font-size: 0.72rem;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+    }
+    .tufte-ref-table th.group-cell {
+      text-align: center;
+      border-left: 1px solid #efebe2;
+    }
+    @media (max-width: 720px) {
+      .sm-row { grid-template-columns: 1fr; }
+    }
+
+
+    /* Comparison table */
+    .scroll-hint {
+      display: none;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: 0 0 0.3rem;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--paper);
+      border-top: 1.5px solid var(--ink);
+      border-bottom: 1.5px solid var(--ink);
+      margin: 0.9rem 0 0.55rem;
+      -webkit-overflow-scrolling: touch;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      min-width: 650px;
+    }
+    th, td {
+      padding: 0.52rem 0.46rem;
+      border-bottom: 1px solid var(--rule);
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--tint);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    td.scheme-col, th.scheme-col {
+      white-space: nowrap;
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--paper);
+      border-right: 1px solid #efebe2;
+    }
+    th.scheme-col { background: var(--tint); z-index: 3; }
+    tr.hl td.scheme-col { background: var(--accent-soft); font-weight: 700; color: var(--accent); }
+    td.assump-col { white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tr.hl { background: var(--accent-soft); }
+    td.num, th.num {
+      text-align: right;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    td.num .dec { font-size: 0.84em; opacity: 0.78; }
+    .sub {
+      display: block;
+      font-family: var(--sans);
+      font-size: 0.76rem;
+      font-weight: 400;
+      color: var(--muted);
+      margin-top: 0.08rem;
+    }
+    .table-note {
+      font-size: 0.83rem;
+      color: var(--muted);
+      line-height: 1.52;
+      margin: 0 0 1rem;
+    }
+
+    /* Docs two-column list */
+    .doc-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem;
+      margin-top: 0.75rem;
+    }
+    .doc-col {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 7px;
+      padding: 1rem 1.1rem;
+    }
+    .doc-col h3 {
+      margin: 0 0 0.55rem;
+      font-size: 0.93rem;
+      color: var(--accent);
+    }
+    .doc-col ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      font-size: 0.9rem;
+    }
+    .doc-col li {
+      padding: 0.44rem 0;
+      margin: 0;
+      border-top: 1px solid #efebe2;
+    }
+    .doc-col li:first-child { border-top: none; padding-top: 0; }
+    .doc-meta {
+      display: block;
+      font-size: 0.81rem;
+      color: var(--muted);
+      margin-top: 0.08rem;
+    }
+
+    footer {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 1.4rem 1.25rem 3rem;
+      border-top: 1px solid var(--rule);
+      font-size: 0.83rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.7rem;
+    }
+
+    @media (max-width: 860px) {
+      .shell {
+        grid-template-columns: 1fr;
+        gap: 0;
+        padding-top: 1.5rem;
+      }
+      aside.toc { display: none; }
+      .mobile-toc { display: block; }
+      .scroll-hint { display: block; }
+    }
+    @media (max-width: 600px) {
+      .topbar-inner { padding: 0.75rem 1rem; }
+      .brand { flex-wrap: wrap; row-gap: 0.35rem; }
+      .brand-sl { flex-basis: 100%; border-right: 0; padding-right: 0; margin-right: 0; }
+      .top-links { display: none; }
+      .shell { padding: 1.25rem 1rem 3rem; }
+      .doc-grid, .pareto-grid { grid-template-columns: 1fr; }
+      .actions { display: grid; grid-template-columns: 1fr; }
+      .actions .btn { width: 100%; }
+    }
+
+    .m6-pareto-card { background:#ffffff; border:1px solid var(--rule); border-radius:10px; padding:16px 18px 12px; margin:1rem 0 0.5rem; }
+    .m6-pareto-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+    .m6-pareto-head strong { font-size:1rem; color:var(--ink); display:block; }
+    .m6-sub { font-size:0.83rem; color:var(--muted); }
+    .m6-toggle { display:inline-flex; border:1px solid var(--rule); border-radius:7px; overflow:hidden; background:var(--bg); }
+    .m6-pill { appearance:none; border:0; background:transparent; padding:6px 12px; font:inherit; font-size:0.82rem; font-weight:500; color:var(--muted); cursor:pointer; }
+    .m6-pill.active { background:var(--accent); color:#ffffff; }
+    .m6-legend { display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin:8px 0 0; font-size:0.8rem; color:var(--muted); }
+    #m6-pareto-svg .pt { cursor:pointer; }
+    #m6-pareto-svg .pt:focus { outline:none; }
+    #tradeoffs.brushing #m6-pareto-svg .pt, #tradeoffs.brushing #m6-pareto-svg .pt-lbl { opacity:0.25; transition:opacity 110ms ease; }
+    #tradeoffs.brushing #m6-pareto-svg .pt.is-active, #tradeoffs.brushing #m6-pareto-svg .pt-lbl.is-active { opacity:1; }
+    #m6-sizes-table { width:100%; font-size:0.84rem; table-layout:auto; }
+    #m6-sizes-table th, #m6-sizes-table td { padding:6px 7px; white-space:nowrap; }
+    #m6-sizes-table th.num, #m6-sizes-table td.num { text-align:right; font-variant-numeric:tabular-nums; }
+    #m6-sizes-table tr.hl td { background:rgba(29,60,120,0.045); font-weight:600; }
+    #m6-sizes-table tr[data-scheme] { cursor:pointer; }
+    #m6-sizes-table tr[data-scheme].is-active td { background:var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <a class="brand-sl" href="https://shieldedlabs.net/"><img src="shielded-labs-logo.png" width="500" height="125" alt="Shielded Labs, home" /></a>
+        <a class="brand-name" href="./">BLINCS</a>
+      </div>
+      <div class="top-links">
+        <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Crypto Survey</a>
+        <a href="https://github.com/servil-software-factory/blincs-paper">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="toc" aria-label="On this page">
+      <div class="toc-label">On this page</div>
+      <ul>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#security-case">Security case</a></li>
+        <li><a href="#quantum-and-failures">Quantum &amp; real-world risks</a></li>
+        <li><a href="#efficiency">Efficiency &amp; deployment</a></li>
+        <li><a href="#tradeoffs">Trade-offs &amp; comparison</a></li>
+        <li><a href="#implementation">Implementation</a></li>
+        <li><a href="#documents">Specs &amp; proofs</a></li>
+      </ul>
+    </aside>
+
+    <article>
+      <nav class="mobile-toc" aria-label="Jump to section">
+        <a href="#security-case">Security</a>
+        <a href="#quantum-and-failures">Real-world risks</a>
+        <a href="#efficiency">Efficiency</a>
+        <a href="#tradeoffs">Comparison</a>
+        <a href="#implementation">Implementation</a>
+        <a href="#documents">Specs &amp; proofs</a>
+      </nav>
+
+      <!-- HERO -->
+      <section id="overview" class="first-sec">
+        <h1>BLINCS</h1>
+        <p class="hero-sub">Stateless post-quantum signatures from a single cryptographic hash compression function.</p>
+        <p class="hero-lead">
+          SLINCS is a framework for stateless post-quantum signatures, and BLINCS instantiates it with unmodified stock keyed BLAKE3. We designed them to withstand unforeseen breakthroughs in cryptanalysis and to verify signatures quickly: 24&nbsp;B verifying keys (39-char Base32), 515 compressions (Volatile <code>[10,10,14]</code>, 5,972&nbsp;B) or 402 compressions (Persistent <code>[18,13]</code>, 4,900&nbsp;B) for messages up to 64&nbsp;B, and fastest among the tested schemes at verifying 1&nbsp;MiB messages on Apple&nbsp;M6.
+        </p>
+
+        <div class="actions">
+          <a class="btn btn-primary" href="SLINCS_DESIGN_AND_MOTIVATION.pdf">Read the design rationale</a>
+          <a class="btn" href="BLINCS_SPEC.pdf">Specification</a>
+          <a class="btn" href="BLINCS_SECURITY_REDUCTION.pdf">Security reductions</a>
+          <a class="btn" href="BLINCS_COMPARISON.pdf">Comparison</a>
+          <a class="btn" href="https://github.com/servil-software-factory/blincs">Implementation</a>
+        </div>
+
+        <div class="summary-box">
+          <h2>Why BLINCS</h2>
+          <ul>
+            <li><strong>Hash-only security:</strong> BLINCS rests on one primitive: a cryptographic hash compression function. No lattice assumptions. No number-theory trapdoors.</li>
+            <li><strong>Built on targeted hash properties:</strong> BLINCS relies on keyed, targeted properties&mdash;pseudorandomness, preimage and target-collision resistance, undetectability, and target-subset resilience&mdash;without assuming ordinary collision resistance. Every internal tree and chain call is a single compression block. See <a href="BLINCS_SECURITY_REDUCTION.pdf">the SLINCS security reductions paper</a>.</li>
+            <li><strong>Machine-checked reductions and white-box analysis:</strong> Lean&nbsp;4 and HOL&nbsp;Light independently check the classical byte-game bound behind the standard-model reduction over three keyed primitives. A companion white-box study supplies concrete ARX cryptanalysis and quantum-circuit cost models.</li>
+            <li><strong>Efficient and practical:</strong> a 24&nbsp;B verifying key (39-char Base32), 5,972&nbsp;B Volatile or 4,900&nbsp;B Persistent signatures, fast signing, and very fast verification.</li>
+            <li><strong>Hardened against real failures:</strong> BLINCS protects against bad randomness, rollback, glitch attacks, software defects, hardware faults, and long-lived keys.</li>
+            <li><strong>Implementation:</strong> the <a href="https://github.com/servil-software-factory/blincs">BLINCS Rust library</a> keeps the core small, eliminates third-party dependencies, uses memory-safe Rust throughout the signature engine, and comes with formal verification of its assembly kernels.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- SECURITY CASE -->
+      <section id="security-case">
+        <h2>The Security Case</h2>
+        <p>
+          Firmware, packages, records, and transactions signed today may need to verify for decades. Over that span, the safest footing is the least new mathematics, tied as closely as possible to the most-studied behavior in symmetric cryptography. BLINCS is built on that footing.
+        </p>
+
+        <h3>1. Hash-only: the conservative end of post-quantum design</h3>
+        <p>
+          ML-DSA and FN-DSA, the lattice schemes in current standards, rest on structured lattice problems. BLINCS does not. It uses unmodified BLAKE3 compression calls and nothing more exotic. No lattice algebra. No number-theory trapdoors.
+        </p>
+        <p>
+          Hash-based signatures put the least new mathematical machinery under your security. Fewer assumptions leave fewer ways to be surprised.
+        </p>
+
+        <h3>2. BLINCS leans on the hash properties with the best record</h3>
+        <p>
+          BLINCS confines tree and chain hashing to single blocks and routes its security reduction to keyed, targeted properties of those calls and of the message hash. Historical primitive margins are tracked in the <a href="margins.html">Primitive Headroom Chart</a> and the <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a>.
+        </p>
+        <p>
+          Every signature mixes the message hash with a fresh random salt, so a hash collision cannot produce a forgery. The design routes security to small, scoped, keyed or targeted single-block compression calls.
+        </p>
+
+        <h3>3. A straight-line standard-model proof</h3>
+        <p>
+          Many schemes are proved secure by pretending the hash is a perfect black box. BLINCS makes the concrete claim instead: anyone who can forge a BLINCS signature has broken the underlying single-block hash compression function itself.
+        </p>
+        <p>
+          That keeps the security argument close to the primitive that actually does the work. No stack of modeling shortcuts. No dependence on collision resistance where BLINCS does not need it.
+        </p>
+        <details class="inline-details">
+          <summary>For cryptographers: exact proof terms and reduction properties</summary>
+          <div class="details-body">
+            Theorem&nbsp;1 in <a href="BLINCS_SECURITY_REDUCTION.pdf"><code>BLINCS_SECURITY_REDUCTION.pdf</code></a> gives nine straight-line reductions bounding the probability of a multi-user existential forgery (<code>MU-EUF-CMA</code>) for the <code>v2.5</code> baseline (commit <code>7532a57</code>) and extends it to Option&nbsp;3 + Design&nbsp;X over four primitive roles (<code>&Pi;<sub>PRF</sub></code>, <code>&Pi;<sub>THF</sub></code>, <code>&Pi;<sub>msg</sub></code>, and 24-byte <code>&Pi;<sub>VK</sub></code> under <code>M-SPR</code>):
+            <ul>
+              <li>multi-user pseudorandomness (<code>PRF<sub>S</sub></code>, <code>PRF<sub>msg</sub></code>) for secret derivation and 3-call <code>Hedged-1-NMAC</code> salt keying;</li>
+              <li>multi-key preimage resistance, adaptive-opening preimage resistance, and three undetectability hops (<code>SM-PRE</code>, <code>SM-oPRE</code>, <code>SM-UD</code>), directly as testable games;</li>
+              <li>two-phase single-block target-collision resistance (<code>SM-TCR</code>), one-stage target-subset resilience (<code>ITSR</code>), and 24-byte verifying-key second-preimage resistance (<code>M-SPR</code>).</li>
+            </ul>
+            Lean&nbsp;4 and HOL&nbsp;Light independently check 32 <code>v2.5</code> baseline results covering the classical byte-level probability bound, exact binomial FORS certificates, and worst-user negative association; Option&nbsp;3 + Design&nbsp;X invariants (<code>shape4</code>, <code>Fold11</code>, Design&nbsp;X disjointness across <code>H &le; 46</code>) are checked in standalone Lean&nbsp;4.36.0 + <code>leanchecker</code>. A companion white-box study (v4.0, 15-row invocation map) analyzes full-round BLAKE3 and reversible-circuit quantum costs.
+          </div>
+        </details>
+      </section>
+
+      <!-- QUANTUM & REAL-WORLD RISKS -->
+      <section id="quantum-and-failures">
+        <h2>Quantum Security &amp; Real-World Risks</h2>
+
+        <h3>4. Built to withstand quantum computers and AI cryptanalysts</h3>
+        <p>
+          We examine the structure of BLAKE3 directly through white-box ARX cryptanalysis and estimate quantum attack costs with physical two-dimensional circuit models (about 2<sup>113</sup>&ndash;2<sup>114</sup> T-gates for key recovery under MAXDEPTH&nbsp;=&nbsp;2<sup>40</sup>), alongside the standard-model reduction.
+        </p>
+
+        <h3>5. Built to protect against the ways signing fails in production</h3>
+        <p>
+          Many signature failures come from operations, not mathematics. Randomness stalls. A device gets glitched. State rolls back after a restore. A key stays in service far longer than planned. BLINCS addresses each case:
+        </p>
+        <ul>
+          <li><strong>Stateless Volatile &amp; Cached Persistent modes, billion-signature budgets:</strong> stateless <strong>Volatile</strong> signing (<code>[10,10,14]</code>, 1.14&nbsp;B budget) lets replicas share a key without synchronized one-time-key state; <strong>Persistent</strong> mode (<code>[18,13]</code>, 1.61&nbsp;B budget, with graceful degradation to 113.99&nbsp;b brute-force resistance on storage loss) further shrinks signatures to 4,900&nbsp;B. Custom <code>shape4</code> headers scale cleanly up to <code>H &le; 46</code> (52.8&nbsp;trillion signatures/key).</li>
+          <li><strong>Hedged signing for RNG failure:</strong> signing mixes fresh platform entropy with the secret key and message, and stops immediately on a reported RNG error. Secret-keyed, message-dependent randomization continues to operate when the RNG repeats an output, and the Rust signer maintains a persisted local randomness state file.</li>
+          <li><strong>Fault and glitch resistance:</strong> the signer verifies its own output before returning it, at small overhead. Hostile deployments can add redundant checks or independent double-signing without changing the signature format.</li>
+          <li><strong>Side-channel and misuse resistance:</strong> the implementation uses simple integer operations instead of lookup-heavy designs. Verification work is fixed and predictable, and parsing is strict and fail-closed.</li>
+        </ul>
+      </section>
+
+      <!-- EFFICIENCY & DEPLOYMENT -->
+      <section id="efficiency">
+        <h2>Efficiency</h2>
+        <p>
+          BLINCS is fast on the machines that sign and on the machines that verify. The Apple&nbsp;M6 results below show the shape of the trade-off; the full dashboard covers more CPUs and embedded targets.
+        </p>
+      </section>
+
+      <!-- TRADE-OFFS & COMPARISON -->
+      <section id="tradeoffs">
+        <h2>Trade-Offs &amp; Comparison</h2>
+        <p>
+          Single-core native measurements on <strong>Apple&nbsp;M6</strong> comparing <strong>Sign time</strong> against <strong>Verify time</strong> across post-quantum signature schemes, loaded live from <a href="https://servil-software-factory.github.io/bench-sigs/metrics.json"><code>bench-sigs/metrics.json</code></a>. Closer to the bottom-left is faster on both axes. On 64&nbsp;B messages, <strong>BLINCS</strong> runs exact zero-grinding fixed work (515 compressions Volatile / 402 compressions Persistent to verify), outperforming every other hash-based scheme and FAEST on verification while remaining competitive with lattice verifiers; on 1&nbsp;MiB payloads, streaming BLAKE3 verification puts BLINCS ahead of every contender.
+        </p>
+
+        <div class="m6-pareto-card">
+          <div class="m6-pareto-head">
+            <div>
+              <strong>Apple M6 &mdash; Sign time vs. Verify time</strong>
+              <span class="m6-sub">Single-core native medians loaded live from <code>bench-sigs</code> &middot; both axes logarithmic &middot; bottom-left is faster</span>
+            </div>
+            <div class="m6-toggle" role="group" aria-label="Message size">
+              <button type="button" class="m6-pill active" data-m6-size="64">64 B message</button>
+              <button type="button" class="m6-pill" data-m6-size="1m">1 MiB payload</button>
+            </div>
+          </div>
+
+          <svg id="m6-pareto-svg" viewBox="0 0 760 404" role="img" aria-label="Apple M6 2-D Pareto chart of Sign time vs Verify time" style="width:100%;height:auto;display:block;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif"></svg>
+
+          <p class="m6-legend">
+            <span><svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px"><circle cx="6" cy="6" r="4.4" fill="#1d3c78"/></svg> Hash-based (solid circle)</span>
+            <span><svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M6 1.5 L10.5 6 L6 10.5 L1.5 6 Z" fill="#fff" stroke="#475569" stroke-width="1.8"/></svg> Lattice (open diamond)</span>
+            <span><svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px"><rect x="2" y="2" width="8" height="8" fill="#fff" stroke="#a16207" stroke-width="1.8"/></svg> Symmetric AES+VOLE (open square)</span>
+            <span><svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px"><polygon points="6,1.5 10.8,10 1.2,10" fill="#fff" stroke="#9d174d" stroke-width="1.8"/></svg> Multivariate MQ (open triangle)</span>
+            <span style="margin-left:auto;color:var(--muted)">Hover any point or row for details</span>
+          </p>
+        </div>
+
+        <h3 style="margin-top:1.75rem;margin-bottom:0.4rem">Sizes &amp; live Apple M6 figures</h3>
+        <p style="margin-top:0;font-size:0.94rem;color:var(--muted)">
+          Signature size, public key size, and live single-core Apple&nbsp;M6 medians (64&nbsp;B and 1&nbsp;MiB) from <code>bench-sigs/metrics.json</code>, all in microseconds (&micro;s).
+        </p>
+        <div class="table-wrap">
+          <table class="tufte-ref-table" id="m6-sizes-table">
+            <thead>
+              <tr>
+                <th class="scheme-col">Scheme</th>
+                <th>Family</th>
+                <th class="num">Sig size</th>
+                <th class="num">Pub key</th>
+                <th class="num">Sign 64&nbsp;B (&micro;s)</th>
+                <th class="num">Ver 64&nbsp;B (&micro;s)</th>
+                <th class="num">Ver 1&nbsp;MiB (&micro;s)</th>
+              </tr>
+            </thead>
+            <tbody id="m6-sizes-tbody">
+              <tr><td colspan="7" style="color:var(--muted)">Loading live measurements from <a href="https://servil-software-factory.github.io/bench-sigs/"><code>bench-sigs</code></a>&hellip;</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note" style="margin-top:0.65rem">
+          All Apple&nbsp;M6 numbers are loaded live from <a href="https://servil-software-factory.github.io/bench-sigs/"><code>bench-sigs</code></a> (<span id="m6-dataset-badge">latest canonical dataset</span>; single-core native batch medians across 4 alternating quiet rounds with layout pads 0/512/1024/1536). Option&nbsp;3 + Design&nbsp;X BLINCS runs a fixed compression count with fixed-work encoding (515 Verify / 5,972&nbsp;B Volatile <code>[10,10,14]</code> at 1.14&nbsp;B budget; 402 Verify / 4,900&nbsp;B Persistent <code>[18,13]</code> at 1.61&nbsp;B budget; 24&nbsp;B VK). Bonsai (Regular) targets q&nbsp;&le;&nbsp;2<sup>21</sup>; leanSPHINCS (single-core <code>Profile::Standard</code>) targets q&nbsp;&le;&nbsp;340,000.
+        </p>
+
+        <p style="margin-top:1rem">
+          For all 7 hosts (six bare-metal CPUs plus an AmpereOne cloud VM), Arm Cortex-M33/M55 footprints, and the interactive Pareto explorers:
+          <a href="https://servil-software-factory.github.io/bench-sigs/"><strong>7-host bench-sigs dashboard</strong></a>
+          &middot; <a href="https://servil-software-factory.github.io/bench-sigs/pareto-3way.html"><strong>3-way Pareto explorer</strong></a>
+          &middot; <a href="https://servil-software-factory.github.io/bench-sigs/slincs-matched-pareto-3way.html"><strong>Matched-primitive SLINCS Pareto</strong></a>
+          &middot; <a href="BLINCS_COMPARISON.pdf"><strong>Comparison Paper (PDF)</strong></a>.
+        </p>
+      </section>
+
+      <!-- IMPLEMENTATION -->
+      <section id="implementation">
+        <h2>Implementation</h2>
+        <p>
+          The <a href="https://github.com/servil-software-factory/blincs">BLINCS implementation</a>, built on <a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a>, is available now. Its case for use is simple: small code, few moving parts, aggressive checking, and broad cross-verification.
+        </p>
+        <ul>
+          <li><strong>Proved assembly kernels:</strong> every hand-written BLAKE3-Servil assembly kernel is proved against the Lean&nbsp;4 BLAKE3 specification, then checked bit-for-bit on real CPUs and QEMU.</li>
+          <li><strong>Small core:</strong> the signer has no third-party dependencies.</li>
+          <li><strong>Memory-safe signature engine:</strong> the host signer is memory-safe Rust apart from one small audited call into the OS random source; the Cortex-M verifier uses zero heap allocation; the WASM verifier imports no extra code.</li>
+          <li><strong>Cross-checked outputs:</strong> Rust, WASM, Python, and TypeScript all produce the same bytes.</li>
+          <li><strong>Tests aimed at real breakage:</strong> fault-injection tests and malformed-input tests show that bad states are detected and rejected cleanly.</li>
+          <li><strong>Complete paper trail:</strong> the companion repository includes the spec, the standalone C11 reference <code>gen_kat_v2.c</code>, known-answer tests, exact-rational bound checkers, and Lean&nbsp;4 formalizations.</li>
+        </ul>
+      </section>
+
+      <!-- SPECIFICATIONS & PROOFS -->
+      <section id="documents">
+        <h2>Specifications, Proofs &amp; Code</h2>
+        <div class="doc-grid">
+          <div class="doc-col">
+            <h3>Papers</h3>
+            <ul>
+              <li>
+                <a href="SLINCS_DESIGN_AND_MOTIVATION.pdf"><strong>Design Rationale and Scope</strong></a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/SLINCS_DESIGN_AND_MOTIVATION.tex">LaTeX</a>
+                <span class="doc-meta">Design hypotheses, security engineering, priorities, and scope.</span>
+              </li>
+              <li>
+                <a href="BLINCS_SPEC.pdf"><strong>BLINCS Specification</strong></a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SPEC.tex">LaTeX</a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/blincs_v2_kat.json">KATs</a>
+                <span class="doc-meta">Normative algorithms, primitive requirements, wire format, and conformance vectors.</span>
+              </li>
+              <li>
+                <a href="BLINCS_SECURITY_REDUCTION.pdf"><strong>SLINCS: Stateless Digital Signatures from Symmetric Primitives</strong></a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SECURITY_REDUCTION.tex">LaTeX</a>
+                <span class="doc-meta">Standard-model MU-EUF-CMA reduction, with 32 results independently checked in Lean&nbsp;4 and HOL&nbsp;Light.</span>
+              </li>
+              <li>
+                <a href="BLINCS_COMPARISON.pdf"><strong>BLINCS in Context</strong></a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.tex">LaTeX</a>
+                <span class="doc-meta">Security, embedded, circuit, and 7-host silicon comparisons across post-quantum signatures.</span>
+              </li>
+              <li>
+                <a href="https://devonjonte.github.io/blincs-paper/BLINCS_WHITEBOX.pdf"><strong>BLINCS White-Box Cryptanalysis (v4.0)</strong></a>
+                <span class="doc-meta">Option&nbsp;3 + Design&nbsp;X 15-row invocation map, 64-core SAT/DL audit, and physical quantum-circuit cost modeling (PR&nbsp;#167).</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="doc-col">
+            <h3>Interactive dashboards, code &amp; proofs</h3>
+            <ul>
+              <li>
+                <a href="margins.html"><strong>Primitive Headroom Chart</strong></a>
+                &middot; <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/"><strong>Symmetric Cryptography Survey</strong></a>
+                <span class="doc-meta">Historical symmetric primitive headroom and cryptanalysis record.</span>
+              </li>
+              <li>
+                <a href="https://servil-software-factory.github.io/bench-sigs/"><strong>Signature Benchmarks (<code>bench-sigs</code>)</strong></a>
+                &middot; <a href="https://servil-software-factory.github.io/bench-hashes/"><strong>BLAKE3 Benchmarks (<code>bench-hashes</code>)</strong></a>
+                <span class="doc-meta">Multi-host signature timings, Pareto explorers, and BLAKE3-Servil throughput.</span>
+              </li>
+              <li>
+                <a href="https://github.com/servil-software-factory/blincs"><strong>Rust Implementation (<code>blincs</code>)</strong></a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/gen_kat_v2.c"><strong>C11 Reference</strong></a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/blincs_ref.py"><strong>Python Reference</strong></a>
+                <span class="doc-meta">Host signer, zero-heap <code>#![no_std]</code> verifier, and cross-language conformance references.</span>
+              </li>
+              <li>
+                <strong>Formal &amp; numerical checks:</strong>
+                <a href="https://github.com/servil-software-factory/blincs-paper/tree/main/lean">Lean&nbsp;4 &amp; HOL&nbsp;Light</a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/check_fors_bounds.py">FORS bounds</a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/check_comparison_counts.py">Comparison counts</a>
+                <span class="doc-meta">Reproducible dual-kernel proofs and exact-rational table checkers.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </article>
+  </div>
+
+  <footer>
+    <div>BLINCS</div>
+    <div>
+      <a href="https://github.com/servil-software-factory/blincs-paper">blincs-paper</a> &middot;
+      <a href="https://github.com/servil-software-factory/blincs">blincs</a> &middot;
+      <a href="https://servil-software-factory.github.io/bench-sigs/">bench-sigs</a> &middot;
+      <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Crypto Survey</a>
+    </div>
+  </footer>
+  <div id="pareto-tip" class="pareto-tip" role="tooltip" aria-hidden="true"></div>
+  <script>
+    (function () {
+      var METRICS_URL = "https://servil-software-factory.github.io/bench-sigs/metrics.json";
+      var SCHEME_META = [
+        { id: "blincs", key: "blincs_128", name: "BLINCS (Volatile)", short: "BLINCS", cls: "hash", family: "Hash (BLAKE3)", color: "#1d3c78", assumption: "Hash (BLAKE3, 128-bit)", budget: "q ≤ 1.14B (Vol) / 1.61B (Pers)", pk: 24, sig: 5972, note: "Option 3 + Design X: 24 B VK, 5,972 B / 515 Ver (Volatile [10,10,14]) or 4,900 B / 402 Ver (Persistent [18,13])." },
+        { id: "leansphincs", key: "leansphincs", name: "leanSPHINCS", short: "leanSPHINCS", cls: "hash", family: "Hash (Keccak)", color: "#6d28d9", assumption: "Hash (Keccak-256, 143-bit)", budget: "q ≤ 340k (Std) / 32.6M (Auto)", pk: 36, sig: 5646, note: "symbolicsoft/leansphincs-rs (single-core Profile::Standard)." },
+        { id: "bonsai", key: "bonsai_regular", name: "Bonsai (Regular)", short: "Bonsai", cls: "hash", family: "Hash (BLAKE2)", color: "#15803d", assumption: "Hash (BLAKE2s/2b, 160-bit*)", budget: "q ≤ 2²¹ Reg / 2²⁸ Cust", pk: 40, sig: 7812, note: "valargroup/bonsai Regular." },
+        { id: "slh128s", key: "slh_dsa_sha2_128s", name: "SLH-DSA-128s", short: "SLH-DSA-128s", cls: "hash", family: "Hash (SHA-256)", color: "#0f766e", assumption: "Hash (SHA-256, 128-bit)", budget: "q ≤ 2⁶⁴ (FIPS 205)", pk: 32, sig: 7856, note: "FIPS 205 SHA2-128s (sphincs/sphincsplus)." },
+        { id: "slh128f", key: "slh_dsa_sha2_128f", name: "SLH-DSA-128f", short: "SLH-DSA-128f", cls: "hash", family: "Hash (SHA-256)", color: "#0e7490", assumption: "Hash (SHA-256, 128-bit)", budget: "q ≤ 2⁶⁴ (FIPS 205)", pk: 32, sig: 17088, note: "FIPS 205 SHA2-128f (sphincs/sphincsplus)." },
+        { id: "faest", key: "faest_em_128s_libfaest", fallbackKey: "faest_em_128s", name: "FAEST-EM-128s", short: "FAEST-EM-128s", cls: "symmetric", family: "AES + VOLE", color: "#a16207", assumption: "Symmetric (AES-128 + VOLE)", budget: "stateless, 128-bit", pk: 32, sig: 3466, note: "FAEST-EM-128s (libfaest)." },
+        { id: "mldsa", key: "mldsa44_vg", fallbackKey: "mldsa44", name: "ML-DSA-44", short: "ML-DSA-44", cls: "lattice", family: "Lattice (MLWE)", color: "#475569", assumption: "Lattice (Module-LWE)", budget: "FIPS 204", pk: 1312, sig: 2420, note: "FIPS 204 ML-DSA-44 (pyca/verified-garbage)." },
+        { id: "fndsa", key: "fndsa512", name: "FN-DSA-512", short: "FN-DSA-512", cls: "lattice", family: "Lattice (NTRU)", color: "#c2410c", assumption: "Lattice (NTRU + FFT)", budget: "FIPS 206 draft", pk: 897, sig: 666, note: "Falcon-512 / FN-DSA-512 (PQClean)." },
+        { id: "uov", key: "uov_is", name: "UOV-Is", short: "UOV-Is", cls: "mq", family: "Multivariate (MQ)", color: "#9d174d", assumption: "Multivariate Quadratic (GF(256))", budget: "NIST PQ Round 2", pk: 412160, sig: 96, note: "UOV-Is (jedisct1/rust-uov, 412 KiB classic public key)." }
+      ];
+      var SCHEMES = [];
+      var svg = document.getElementById("m6-pareto-svg");
+      var tip = document.getElementById("pareto-tip");
+      var sec = document.getElementById("tradeoffs");
+      var tbody = document.getElementById("m6-sizes-tbody");
+      var badge = document.getElementById("m6-dataset-badge");
+      if (!svg || !tip || !sec) return;
+      var NS = "http://www.w3.org/2000/svg", sizeMode = "64", pinned = null;
+      function el(t, a, txt) {
+        var n = document.createElementNS(NS, t);
+        if (a) Object.keys(a).forEach(function (k) { n.setAttribute(k, String(a[k])); });
+        if (txt !== undefined && txt !== null) n.textContent = txt;
+        return n;
+      }
+      function fmtTime(us) {
+        if (us < 100) return (us < 10 ? us.toFixed(2) : us.toFixed(1)) + " µs";
+        if (us < 1000) return Math.round(us) + " µs";
+        var ms = us / 1000;
+        if (ms < 10) return ms.toFixed(2) + " ms";
+        if (ms < 100) return ms.toFixed(1) + " ms";
+        return Math.round(ms) + " ms";
+      }
+      function fmtCellUs(us) {
+        if (us < 20) {
+          var s = us.toFixed(1).split(".");
+          return { main: s[0], dec: "." + s[1], title: null };
+        }
+        var rounded = us < 1000 ? Math.round(us) : Math.round(us / 10) * 10;
+        return { main: rounded.toLocaleString("en-US"), dec: null, title: us >= 1000 ? fmtTime(us) : null };
+      }
+      function fmtTick(us) { return us < 1000 ? (us + " µs") : ((us / 1000) + " ms"); }
+      function drawShape(p, cls, cx, cy, r, col) {
+        if (cls === "lattice") {
+          var d = r * 1.25;
+          p.appendChild(el("path", { d: "M " + cx + " " + (cy - d) + " L " + (cx + d) + " " + cy + " L " + cx + " " + (cy + d) + " L " + (cx - d) + " " + cy + " Z", fill: "#fff", stroke: col, "stroke-width": 2.1 }));
+        } else if (cls === "symmetric") {
+          var h = r * 0.96;
+          p.appendChild(el("rect", { x: cx - h, y: cy - h, width: 2 * h, height: 2 * h, fill: "#fff", stroke: col, "stroke-width": 2.1 }));
+        } else if (cls === "mq") {
+          var dy = r * 1.15, dx = r * 1.15;
+          p.appendChild(el("polygon", { points: cx + "," + (cy - dy) + " " + (cx + dx) + "," + (cy + dy * 0.85) + " " + (cx - dx) + "," + (cy + dy * 0.85), fill: "#fff", stroke: col, "stroke-width": 2.1 }));
+        } else {
+          p.appendChild(el("circle", { cx: cx, cy: cy, r: r, fill: col, stroke: "#fff", "stroke-width": 1.8 }));
+        }
+      }
+      function setBrush(id) {
+        var active = id || pinned;
+        if (!active) {
+          sec.classList.remove("brushing");
+          sec.querySelectorAll(".is-active").forEach(function (e) { e.classList.remove("is-active"); });
+          return;
+        }
+        sec.classList.add("brushing");
+        sec.querySelectorAll("[data-scheme]").forEach(function (e) { e.classList.toggle("is-active", e.dataset.scheme === active); });
+      }
+      function showTip(s, x, y) {
+        var st = sizeMode === "1m" ? s.s1m : s.s64, vt = sizeMode === "1m" ? s.v1m : s.v64;
+        var lbl = sizeMode === "1m" ? "1 MiB" : "64 B";
+        tip.textContent = "";
+        var t = document.createElement("strong"); t.textContent = s.name;
+        var a = document.createElement("div"); a.className = "tip-assump"; a.textContent = s.assumption + " · " + s.budget;
+        var r1 = document.createElement("div"); r1.className = "tip-row"; r1.textContent = "Apple M6 (" + lbl + "): Sign " + fmtTime(st) + " · Verify " + fmtTime(vt);
+        var r2 = document.createElement("div"); r2.className = "tip-row"; r2.textContent = "Signature: " + s.sig.toLocaleString("en-US") + " B · Public key: " + s.pk.toLocaleString("en-US") + " B";
+        var p = document.createElement("div"); p.className = "tip-prov"; p.textContent = s.note;
+        tip.appendChild(t); tip.appendChild(a); tip.appendChild(r1); tip.appendChild(r2); tip.appendChild(p);
+        tip.classList.add("show"); tip.setAttribute("aria-hidden", "false");
+        var pad = 14, tw = tip.offsetWidth, th = tip.offsetHeight;
+        var left = x + pad; if (left + tw > window.innerWidth - 10) left = x - tw - pad; if (left < 10) left = 10;
+        var top = y - th - pad; if (top < 10) top = y + pad;
+        tip.style.left = left + "px"; tip.style.top = top + "px";
+      }
+      function hideTip() { tip.classList.remove("show"); tip.setAttribute("aria-hidden", "true"); setBrush(null); }
+      function renderTable() {
+        if (!tbody) return;
+        tbody.textContent = "";
+        SCHEMES.forEach(function (s) {
+          var tr = document.createElement("tr");
+          if (s.id === "blincs") tr.className = "hl";
+          tr.setAttribute("data-scheme", s.id);
+          function td(cls, text, fmt) {
+            var cell = document.createElement("td");
+            if (cls) cell.className = cls;
+            if (fmt) {
+              if (fmt.title) cell.title = fmt.title;
+              cell.appendChild(document.createTextNode(fmt.main));
+              if (fmt.dec) {
+                var sp = document.createElement("span");
+                sp.className = "dec";
+                sp.textContent = fmt.dec;
+                cell.appendChild(sp);
+              }
+            } else {
+              cell.textContent = text;
+            }
+            return cell;
+          }
+          tr.appendChild(td("scheme-col", s.name));
+          tr.appendChild(td("assump-col", s.family));
+          tr.appendChild(td("num", s.sig.toLocaleString("en-US") + " B"));
+          tr.appendChild(td("num", s.pk.toLocaleString("en-US") + " B"));
+          tr.appendChild(td("num", null, fmtCellUs(s.s64)));
+          tr.appendChild(td("num", null, fmtCellUs(s.v64)));
+          tr.appendChild(td("num", null, fmtCellUs(s.v1m)));
+          tr.addEventListener("pointerenter", function () { setBrush(s.id); });
+          tr.addEventListener("pointerleave", function () { setBrush(null); });
+          tr.addEventListener("click", function (e) { e.stopPropagation(); pinned = (pinned === s.id) ? null : s.id; setBrush(pinned); });
+          tbody.appendChild(tr);
+        });
+      }
+      function renderChart() {
+        svg.innerHTML = "";
+        if (!SCHEMES.length) return;
+        var is1m = sizeMode === "1m", L = 74, R = 736, T = 26, B = 350, W = R - L, H = B - T;
+        var xMin = 6, xMax = 800000, yMin = is1m ? 65 : 3.8, yMax = is1m ? 5500 : 3800;
+        function xOf(us) { return L + (Math.log10(us) - Math.log10(xMin)) / (Math.log10(xMax) - Math.log10(xMin)) * W; }
+        function yOf(us) { return B - (Math.log10(us) - Math.log10(yMin)) / (Math.log10(yMax) - Math.log10(yMin)) * H; }
+        svg.appendChild(el("rect", { x: L, y: T, width: W, height: H, fill: "#faf9f6", stroke: "#ded9ce", "stroke-width": 1 }));
+        [10, 100, 1000, 10000, 100000].forEach(function (v) {
+          var x = xOf(v);
+          svg.appendChild(el("line", { x1: x, y1: T, x2: x, y2: B, stroke: "#ece8df" }));
+          svg.appendChild(el("text", { x: x, y: B + 18, "text-anchor": "middle", "font-size": 11, fill: "#565d6a", "font-family": "ui-monospace,Menlo,monospace" }, fmtTick(v)));
+        });
+        (is1m ? [100, 200, 500, 1000, 2000] : [10, 100, 1000]).forEach(function (v) {
+          var y = yOf(v);
+          svg.appendChild(el("line", { x1: L, y1: y, x2: R, y2: y, stroke: "#e7e3da", "stroke-dasharray": "2,3" }));
+          svg.appendChild(el("text", { x: L - 8, y: y + 4, "text-anchor": "end", "font-size": 11, fill: "#565d6a", "font-family": "ui-monospace,Menlo,monospace" }, fmtTick(v)));
+        });
+        svg.appendChild(el("text", { x: L + W / 2, y: B + 42, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "#2c313b" },
+          is1m ? "Sign time — 1 MiB payload (log scale, faster left ←)" : "Sign time — 64 B message (log scale, faster left ←)"));
+        svg.appendChild(el("text", { x: 18, y: T + H / 2, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "#2c313b", transform: "rotate(-90 18 " + (T + H / 2) + ")" },
+          is1m ? "Verify time — 1 MiB (log, faster ↓)" : "Verify time — 64 B (log, faster ↓)"));
+        var bl = SCHEMES[0], bx = xOf(is1m ? bl.s1m : bl.s64), by = yOf(is1m ? bl.v1m : bl.v64);
+        svg.appendChild(el("rect", { x: bx, y: T, width: R - bx, height: by - T, fill: "#1d3c78", "fill-opacity": 0.025 }));
+        svg.appendChild(el("line", { x1: bx, y1: T, x2: bx, y2: by, stroke: "#1d3c78", "stroke-width": 0.85, "stroke-dasharray": "3,4", opacity: 0.22 }));
+        svg.appendChild(el("line", { x1: bx, y1: by, x2: R, y2: by, stroke: "#1d3c78", "stroke-width": 0.85, "stroke-dasharray": "3,4", opacity: 0.22 }));
+        svg.appendChild(el("text", { x: R - 10, y: T + 17, "text-anchor": "end", "font-size": 10.5, fill: "#4b5563" }, "slower than BLINCS on both axes"));
+        var pts = SCHEMES.map(function (s) { return { x: xOf(is1m ? s.s1m : s.s64), y: yOf(is1m ? s.v1m : s.v64), st: is1m ? s.s1m : s.s64, vt: is1m ? s.v1m : s.v64 }; }).sort(function (a, b) { return a.st - b.st || a.vt - b.vt; });
+        var front = [], bestV = Infinity;
+        pts.forEach(function (p) { if (p.vt < bestV) { front.push(p); bestV = p.vt; } });
+        if (front.length) {
+          var d = "M " + front[0].x + " " + T + " L " + front[0].x + " " + front[0].y;
+          for (var i = 1; i < front.length; i++) d += " L " + front[i].x + " " + front[i - 1].y + " L " + front[i].x + " " + front[i].y;
+          d += " L " + R + " " + front[front.length - 1].y;
+          svg.appendChild(el("path", { d: d, fill: "none", stroke: "#64748b", "stroke-width": 1.15, "stroke-dasharray": "4,4", opacity: 0.48 }));
+        }
+        svg.appendChild(el("text", { x: L + 10, y: B - 8, "font-size": 10, fill: "#828a97" }, "↙ faster sign & verify"));
+        var offs = is1m ? {
+          blincs: [14, -6, "start"], mldsa: [13, 14, "start"], fndsa: [-13, -10, "end"],
+          leansphincs: [13, 4, "start"], bonsai: [-13, 16, "end"], slh128s: [-13, -10, "end"],
+          slh128f: [13, 16, "start"], faest: [13, -10, "start"], uov: [-13, -10, "end"]
+        } : {
+          blincs: [14, -8, "start"], mldsa: [11, -15, "start"], fndsa: [13, -6, "start"],
+          leansphincs: [-13, -10, "end"], bonsai: [13, 4, "start"], slh128s: [-13, 4, "end"],
+          slh128f: [-13, 4, "end"], faest: [-13, 4, "end"], uov: [11, 16, "start"]
+        };
+        SCHEMES.forEach(function (s) {
+          var st = is1m ? s.s1m : s.s64, vt = is1m ? s.v1m : s.v64, cx = xOf(st), cy = yOf(vt), off = offs[s.id] || [12, 4, "start"], isBl = s.id === "blincs";
+          var gLbl = el("g", { class: "pt-lbl", "data-scheme": s.id, "pointer-events": "none" });
+          gLbl.appendChild(el("text", { x: cx + off[0], y: cy + off[1], "text-anchor": off[2], "font-size": isBl ? 12.5 : 11, "font-weight": isBl ? 700 : 600, fill: s.color, "paint-order": "stroke", stroke: "#faf9f6", "stroke-width": 4.5, "stroke-linejoin": "round" }, s.short));
+          svg.appendChild(gLbl);
+        });
+        SCHEMES.forEach(function (s) {
+          var st = is1m ? s.s1m : s.s64, vt = is1m ? s.v1m : s.v64, cx = xOf(st), cy = yOf(vt), isBl = s.id === "blincs";
+          var g = el("g", { class: "pt", tabindex: 0, "data-scheme": s.id, "aria-label": s.name + ": Sign " + fmtTime(st) + ", Verify " + fmtTime(vt) });
+          g.appendChild(el("circle", { cx: cx, cy: cy, r: 14, fill: "transparent" }));
+          if (isBl) g.appendChild(el("circle", { cx: cx, cy: cy, r: 10.5, fill: "rgba(29,60,120,0.14)" }));
+          drawShape(g, s.cls, cx, cy, isBl ? 6.4 : 5.0, s.color);
+          g.addEventListener("pointerenter", function (e) { setBrush(s.id); showTip(s, e.clientX, e.clientY); });
+          g.addEventListener("pointermove", function (e) { showTip(s, e.clientX, e.clientY); });
+          g.addEventListener("pointerleave", hideTip);
+          g.addEventListener("focus", function () { setBrush(s.id); var r = g.getBoundingClientRect(); showTip(s, r.left + r.width / 2, r.top); });
+          g.addEventListener("blur", hideTip);
+          g.addEventListener("click", function (e) { e.stopPropagation(); pinned = (pinned === s.id) ? null : s.id; setBrush(pinned); });
+          svg.appendChild(g);
+        });
+        if (pinned) setBrush(pinned);
+      }
+      function showOfflineFallback() {
+        svg.innerHTML = "";
+        svg.appendChild(el("rect", { x: 1, y: 1, width: 758, height: 402, fill: "#faf9f6", stroke: "#ded9ce" }));
+        svg.appendChild(el("text", { x: 380, y: 194, "text-anchor": "middle", "font-size": 14, fill: "#2c313b", "font-weight": 600 }, "Live benchmark data is served from bench-sigs/metrics.json"));
+        svg.appendChild(el("text", { x: 380, y: 218, "text-anchor": "middle", "font-size": 12, fill: "#565d6a" }, "Open https://servil-software-factory.github.io/bench-sigs/ for the interactive 7-host dashboard."));
+        if (tbody) {
+          tbody.textContent = "";
+          var tr = document.createElement("tr"), cell = document.createElement("td");
+          cell.colSpan = 7; cell.style.color = "var(--muted)";
+          cell.appendChild(document.createTextNode("Live figures could not be fetched — view current measurements on "));
+          var link = document.createElement("a"); link.href = "https://servil-software-factory.github.io/bench-sigs/"; link.textContent = "servil-software-factory.github.io/bench-sigs";
+          cell.appendChild(link); cell.appendChild(document.createTextNode("."));
+          tr.appendChild(cell); tbody.appendChild(tr);
+        }
+      }
+      sec.querySelectorAll("[data-m6-size]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          sizeMode = btn.getAttribute("data-m6-size");
+          sec.querySelectorAll("[data-m6-size]").forEach(function (b) { b.classList.toggle("active", b === btn); });
+          renderChart();
+        });
+      });
+      document.addEventListener("click", function () { if (pinned) { pinned = null; setBrush(null); } });
+      window.addEventListener("scroll", function () { tip.classList.remove("show"); tip.setAttribute("aria-hidden", "true"); }, { passive: true });
+      fetch(METRICS_URL)
+        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(function (data) {
+          var m6 = data && data.hosts && data.hosts["apple-m6"] && data.hosts["apple-m6"].contenders;
+          if (!m6) throw new Error("missing apple-m6 contenders");
+          SCHEMES = [];
+          SCHEME_META.forEach(function (meta) {
+            var c = m6[meta.key] || (meta.fallbackKey && m6[meta.fallbackKey]);
+            if (!c || !c.sign || !c.verify) return;
+            var s64 = c.sign["64 B"], v64 = c.verify["64 B"], s1m = c.sign["1 MiB"], v1m = c.verify["1 MiB"];
+            if (!(s64 > 0 && v64 > 0 && s1m > 0 && v1m > 0)) return;
+            SCHEMES.push(Object.assign({}, meta, { s64: s64, v64: v64, s1m: s1m, v1m: v1m }));
+          });
+          if (!SCHEMES.length) throw new Error("no valid contenders");
+          if (badge && data.results_dir) {
+            badge.textContent = "";
+            badge.appendChild(document.createTextNode("dataset "));
+            var code = document.createElement("code"); code.textContent = data.results_dir;
+            badge.appendChild(code);
+          }
+          renderTable();
+          renderChart();
+        })
+        .catch(showOfflineFallback);
+    })();
+  </script>
+</body>
+</html>

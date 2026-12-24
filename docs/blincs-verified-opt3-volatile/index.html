@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BLINCS Verified — Option 3 + Design X (Strictly Volatile-Only)</title>
+<style>
+  :root { --bg:#fcfbf8; --card:#fff; --ink:#1b1e23; --muted:#565d6a; --rule:#e4dfd5; --accent:#1d3c78; --ok:#0f766e; --ok-bg:#ecfdf5; --warn:#b45309; --warn-bg:#fffbeb; --mono:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif; line-height:1.58; }
+  .wrap { max-width:980px; margin:0 auto; padding:2rem 1.25rem 4rem; }
+  .crumb { font-size:.86rem; color:var(--muted); margin-bottom:.75rem; }
+  .crumb a { color:var(--accent); text-decoration:none; }
+  h1 { font-family:"Iowan Old Style",Palatino,Georgia,serif; font-size:2rem; margin:.2rem 0 .4rem; }
+  h2 { font-family:"Iowan Old Style",Palatino,Georgia,serif; font-size:1.3rem; margin:2rem 0 .6rem; border-bottom:1px solid var(--rule); padding-bottom:.3rem; }
+  .sub { color:var(--muted); margin:0 0 1.2rem; font-size:1.02rem; }
+  .banner { background:var(--ok-bg); border:1px solid #a7f3d0; border-radius:8px; padding:.9rem 1.1rem; margin:1rem 0 1.4rem; font-size:.94rem; }
+  .warn { background:var(--warn-bg); border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.05rem; margin:1rem 0; font-size:.92rem; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:.75rem; margin:1rem 0 1.5rem; }
+  .kpi { background:var(--card); border:1px solid var(--rule); border-radius:8px; padding:.85rem .95rem; }
+  .kpi .v { font-size:1.35rem; font-weight:700; color:var(--accent); font-family:var(--mono); }
+  .kpi .l { font-size:.8rem; color:var(--muted); margin-top:.15rem; }
+  .btns { display:flex; flex-wrap:wrap; gap:.65rem; margin:1rem 0; }
+  .btn { display:inline-block; padding:.55rem .95rem; border-radius:6px; font-weight:600; font-size:.9rem; text-decoration:none; border:1px solid var(--accent); color:var(--accent); background:#fff; }
+  .btn.pri { background:var(--accent); color:#fff; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--rule); font-size:.87rem; margin:.75rem 0 1.2rem; }
+  th, td { text-align:left; padding:.48rem .65rem; border-bottom:1px solid var(--rule); }
+  th { background:#f5f2ea; font-weight:650; }
+  td.num, th.num { text-align:right; font-family:var(--mono); }
+  code, pre { font-family:var(--mono); font-size:.84rem; }
+  pre { background:#1b1e23; color:#f3f4f6; padding:.9rem 1rem; border-radius:8px; overflow-x:auto; line-height:1.48; }
+  .pill { display:inline-block; padding:.08rem .45rem; border-radius:999px; font-size:.75rem; font-weight:700; background:var(--ok-bg); color:var(--ok); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="crumb"><a href="../">&larr; All BLINCS Drafts</a> &middot; <a href="../slincs-opt3-preview/">Option 3 Staged Papers</a> &middot; <a href="../bench-sigs-20261224/">Apple M6 Bench Sigs</a></div>
+  <h1>BLINCS Verified — Option 3 + Design X (Strictly Volatile-Only)</h1>
+  <p class="sub">Zero-dependency Rust + 15 straight-line ARM64 NEON kernels proved directly in the linked executable by Z3 5.5.0, paired with live Charon+Aeneas &rarr; Lean 4.36.0 + <code>leanchecker</code> proofs (0 custom axioms, 0 <code>ofReduceBool</code>) and 11 negative fault controls.</p>
+
+  <div class="banner">
+    <strong>ALL 4 VERIFICATION LAYERS GREEN (2026-12-24):</strong>
+    15/15 linked ARM64 NEON kernels (17,134 insns, 0 branches, 27,598 Z3 UNSAT) &middot; 5/5 binary-tamper controls rejected &middot; 224 transparent Rust defs extracted live (0 axioms) &middot; 39/39 audited Lean theorems strictly <code>[propext, Classical.choice, Quot.sound]</code> &middot; 6/6 planted Rust source fault controls rejected &middot; 6/6 locked Option 3 + Design X KATs across Rust, Python 3, and C++17.
+  </div>
+
+  <div class="warn">
+    <strong>Scope Note — Strictly Volatile-Only Signer:</strong> Per design split, this release implements <strong>Volatile</strong> stateless signing only (default <code>[10,10,14]</code>: 24 B VK / 39-char Base32, 5,972 B sig, 515 Verify calls, 1.14 B budget; rejects <code>has_e_hi = true</code> signing with <code>SignError::PersistentModeUnsupported</code>). The shared verifier accepts <em>all</em> canonical Option 3 + Design X <code>ver = 1</code> signatures (<code>8 &le; H &le; 46</code>, both Volatile and Persistent).
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">14.37 &micro;s</div><div class="l">Apple M6 Verify (64 B, single-core; faster than Ed25519 16.64 &micro;s)</div></div>
+    <div class="kpi"><div class="v">17.21 &micro;s</div><div class="l">Crosslink 8-way NEON Batch64 Verify (58.1k ver/s)</div></div>
+    <div class="kpi"><div class="v">28.16 ms</div><div class="l">Volatile [10,10,14] Hedged Sign (zero external deps)</div></div>
+    <div class="kpi"><div class="v">22.7 ms</div><div class="l">KeyGen 8T (97.0 ms 1T, 512 KiB top cache)</div></div>
+    <div class="kpi"><div class="v">15 / 15</div><div class="l">Z3 Linked-Binary ARM64 NEON Kernels (0 branches)</div></div>
+    <div class="kpi"><div class="v">0 deps</div><div class="l">Zero third-party Cargo dependencies</div></div>
+  </div>
+
+  <div class="btns">
+    <a class="btn pri" href="blincs-verified-opt3-volatile.tar.gz">Download Release Kit (.tar.gz, 164 KiB)</a>
+    <a class="btn" href="../bench-sigs-20261224/">Compare vs. Commonware &amp; verified-garbage &rarr;</a>
+  </div>
+  <p style="font-size:.82rem;color:var(--muted);font-family:var(--mono);word-break:break-all;">
+    SHA-256: d540c059878649c34dcf529ef6d5fbd71ab6e320ea010f9a5afac8887e2404a5<br>
+    BLAKE3:&nbsp; c3aa6adf5a79f1d5be50f8f7bd2535e7333b96588eac5d336bda2e2dcb737330
+  </p>
+
+  <h2>Layer 1 — Cross-Language &amp; Feature-Matrix Conformance</h2>
+  <ul>
+    <li><strong>Zero-dependency Rust (<code>RUSTFLAGS="-D warnings"</code>):</strong> <code>--features full</code> (NEON), <code>--no-default-features --features pure-rust</code> (zero C), and <code>--features "full glitch-hardening"</code> all pass 6/6 locked Option 3 + Design X KATs, 3/3 bit-exact Volatile KeyGen+Sign reproductions (including <code>AuditKey</code> raw metadata <code>AUD00001</code> &amp; multi-chunk streaming), Persistent-sign refusal, RFC 4648 Base32 canonical trailing-bit checks, Cache C1&ndash;C3, and 8-way Crosslink batch verification.</li>
+    <li><strong>Independent clean-room verifiers:</strong> <code>ref/blincs_volatile_ref.py</code> (Python 3) and <code>ref/blincs_volatile_ref.cpp</code> (<code>-std=c++17 -O3 -Wall -Wextra -Werror</code>) both pass 6/6 KATs + Base32 + tamper rejection.</li>
+  </ul>
+
+  <h2>Layer 2 — Z3 5.5.0 Direct Linked-Executable ARM64 NEON Verification</h2>
+  <p><code>verify/z3/z3_verify_binary.py</code> disassembles and symbolically executes the actual linked <code>target/release/blincs</code> Mach-O executable directly (total runtime 32.95 s, <strong>17,134 ARM64 instructions, 0 branches, 27,598 Z3 UNSAT obligations</strong>, plus 36/36 Design X <code>H &le; 46</code> tweak disjointness and 5/5 binary-tamper negative controls):</p>
+  <table>
+    <thead><tr><th>Linked Symbol in <code>target/release/blincs</code></th><th>Role</th><th class="num">ARM64 Insns</th><th class="num">Branches</th><th class="num">Z3 UNSAT</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td><code>blincs_ct_eq24</code></td><td>Constant-time 24 B VK compare</td><td class="num">9</td><td class="num">0</td><td class="num">1</td><td><span class="pill">PASS</span></td></tr>
+      <tr><td><code>blincs_validate_shape4</code></td><td>All 2<sup>32</sup> Option 3 <code>shape4</code> headers (<code>ver=1, H&le;46</code>)</td><td class="num">49</td><td class="num">0</td><td class="num">1</td><td><span class="pill">PASS</span></td></tr>
+      <tr><td><code>blincs_parse_x32</code></td><td>11 &times; 12-bit FORS indices + <code>J</code></td><td class="num">47</td><td class="num">0</td><td class="num">12</td><td><span class="pill">PASS</span></td></tr>
+      <tr><td><code>blincs_vk_commit_24</code></td><td>Unkeyed 24 B VK commitment (<code>"BLINCS-VK-v1"</code>, <code>0x0B</code>)</td><td class="num">938</td><td class="num">0</td><td class="num">872</td><td><span class="pill">PASS</span></td></tr>
+      <tr><td><code>blincs_thash_{raw32,16,32}</code> (3 scalar)</td><td>7-round keyed <code>BLAKE3f</code> (strictly &le; 32 B folded out)</td><td class="num">2,605</td><td class="num">0</td><td class="num">2,692</td><td><span class="pill">PASS</span></td></tr>
+      <tr><td><code>blincs_thash_{raw32,16,16_mk}_x4</code> (3 NEON 4x)</td><td>4-way NEON WOTS/FORS/Fold kernels</td><td class="num">3,114</td><td class="num">0</td><td class="num">5,424</td><td><span class="pill">PASS</span></td></tr>
+      <tr><td><code>blincs_thash_{raw32,16_in16,16_in32,16,16_mk}_x8</code> (5 NEON 8x)</td><td>Dual-4x interleaved 8-way NEON kernels (incl. multi-key Crosslink)</td><td class="num">10,372</td><td class="num">0</td><td class="num">18,596</td><td><span class="pill">PASS</span></td></tr>
+    </tbody>
+  </table>
+  <p><strong>5/5 Binary-Tamper Controls Rejected by Z3:</strong> inverted <code>cset</code> in <code>ct_eq24</code>, perturbed <code>H &le; 46</code> bound in <code>validate_shape4</code>, 1-bit VK domain flip in <code>vk_commit_24</code>, 1-bit IV flip in scalar <code>thash_16</code>, and 1-bit IV flip in 8-way NEON <code>thash_16_in16_x8</code>.</p>
+
+  <h2>Layers 3 &amp; 4 — Live Charon+Aeneas &rarr; Lean 4.36.0 + <code>leanchecker</code> &amp; 6 Rust Fault Controls</h2>
+  <p><code>verify/lean/extract_rust.sh</code> extracts <code>BlincsVerified.lean</code> (224 transparent Rust definitions, <strong>0 axioms</strong>) live from <code>blincs-rs/src/</code>. All 4 Lean modules (<code>BlincsVerified</code>, <code>BlincsSpec</code>, <code>PrimitivesProof</code>, <code>EndToEndVerifierProof</code>) compile under <code>lean -DwarningAsError=true</code> and replay in external <code>leanchecker</code>:</p>
+  <ul>
+    <li><strong>39/39 audited theorems strictly <code>[propext, Classical.choice, Quot.sound]</code>:</strong> 7-round stock <code>BLAKE3f</code>, <code>thash_16</code>/<code>thash_32</code>, <code>vk_commit_24</code>, <code>ct_eq24</code>, <code>validate_shape4_u32</code> (all 2<sup>32</sup> headers), all 9 Design X <code>H &le; 46</code> tweaks, <code>AuditKey</code> pack/unpack roundtrip &amp; 6-way <code>classify_audit</code>, 4-call Option 3 <code>Fold11</code>, 21-call 8x+4x SIMD &equiv; scalar <code>QuadFold64</code>, <code>parse_digest</code> (<code>H &le; 46</code>), Carry-Forward #3 fail-closed framing rejection <em>before</em> hashing <code>M</code>, and mandatory <code>release_sig_if_verified</code> self-verify barrier.</li>
+    <li><strong>6/6 Planted Rust Source Fault Controls Rejected (live Charon + Aeneas re-extraction):</strong> <code>blake3_rot16_to_15</code>, <code>vk_commit_domain_typo</code> (<code>v1 &rarr; v2</code>), <code>shape4_max_46_to_47</code>, <code>designx_t_fors_fold_shift</code> (<code>&lt;&lt;4 &rarr; &lt;&lt;5</code>), <code>fold_fors_11_len_48_to_64</code>, and <code>parse_header_bypass_vk24</code>.</li>
+  </ul>
+
+  <h2>Reproduce Locally (Single Command)</h2>
+  <pre>tar -xzf blincs-verified-opt3-volatile.tar.gz
+cd blincs-verified-opt3-volatile
+./verify_local.sh</pre>
+</div>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apple M6 bench-hashes Preview (2026-12-24) — BLAKE3-Servil 0.20 vs Commonware vs verified-garbage</title>
+<style>
+  :root { --bg:#fcfbf8; --card:#fff; --ink:#1b1e23; --muted:#565d6a; --rule:#e4dfd5; --accent:#1d3c78; --mono:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif; line-height:1.55; }
+  .wrap { max-width:1060px; margin:0 auto; padding:2rem 1.25rem 4rem; }
+  .crumb { font-size:.86rem; color:var(--muted); margin-bottom:.65rem; }
+  .crumb a { color:var(--accent); text-decoration:none; }
+  h1 { font-family:"Iowan Old Style",Palatino,Georgia,serif; font-size:1.85rem; margin:.2rem 0 .35rem; }
+  h2 { font-family:"Iowan Old Style",Palatino,Georgia,serif; font-size:1.25rem; margin:1.8rem 0 .5rem; border-bottom:1px solid var(--rule); padding-bottom:.3rem; }
+  .sub { color:var(--muted); margin:0 0 1rem; }
+  .note { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.75rem 1rem; font-size:.9rem; margin:.8rem 0 1.2rem; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:.7rem; margin:1rem 0 1.3rem; }
+  .kpi { background:var(--card); border:1px solid var(--rule); border-radius:8px; padding:.75rem .9rem; }
+  .kpi .v { font-size:1.3rem; font-weight:700; color:var(--accent); font-family:var(--mono); }
+  .kpi .l { font-size:.79rem; color:var(--muted); margin-top:.15rem; }
+  .panel { background:var(--card); border:1px solid var(--rule); border-radius:8px; padding:1rem 1.1rem; margin:1rem 0; }
+  .toggles { display:flex; flex-wrap:wrap; gap:.45rem; margin-bottom:.75rem; }
+  .tbtn { padding:.35rem .75rem; border-radius:999px; border:1px solid var(--rule); background:#fff; cursor:pointer; font-size:.83rem; font-weight:600; }
+  .tbtn.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--rule); font-size:.84rem; margin:.75rem 0 1.2rem; }
+  th, td { padding:.42rem .58rem; border-bottom:1px solid var(--rule); text-align:left; }
+  th { background:#f5f2ea; font-weight:650; }
+  td.num, th.num { text-align:right; font-family:var(--mono); }
+  code { font-family:var(--mono); font-size:.82rem; background:#f3f0e8; padding:.05rem .25rem; border-radius:3px; }
+  .leg { display:flex; flex-wrap:wrap; gap:.8rem; font-size:.8rem; margin-top:.5rem; color:var(--muted); }
+  .sw { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:middle; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="crumb"><a href="../">&larr; All Drafts</a> &middot; <a href="../bench-sigs-20261224/">Apple M6 Bench Sigs (2026-12-24)</a> &middot; <a href="data.json">Raw JSON</a></div>
+  <h1>Apple M6 <code>bench-hashes</code> Preview (2026-12-24)</h1>
+  <p class="sub">Fresh bare-metal Apple M6 (12 CPUs, quiet run, bit-exact cross-checked) comparing <code>blake3-servil 0.20.0</code> (SME2), <code>commonware-cryptography-{blake3,sha2,keccak}</code> (<code>85c9e1cb</code>), latest Lean-verified <code>pyca/verified-garbage</code> (<code>4f5a6679</code>), official <code>blake3 1.8.7</code>, <code>sha2 0.11</code>, <code>ring 0.17</code>, and <code>sha3 0.11</code>.</p>
+
+  <div class="note">
+    <strong>Preview Only (Respects <code>bench-hashes/FROZEN.md</code>):</strong> Official <code>servil-software-factory/bench-hashes</code> is frozen; these measurements are published strictly as a review preview. All 15 contenders were verified bit-exact across 11 lengths and 1,024-message batches before timing.
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">7.61 / 33.55 GB/s</div><div class="l"><code>blake3-servil 0.20</code> SME2 (1 MiB ST / 64 MiB MT)</div></div>
+    <div class="kpi"><div class="v">48.2 ns</div><div class="l"><code>commonware-blake3</code> 64 B one-shot (&minus;13% vs servil 55.2 ns)</div></div>
+    <div class="kpi"><div class="v">8.33 / 4.98 ns</div><div class="l"><code>blake3-servil 0.20</code> 16k&times;64 B batch (ST / MT per msg; 2.79&times; faster than Commonware ST)</div></div>
+    <div class="kpi"><div class="v">3.690 GB/s</div><div class="l">Lean-verified <code>verified-garbage</code> SHA-256 (100% tied w/ BoringSSL <code>ring</code>!)</div></div>
+  </div>
+
+  <h2>1. One-Shot Throughput vs. Message Length (GB/s, Apple M6)</h2>
+  <div class="panel">
+    <div class="toggles">
+      <button class="tbtn active" data-mode="st">Single-Thread (32 B &ndash; 16 MiB)</button>
+      <button class="tbtn" data-mode="mt">BLAKE3 ST vs. MT (32 B &ndash; 64 MiB)</button>
+    </div>
+    <svg id="chart-oneshot" viewBox="0 0 920 380" style="width:100%;height:auto;display:block"></svg>
+    <div id="leg-oneshot" class="leg"></div>
+  </div>
+
+  <h2>2. Independent Batches &amp; 16,384-Leaf Binary Merkle Tree (32,767 Hashes)</h2>
+  <div class="panel">
+    <svg id="chart-merkle" viewBox="0 0 920 290" style="width:100%;height:auto;display:block"></svg>
+  </div>
+  <table id="tbl-batches">
+    <thead><tr><th>Contender</th><th>Workload</th><th class="num">Median Total</th><th class="num">ns / msg</th><th class="num">GB/s</th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <h2>3. Complete One-Shot Latency &amp; Throughput Matrix</h2>
+  <table id="tbl-oneshot">
+    <thead><tr><th>Contender</th><th class="num">64 B (ns)</th><th class="num">1 KiB (ns)</th><th class="num">4 KiB (GB/s)</th><th class="num">64 KiB (GB/s)</th><th class="num">1 MiB (GB/s)</th><th class="num">16 MiB (GB/s)</th><th class="num">64 MiB (GB/s)</th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <h2>Key Engineering Findings</h2>
+  <ul>
+    <li><strong>Short single-block (32&ndash;64 B):</strong> <code>commonware-blake3</code> wins BLAKE3 single-block latency (<code>48.2 ns</code> at 64 B vs. <code>55.2 ns</code> <code>blake3-servil</code> and <code>60.0 ns</code> official <code>blake3</code>) via direct <code>CompressBlock64RootOp</code> dispatch.</li>
+    <li><strong>Multi-chunk &amp; SME2 scaling (&ge; 4 KiB):</strong> <code>blake3-servil 0.20.0</code>'s Apple M6 SME2 engine reaches <code>7.61 GB/s</code> ST and <code>33.55 GB/s</code> MT &mdash; <strong>3.04&times;</strong> faster ST than <code>commonware-blake3</code> (<code>2.29 GB/s</code>) and <strong>2.81&times;</strong> faster ST than official <code>blake3 1.8.7</code> (<code>2.71 GB/s</code>).</li>
+    <li><strong>Batches &amp; Merkle trees:</strong> On 16,384-leaf binary Merkle trees, <code>blake3-servil 0.20.0</code> finishes in <code>372.7 &micro;s</code> ST / <code>301.5 &micro;s</code> MT vs. <code>commonware-blake3</code>'s <code>817.5 &micro;s</code> ST / <code>447.6 &micro;s</code> MT and <code>blake3 1.8.7</code>'s <code>1,355 &micro;s</code> ST.</li>
+    <li><strong>Lean-verified <code>pyca/verified-garbage</code> (<code>4f5a6679</code>):</strong> Matches BoringSSL <code>ring</code> and RustCrypto <code>sha2</code> to 4 significant digits on SHA-256 (<code>3.690 GB/s</code>) and matches <code>sha3 0.11</code> on SHA3-256 (<code>1.203 GB/s</code>), proving formal Lean 4 assembly verification incurs <strong>0% throughput tax</strong> on Apple M6.</li>
+  </ul>
+</div>
+<script>
+const COLORS = {
+  "blake3-servil-0.20-st":"#1d3c78","blake3-servil-0.20-mt":"#0ea5e9",
+  "commonware-blake3-st":"#dc2626","commonware-blake3-mt":"#f97316",
+  "blake3-official-1.8.7-st":"#6b7280","blake3-official-1.8.7-mt":"#9ca3af",
+  "verified-garbage-sha256":"#0f766e","commonware-sha256":"#16a34a",
+  "verified-garbage-sha3-256":"#7c3aed","commonware-sha3-256":"#a855f7",
+  "verified-garbage-blake2b":"#b45309","verified-garbage-blake2s":"#ca8a04",
+  "ring-0.17-sha256":"#475569","sha2-0.11-sha256":"#334155","sha3-0.11-sha3-256":"#9333ea"
+};
+const LABELS = {
+  "blake3-servil-0.20-st":"BLAKE3-Servil 0.20 (ST SME2)","blake3-servil-0.20-mt":"BLAKE3-Servil 0.20 (MT SME2)",
+  "commonware-blake3-st":"Commonware BLAKE3 (ST)","commonware-blake3-mt":"Commonware BLAKE3 (MT)",
+  "blake3-official-1.8.7-st":"Official blake3 1.8.7 (ST)","blake3-official-1.8.7-mt":"Official blake3 1.8.7 (MT)",
+  "verified-garbage-sha256":"verified-garbage SHA-256 (Lean)","commonware-sha256":"Commonware SHA-256",
+  "verified-garbage-sha3-256":"verified-garbage SHA3-256 (Lean)","commonware-sha3-256":"Commonware SHA3-256",
+  "verified-garbage-blake2b":"verified-garbage BLAKE2b (Lean)","verified-garbage-blake2s":"verified-garbage BLAKE2s (Lean)",
+  "ring-0.17-sha256":"ring 0.17 SHA-256","sha2-0.11-sha256":"sha2 0.11 SHA-256","sha3-0.11-sha3-256":"sha3 0.11 SHA3-256"
+};
+const NS = "http://www.w3.org/2000/svg";
+function mk(t,a,txt){const e=document.createElementNS(NS,t);if(a)for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e;}
+function fmtLen(n){return n>=1048576?(n/1048576)+"M":n>=1024?(n/1024)+"K":n+"B";}
+fetch("data.json").then(r=>r.json()).then(D=>{
+  const byAlg={};
+  D.oneshot.forEach(r=>{(byAlg[r.alg] ||= {})[r.len]=r;});
+  const sizesST=[32,64,256,1024,4096,16384,65536,262144,1048576,16777216];
+  const sizesMT=[32,64,256,1024,4096,16384,65536,262144,1048576,16777216,67108864];
+  const sets={
+    st:{sizes:sizesST,algs:["blake3-servil-0.20-st","verified-garbage-sha256","commonware-sha256","blake3-official-1.8.7-st","commonware-blake3-st","verified-garbage-blake2b","verified-garbage-sha3-256","commonware-sha3-256"],ymax:8.5},
+    mt:{sizes:sizesMT,algs:["blake3-servil-0.20-mt","blake3-official-1.8.7-mt","commonware-blake3-mt","blake3-servil-0.20-st","blake3-official-1.8.7-st","commonware-blake3-st"],ymax:36}
+  };
+  function drawOneshot(mode){
+    const svg=document.getElementById("chart-oneshot"), leg=document.getElementById("leg-oneshot");
+    svg.innerHTML=""; leg.innerHTML="";
+    const cfg=sets[mode], L=56, R=24, T=18, B=40, W=920-L-R, H=380-T-B;
+    const xs=i=>L+(i/(cfg.sizes.length-1))*W;
+    const ys=v=>T+H-(v/cfg.ymax)*H;
+    for(let g=0;g<=5;g++){
+      const v=(cfg.ymax*g)/5, y=ys(v);
+      svg.appendChild(mk("line",{x1:L,y1:y,x2:L+W,y2:y,stroke:"#ece7dc"}));
+      svg.appendChild(mk("text",{x:L-8,y:y+4,"text-anchor":"end","font-size":"11",fill:"#565d6a"},v.toFixed(mode==="mt"?0:1)+" GB/s"));
+    }
+    cfg.sizes.forEach((s,i)=>{
+      const x=xs(i);
+      svg.appendChild(mk("line",{x1:x,y1:T,x2:x,y2:T+H,stroke:"#f3efe6"}));
+      svg.appendChild(mk("text",{x:x,y:T+H+18,"text-anchor":"middle","font-size":"11",fill:"#565d6a"},fmtLen(s)));
+    });
+    cfg.algs.forEach(a=>{
+      const pts=cfg.sizes.map((s,i)=>byAlg[a]&&byAlg[a][s]?`${xs(i)},${ys(byAlg[a][s].gbps)}`:null).filter(Boolean);
+      const col=COLORS[a]||"#333";
+      svg.appendChild(mk("polyline",{points:pts.join(" "),fill:"none",stroke:col,"stroke-width":a.startsWith("blake3-servil")?"3":"2","stroke-dasharray":a.endsWith("-mt")?"6,3":"none"}));
+      cfg.sizes.forEach((s,i)=>{
+        if(byAlg[a]&&byAlg[a][s]){
+          const c=mk("circle",{cx:xs(i),cy:ys(byAlg[a][s].gbps),r:3.5,fill:col});
+          c.appendChild(mk("title",null,`${LABELS[a]||a} @ ${fmtLen(s)}: ${byAlg[a][s].gbps.toFixed(2)} GB/s (${byAlg[a][s].med_ns.toFixed(1)} ns)`));
+          svg.appendChild(c);
+        }
+      });
+      const sp=document.createElement("span");
+      sp.innerHTML=`<span class="sw" style="background:${col}"></span>${LABELS[a]||a}`;
+      leg.appendChild(sp);
+    });
+  }
+  drawOneshot("st");
+  document.querySelectorAll(".tbtn").forEach(b=>b.addEventListener("click",()=>{
+    document.querySelectorAll(".tbtn").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active"); drawOneshot(b.dataset.mode);
+  }));
+
+  // Merkle horizontal bar chart
+  const ms=document.getElementById("chart-merkle");
+  const mrows=[...D.merkle_16384].sort((a,b)=>a.med_us-b.med_us);
+  const mmax=Math.max(...mrows.map(r=>r.med_us));
+  mrows.forEach((r,i)=>{
+    const y=14+i*29, bw=(r.med_us/mmax)*560;
+    ms.appendChild(mk("text",{x:235,y:y+16,"text-anchor":"end","font-size":"12",fill:"#1b1e23"},LABELS[r.alg]||r.alg));
+    ms.appendChild(mk("rect",{x:244,y:y+3,width:Math.max(4,bw),height:18,rx:3,fill:COLORS[r.alg]||"#1d3c78"}));
+    ms.appendChild(mk("text",{x:252+bw,y:y+16,"font-size":"11.5","font-family":"monospace",fill:"#1b1e23"},`${r.med_us.toFixed(1)} µs (${r.ns_per_hash.toFixed(1)} ns/hash)`));
+  });
+
+  // Batches table
+  const tb=document.querySelector("#tbl-batches tbody");
+  D.batches.forEach(r=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${LABELS[r.alg]||r.alg}</td><td>${r.count.toLocaleString()} &times; ${r.msg_len} B</td><td class="num">${(r.med_ns/1e3).toFixed(1)} &micro;s</td><td class="num">${r.ns_per_msg.toFixed(2)}</td><td class="num">${r.gbps.toFixed(2)}</td>`;
+    tb.appendChild(tr);
+  });
+
+  // One-shot summary table
+  const to=document.querySelector("#tbl-oneshot tbody");
+  const order=["blake3-servil-0.20-st","blake3-servil-0.20-mt","commonware-blake3-st","commonware-blake3-mt","blake3-official-1.8.7-st","blake3-official-1.8.7-mt","verified-garbage-sha256","commonware-sha256","sha2-0.11-sha256","ring-0.17-sha256","verified-garbage-blake2b","verified-garbage-blake2s","verified-garbage-sha3-256","sha3-0.11-sha3-256","commonware-sha3-256"];
+  order.forEach(a=>{
+    const m=byAlg[a]||{};
+    const tr=document.createElement("tr");
+    const f=(l,k)=>m[l]?m[l][k].toFixed(k==="gbps"?2:1):"—";
+    tr.innerHTML=`<td><strong>${LABELS[a]||a}</strong></td><td class="num">${f(64,"med_ns")}</td><td class="num">${f(1024,"med_ns")}</td><td class="num">${f(4096,"gbps")}</td><td class="num">${f(65536,"gbps")}</td><td class="num">${f(1048576,"gbps")}</td><td class="num">${f(16777216,"gbps")}</td><td class="num">${f(67108864,"gbps")}</td>`;
+    to.appendChild(tr);
+  });
+});
+</script>
+</body>
+</html>

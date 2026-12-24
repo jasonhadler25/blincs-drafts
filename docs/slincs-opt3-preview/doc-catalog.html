@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLINCS / BLINCS Supported Set, Zombie &amp; Unclassified Doc Catalog</title>
+<style>
+  :root { --bg:#fcfbf8; --card:#fff; --ink:#1b1e23; --muted:#565d6a; --rule:#e4dfd5; --accent:#1d3c78; --ok:#0f766e; --ok-bg:#ecfdf5; --zombie:#b91c1c; --zombie-bg:#fef2f2; --new:#1d4ed8; --new-bg:#eff6ff; --warn:#b45309; --warn-bg:#fffbeb; --mono:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif; line-height:1.55; }
+  .wrap { max-width:1120px; margin:0 auto; padding:2rem 1.25rem 4rem; }
+  .crumb { font-size:.86rem; color:var(--muted); margin-bottom:.65rem; }
+  .crumb a { color:var(--accent); text-decoration:none; }
+  h1 { font-family:"Iowan Old Style",Palatino,Georgia,serif; font-size:1.9rem; margin:.2rem 0 .35rem; }
+  h2 { font-family:"Iowan Old Style",Palatino,Georgia,serif; font-size:1.28rem; margin:1.8rem 0 .55rem; border-bottom:1px solid var(--rule); padding-bottom:.3rem; }
+  .sub { color:var(--muted); margin:0 0 1.1rem; }
+  .notice { background:var(--warn-bg); border:1px solid #fde68a; border-radius:8px; padding:.8rem 1rem; margin:1rem 0 1.2rem; font-size:.92rem; }
+  .filters { display:flex; flex-wrap:wrap; gap:.5rem; margin:.9rem 0 1rem; }
+  .fbtn { padding:.4rem .8rem; border-radius:999px; border:1px solid var(--rule); background:#fff; cursor:pointer; font-size:.85rem; font-weight:600; color:var(--ink); }
+  .fbtn.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--rule); font-size:.86rem; margin:.6rem 0 1.4rem; }
+  th, td { text-align:left; padding:.5rem .65rem; border-bottom:1px solid var(--rule); vertical-align:top; }
+  th { background:#f5f2ea; font-weight:650; }
+  code { font-family:var(--mono); font-size:.82rem; background:#f3f0e8; padding:.06rem .28rem; border-radius:3px; }
+  .tag { display:inline-block; padding:.1rem .48rem; border-radius:999px; font-size:.74rem; font-weight:700; white-space:nowrap; }
+  .t-sup { background:var(--ok-bg); color:var(--ok); }
+  .t-zmb { background:var(--zombie-bg); color:var(--zombie); }
+  .t-new { background:var(--new-bg); color:var(--new); }
+  .t-supd { background:var(--warn-bg); color:var(--warn); }
+  .counts { display:flex; flex-wrap:wrap; gap:.75rem; margin:.75rem 0 1.2rem; }
+  .cbox { background:var(--card); border:1px solid var(--rule); border-radius:8px; padding:.65rem .9rem; min-width:165px; }
+  .cbox .n { font-size:1.35rem; font-weight:700; font-family:var(--mono); }
+  .cbox .l { font-size:.78rem; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="crumb"><a href="./">&larr; Option 3 Staged Papers Hub</a> &middot; <a href="../">All Drafts</a> &middot; <a href="SUPPORTED_SET_DOC_CATALOG.md">Markdown Catalog</a></div>
+  <h1>Supported Set of Docs &mdash; Staged Updates, Zombies &amp; Unclassified Catalog</h1>
+  <p class="sub">Complete audit across <code>servil-software-factory/blincs-paper</code> (<code>main</code>, <code>staging</code>, 18 branches, open PRs), <code>ShieldedLabs/blincs-paper</code>, <code>devonjonte/blincs-paper</code>, <code>jasonhadler25/blincs-drafts</code>, and sibling repos (2026-12-24).</p>
+
+  <div class="notice">
+    <strong>ZERO Official Repo Mutations:</strong> Official <code>servil-software-factory/blincs-paper</code> (<code>main</code> @ <code>196261e6</code>, <code>staging</code> @ <code>9860c147</code>) and <code>ShieldedLabs/blincs-paper</code> were <em>not</em> touched. Every Supported Set update is staged locally and linked below for human review and sign-off.
+  </div>
+
+  <div class="counts">
+    <div class="cbox"><div class="n" style="color:var(--ok)">12</div><div class="l">Supported Set Docs (PR #129 / #130 + PR #167 v4.0)</div></div>
+    <div class="cbox"><div class="n" style="color:var(--zombie)">10</div><div class="l">Zombied-Back / Superseded Legacy Docs</div></div>
+    <div class="cbox"><div class="n" style="color:var(--new)">16</div><div class="l">New Unclassified Docs / Sites (post-#130)</div></div>
+  </div>
+
+  <h2>1. The Supported Set (Staged Option 3 + Design X Updates Ready for Sign-Off)</h2>
+  <table>
+    <thead><tr><th>Document</th><th>Official <code>main</code></th><th>Staged Preview</th><th>Key Staged Updates</th></tr></thead>
+    <tbody>
+      <tr><td><code>SLINCS_DESIGN_AND_MOTIVATION.{tex,pdf}</code></td><td><code>v2.5</code> (48 B VK)</td><td><a href="SLINCS_DESIGN_AND_MOTIVATION.pdf">Staged PDF</a> <span class="tag t-sup">STAGED</span></td><td>Option 3 + Design X, 24 B VK, Volatile/Persistent split, <code>BLINCS_WHITEBOX v4.0</code> sync</td></tr>
+      <tr><td><code>BLINCS_SPEC.{tex,pdf}</code></td><td><code>v2.5</code> (48 B VK)</td><td><a href="BLINCS_SPEC.pdf">Staged PDF</a> <span class="tag t-sup">STAGED</span></td><td>Option 3 wire format, <code>shape4</code> (<code>H&le;46</code>), Carry-Forward #3&ndash;#9, normative <code>P6(a)</code> Keccak <code>&Pi;<sub>VK</sub></code> 2-block (&le;40 B) Door 3 rule</td></tr>
+      <tr><td><code>BLINCS_SECURITY_REDUCTION.{tex,pdf}</code></td><td><code>v2.5</code> (<code>7532a57</code>)</td><td><a href="BLINCS_SECURITY_REDUCTION.pdf">Staged PDF</a> <span class="tag t-sup">STAGED</span></td><td>Explicit <code>v2.5</code> vs. Option 3 scope boundary, <code>&Pi;<sub>VK</sub></code> <code>M-SPR</code>, <code>Fold11</code>, 3-Case Exclusivity, <code>WHITEBOX v4.0</code></td></tr>
+      <tr><td><code>BLINCS_COMPARISON.{tex,pdf}</code></td><td><code>v2.5</code> (7-host)</td><td><a href="BLINCS_COMPARISON.pdf">Staged PDF</a> <span class="tag t-sup">STAGED</span></td><td>Volatile 5,972 B / 515 Ver &amp; Persistent 4,900 B / 402 Ver, Apple M6 SME2, R1CS 4.14M/5.30M, <code>WHITEBOX v4.0</code></td></tr>
+      <tr><td><code>BLINCS_WHITEBOX.{tex,pdf}</code></td><td><code>e51e378</code> (v2.2) / PR #119</td><td><a href="https://devonjonte.github.io/blincs-paper/BLINCS_WHITEBOX.pdf">PR #167 v4.0</a> <span class="tag t-sup">PR #167</span></td><td>Devon's v4.0 (33 pp., Option 3 + Design X 15-row invocation map, 64-core SAT/DL, Keccak <code>&Pi;<sub>VK</sub></code> Door 3 fix)</td></tr>
+      <tr><td><code>README.md</code></td><td>Stale (48 B / 560)</td><td><a href="staged-README.md">Staged README</a> <span class="tag t-sup">STAGED</span></td><td>Updated to Option 3 + Design X, Supported Set links, <code>WHITEBOX v4.0</code>, <code>slincs-sufficiency.html</code></td></tr>
+      <tr><td><code>docs/index.html</code></td><td>Stale (48 B / 560)</td><td><a href="staged-index.html">Staged Portal</a> <span class="tag t-sup">STAGED</span></td><td>Updated hero, summary box, 4-primitive proof details, Volatile/Persistent bullets, Pareto meta, <code>WHITEBOX v4.0</code></td></tr>
+      <tr><td><code>docs/margins.html</code></td><td>Current (46 prims)</td><td><a href="margins.html">Verified Copy</a> <span class="tag t-sup">CLEAN</span></td><td>Verified 0 stale <code>48 B</code> / <code>6,656 B</code> / <code>560</code> / <code>BLINCS-128</code> / <code>e51e378</code> hits</td></tr>
+      <tr><td><code>lean/README.md</code></td><td>Stale (<code>e51e378</code>)</td><td><a href="staged-lean-README.md">Staged lean/README</a> <span class="tag t-sup">STAGED</span></td><td>Documents <code>v2.5</code> vs. Option 3 <code>BlincsVNext.lean</code> + Z3/Lean Volatile executable verification + <code>WHITEBOX v4.0</code></td></tr>
+      <tr><td><code>RECEIPTS.tsv</code></td><td><code>196261e6</code></td><td><a href="staged-RECEIPTS.tsv">Staged RECEIPTS</a> <span class="tag t-sup">STAGED</span></td><td>Refreshed byte lengths, SHA-256, and BLAKE3 digests across all 88 tracked files</td></tr>
+      <tr><td><code>WHEN_TRAILS_ALIGN.{tex,pdf}</code></td><td>PR #119 + fork</td><td><a href="https://devonjonte.github.io/blincs-paper/WHEN_TRAILS_ALIGN.pdf">Companion PDF</a> <span class="tag t-sup">CLEAN</span></td><td>9-family signed-hull study aligned in #130; no Option 3 drift</td></tr>
+      <tr><td><code>docs/slincs-sufficiency.html</code></td><td>Fork external link</td><td><a href="https://devonjonte.github.io/blincs-paper/slincs-sufficiency.html">15-Family Page</a> <span class="tag t-supd">SYNC NOTE</span></td><td>Updated to 15-family 2D A&times;T by Devon; suggest adding 1-sentence Keccak <code>&Pi;<sub>VK</sub></code> 2-block Door 3 note</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. Docs Outside the Supported Set &mdash; Filterable Audit Catalog</h2>
+  <div class="filters">
+    <button class="fbtn active" data-f="all">All (26)</button>
+    <button class="fbtn" data-f="zombie">Zombied-Back / Superseded (10)</button>
+    <button class="fbtn" data-f="new">New Unclassified (16)</button>
+  </div>
+  <table id="cat">
+    <thead><tr><th>Classification</th><th>Document / Artifact</th><th>Location</th><th>Forensic Provenance &amp; Recommended Action</th></tr></thead>
+    <tbody>
+      <tr data-k="zombie"><td><span class="tag t-zmb">ZOMBIE</span></td><td><code>BLINCS144_*</code>, <code>BLINCS160_*</code>, <code>0x5B/0x5C/0x5D</code> KATs</td><td><code>ssf/blincs-paper</code> branch <code>blincs-144-spec-proofs</code></td><td>Explicitly deleted on <code>main</code> in <code>c7ab192</code>. Delete stale branch after sign-off.</td></tr>
+      <tr data-k="zombie"><td><span class="tag t-zmb">ZOMBIE</span></td><td><code>reviews/blincs_0x67_whitebox/*.md</code> (6 files)</td><td><code>devonjonte/blincs-paper</code> branch <code>feat/paper-blincs-0x67-whitebox</code></td><td><code>reviews/*</code> explicitly deleted on <code>main</code> in <code>74d2cbe</code>. Never merge back; retire branch.</td></tr>
+      <tr data-k="zombie"><td><span class="tag t-zmb">ZOMBIE-PATTERN</span></td><td><code>docs/BLINCS_WHITEBOX.pdf</code> &amp; <code>docs/WHEN_TRAILS_ALIGN.pdf</code></td><td><code>devonjonte/blincs-paper</code> branch <code>feat/site-m6-sign-verify</code></td><td>Duplicate <code>docs/*.pdf</code> explicitly deleted in <code>05df6a6</code> (<code>pages.yml</code> copies root PDFs). Fine on fork Pages, keep out of official <code>docs/</code>.</td></tr>
+      <tr data-k="zombie"><td><span class="tag t-supd">SUPERSEDED</span></td><td><code>BLINCS_WHITEBOX_AND_RATIONALE</code> &amp; <code>BLINCS_NEXTGEN_WHITEBOX</code></td><td><code>devonjonte/blincs-paper</code> branches <code>feat/paper-blincs-{0x67,nextgen}-whitebox</code></td><td>Precursor white-box drafts superseded by <code>BLINCS_WHITEBOX v4.0</code> (PR #167). Retire branches.</td></tr>
+      <tr data-k="zombie"><td><span class="tag t-supd">SUPERSEDED PR</span></td><td>PR #119 (<code>BLINCS_WHITEBOX</code> v2.1 + Lean/HOL whitebox files)</td><td><code>ssf/blincs-paper</code> open PR #119</td><td>Superseded by PR #167 (<code>BLINCS_WHITEBOX</code> v4.0); decide separate home for <code>WHEN_TRAILS_ALIGN</code> &amp; whitebox Lean files.</td></tr>
+      <tr data-k="zombie"><td><span class="tag t-supd">LEGACY ON MAIN</span></td><td><code>blincs_0x63_kat.json</code>, <code>verify_blincs128_0x63_math.py</code>, <code>check_qrom_ledger_0x63.py</code>, <code>gen_kat.c</code></td><td><code>ssf/blincs-paper</code> (<code>main</code> &amp; <code>staging</code>)</td><td>Lingering archival <code>0x63</code> artifacts (not deleted when <code>0x5F</code>/<code>0x60</code> were cleaned in <code>1d4e397</code>). Prune upon Option 3 promotion.</td></tr>
+      <tr data-k="zombie"><td><span class="tag t-supd">STAGING PRE-OPT3</span></td><td><code>blincs_kat.json</code>, <code>gen_kats_20261223.py</code>, <code>lean/Blincs20261223/*</code></td><td><code>ssf/blincs-paper</code> (<code>staging</code> @ <code>9860c147</code>)</td><td>Pre-Option-3 <code>rev 2026-12-23</code> staging snapshot (48 B VK). Replace with Option 3 + Design X KATs &amp; proofs.</td></tr>
+      <tr data-k="zombie"><td><span class="tag t-supd">SUPERSEDED DRAFT</span></td><td><code>BLINCS_0x66_BLAKE3_WHITEBOX.pdf</code>, <code>BLINCS_0x66_GENERIC_REDUCTION.pdf</code></td><td><code>jasonhadler25/blincs-drafts/docs/</code></td><td>Superseded <code>0x66</code> drafts; keep archived on drafts site only.</td></tr>
+      <tr data-k="zombie"><td><span class="tag t-zmb">STALE MIRROR</span></td><td><code>ShieldedLabs/blincs-paper:main</code> (<code>9823330c</code>)</td><td><code>ShieldedLabs/blincs-paper</code></td><td>245 commits behind <code>ssf/blincs-paper:main</code> (diverged). Flag for user decision: sync or archive.</td></tr>
+      <tr data-k="zombie"><td><span class="tag t-supd">ARCHIVAL REPOS</span></td><td><code>servil-software-factory/blincs-48x-reference</code> &amp; <code>bonsaix</code></td><td>Standalone SSF repos</td><td>Older U-FORS (<code>BLINCS-128-7x5</code>) and 160-bit <code>PID=0x61</code> BonsaiX; explicitly outside Supported Set.</td></tr>
+
+      <tr data-k="new"><td><span class="tag t-new">NEW RESEARCH</span></td><td><code>THREE_RULE_SYMMETRIC_INTERFACE.{tex,pdf}</code> (18 pp., Dec 21)</td><td><code>devonjonte/blincs-paper:feat/site-m6-sign-verify</code></td><td>Wave 3 <code>(PRG,Th,MAC)</code>, Mix64*, rotated Keccak Door 3, 3-call Hedged-NMAC, 15-family 2D A&times;T. Recommend: Companion Science Shelf.</td></tr>
+      <tr data-k="new"><td><span class="tag t-new">NEW RESEARCH</span></td><td><code>WHEN_WEAKER_BREAKS_FIRST.{tex,pdf}</code> (15 pp., Dec 21)</td><td><code>devonjonte/blincs-paper:feat/site-m6-sign-verify</code></td><td>Black-box reductions vs. iterative white-box cryptanalysis, SLINCS vs. SLH-DSA. Recommend: Companion Science Shelf.</td></tr>
+      <tr data-k="new"><td><span class="tag t-new">NEW RESEARCH</span></td><td><code>THE_BIG_THREE_SAFETY_AND_SPEED.{tex,pdf}</code> (8 pp., Dec 20)</td><td><code>devonjonte/blincs-paper:feat/site-m6-sign-verify</code></td><td>BLAKE3 vs. SHA-256 vs. SHA-3 safety, speed, and RAPL energy. Recommend: Companion Science Shelf.</td></tr>
+      <tr data-k="new"><td><span class="tag t-new">NEW RESEARCH</span></td><td><code>UNIFIED_CRYPTANALYSIS_THEORY.{tex,pdf}</code> (8 pp., Dec 21)</td><td><code>devonjonte/blincs-paper:feat/site-m6-sign-verify</code></td><td>Three-mechanism symmetric hash cryptanalysis monograph + 31 Lean modules. Recommend: Companion Science Shelf.</td></tr>
+      <tr data-k="new"><td><span class="tag t-new">NEW RESEARCH</span></td><td><code>SYMMETRIC_FRONTIER_CRYPTO.{tex,pdf}</code></td><td><code>devonjonte/blincs-paper:feat/site-m6-sign-verify</code></td><td>Width law &amp; exact algebraic structure at the symmetric frontier (cited by <code>SLINCS_DESIGN_AND_MOTIVATION</code>).</td></tr>
+      <tr data-k="new"><td><span class="tag t-new">NEW UNCLASSIFIED</span></td><td><code>SLINCS_PROFILES.pdf</code></td><td><code>devonjonte/blincs-paper:feat/site-m6-sign-verify</code></td><td>Standalone profile sheet; triage whether superseded by Option 3 self-describing <code>shape4</code>.</td></tr>
+      <tr data-k="new"><td><span class="tag t-new">NEW WEB</span></td><td><code>docs/papers.html</code>, <code>docs/blincs-architecture{,-option-b}.html</code>, architecture figures</td><td><code>devonjonte/blincs-paper:feat/site-m6-sign-verify</code></td><td>Science paper shelf &amp; interactive verification architecture diagrams. Candidate for canonical portal link.</td></tr>
+      <tr data-k="new"><td><span class="tag t-new">NEW WEB (17)</span></td><td><code>docs/slincs-{aes,aes256,ascon,blake3,chacha,md4,md5,sha1,sha256,sha3}-{attacks,stop}.html</code></td><td><code>devonjonte/blincs-paper:feat/site-m6-sign-verify</code></td><td>17 per-primitive cryptanalysis drill-down pages backing <code>slincs-sufficiency.html</code>. Group with sufficiency companion.</td></tr>
+      <tr data-k="new"><td><span class="tag t-new">NEW RESEARCH</span></td><td><code>HEDGED_2_NMAC_ANALYSIS.{pdf,html}</code> (7 pp., Dec 21)</td><td><code>jasonhadler25/blincs-drafts/docs/slincs-20261220-hub/</code></td><td>Black-box separations &amp; BLAKE3 ablation justifying 3-call <code>Hedged-1-NMAC</code> (Carry-Forward #7). Companion Science Shelf.</td></tr>
+      <tr data-k="new"><td><span class="tag t-new">NEW TOOL</span></td><td><code>blincs-keygen-explorer/</code></td><td><code>jasonhadler25/blincs-drafts/docs/</code></td><td>Interactive Option 3 + Design X KeyGen / <code>shape4</code> / Volatile vs. Persistent explorer. Recommend: promote to portal.</td></tr>
+      <tr data-k="new"><td><span class="tag t-new">NEW TOOL</span></td><td><code>blincs-pareto-explorer/</code></td><td><code>jasonhadler25/blincs-drafts/docs/</code></td><td>Interactive 3-way Pareto explorer; candidate to consolidate with <code>bench-sigs</code>.</td></tr>
+      <tr data-k="new"><td><span class="tag t-new">NEW VERIFIED</span></td><td><code>blincs-verified-opt3-volatile/</code></td><td><code>jasonhadler25/blincs-drafts/docs/</code></td><td>End-to-end Z3 + Lean 4.36.0 Volatile-only verified executable + 15 ARM64 NEON kernels + 11 fault controls.</td></tr>
+      <tr data-k="new"><td><span class="tag t-new">NEW BENCH</span></td><td><code>bench-sigs-opt3/</code>, <code>bench-hashes-20261224/</code>, <code>bench-sigs-20261224/</code></td><td><code>jasonhadler25/blincs-drafts/docs/</code></td><td>Apple M6 Option 3 + Commonware + <code>verified-garbage</code> benchmark previews (held off frozen upstream repos).</td></tr>
+      <tr data-k="new"><td><span class="tag t-new">OPEN PRs</span></td><td><code>ssf/blincs-paper</code> open PRs #142, #145, #146, #136</td><td><code>servil-software-factory/blincs-paper</code></td><td>Stacked pre-Option-3 reduction PRs (SLINCS-s, Master-PRG, Budget/Width) + README sufficiency link PR. Triage vs. Option 3.</td></tr>
+      <tr data-k="new"><td><span class="tag t-new">DRAFT ARCHIVE</span></td><td>16 Dec 19&ndash;23 review hubs (<code>slincs-review*</code>, <code>pr145-146-*</code>, <code>djb-review-*</code>, <code>slincs-20261220-hub</code>, etc.)</td><td><code>jasonhadler25/blincs-drafts/docs/</code></td><td>Historical peer-review &amp; draft hubs; keep strictly on <code>blincs-drafts</code> as provenance archive.</td></tr>
+      <tr data-k="new"><td><span class="tag t-new">IMPL REPO</span></td><td><code>ssf/blincs</code> <code>README.md</code>, <code>docs/history/manifesto.md</code>, <code>audits/2026-12-17-*</code></td><td><code>servil-software-factory/blincs</code></td><td>Implementation repo docs (currently <code>v2.5</code>); update when Option 3 Rust lands.</td></tr>
+    </tbody>
+  </table>
+</div>
+<script>
+document.querySelectorAll('.fbtn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.fbtn').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  const f = b.dataset.f;
+  document.querySelectorAll('#cat tbody tr').forEach(r => {
+    r.style.display = (f === 'all' || r.dataset.k === f) ? '' : 'none';
+  });
+}));
+</script>
+</body>
+</html>

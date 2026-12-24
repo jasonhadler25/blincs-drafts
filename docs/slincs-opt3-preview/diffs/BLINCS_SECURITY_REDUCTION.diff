@@ -1,5 +1,5 @@
 diff --git a/BLINCS_SECURITY_REDUCTION.tex b/BLINCS_SECURITY_REDUCTION.tex
-index e6de22d..7945257 100644
+index e6de22d..38bb68b 100644
 --- a/BLINCS_SECURITY_REDUCTION.tex
 +++ b/BLINCS_SECURITY_REDUCTION.tex
 @@ -56,16 +56,16 @@
@@ -250,14 +250,16 @@ index e6de22d..7945257 100644
  
  \appendix
  \section[Four-Game SM-DSPR Bridge]{Comparative Analysis of the Four-Game \tg{SM-DSPR} Bridge}
-@@ -935,8 +958,9 @@ Joseph Johnston (Shielded Labs) originated the constant-sum multi-tree Winternit
+@@ -935,9 +958,10 @@ Joseph Johnston (Shielded Labs) originated the constant-sum multi-tree Winternit
  \bibitem{BDHMS24} M.\ Barbosa, F.\ Dupressoir, A.\ H\"ulsing, M.\ Meijers, and P.-Y.\ Strub, \emph{A Tight Security Proof for SPHINCS$^+$, Formally Verified}, ASIACRYPT 2024, LNCS~15487, pp.~35--67, 2024, DOI: \tg{10.1007/978-981-96-0894-2\_2} (\href{https://eprint.iacr.org/2024/910}{IACR ePrint 2024/910}). EasyCrypt source: \href{https://github.com/MM45/FV-SPHINCSPLUS-EC/blob/a28e4c53897a4bb57b575a177225862d48f824b7/proofs/SPHINCS_PLUS.ec\#L4338}{\tg{EUFCMA\_SPHINCS\_PLUS}} at \tg{a28e4c5}.
  \bibitem{BH19} D.\ J.\ Bernstein and A.\ H\"ulsing, \emph{Decisional Second-Preimage Resistance: When Does SPR Imply PRE?}, ASIACRYPT 2019, LNCS~11923, pp.~33--62, 2019.
  \bibitem{BHKNRS19} D.\ J.\ Bernstein, A.\ H\"ulsing, S.\ K\"olbl, R.\ Niederhagen, J.\ Rijneveld, and P.\ Schwabe, \emph{The SPHINCS$^+$ Signature Framework}, ACM CCS 2019, pp.~2129--2146, 2019 (full version: IACR ePrint 2019/1086).
 +\bibitem{blincs_comp} Zooko Wilcox (Shielded Labs) with extensive use of AI, \emph{BLINCS in Context: Post-Quantum Signature Trade-Offs}, December 2026, \url{https://servil-software-factory.github.io/blincs-paper/BLINCS_COMPARISON.pdf}.
  \bibitem{blincs_design} Zooko Wilcox (Shielded Labs) with extensive use of AI, \emph{SLINCS and BLINCS: Design Rationale and Scope}, December 2026, \url{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf}.
 -\bibitem{blincs_spec} Zooko Wilcox (Shielded Labs) with extensive use of AI, \emph{BLINCS Specification (rev 2026-12-10-r2, doc rev 2026-12-11-r3)}, December 2026, \url{https://github.com/servil-software-factory/blincs-paper/blob/1490aa1/BLINCS_SPEC.pdf}.
+-\bibitem{blincs_whitebox} D.\ Jonte, \emph{White-Box Cryptanalysis, Quantum Cost Modeling, and Whole-System Design Analysis of BLINCS (v2.2, Study V9)}, December 2026, commit \tg{e51e378} (BLAKE3 \tg{94e58415ea6c9ce8\allowbreak f02fa1d77fc38efe\allowbreak 1cb280cc6b1b93c9\allowbreak a0e5e722c03b4d44}).
 +\bibitem{blincs_spec} Zooko Wilcox (Shielded Labs) with extensive use of AI, \emph{BLINCS Specification (Option~3 + Design~X draft preview)}, December 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SPEC.pdf}).
- \bibitem{blincs_whitebox} D.\ Jonte, \emph{White-Box Cryptanalysis, Quantum Cost Modeling, and Whole-System Design Analysis of BLINCS (v2.2, Study V9)}, December 2026, commit \tg{e51e378} (BLAKE3 \tg{94e58415ea6c9ce8\allowbreak f02fa1d77fc38efe\allowbreak 1cb280cc6b1b93c9\allowbreak a0e5e722c03b4d44}).
++\bibitem{blincs_whitebox} D.\ Jonte, \emph{White-Box Cryptanalysis, Quantum Cost Modeling, and Whole-System Design Analysis of BLINCS (\tg{v4.0}, Option~3 + SME2-Contiguous Design~X, 15-row invocation map)}, 24 December 2026, \url{https://devonjonte.github.io/blincs-paper/BLINCS_WHITEBOX.pdf} (\tg{blincs-paper} PR~\#167).
  \bibitem{fips205} National Institute of Standards and Technology (NIST), \emph{Stateless Hash-Based Digital Signature Standard (SLH-DSA)}, FIPS~PUB~205, August 2024.
  \bibitem{HK22} A.\ H\"ulsing and M.\ Kudinov, \emph{Recovering the Tight Security Proof of SPHINCS$^+$}, ASIACRYPT 2022, LNCS~13794, pp.~3--33, 2022.
+ \bibitem{HRS16} A.\ H\"ulsing, J.\ Rijneveld, and F.\ Song, \emph{Mitigating Multi-Target Attacks in Hash-Based Signatures}, PKC 2016, LNCS~9614, pp.~387--416, 2016.

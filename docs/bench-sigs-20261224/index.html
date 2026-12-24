@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apple M6 bench-sigs Preview (2026-12-24) — BLINCS Volatile vs Commonware vs verified-garbage</title>
+<style>
+  :root { --bg:#fcfbf8; --card:#fff; --ink:#1b1e23; --muted:#565d6a; --rule:#e4dfd5; --accent:#1d3c78; --mono:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif; line-height:1.55; }
+  .wrap { max-width:1080px; margin:0 auto; padding:2rem 1.25rem 4rem; }
+  .crumb { font-size:.86rem; color:var(--muted); margin-bottom:.65rem; }
+  .crumb a { color:var(--accent); text-decoration:none; }
+  h1 { font-family:"Iowan Old Style",Palatino,Georgia,serif; font-size:1.85rem; margin:.2rem 0 .35rem; }
+  h2 { font-family:"Iowan Old Style",Palatino,Georgia,serif; font-size:1.25rem; margin:1.8rem 0 .5rem; border-bottom:1px solid var(--rule); padding-bottom:.3rem; }
+  .sub { color:var(--muted); margin:0 0 1rem; }
+  .note { background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px; padding:.75rem 1rem; font-size:.9rem; margin:.8rem 0 1.2rem; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(205px,1fr)); gap:.7rem; margin:1rem 0 1.3rem; }
+  .kpi { background:var(--card); border:1px solid var(--rule); border-radius:8px; padding:.75rem .9rem; }
+  .kpi .v { font-size:1.28rem; font-weight:700; color:var(--accent); font-family:var(--mono); }
+  .kpi .l { font-size:.79rem; color:var(--muted); margin-top:.15rem; }
+  .panel { background:var(--card); border:1px solid var(--rule); border-radius:8px; padding:1rem 1.1rem; margin:1rem 0; }
+  .toggles { display:flex; flex-wrap:wrap; gap:.45rem; margin-bottom:.75rem; }
+  .tbtn { padding:.35rem .75rem; border-radius:999px; border:1px solid var(--rule); background:#fff; cursor:pointer; font-size:.83rem; font-weight:600; }
+  .tbtn.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--rule); font-size:.84rem; margin:.75rem 0 1.2rem; }
+  th, td { padding:.44rem .58rem; border-bottom:1px solid var(--rule); text-align:left; }
+  th { background:#f5f2ea; font-weight:650; }
+  td.num, th.num { text-align:right; font-family:var(--mono); }
+  tr.hl { background:#eef3fb; font-weight:600; }
+  code { font-family:var(--mono); font-size:.82rem; background:#f3f0e8; padding:.05rem .25rem; border-radius:3px; }
+  .leg { display:flex; flex-wrap:wrap; gap:.9rem; font-size:.82rem; margin-top:.55rem; color:var(--muted); }
+  .sw { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:middle; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="crumb"><a href="../">&larr; All Drafts</a> &middot; <a href="../bench-hashes-20261224/">Apple M6 Bench Hashes</a> &middot; <a href="../blincs-verified-opt3-volatile/">BLINCS Verified Kit</a> &middot; <a href="data.json">Raw JSON</a></div>
+  <h1>Apple M6 <code>bench-sigs</code> Preview (2026-12-24) &mdash; 19 PQ &amp; Classical Contenders</h1>
+  <p class="sub">Single-core quiet Apple M6 benchmark (64 B messages, round-trip &amp; tamper verified) comparing strictly Volatile Option 3 + Design X <strong>BLINCS</strong> (Z3+Lean verified 8-way NEON, 0 deps) against latest Lean-verified <code>pyca/verified-garbage</code> (<code>4f5a6679</code>, incl. new Lean <code>SLH-DSA</code>) and <code>commonware</code> (<code>85c9e1cb</code>: native &amp; aws-lc <code>ML-DSA</code>, integer-only <code>FN-DSA</code>, <code>SLH-DSA-BLAKE3/SHA2/SHAKE</code>, and <code>FAEST v3.0</code>).</p>
+
+  <div class="note">
+    <strong>Headline:</strong> Formally verified Volatile Option 3 BLINCS (<code>14.37 &micro;s</code> Verify, <code>28.16 ms</code> Sign, <code>5,996 B</code> PK+Sig, <code>24 B</code> VK) verifies <strong>faster than Lean-verified Ed25519 (<code>16.64 &micro;s</code>)</strong>, <strong>2.2&ndash;2.3&times; faster than SLH-DSA-SHA2-128s</strong> (<code>31.2&ndash;32.9 &micro;s</code>), <strong>6.0&times; faster than Commonware SLH-DSA-BLAKE3-128s</strong> (<code>86.7 &micro;s</code>), <strong>9.6&times; faster than Lean SLH-DSA-SHAKE-128s</strong> (<code>138.0 &micro;s</code>), and <strong>13.5&ndash;84.6&times; faster than FAEST v3.0</strong> (<code>194&ndash;1,215 &micro;s</code>) &mdash; while saving <strong>1,892 bytes</strong> vs. SLH-DSA-128s!
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">14.37 &micro;s</div><div class="l">BLINCS Volatile Verified (Z3+Lean 8x NEON; 12.9 &micro;s on SME2)</div></div>
+    <div class="kpi"><div class="v">7.62 &micro;s</div><div class="l">Lean <code>verified-garbage</code> ML-DSA-44 Verify (&minus;28% vs aws-lc)</div></div>
+    <div class="kpi"><div class="v">8.49 &micro;s</div><div class="l">Commonware native ARMv9 ML-DSA-44 Sign (1.86&times; faster vs aws-lc)</div></div>
+    <div class="kpi"><div class="v">5.00 &micro;s</div><div class="l">Commonware integer-only FN-DSA-512 Verify (1,563 B PK+Sig)</div></div>
+  </div>
+
+  <h2>1. Interactive Apple M6 Pareto Maps (Bottom-Left is Better)</h2>
+  <div class="panel">
+    <div class="toggles">
+      <button class="tbtn active" data-plot="sv">Sign Time vs. Verify Time (log-log)</button>
+      <button class="tbtn" data-plot="sz">PK+Sig Size vs. Verify Time (log-log)</button>
+    </div>
+    <svg id="pareto" viewBox="0 0 940 430" style="width:100%;height:auto;display:block"></svg>
+    <div class="leg">
+      <span><span class="sw" style="background:#1d3c78"></span>BLINCS Volatile (Z3+Lean)</span>
+      <span><span class="sw" style="background:#0f766e"></span>Hash-based (SLH-DSA: VG Lean &amp; Commonware)</span>
+      <span><span class="sw" style="background:#b45309"></span>Symmetric (Commonware FAEST v3.0)</span>
+      <span><span class="sw" style="background:#6d28d9"></span>Lattice (ML-DSA / FN-DSA)</span>
+      <span><span class="sw" style="background:#6b7280"></span>Pre-quantum baseline (Ed25519)</span>
+    </div>
+  </div>
+
+  <h2>2. Complete 19-Contender Apple M6 Measurement Table (64 B Messages, Single-Core)</h2>
+  <table id="tbl-sigs">
+    <thead><tr><th>Contender</th><th>Source</th><th class="num">PK (B)</th><th class="num">Sig (B)</th><th class="num">Total (B)</th><th class="num">KeyGen</th><th class="num">Sign</th><th class="num">Verify</th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <h2>Notable Highlights &amp; Context</h2>
+  <ul>
+    <li><strong><code>pyca/verified-garbage</code> (<code>4f5a6679</code>) Lean-Verified ARM64 Surge:</strong> Since <code>bench-sigs</code>'s prior pin (<code>ca960e35</code>), <code>verified-garbage</code> landed 762+ commits adding Lean-verified ARM64 <code>SLH-DSA-SHA2-128s</code> (<code>32.93 &micro;s</code> Verify, tied with Commonware NEON SHA2 <code>31.16 &micro;s</code>), <code>SLH-DSA-SHAKE-128s/f</code> (<code>138.0 / 395.8 &micro;s</code>), and ultra-fast <code>ML-DSA-44</code> (<code>7.62 &micro;s</code> Verify, fastest ML-DSA-44 verifier tested).</li>
+    <li><strong><code>commonware</code> (<code>85c9e1cb</code>) Suite B &amp; FAEST v3.0:</strong> First direct Apple M6 measurement of <code>SLH-DSA-BLAKE3-128s/f</code> (<code>86.7 / 226.0 &micro;s</code> Verify &mdash; 6.0&times; slower to verify than Option 3 BLINCS because SLH-DSA runs 2,300+ compressions vs. BLINCS's 515), <code>FAEST v3.0</code> (<code>EM-128f</code> hits <code>319.5 &micro;s</code> Sign / <code>194.3 &micro;s</code> Verify at <code>4,202 B</code>), native ARMv9 <code>ML-DSA-44</code> (<code>8.49 &micro;s</code> Sign), and deterministic integer-only <code>FN-DSA-512</code> (<code>5.00 &micro;s</code> Verify).</li>
+    <li><strong>Prior Apple M6 SME2 Reference for BLINCS Volatile <code>[10,10,14]</code>:</strong> Using <code>blake3-servil-core 0.20.0</code> SME2 kernels instead of zero-dep NEON lowers BLINCS Volatile <code>[10,10,14]</code> further to <code>31.2 ms</code> KeyGen (1T), <code>20.4 ms</code> Sign, and <code>12.9 &micro;s</code> Verify (see <a href="../bench-sigs-opt3/">earlier Option 3 SME2 preview</a>).</li>
+  </ul>
+</div>
+<script>
+const NS="http://www.w3.org/2000/svg";
+function mk(t,a,txt){const e=document.createElementNS(NS,t);if(a)for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e;}
+function fmtUs(u){return u>=1000?(u/1000).toFixed(2)+" ms":u>=100?u.toFixed(0)+" µs":u.toFixed(2)+" µs";}
+function colOf(r){
+  if(r.id.startsWith("blincs")) return "#1d3c78";
+  if(r.family.startsWith("Hash")) return "#0f766e";
+  if(r.family.startsWith("Symmetric")) return "#b45309";
+  if(r.family.startsWith("Lattice")) return "#6d28d9";
+  return "#6b7280";
+}
+fetch("data.json").then(r=>r.json()).then(D=>{
+  function draw(mode){
+    const svg=document.getElementById("pareto"); svg.innerHTML="";
+    const L=68, R=30, T=22, B=46, W=940-L-R, H=430-T-B;
+    const xVals=D.rows.map(r=>mode==="sv"?r.sign_us:r.total_bytes);
+    const yVals=D.rows.map(r=>r.verify_us);
+    const lxMin=Math.floor(Math.log10(Math.min(...xVals)*0.7)), lxMax=Math.ceil(Math.log10(Math.max(...xVals)*1.4));
+    const lyMin=Math.floor(Math.log10(Math.min(...yVals)*0.7)), lyMax=Math.ceil(Math.log10(Math.max(...yVals)*1.4));
+    const px=v=>L+((Math.log10(v)-lxMin)/(lxMax-lxMin))*W;
+    const py=v=>T+H-((Math.log10(v)-lyMin)/(lyMax-lyMin))*H;
+    for(let e=lxMin;e<=lxMax;e++){
+      const x=px(Math.pow(10,e));
+      svg.appendChild(mk("line",{x1:x,y1:T,x2:x,y2:T+H,stroke:"#ece7dc"}));
+      const lbl=mode==="sv"?fmtUs(Math.pow(10,e)):(Math.pow(10,e)>=1000?(Math.pow(10,e)/1000)+"k B":Math.pow(10,e)+" B");
+      svg.appendChild(mk("text",{x:x,y:T+H+18,"text-anchor":"middle","font-size":"11",fill:"#565d6a"},lbl));
+    }
+    for(let e=lyMin;e<=lyMax;e++){
+      const y=py(Math.pow(10,e));
+      svg.appendChild(mk("line",{x1:L,y1:y,x2:L+W,y2:y,stroke:"#ece7dc"}));
+      svg.appendChild(mk("text",{x:L-8,y:y+4,"text-anchor":"end","font-size":"11",fill:"#565d6a"},fmtUs(Math.pow(10,e))));
+    }
+    svg.appendChild(mk("text",{x:L+W/2,y:422,"text-anchor":"middle","font-size":"12",fill:"#1b1e23","font-weight":"600"},mode==="sv"?"Sign Time (log scale, left is faster)":"Public Key + Signature Size in Bytes (log scale, left is smaller)"));
+    svg.appendChild(mk("text",{x:16,y:T+H/2,"text-anchor":"middle","font-size":"12",fill:"#1b1e23","font-weight":"600",transform:`rotate(-90 16 ${T+H/2})`},"Verify Time (log scale, lower is faster)"));
+    const SHORT={"blincs-opt3-volatile-verified":"BLINCS Volatile (Z3+Lean)","vg-slh-dsa-sha2-128s":"VG SLH-SHA2-128s","vg-slh-dsa-shake-128s":"VG SLH-SHAKE-128s","vg-slh-dsa-shake-128f":"VG SLH-SHAKE-128f","vg-ml-dsa-44":"VG ML-DSA-44","vg-ml-dsa-65":"VG ML-DSA-65","vg-ed25519":"VG Ed25519","cw-ml-dsa-44-awslc":"CW ML-DSA-44 (aws-lc)","cw-ml-dsa-44-native":"CW ML-DSA-44 (native)","cw-fn-dsa-512":"CW FN-DSA-512","cw-fn-dsa-1024":"CW FN-DSA-1024","cw-slh-dsa-blake3-128s":"CW SLH-B3-128s","cw-slh-dsa-blake3-128f":"CW SLH-B3-128f","cw-slh-dsa-sha2-128s":"CW SLH-SHA2-128s","cw-slh-dsa-shake-128s":"CW SLH-SHAKE-128s","cw-faest-em-128s":"CW FAEST-EM-128s","cw-faest-em-128f":"CW FAEST-EM-128f","cw-faest-128s":"CW FAEST-128s","cw-faest-128f":"CW FAEST-128f"};
+    D.rows.forEach((r,idx)=>{
+      const x=px(mode==="sv"?r.sign_us:r.total_bytes), y=py(r.verify_us), col=colOf(r);
+      const isB=r.id.startsWith("blincs");
+      const c=mk("circle",{cx:x,cy:y,r:isB?7.5:5,fill:col,stroke:"#fff","stroke-width":isB?2:1.2});
+      c.appendChild(mk("title",null,`${r.id} (${r.source})\nPK+Sig: ${r.total_bytes} B\nKeyGen: ${fmtUs(r.keygen_us)}\nSign: ${fmtUs(r.sign_us)}\nVerify: ${fmtUs(r.verify_us)}`));
+      svg.appendChild(c);
+      const dy=(idx%2===0?-8:13);
+      const show = isB || ["vg-slh-dsa-sha2-128s","vg-slh-dsa-shake-128s","vg-ml-dsa-44","vg-ed25519","cw-ml-dsa-44-native","cw-fn-dsa-512","cw-slh-dsa-blake3-128s","cw-slh-dsa-blake3-128f","cw-faest-em-128s","cw-faest-em-128f"].includes(r.id);
+      if(show) svg.appendChild(mk("text",{x:x+8,y:y+dy,"font-size":isB?"12":"10.5","font-weight":isB?"700":"500",fill:col},SHORT[r.id]||r.id));
+    });
+  }
+  draw("sv");
+  document.querySelectorAll(".tbtn").forEach(b=>b.addEventListener("click",()=>{
+    document.querySelectorAll(".tbtn").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active"); draw(b.dataset.plot);
+  }));
+  const tb=document.querySelector("#tbl-sigs tbody");
+  D.rows.forEach(r=>{
+    const tr=document.createElement("tr");
+    if(r.id.startsWith("blincs")) tr.className="hl";
+    tr.innerHTML=`<td><code>${r.id}</code></td><td>${r.source}</td><td class="num">${r.pk_bytes.toLocaleString()}</td><td class="num">${r.sig_bytes.toLocaleString()}</td><td class="num">${r.total_bytes.toLocaleString()}</td><td class="num">${fmtUs(r.keygen_us)}</td><td class="num">${fmtUs(r.sign_us)}</td><td class="num">${fmtUs(r.verify_us)}</td>`;
+    tb.appendChild(tr);
+  });
+});
+</script>
+</body>
+</html>

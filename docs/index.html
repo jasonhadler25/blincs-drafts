@@ -38,6 +38,46 @@ footer{margin-top:42px;padding-top:16px;border-top:1px solid var(--line);font:13
 <main class="wrap">
 
 <section>
+<h2>Latest · 24 Dec 2026 Three-Track Release &amp; Review Previews (Option 3 + Design X)</h2>
+<div class="cards">
+  <div class="card">
+    <div>
+      <h3>Track A · Formally Verified Volatile-Only BLINCS (Z3 + Lean 4.36.0)</h3>
+      <p>Zero-dependency Rust + <strong>15/15</strong> straight-line ARM64 NEON kernels (incl. 5 dual-4x 8-way NEON kernels) proved <code>UNSAT</code> directly inside the linked <code>blincs</code> binary (17,134 insns, 0 branches, 27,598 Z3 UNSAT, 5/5 binary-tamper controls) + live Charon/Aeneas &rarr; Lean 4.36.0 + <code>leanchecker</code> (39/39 zero-axiom theorems, <strong>6/6</strong> planted Rust source fault controls rejected) + Python 3 &amp; C++17 clean-room 6/6 KAT parity.</p>
+      <div class="meta">Apple M6 Verify <code>14.37 &mu;s</code> (faster than Ed25519 <code>16.64 &mu;s</code>) · 8-way Crosslink Batch64 <code>17.21 &mu;s/sig</code> · 164 KiB single-command kit.</div>
+    </div>
+    <div class="links">
+      <a class="btn pri" href="blincs-verified-opt3-volatile/">Open Track A Verified Hub</a>
+      <a class="btn" href="blincs-verified-opt3-volatile/blincs-verified-opt3-volatile.tar.gz">Download 164 KiB .tar.gz</a>
+    </div>
+  </div>
+  <div class="card">
+    <div>
+      <h3>Track B · Apple M6 <code>bench-hashes</code> &amp; <code>bench-sigs</code> Previews</h3>
+      <p>Fresh quiet Apple M6 benchmarks integrating <code>commonwarexyz/monorepo</code> (<code>85c9e1cb</code>: BLAKE3, SHA-2, Keccak, native/aws-lc ML-DSA, integer-only FN-DSA, SLH-DSA-BLAKE3/SHA2/SHAKE, FAEST v3.0), latest Lean-verified <code>pyca/verified-garbage</code> (<code>4f5a6679</code>: new Lean SLH-DSA-SHA2/SHAKE, ML-DSA, SHA-256/SHA3/BLAKE2), <code>blake3-servil 0.20.0</code> SME2, and Verified Volatile BLINCS.</p>
+      <div class="meta">Preview only · respects <code>bench-hashes/FROZEN.md</code> · zero upstream pushes.</div>
+    </div>
+    <div class="links">
+      <a class="btn pri" href="bench-sigs-20261224/">Apple M6 bench-sigs (19 Contenders)</a>
+      <a class="btn" href="bench-hashes-20261224/">Apple M6 bench-hashes (15 Contenders)</a>
+    </div>
+  </div>
+  <div class="card">
+    <div>
+      <h3>Track C · Supported Set Staged Updates &amp; Zombie / Unclassified Catalog</h3>
+      <p>All Supported Set docs (4 papers recompiled + synced with <code>BLINCS_WHITEBOX v4.0</code> PR #167 &amp; normative <code>P6(a)</code> Keccak <code>&Pi;<sub>VK</sub></code> 2-block Door 3 rule + staged <code>README.md</code>, <code>docs/index.html</code>, <code>lean/README.md</code>, <code>RECEIPTS.tsv</code>) plus complete filterable catalog of 10 zombied/superseded docs and 16 new unclassified docs across all repos &amp; branches.</p>
+      <div class="meta">Zero mutations to official <code>blincs-paper</code> <code>main</code> or <code>staging</code>.</div>
+    </div>
+    <div class="links">
+      <a class="btn pri" href="slincs-opt3-preview/doc-catalog.html">Open Zombie / Unclassified Doc Catalog</a>
+      <a class="btn" href="slincs-opt3-preview/">Staged 4-Paper &amp; Diff Hub</a>
+      <a class="btn" href="slincs-opt3-preview/staged-index.html">Staged Portal Preview</a>
+    </div>
+  </div>
+</div>
+</section>
+
+<section>
 <h2>Interactive · BLINCS KeyGen Explorer (Persistent vs. Volatile)</h2>
 <div class="cards">
   <div class="card">
