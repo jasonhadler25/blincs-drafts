@@ -114,7 +114,7 @@
     display: flex; flex-direction: column; gap: 4px;
   }
   .calc-top { display: flex; align-items: center; justify-content: space-between; gap: 5px; flex-wrap: wrap; }
-  .calc-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .calc-title { font-family: var(--mono); font-size: 10px; color: #9fb3d1; font-weight: 600; white-space: nowrap; }
   .calc-presets { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; }
   .cbtn {
     font-family: var(--mono); font-size: 10px; font-weight: 600;
@@ -267,12 +267,12 @@
     </div>
     <div class="calc-bar" id="calcBar">
       <div class="calc-top">
-        <span class="calc-title" id="calcSummary">Cost tooltips</span>
+        <span class="calc-title" id="calcSummary" data-tip="Active hash-cost rate used in brute-force cost tooltips. Hover or tap any dotted bit count above to inspect its estimated dollar cost.">2.44×10¹⁸ ops/$</span>
         <div class="calc-presets">
-          <button class="cbtn on" data-mul="1" type="button" data-tip="Empirical 2026 Bitcoin anchor: ~900 EH/s, ~$45M/day (~$0.05/TH/day) → ~2.44×10¹⁸ hash ops/$1 (geometric midpoint of SHA-256d and single SHA-256).">1× BTC</button>
-          <button class="cbtn" data-mul="10" type="button" data-tip="10× cheaper hash work (~2.44×10¹⁹ ops/$1): e.g. 7-round BLAKE3f ASIC efficiency or near-term hardware gains.">10×</button>
-          <button class="cbtn" data-mul="100" type="button" data-tip="100× cheaper hash work (~2.44×10²⁰ ops/$1): rough 10–20 year hardware scaling (-6.6 b effective cost).">100×</button>
-          <button class="cbtn" data-mul="1000" type="button" data-tip="1,000× cheaper hash work (~2.44×10²¹ ops/$1): aggressive multi-decade scaling (-10.0 b effective cost).">1000×</button>
+          <button class="cbtn on" data-mul="1" type="button">1× BTC</button>
+          <button class="cbtn" data-mul="10" type="button">÷10 $</button>
+          <button class="cbtn" data-mul="100" type="button">÷100 $</button>
+          <button class="cbtn" data-mul="1000" type="button">÷1000 $</button>
           <button class="cbtn" id="btnCalcAdv" type="button" aria-expanded="false" data-tip="Customize hash ops/$, custom ASIC NRE, multi-user scale U, or calculate cost for any bit level.">⚙</button>
         </div>
       </div>
@@ -625,14 +625,29 @@
     reviewNote.hidden = !state.showPersist && !state.showBudget;
     reviewNote.textContent = `Exact FORS occupancy bounds (${uLabel(state.U)}, not guarantees). Hover/tap bits for est. cost.`;
 
-    // Sync brute-force cost calculator controls
+    // Sync brute-force cost calculator controls + live preview tooltips on preset buttons
     const curRate = state.opsMant * (10 ** state.opsExp);
     const mulApprox = curRate / BTC_BASE_OPS;
+    const nreTag = state.nreM > 0 ? ` +$${state.nreM}M` : "";
+    document.getElementById("calcSummary").textContent = `${fmtSci(curRate)} ops/$${nreTag}`;
+    const modeName = state.persist ? "Persistent" : "Volatile";
+    const presetTip = (m) => {
+      const rate = BTC_BASE_OPS * m;
+      const u = (b) => fmtUsd(Math.pow(2, b) / rate);
+      const hdr = m === 1
+        ? `1× BTC anchor (${fmtSci(rate)} ops/$; ~900 EH/s, ~$45M/day)`
+        : `${m}× cheaper hash work (${fmtSci(rate)} ops/$)`;
+      if (state.persist) {
+        return `${hdr}\n${modeName} @ ${fmtQ(t.qs)} (${uLabel(state.U)}):\n· Brute-force (${bf.pInt.toFixed(1)} b): ${u(bf.pInt)}\n· Storage fails (${bf.pSf.toFixed(1)} b): ${u(bf.pSf)}\n· 10× overrun (${bf.p10.toFixed(1)} b): ${u(bf.p10)}\n· Storage fails & 10× overrun (${bf.pBoth.toFixed(1)} b): ${u(bf.pBoth)}`;
+      }
+      return `${hdr}\n${modeName} @ ${fmtQ(f.qs)} (${uLabel(state.U)}):\n· Brute-force (${bf.vInt.toFixed(1)} b): ${u(bf.vInt)}\n· 10× overrun (${bf.v10.toFixed(1)} b): ${u(bf.v10)}`;
+    };
     document.querySelectorAll(".cbtn[data-mul]").forEach(b => {
       const m = Number(b.dataset.mul);
       const on = state.nreM === 0 && Math.abs(mulApprox - m) / m < 0.01;
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", String(on));
+      b.dataset.tip = presetTip(m);
     });
     document.querySelectorAll(".cbtn[data-u]").forEach(b => {
       const on = Number(b.dataset.u) === state.U;
@@ -815,6 +830,7 @@
     inExp.value = String(state.opsExp);
     inNre.value = "0";
     render();
+    showTip(b);
   }));
   document.querySelectorAll(".cbtn[data-u]").forEach(b => b.addEventListener("click", () => {
     state.U = Number(b.dataset.u);
