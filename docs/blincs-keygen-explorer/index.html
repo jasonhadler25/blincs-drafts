@@ -280,6 +280,8 @@
       <div class="pills" id="mPills">
         <button class="pill on" data-m="sig" type="button" aria-pressed="true" data-tip="Bytes per signature: 68 B header, optional 4 B high index, 2,288 B binary FORS, WOTS and tree paths. Excludes the 24 B verifying key."><i style="background:#38bdf8"></i>sigsize</button>
         <button class="pill on" data-m="ew64" type="button" aria-pressed="true" data-tip="Estimated cost to verify a signature in Shielded Labs’ Epoch proving system, in 64-bit gate words (w64). Lower is cheaper."><i style="background:#a78bfa"></i>Epoch</button>
+        <button class="pill on" data-m="vc" type="button" aria-pressed="true" data-tip="Exact BLAKE3 compression function calls to verify a short (0–64 B) signature: FORS leaves/auth, Fold11, WOTS chains/QuadFold64, hypertree auth, message &amp; VK commit."><i style="background:#2dd4bf"></i>ver calls</button>
+        <button class="pill" data-m="sc" type="button" aria-pressed="false" data-tip="Estimated BLAKE3 compression function calls per signature when signing (FORS + WOTS + lower-tree rebuild in Volatile or subtree grinding in Persistent; excludes KeyGen)."><i style="background:#a3e635"></i>sign calls</button>
         <button class="pill" data-m="m6s" type="button" aria-pressed="false" data-tip="Estimated average signing time on one Apple M6 core. Persistent uses a warm subtree cache; Volatile rebuilds lower trees. Excludes setup and disk I/O."><i style="background:#fbbf24"></i>M6 sign</button>
         <button class="pill" data-m="m6v" type="button" aria-pressed="false" data-tip="Single-core signature verification time on Apple M6."><i style="background:#34d399"></i>M6 ver</button>
         <button class="pill" data-m="m33s" type="button" aria-pressed="false" data-tip="Signing time on an embedded ARM Cortex-M33 microcontroller at 100 MHz."><i style="background:#fb923c"></i>M33 sign</button>
@@ -384,12 +386,13 @@
     const fill = qs / 2 ** H;
     const grind = persist ? 2 ** Math.min(G_CAP, H - layers[0]) * (-Math.log1p(-fill) / fill) : 0;
     const rebuild = persist ? 0 : layers.slice(0, -1).reduce((s, h) => s + 310 * 2 ** h, 0);
+    const signCalls = Math.round(base + grind + rebuild);
     // Calibrated to real Apple M6 clocks measurements on blake3-servil-core 0.20.0 (SME2 Sign + OnCore NEON Verify); M33 estimated.
     const m6SignMs = persist ? base * 7.6e-6 + grind * 37.5e-6 : (base + rebuild) * (4.76 / 748145);
     const m6VerUs = verCalls * (6.7 / 402);
     const m33SignS = (base + grind + rebuild) * 757.1 / 1e8;
     const m33VerMs = (verCalls * 757.1 + 15328) / 1e5;
-    return { step, qs, cap: Math.floor(capacity(H)), persist, H, layers, sigBytes, verCalls, ew64, r1cs, m6SignMs, m6VerUs, m33SignS, m33VerMs };
+    return { step, qs, cap: Math.floor(capacity(H)), persist, H, layers, sigBytes, verCalls, signCalls, ew64, r1cs, m6SignMs, m6VerUs, m33SignS, m33VerMs };
   }
 
   const fmtQ = (n) => n >= 1e12 ? (n / 1e12).toFixed(2) + "T" : n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(Math.round(n));
@@ -516,7 +519,7 @@
 
   const state = {
     step: 60, persist: false,
-    metrics: { sig: true, ew64: true, m6s: false, m6v: false, m33s: false, m33v: false, cap: false },
+    metrics: { sig: true, ew64: true, vc: true, sc: false, m6s: false, m6v: false, m33s: false, m33v: false, cap: false },
     showPersist: false, showBudget: false,
     opsMant: 2.44, opsExp: 18, nreM: 0, U: 1e12, testBits: 88,
   }; // 60 = 2^30 = 1.07B (lowest rung >= 10^9)
@@ -638,6 +641,8 @@
     const MDEFS = [
       { id: "sig",  col: "#38bdf8", bg: "rgba(56,189,248,0.18)",  tip: "sigsize (signature bytes)", get: (ev) => ev.sigBytes, fmt: (v) => `${Math.round(v)}B` },
       { id: "ew64", col: "#a78bfa", bg: "rgba(167,139,250,0.18)", tip: "Epoch (binius64) verifier circuit cost in 64-bit gate words (w64)", get: (ev) => ev.ew64 / 1000, fmt: (v) => `${v.toFixed(1)}k` },
+      { id: "vc",   col: "#2dd4bf", bg: "rgba(45,212,191,0.18)",  tip: "BLAKE3f verification compression calls (short message)", get: (ev) => ev.verCalls, fmt: (v) => `${Math.round(v)}c` },
+      { id: "sc",   col: "#a3e635", bg: "rgba(163,230,53,0.18)",  tip: "BLAKE3f signing compression calls (FORS + WOTS + rebuild/grind)", get: (ev) => Math.log10(Math.max(1000, ev.signCalls)), fmt: (v) => fmtQ(Math.pow(10, v)) },
       { id: "m6s",  col: "#fbbf24", bg: "rgba(251,191,36,0.18)",  tip: "Apple M6 single-core signing time", get: (ev) => Math.log10(Math.max(0.1, ev.m6SignMs)), fmt: (v) => fmtMs(Math.pow(10, v)) },
       { id: "m6v",  col: "#34d399", bg: "rgba(52,211,153,0.18)",  tip: "Apple M6 single-core verification time", get: (ev) => ev.m6VerUs, fmt: (v) => `${v.toFixed(1)}µs` },
       { id: "m33s", col: "#fb923c", bg: "rgba(251,146,60,0.18)",  tip: "Cortex-M33 (100 MHz) signing time", get: (ev) => Math.log10(Math.max(0.02, ev.m33SignS)), fmt: (v) => fmtS(Math.pow(10, v)) },
