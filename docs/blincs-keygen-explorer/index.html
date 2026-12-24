@@ -100,8 +100,40 @@
   tr.dim td { opacity: 0.92; }
   tr.meta-r td { font-size: 10.5px; color: var(--muted); padding: 3px 6px; background: transparent; }
   tr.meta-r td.act { color: var(--text); font-weight: 600; background: transparent; }
+  .s-ok { color: var(--green) !important; }
   .s-mid { color: var(--amber) !important; }
+  .s-low { color: var(--rose) !important; }
+  .bf-tip { border-bottom: 1px dotted rgba(160,180,210,0.55); cursor: help; }
+  .bf-tip:focus-visible { outline: 1.5px solid var(--blue); border-radius: 2px; }
   .vktag { font-family: var(--mono); font-size: 10px; color: var(--muted); font-weight: 600; }
+
+  /* Ultra-slim brute-force cost calculator strip */
+  .calc-bar {
+    margin-top: 5px; padding: 4px 7px; border-radius: 7px;
+    background: #0a1120; border: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .calc-top { display: flex; align-items: center; justify-content: space-between; gap: 5px; flex-wrap: wrap; }
+  .calc-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .calc-presets { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+  .cbtn {
+    font-family: var(--mono); font-size: 10px; font-weight: 600;
+    padding: 2px 5.5px; border-radius: 5px; border: 1px solid var(--border);
+    background: #0d1526; color: var(--muted); cursor: pointer; white-space: nowrap;
+  }
+  .cbtn:hover { border-color: var(--text); color: #fff; }
+  .cbtn.on { background: rgba(56,189,248,0.18); border-color: var(--blue); color: #e0f2fe; }
+  .calc-adv { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; border-top: 1px solid #162238; font-size: 10.5px; color: #b8c7de; }
+  .calc-adv.hidden { display: none; }
+  .calc-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .calc-row label { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; font-size: 10.5px; color: var(--muted); }
+  .calc-in {
+    width: 54px; padding: 2px 4px; border-radius: 4px; border: 1px solid var(--border);
+    background: #090f1b; color: #fff; font-family: var(--mono); font-size: 11px; text-align: right;
+  }
+  .calc-in.sm { width: 42px; }
+  .calc-out { font-family: var(--mono); font-size: 11px; color: #e6eef9; }
+  .calc-note { font-size: 10px; color: #8da2c2; line-height: 1.35; margin: 0; }
 
   /* Quantization chart */
   .viz {
@@ -146,12 +178,13 @@
   .info-box table { border-spacing: 0 1px; }
   .info-box td { padding: 3px 5px; font-size: 11.5px; }
   .tip-pop {
-    position: fixed; z-index: 99; pointer-events: none; max-width: 260px;
-    background: #0d1628; border: 1px solid #334a6e; border-radius: 7px;
-    color: #dbe8f8; font-size: 11.5px; line-height: 1.38; padding: 6px 9px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.48); opacity: 0; transition: opacity 0.1s ease;
+    position: fixed; z-index: 99; pointer-events: none; display: none;
+    width: max-content; max-width: min(290px, calc(100vw - 16px));
+    background: #0b1426; border: 1px solid #3c5884; border-radius: 7px;
+    color: #e4eefb; font-size: 11px; line-height: 1.42; padding: 7px 10px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.68); white-space: pre-line;
   }
-  .tip-pop.show { opacity: 1; }
+  .tip-pop.show { display: block; }
   .info-box td:first-child { white-space: normal; }
   .info-box td.pending { font: 11px var(--sans); color: var(--muted); }
   .info-box .note { font-size: 10.5px; margin: 3px 5px; }
@@ -230,7 +263,35 @@
     </div>
     <div id="infoBoth" class="info-box both-box hidden">
       <table><colgroup><col class="c-lbl"><col class="c-val"><col class="c-val"></colgroup><tbody id="bodyBoth"></tbody></table>
-      <p class="note">Combined target: ≥ 88 b at 10¹² users.</p>
+      <p class="note" id="targetNote">Combined target: ≥ 88 b at 10¹² users.</p>
+    </div>
+    <div class="calc-bar" id="calcBar">
+      <div class="calc-top">
+        <span class="calc-title" id="calcSummary">Cost tooltips</span>
+        <div class="calc-presets">
+          <button class="cbtn on" data-mul="1" type="button" data-tip="Empirical 2026 Bitcoin anchor: ~900 EH/s, ~$45M/day (~$0.05/TH/day) → ~2.44×10¹⁸ hash ops/$1 (geometric midpoint of SHA-256d and single SHA-256).">1× BTC</button>
+          <button class="cbtn" data-mul="10" type="button" data-tip="10× cheaper hash work (~2.44×10¹⁹ ops/$1): e.g. 7-round BLAKE3f ASIC efficiency or near-term hardware gains.">10×</button>
+          <button class="cbtn" data-mul="100" type="button" data-tip="100× cheaper hash work (~2.44×10²⁰ ops/$1): rough 10–20 year hardware scaling (-6.6 b effective cost).">100×</button>
+          <button class="cbtn" data-mul="1000" type="button" data-tip="1,000× cheaper hash work (~2.44×10²¹ ops/$1): aggressive multi-decade scaling (-10.0 b effective cost).">1000×</button>
+          <button class="cbtn" id="btnCalcAdv" type="button" aria-expanded="false" data-tip="Customize hash ops/$, custom ASIC NRE, multi-user scale U, or calculate cost for any bit level.">⚙</button>
+        </div>
+      </div>
+      <div class="calc-adv hidden" id="calcAdv">
+        <div class="calc-row">
+          <label>Rate <input class="calc-in" id="inMant" type="number" min="0.1" max="99.9" step="0.01" value="2.44"> × 10^<input class="calc-in sm" id="inExp" type="number" min="12" max="27" step="1" value="18"> ops/$</label>
+          <label>NRE +$<input class="calc-in sm" id="inNre" type="number" min="0" max="10000" step="5" value="0">M</label>
+          <span class="calc-presets" role="group" aria-label="Multi-user scale">
+            <button class="cbtn" data-u="1" type="button" data-tip="Single target key (U = 1).">U=1</button>
+            <button class="cbtn on" data-u="1e12" type="button" data-tip="BLINCS multi-user target: 10¹² honest keys.">U=10¹²</button>
+            <button class="cbtn" data-u="1e15" type="button" data-tip="Extreme multi-user scale: 10¹⁵ keys.">U=10¹⁵</button>
+          </span>
+        </div>
+        <div class="calc-row">
+          <label>Test any bits <input class="calc-in sm" id="inBits" type="number" min="40" max="256" step="0.5" value="88"> b →</label>
+          <span class="calc-out" id="calcTestOut">~$127M</span>
+        </div>
+        <p class="calc-note">Order-of-magnitude hash-work comparator (not a measured BLINCS attack cost). Default 2.44×10¹⁸ ops/$ is anchored to live Bitcoin (~900 EH/s, ~$45M/day); global GDP ≈ $110T. Custom 7-round BLAKE3f ASICs add ~$20–50M tape-out NRE and differ by hardware/memory factors.</p>
+      </div>
     </div>
     <p id="reviewNote" class="note" hidden></p>
   </div>
@@ -324,15 +385,148 @@
   const epochTip = ev => `${ev.ew64.toLocaleString('en-US')} w64 · ${(ev.r1cs / 1e6).toFixed(2)}M sparse F₂-R1CS (est.)`;
   const fmtMs = (ms) => ms < 1 ? `${Math.round(ms * 1000)}µs` : ms < 10 ? `${ms.toFixed(2)}ms` : `${ms.toFixed(1)}ms`;
   const fmtS = (s) => s < 1 ? `${Math.round(s * 1000)}ms` : s < 10 ? `${s.toFixed(2)}s` : `${s.toFixed(1)}s`;
+  const SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻" };
+  const toSup = (n) => String(n).replace(/./g, c => SUP[c] || c);
+  const escAttr = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-  // Published review snapshots for [18,13] (issue #162, comment 8016191980).
-  // Do not extrapolate these across budgets or label them as guarantees.
-  const review = {
-    60: { storage: '116.25 b', overrun: '106.47 b', combined: '98.09 b' },
-    61: { storage: '113.99 b', overrun: '99.01 b', combined: '93.62 b' },
-  };
+  // Exact Binomial (U=1) or Multinomial-NA Chernoff bound (U>1) matching check_fors_20261223.py
+  const coverExact = (r) => r <= 0 ? 0 : Math.pow(-Math.expm1(r * Math.log1p(-(2 ** -A))), K);
+  function forsBitsExact(U, qs, hLive, hTotal) {
+    const N = 2 ** hLive, p = 1 / N, lam0 = qs * p;
+    const rMax = Math.min(Math.floor(qs), Math.max(120, Math.floor(lam0 + 40 * Math.sqrt(Math.max(lam0, 1)) + 250)));
+    const r0HiPad = Math.max(80, Math.floor(25 * Math.sqrt(Math.max(lam0, 1)) + 80));
+    const lp = new Float64Array(rMax + 1), g = new Float64Array(rMax + 1), ep = new Float64Array(rMax + 1);
+    lp[0] = qs * Math.log1p(-p);
+    const lnNm1 = Math.log(N - 1);
+    for (let r = 1; r <= rMax; r++) {
+      lp[r] = r <= qs ? lp[r - 1] + Math.log(qs + 1 - r) - Math.log(r) - lnNm1 : -Infinity;
+      g[r] = coverExact(r); ep[r] = Math.exp(lp[r]);
+    }
+    if (U <= 1) {
+      let val = 0; for (let r = 1; r <= rMax; r++) val += ep[r] * g[r];
+      return val > 0 ? -Math.log2(val) + (hTotal - hLive) : 1000;
+    }
+    const lnU = Math.log(U), phi = (Math.sqrt(5) - 1) / 2;
+    const suf = new Float64Array(rMax + 2);
+    for (let r = rMax; r >= 1; r--) suf[r] = suf[r + 1] + ep[r] * g[r];
+    let rLoAct = 1; while (rLoAct < rMax && ep[rLoAct] === 0) rLoAct++;
+    let rHiAct = rMax; while (rHiAct > rLoAct && ep[rHiAct] === 0) rHiAct--;
+    let best = 1.0;
+    const r0Start = Math.max(1, Math.floor(lam0) + 1), r0End = Math.min(rMax - 5, Math.floor(lam0) + r0HiPad);
+    for (let r0 = r0Start; r0 < r0End; r0++) {
+      const tail = U * suf[r0 + 1]; if (tail >= best) continue;
+      const gr0 = Math.max(g[r0], 1e-300), lo = Math.log(lnU / gr0) - 8, hi = Math.log(lnU / gr0) + 10;
+      const evalLL = (ll) => {
+        const lam = Math.exp(ll); let s = 0;
+        for (let r = rLoAct; r <= rHiAct; r++) {
+          const x = lam * g[r < r0 ? r : r0]; if (x > 700) return 1e300;
+          s += ep[r] * Math.expm1(x);
+        }
+        return (lnU + N * Math.log1p(s)) / (lam * N) + tail;
+      };
+      let bestLL = lo, bestV = 1e300;
+      for (let i = 0; i < 40; i++) { const ll = lo + (hi - lo) * i / 39, v = evalLL(ll); if (v < bestV) { bestV = v; bestLL = ll; } }
+      let aL = bestLL - 0.6, bL = bestLL + 0.6, cL = bL - phi * (bL - aL), dL = aL + phi * (bL - aL);
+      let fc = evalLL(cL), fd = evalLL(dL);
+      for (let it = 0; it < 24; it++) {
+        if (fc < fd) { bL = dL; dL = cL; fd = fc; cL = bL - phi * (bL - aL); fc = evalLL(cL); }
+        else { aL = cL; cL = dL; fc = fd; dL = aL + phi * (bL - aL); fd = evalLL(dL); }
+      }
+      const vOpt = fc < fd ? fc : fd; if (vOpt < best) best = vOpt;
+    }
+    return -Math.log2(best) + (hTotal - hLive);
+  }
 
-  const state = { step: 60, persist: true, metrics: { sig: true, ew64: true, m6s: false, m6v: false, m33s: false, m33v: false, cap: false }, showPersist: false, showBudget: false }; // 60 = 2^30 = 1.07B (lowest rung >= 10^9)
+  const bfCache = new Map();
+  function bruteForceLevels(t, f, U) {
+    const key = `${t.step}|${U}`;
+    if (bfCache.has(key)) return bfCache.get(key);
+    const remHi = Math.max(0, t.H - t.layers[0] - G_CAP);
+    const loBits = t.H - remHi;
+    const Ueff = U * (2 ** remHi);
+    const qsChunk = Math.max(1, Math.round(t.qs / (2 ** remHi)));
+    const pForsClean = -Math.log2((t.qs / (2 ** t.H)) * coverExact(1));
+    const pInt = Math.min(128, pForsClean);
+    const pSf = forsBitsExact(Ueff, qsChunk, loBits, loBits);
+    const p10 = -Math.log2(coverExact(Math.ceil(10 * t.qs / (2 ** t.H))));
+    const pBoth = forsBitsExact(Ueff, 10 * qsChunk, loBits, loBits);
+    const vFors1 = forsBitsExact(U, f.qs, f.H, f.H);
+    const vInt = Math.min(128, vFors1);
+    const v10 = forsBitsExact(U, 10 * f.qs, f.H, f.H);
+    const res = { pForsClean, pInt, pSf, p10, pBoth, vFors1, vInt, v10 };
+    bfCache.set(key, res);
+    return res;
+  }
+
+  // Approximate brute-force cost calculator (anchored to #162#issuecomment-7982049158)
+  const BTC_BASE_OPS = 2.44e18; // ~900 EH/s, ~$45M/day (~$0.05/TH/day) geometric midpoint
+  const BTC_OPS_PER_DAY = BTC_BASE_OPS * 45e6; // ~1.098e26 ops/day
+  const GLOBAL_GDP_USD = 110e12; // ~$110T/yr
+  function fmtUsd(d) {
+    if (!Number.isFinite(d) || d <= 0) return "<$1";
+    if (d < 1) return "<$1";
+    if (d < 1e3) return `~$${Math.round(d)}`;
+    if (d < 1e6) return `~$${(d / 1e3).toFixed(d < 1e4 ? 1 : 0)}k`;
+    if (d < 1e9) return `~$${(d / 1e6).toFixed(d < 1e7 ? 1 : 0)}M`;
+    if (d < 1e12) return `~$${(d / 1e9).toFixed(d < 1e10 ? 1 : 0)}B`;
+    if (d < 1e15) return `~$${(d / 1e12).toFixed(d < 1e13 ? 1 : 0)}T`;
+    if (d < 1e18) return `~$${(d / 1e15).toFixed(d < 1e16 ? 1 : 0)}Q`;
+    const e = Math.floor(Math.log10(d)), m = d / (10 ** e);
+    return `~$${m.toFixed(1)}×10${toSup(e)}`;
+  }
+  function fmtSci(n) {
+    if (!Number.isFinite(n) || n <= 0) return "0";
+    const e = Math.floor(Math.log10(n)), m = n / (10 ** e);
+    return `${m.toFixed(2)}×10${toSup(e)}`;
+  }
+  function fmtGdp(usd) {
+    const r = usd / GLOBAL_GDP_USD;
+    if (r < 1e-6) return `${(r * 100).toExponential(1)}% global GDP`;
+    if (r < 0.01) return `${(r * 100).toFixed(r < 1e-4 ? 4 : 3)}% global GDP`;
+    if (r < 1) return `${(r * 100).toFixed(2)}% global GDP`;
+    if (r < 1e3) return `${r.toFixed(r < 10 ? 1 : 0)}× global GDP`;
+    if (r < 1e6) return `${(r / 1e3).toFixed(r < 1e4 ? 1 : 0)}k× global GDP`;
+    if (r < 1e9) return `${(r / 1e6).toFixed(r < 1e7 ? 1 : 0)}M× global GDP`;
+    const e = Math.floor(Math.log10(r)), m = r / (10 ** e);
+    return `${m.toFixed(1)}×10${toSup(e)}× global GDP`;
+  }
+  function fmtBtcTime(ops) {
+    const days = ops / BTC_OPS_PER_DAY;
+    if (days < 1 / 24) return `${Math.max(1, Math.round(days * 1440))} min BTC`;
+    if (days < 2) return `${(days * 24).toFixed(days * 24 < 10 ? 1 : 0)} hr BTC`;
+    if (days < 60) return `${days.toFixed(days < 10 ? 1 : 0)} days BTC`;
+    if (days < 365.25) return `${(days / 30.44).toFixed(1)} mo BTC`;
+    const yr = days / 365.25;
+    if (yr < 1e3) return `${yr.toFixed(yr < 10 ? 1 : 0)} yr BTC`;
+    if (yr < 1e6) return `${(yr / 1e3).toFixed(yr < 1e4 ? 1 : 0)}k yr BTC`;
+    if (yr < 1e9) return `${(yr / 1e6).toFixed(yr < 1e7 ? 1 : 0)}M yr BTC`;
+    const e = Math.floor(Math.log10(yr)), m = yr / (10 ** e);
+    return `${m.toFixed(1)}×10${toSup(e)} yr BTC`;
+  }
+  function costCalc(bits) {
+    const opsPerUsd = Math.max(1e6, state.opsMant * (10 ** state.opsExp));
+    const nreUsd = Math.max(0, state.nreM) * 1e6;
+    const ops = Math.pow(2, bits);
+    const hashUsd = ops / opsPerUsd;
+    const totalUsd = hashUsd + nreUsd;
+    return { opsPerUsd, nreUsd, ops, totalUsd, usd: fmtUsd(totalUsd), gdp: fmtGdp(totalUsd), btc: fmtBtcTime(ops) };
+  }
+  const uLabel = (u) => u <= 1 ? "U = 1" : u >= 1e15 ? "U = 10¹⁵" : "U = 10¹²";
+  function bfTip(bits, extra) {
+    const c = costCalc(bits);
+    const nreTxt = c.nreUsd > 0 ? ` + $${state.nreM}M NRE` : "";
+    const head = extra ? `${extra}\n` : "";
+    return `${head}~2^${bits.toFixed(2)} hash ops (${uLabel(state.U)})\nEst. brute-force cost: ${c.usd} (at ${fmtSci(c.opsPerUsd)} ops/$${nreTxt})\n≈ ${c.gdp} · ${c.btc}\nRough hash-work comparator, not a measured BLINCS cost.`;
+  }
+  const bfClass = (b) => b >= 120 ? "s-ok" : b >= 88 ? "s-mid" : "s-low";
+  const bfSpan = (bits, tip) => `<span class="bf-tip" tabindex="0" data-tip="${escAttr(tip)}">${bits.toFixed(1)} b</span>`;
+
+  const state = {
+    step: 60, persist: true,
+    metrics: { sig: true, ew64: true, m6s: false, m6v: false, m33s: false, m33v: false, cap: false },
+    showPersist: false, showBudget: false,
+    opsMant: 2.44, opsExp: 18, nreM: 0, U: 1e12, showCalc: false, testBits: 88,
+  }; // 60 = 2^30 = 1.07B (lowest rung >= 10^9)
   const slider = document.getElementById("bSlider");
   const minStep = Number(slider.min), maxStep = Number(slider.max);
   const minLog = Math.log2(stepToQs(minStep));
@@ -368,26 +562,32 @@
 
     const ct = "ct" + (state.persist ? " act" : "");
     const cf = "cf" + (!state.persist ? " act" : "");
+    const bf = bruteForceLevels(t, f, state.U);
+    const pIntTip = bfTip(bf.pInt, `Intended 1× budget (128 b classical floor; clean FORS ${bf.pForsClean.toFixed(1)} b)`);
+    const vIntTip = bfTip(bf.vInt, f.cap < f.qs
+      ? `Over Volatile ${fmtQ(f.cap)} cap (modeled at requested ${fmtQ(f.qs)} sigs)`
+      : `Intended 1× budget (raw FORS ${bf.vFors1.toFixed(2)} b)`);
     const rows = [
       { m: "meta", l: "FORS", tv: "F2(11×2¹²)", fv: "F2(11×2¹²)", tt: "Binary FORS · Fold11 · 2,288 B", ft: "Binary FORS · Fold11 · 2,288 B" },
       { m: "meta", l: "Shape", tv: `[${t.layers.join(",")}]`, fv: `[${f.layers.join(",")}]` },
-      { l: "Budget cap", tv: fmtQ(t.cap), fv: fmtQ(f.cap), fc: f.cap < f.qs ? 's-mid' : '' },
+      { l: "Budget cap", tv: fmtQ(t.cap), fv: fmtQ(f.cap), fc: f.cap < f.qs ? "s-mid" : "" },
       { l: "Sig size", tv: `${t.sigBytes.toLocaleString("en-US")} B`, fv: `${f.sigBytes.toLocaleString("en-US")} B` },
       { l: "Epoch", tv: `${(t.ew64 / 1000).toFixed(1)}k w64`, fv: `${(f.ew64 / 1000).toFixed(1)}k w64`,
         tt: epochTip(t), ft: epochTip(f) },
       { l: "Verify calls", tv: t.verCalls, fv: f.verCalls },
       { l: "M6 Sign · Ver", tv: `${fmtMs(t.m6SignMs)} · ${t.m6VerUs.toFixed(1)}µs`, fv: `${fmtMs(f.m6SignMs)} · ${f.m6VerUs.toFixed(1)}µs` },
       { l: "M33 Sign · Ver", tv: `${fmtS(t.m33SignS)} · ${t.m33VerMs.toFixed(1)}ms`, fv: `${fmtS(f.m33SignS)} · ${f.m33VerMs.toFixed(1)}ms` },
-      { m: "meta", l: "Design target", tv: "128 b", fv: f.cap < f.qs ? 'Over cap' : '128 b' },
+      { l: "Brute-force", tv: bfSpan(bf.pInt, pIntTip), fv: bfSpan(bf.vInt, vIntTip), tc: bfClass(bf.pInt), fc: bfClass(bf.vInt) },
     ];
     const tb = document.getElementById("tbody");
     tb.innerHTML = rows.map(r => {
       const cls = r.m ? "meta-r" : "";
       return `<tr class="${cls}"><td>${r.l}</td>` +
-        `<td class="${ct} ${r.tc || ""}" data-p="1" ${r.tt ? `title="${r.tt}"` : ""}>${r.tv}</td>` +
-        `<td class="${cf} ${r.fc || ""}" data-p="0" ${r.ft ? `title="${r.ft}"` : ""}>${r.fv}</td></tr>`;
+        `<td class="${ct} ${r.tc || ""}" data-p="1" ${r.tt ? `data-tip="${escAttr(r.tt)}"` : ""}>${r.tv}</td>` +
+        `<td class="${cf} ${r.fc || ""}" data-p="0" ${r.ft ? `data-tip="${escAttr(r.ft)}"` : ""}>${r.fv}</td></tr>`;
     }).join("");
-    tb.querySelectorAll("td[data-p]").forEach(td => td.addEventListener("click", () => {
+    tb.querySelectorAll("td[data-p]").forEach(td => td.addEventListener("click", (ev) => {
+      if (ev.target.closest(".bf-tip")) return;
       state.persist = td.dataset.p === "1"; render();
     }));
 
@@ -397,28 +597,54 @@
     boxP.classList.toggle("hidden", !state.showPersist);
     boxB.classList.toggle("hidden", !state.showBudget);
     boxBoth.classList.toggle("hidden", !(state.showPersist && state.showBudget));
-    const snapshot = t.layers.join(',') === '18,13' ? review[state.step] : null;
-    const scenario = (label, estimate, volatile = '—') => estimate
-      ? `<tr><td>${label}</td><td class="${ct} s-mid">${estimate}</td><td class="${cf}">${volatile}</td></tr>`
-      : `<tr><td>${label}</td><td class="pending" colspan="2">Not reviewed for this budget</td></tr>`;
     if (state.showPersist) {
       document.getElementById("infoTextP").innerHTML =
         `<b>Persistent storage</b> is used to optimize signing. If storage fails, you lose some bits of security, but not catastrophically.`;
-      document.getElementById("bodyP").innerHTML = scenario('Storage fails', snapshot?.storage, 'No storage');
+      const sfTip = bfTip(bf.pSf, `Storage fails (uniform fallback across 2^${t.H} slots)`);
+      document.getElementById("bodyP").innerHTML =
+        `<tr><td>Storage fails</td><td class="${ct} ${bfClass(bf.pSf)}">${bfSpan(bf.pSf, sfTip)}</td><td class="${cf}">No storage</td></tr>`;
     }
     if (state.showBudget) {
       document.getElementById("infoTextB").innerHTML =
         `<b>Budget overrun:</b> if you exceed the signature budget by 10×, you lose some bits of security, but not catastrophically.`;
-      document.getElementById("bodyB").innerHTML = scenario('10× overrun', snapshot?.overrun);
+      const p10Tip = bfTip(bf.p10, `10× overrun with intact storage (r = ${Math.ceil(10 * t.qs / (2 ** t.H))} sigs/slot)`);
+      const v10Tip = bfTip(bf.v10, `10× overrun (${fmtQ(10 * f.qs)} sigs across 2^${f.H} slots)`);
+      document.getElementById("bodyB").innerHTML =
+        `<tr><td>10× overrun</td><td class="${ct} ${bfClass(bf.p10)}">${bfSpan(bf.p10, p10Tip)}</td><td class="${cf} ${bfClass(bf.v10)}">${bfSpan(bf.v10, v10Tip)}</td></tr>`;
     }
     if (state.showPersist && state.showBudget) {
-      document.getElementById("bodyBoth").innerHTML = scenario('Storage fails and 10× overrun', snapshot?.combined);
+      const bothTip = bfTip(bf.pBoth, `Storage fails and 10× overrun (${fmtQ(10 * t.qs)} sigs)`);
+      const vBothTip = bfTip(bf.v10, `No persistent storage — identical to 10× overrun (${fmtQ(10 * f.qs)} sigs)`);
+      document.getElementById("bodyBoth").innerHTML =
+        `<tr><td>Storage fails and 10× overrun</td><td class="${ct} ${bfClass(bf.pBoth)}">${bfSpan(bf.pBoth, bothTip)}</td><td class="${cf} ${bfClass(bf.v10)}">${bfSpan(bf.v10, vBothTip)}</td></tr>`;
+      const barTip = bfTip(88, "Reinstated minimum brute-force resistance bar (88 b)");
+      document.getElementById("targetNote").innerHTML =
+        `Combined target: <span class="bf-tip" tabindex="0" data-tip="${escAttr(barTip)}">≥ 88 b</span> at 10¹² users.`;
     }
-    const reviewNote = document.getElementById('reviewNote');
+    const reviewNote = document.getElementById("reviewNote");
     reviewNote.hidden = !state.showPersist && !state.showBudget;
-    reviewNote.textContent = snapshot
-      ? 'Estimates at 10¹² users, not guarantees. — = not reviewed.'
-      : 'Review figures available at 2³⁰ and 1.5×2³⁰.';
+    reviewNote.textContent = `Exact FORS occupancy bounds (${uLabel(state.U)}, not guarantees). Hover/tap bits for est. cost.`;
+
+    // Sync brute-force cost calculator controls
+    const curRate = state.opsMant * (10 ** state.opsExp);
+    const mulApprox = curRate / BTC_BASE_OPS;
+    document.querySelectorAll(".cbtn[data-mul]").forEach(b => {
+      const m = Number(b.dataset.mul);
+      const on = state.nreM === 0 && Math.abs(mulApprox - m) / m < 0.01;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    document.querySelectorAll(".cbtn[data-u]").forEach(b => {
+      const on = Number(b.dataset.u) === state.U;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    document.getElementById("calcAdv").classList.toggle("hidden", !state.showCalc);
+    const btnAdv = document.getElementById("btnCalcAdv");
+    btnAdv.classList.toggle("on", state.showCalc);
+    btnAdv.setAttribute("aria-expanded", String(state.showCalc));
+    const tc = costCalc(state.testBits);
+    document.getElementById("calcTestOut").textContent = `${tc.usd} (${tc.gdp} · ${tc.btc})`;
 
     // Multi-curve budget SVG (1:1 pixel viewBox, zero text distortion, dedicated right gutter for non-overlapping dark pills)
     const svg = document.getElementById("chart");
@@ -529,27 +755,75 @@
 
   document.getElementById("btnInfoP").addEventListener("click", () => { state.showPersist = !state.showPersist; render(); });
   document.getElementById("btnInfoB").addEventListener("click", () => { state.showBudget = !state.showBudget; render(); });
-  // Instant hover/focus tooltips for every curve toggle button (clamped inside viewport)
+  // Instant hover/focus/tap tooltips for all [data-tip] elements (curves, calculator, brute-force costs)
   const tipPop = document.getElementById("tipPop");
+  let activeTipEl = null;
   function showTip(el) {
-    const txt = el.dataset.tip;
+    const txt = el && el.dataset && el.dataset.tip;
     if (!txt) return;
+    activeTipEl = el;
     tipPop.textContent = txt;
+    tipPop.style.left = "0px";
+    tipPop.style.top = "0px";
     tipPop.classList.add("show");
     const r = el.getBoundingClientRect();
-    const tw = tipPop.offsetWidth || 220, th = tipPop.offsetHeight || 40;
+    const tw = tipPop.offsetWidth || 240, th = tipPop.offsetHeight || 56;
     const left = Math.max(8, Math.min(window.innerWidth - tw - 8, r.left + r.width / 2 - tw / 2));
-    const top = r.top > th + 12 ? r.top - th - 8 : r.bottom + 8;
+    const top = r.top > th + 12 ? r.top - th - 8 : Math.min(window.innerHeight - th - 8, r.bottom + 8);
     tipPop.style.left = `${left}px`;
-    tipPop.style.top = `${top}px`;
+    tipPop.style.top = `${Math.max(8, top)}px`;
   }
-  function hideTip() { tipPop.classList.remove("show"); }
-  document.querySelectorAll("#mPills button[data-m]").forEach(b => {
-    b.addEventListener("mouseenter", () => showTip(b));
-    b.addEventListener("mouseleave", hideTip);
-    b.addEventListener("focus", () => showTip(b));
-    b.addEventListener("blur", hideTip);
+  function hideTip() { activeTipEl = null; tipPop.classList.remove("show"); }
+  document.addEventListener("pointerover", (ev) => {
+    if (ev.pointerType === "touch") return;
+    const el = ev.target.closest("[data-tip]");
+    if (el) showTip(el);
   });
+  document.addEventListener("pointerout", (ev) => {
+    if (ev.pointerType === "touch") return;
+    const el = ev.target.closest("[data-tip]");
+    if (el && !el.contains(ev.relatedTarget)) hideTip();
+  });
+  document.addEventListener("focusin", (ev) => {
+    const el = ev.target.closest("[data-tip]");
+    if (el) showTip(el);
+  });
+  document.addEventListener("focusout", (ev) => {
+    if (ev.target.closest("[data-tip]")) hideTip();
+  });
+  document.addEventListener("pointerdown", (ev) => {
+    const bfEl = ev.target.closest(".bf-tip");
+    if (bfEl) {
+      if (activeTipEl === bfEl) hideTip(); else showTip(bfEl);
+      return;
+    }
+    if (activeTipEl && !activeTipEl.contains(ev.target)) hideTip();
+  });
+
+  // Brute-force cost calculator listeners
+  const inMant = document.getElementById("inMant");
+  const inExp = document.getElementById("inExp");
+  const inNre = document.getElementById("inNre");
+  const inBits = document.getElementById("inBits");
+  document.getElementById("btnCalcAdv").addEventListener("click", () => { state.showCalc = !state.showCalc; render(); });
+  document.querySelectorAll(".cbtn[data-mul]").forEach(b => b.addEventListener("click", () => {
+    const addExp = Math.round(Math.log10(Number(b.dataset.mul)));
+    state.opsMant = 2.44;
+    state.opsExp = 18 + addExp;
+    state.nreM = 0;
+    inMant.value = "2.44";
+    inExp.value = String(state.opsExp);
+    inNre.value = "0";
+    render();
+  }));
+  document.querySelectorAll(".cbtn[data-u]").forEach(b => b.addEventListener("click", () => {
+    state.U = Number(b.dataset.u);
+    render();
+  }));
+  inMant.addEventListener("input", () => { const v = parseFloat(inMant.value); if (v > 0) { state.opsMant = v; render(); } });
+  inExp.addEventListener("input", () => { const v = parseInt(inExp.value, 10); if (v >= 12 && v <= 27) { state.opsExp = v; render(); } });
+  inNre.addEventListener("input", () => { const v = parseFloat(inNre.value); if (v >= 0) { state.nreM = v; render(); } });
+  inBits.addEventListener("input", () => { const v = parseFloat(inBits.value); if (v >= 1 && v <= 256) { state.testBits = v; render(); } });
   document.getElementById("btnTrue").addEventListener("click", () => { state.persist = true; render(); });
   document.getElementById("btnFalse").addEventListener("click", () => { state.persist = false; render(); });
   document.getElementById("hdT").addEventListener("click", () => { state.persist = true; render(); });
@@ -578,7 +852,7 @@
     slider.value = String(state.step);
     render();
   });
-  window.addEventListener("resize", render);
+  window.addEventListener("resize", () => { hideTip(); render(); });
 
   render();
 })();
