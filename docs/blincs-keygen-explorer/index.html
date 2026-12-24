@@ -270,9 +270,7 @@
     </div>
     <div id="infoBoth" class="info-box both-box hidden">
       <table><colgroup><col class="c-lbl"><col class="c-val"><col class="c-val"></colgroup><tbody id="bodyBoth"></tbody></table>
-      <p class="note" id="targetNote">Combined target: ≥ 88 b at 10¹² users.</p>
     </div>
-    <p id="reviewNote" class="note" hidden></p>
   </div>
 
   <div class="card viz">
@@ -509,7 +507,6 @@
     const gdp = totalUsd >= 0.01 * GLOBAL_GDP_USD ? fmtGdp(totalUsd) : "";
     return { opsPerUsd, nreUsd, ops, totalUsd, usd: fmtUsd(totalUsd), gdp };
   }
-  const uLabel = (u) => u <= 1 ? "U = 1" : u >= 1e15 ? "U = 10¹⁵" : "U = 10¹²";
   function bfTip(bits) {
     const c = costCalc(bits);
     return c.gdp ? `${c.usd} (~${c.gdp})` : c.usd;
@@ -604,12 +601,7 @@
     if (state.showPersist && state.showBudget) {
       document.getElementById("bodyBoth").innerHTML =
         `<tr><td>Storage fails and 10× overrun</td><td class="${ct} ${bfClass(bf.pBoth)}">${bfSpan(bf.pBoth)}</td><td class="${cf} ${bfClass(bf.v10)}">${bfSpan(bf.v10)}</td></tr>`;
-      document.getElementById("targetNote").innerHTML =
-        `Combined target: <span class="bf-tip" tabindex="0" data-tip="${escAttr(bfTip(88))}">≥ 88 b</span> at 10¹² users.`;
     }
-    const reviewNote = document.getElementById("reviewNote");
-    reviewNote.hidden = !state.showPersist && !state.showBudget;
-    reviewNote.textContent = `Exact FORS occupancy bounds (${uLabel(state.U)}, not guarantees).`;
 
     // Sync footnote cost calculator controls + live preview
     const curRate = state.opsMant * (10 ** state.opsExp);
