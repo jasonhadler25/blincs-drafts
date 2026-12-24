@@ -242,7 +242,7 @@
       <button class="step" id="btnDn" type="button" title="Previous budget rung">−</button>
       <button class="step" id="btnUp" type="button" title="Next budget rung">+</button>
       <span class="bwrap"><span class="bval" id="bVal">2³⁰</span><span class="bsub" id="bSub">1.07B</span></span>
-      <input id="bSlider" aria-label="Signature budget" type="range" min="14" max="79" step="1" value="60">
+      <input id="bSlider" aria-label="Signature budget" type="range" min="14" max="91" step="1" value="60">
     </div>
   </div>
 
@@ -284,7 +284,7 @@
         <button class="pill" data-m="m6v" type="button" aria-pressed="false" data-tip="Single-core signature verification time on Apple M6."><i style="background:#34d399"></i>M6 ver</button>
         <button class="pill" data-m="m33s" type="button" aria-pressed="false" data-tip="Signing time on an embedded ARM Cortex-M33 microcontroller at 100 MHz."><i style="background:#fb923c"></i>M33 sign</button>
         <button class="pill" data-m="m33v" type="button" aria-pressed="false" data-tip="Signature verification time on an embedded ARM Cortex-M33 microcontroller at 100 MHz."><i style="background:#f472b6"></i>M33 ver</button>
-        <button class="pill" data-m="cap" type="button" aria-pressed="false" data-tip="Modeled capacity of the selected tree, not the requested signature count. Persistent stops at 75% fill. The draft currently charts heights up to 40."><i style="background:#e2e8f0"></i>budget</button>
+        <button class="pill" data-m="cap" type="button" aria-pressed="false" data-tip="Modeled capacity of the selected tree, not the requested signature count. Persistent stops at 75% fill. Locked Design X supports heights up to 46 (52.8T sigs)."><i style="background:#e2e8f0"></i>budget</button>
       </div>
     </div>
     <div class="svgwrap">
@@ -330,7 +330,7 @@
   const K = 11, A = 12, FOLD = 4, LEAVES = 2 ** A;
   const FORS_BYTES = 16 * K * (1 + A);
   const FORS_SIGN = K * (LEAVES / 2 + LEAVES + LEAVES - 1) + FOLD;
-  const ALPHA = 0.75, G_CAP = 13, MAX_HEIGHT = 40;
+  const ALPHA = 0.75, G_CAP = 13, MAX_HEIGHT = 46;
   const volatileCapacity = H => 1.0614 * 2 ** (H - 4); // existing draft budget curve
 
   function buildVolatileLayers(H) {
@@ -349,7 +349,9 @@
       if (h0 > 18) { h0 = 18; h1 = H - 18; }
       return [h0, h1];
     }
-    return [18, H - 32, 14]; // H=33..40 -> 3 layers (e.g. [18, 8, 14] at H=40, 8.2 MiB RAM!)
+    if (H <= 40) return [18, H - 32, 14]; // H=33..40 -> 3 layers (e.g. [18,8,14], 825B cap)
+    const rem = H - 18, h1 = Math.floor(rem / 3), h2 = Math.floor((rem - h1) / 2);
+    return [18, h1, h2, rem - h1 - h2];   // H=41..46 -> 4 layers (e.g. [18,9,9,10], 52.8T cap!)
   }
 
   // Half-octave rungs: step = 2*p -> 2^p (50% fill), step = 2*p + 1 -> 1.5*2^p = 3*2^(p-1) (75% watermark!)
@@ -655,7 +657,7 @@
     }
     const sx = (lx) => pad.l + ((lx - minLog) / logSpan) * iw;
     let out = `<rect x="0" y="0" width="${W}" height="${H}" rx="6" fill="#090f1b"/>`;
-    const ticks = iw < 235 ? [10, 15, 20, 25, 30, 35] : [10, 15, 20, 25, 30, 35, 39];
+    const ticks = iw < 250 ? [10, 17, 24, 31, 38, 45] : [10, 15, 20, 25, 30, 35, 40, 45];
     for (const k of ticks) {
       const px = sx(k);
       out += `<line x1="${px}" y1="${pad.t}" x2="${px}" y2="${H - pad.b}" stroke="#131e32"/>`;
