@@ -183,7 +183,7 @@
       <button class="step" id="btnDn" type="button" title="Previous budget rung">−</button>
       <button class="step" id="btnUp" type="button" title="Next budget rung">+</button>
       <span class="bwrap"><span class="bval" id="bVal">2³⁰</span><span class="bsub" id="bSub">1.07B</span></span>
-      <input id="bSlider" type="range" min="14" max="84" step="1" value="60">
+      <input id="bSlider" type="range" min="14" max="79" step="1" value="60">
     </div>
   </div>
 
@@ -254,21 +254,22 @@
     }
     return val > 0 ? -Math.log2(val) : 999;
   }
-  function forsBitsExplicitE(qs, H, h0, k, a) {
-    // Option A (explicit subtree_id bound into K_MSG): attacker may target worst subtree e*,
-    // paying average over e*'s 2^h0 slots (avg + p(r_max)/2^h0).
+  const G_CAP = 13; // Option B: cap hash-selected subtree grind at g=13 bits (preserves full +13b shield & stock blake3 t<2^58!)
+  function forsBitsOptionB(qs, H, h0, k, a) {
+    // Bottom (h0 + min(G_CAP, H-h0)) bits are hash-selected by X; only excess upper bits e_hi are explicit!
     const q = Math.max(1, Math.round(qs)), N = Math.pow(2, H), lam = q / N;
     if (lam > 35) return Math.max(0, -Math.log2(coverExact(a, k, Math.round(lam))));
+    const gEff = Math.min(G_CAP, Math.max(0, H - h0));
+    const M = Math.pow(2, h0 + gEff);
     const rMaxLoop = Math.max(120, Math.floor(lam + 30 * Math.sqrt(Math.max(lam, 1)) + 120));
-    let avg = 0, rOut = 1;
-    let lfact = 0;
+    let avg = 0, rOut = 1, lfact = 0;
     for (let r = 1; r <= rMaxLoop && r <= q; r++) {
       lfact += Math.log(r);
       const pr = Math.exp(-lam + r * Math.log(lam) - lfact);
       avg += pr * coverExact(a, k, r);
       if (N * pr >= 0.5) rOut = r;
     }
-    const worst = avg + (H > h0 ? coverExact(a, k, rOut) / Math.pow(2, h0) : 0);
+    const worst = avg + (H > h0 + gEff ? coverExact(a, k, rOut) / M : 0);
     return worst > 0 ? -Math.log2(worst) : 999;
   }
   function balancedOverrunBits(qsActual, H, k, a) {
@@ -281,7 +282,7 @@
   function buildDefaultLayers(H) {
     if (H <= 14) return [H];
     const hTop = Math.min(14, Math.max(8, H - 6)), rem = H - hTop;
-    const nL = Math.max(1, Math.min(3, Math.ceil(rem / 11)));
+    const nL = Math.max(1, Math.min(3, Math.ceil(rem / 10)));
     const b = Math.floor(rem / nL), ex = rem % nL, out = [];
     for (let i = 0; i < nL; i++) out.push(b + (i >= nL - ex ? 1 : 0));
     out.push(hTop);
@@ -294,8 +295,7 @@
       if (h0 > 18) { h0 = 18; h1 = H - 18; }
       return [h0, h1];
     }
-    if (H <= 42) return [18, H - 32, 14];
-    return [18, Math.floor((H - 32) / 2), Math.ceil((H - 32) / 2), 14];
+    return [18, H - 32, 14]; // H=33..40 -> 3 layers (e.g. [18, 8, 14] at H=40, 8.2 MiB RAM!)
   }
 
   // Half-octave rungs: step = 2*p -> 2^p (50% fill), step = 2*p + 1 -> 1.5*2^p = 3*2^(p-1) (75% watermark!)
@@ -311,21 +311,22 @@
   const LOSS_RATE = 6e-6; // ~10,000 silently lost lazy/yolo writes over 1.61B sigs (Linux 5-30s dirty window x ~20 crashes)
 
   function minVolatileH(qs) {
-    for (let h = 8; h <= 46; h++) {
+    for (let h = 8; h <= 40; h++) {
       if (forsBitsU1(qs, h, KV, AV) >= 128.0) return h;
     }
-    return 46;
+    return 40; // strict stock blake3 t < 2^58 cap (H <= 40)
   }
 
   function evaluate(step, persist) {
     const qs = stepToQs(step);
-    const H = persist ? Math.max(8, Math.min(46, Math.ceil(Math.log2(qs / ALPHA)))) : minVolatileH(qs);
+    const H = persist ? Math.max(8, Math.min(40, Math.ceil(Math.log2(qs / ALPHA)))) : minVolatileH(qs);
     const layers = persist ? buildCachedLayers(H) : buildDefaultLayers(H);
     const d = layers.length, ar = persist ? 4 : 2;
     const k = persist ? KP : KV, a = persist ? AP : AV, fold = persist ? FOLD_P : FOLD_V;
     const sigF = ar === 4 ? k * (3 * (a / 2) + 1) * 16 : k * (a + 1) * 16;
-    // Persistent adds 4 B explicit subtree_id (Option A); Volatile stays 68 B header
-    const hdrBytes = persist ? 72 : 68;
+    // Option B: 0 extra wire bytes when H - h0 <= 13 (5,940 B on [18,13]!); +4 B explicit e_hi only when H - h0 > 13
+    const hasEhi = persist && (H - layers[0] > G_CAP);
+    const hdrBytes = hasEhi ? 72 : 68;
     const sigBytes = hdrBytes + sigF + 16 * (64 * d + H);
     const n16 = k + 89 * d, n32 = (ar === 2 ? k * a : 0) + H;
     const n64 = (ar === 4 ? k * (a / 2) : 0) + fold + 21 * d + 4;
@@ -338,15 +339,15 @@
     const fill = Math.min(0.99, qs / N);
     let signCalls, m6SignMs;
     if (!persist) {
-      // Top tree cached in KeyPair RAM (zero persistent storage); rebuilds lower d-1 subtrees
       const rb = layers.slice(0, d - 1).reduce((s, h) => s + 310 * Math.pow(2, h), 0);
       signCalls = SIGN_F2_V + 220 * d + rb;
       m6SignMs = signCalls * (15.79 / 748145); // calibrated to real Apple M6 NEON (15.79 ms on [10,10,14])
     } else {
-      // Option A (explicit subtree_id): ZERO 2^(H-h0) grinding! Only 1..2 avg tries for unused slot + active subtree cache!
-      const gr = -Math.log(1 - fill) / fill;
+      // Option B: hash-selected grind capped at g=13 bits (2^13 = 8,192 tries max -> flat ~0.47-0.55 ms M6!)
+      const gEff = Math.min(G_CAP, Math.max(0, H - layers[0]));
+      const gr = Math.pow(2, gEff) * (-Math.log(1 - fill) / fill);
       signCalls = SIGN_F4_P + 220 * d + gr;
-      m6SignMs = signCalls * (0.180 / 7950); // calibrated to real Apple M6 sparse NEON (~180 us flat!)
+      m6SignMs = (SIGN_F4_P + 220 * d) * (0.180 / 7950) + gr * 22.2e-6; // real measured M6 4-way NEON (22.2 ns/grind!)
     }
     const m6VerUs = verCalls * (10.11 / 340); // calibrated to real Apple M6 NEON (10.11 us / 15.69 us)
     const m33SignS = (signCalls * 757.1) / 1e8;
@@ -362,9 +363,9 @@
     } else {
       intended = u1;
     }
-    const pFail = persist ? forsBitsExplicitE(qs, H, layers[0], k, a) : intended;
+    const pFail = persist ? forsBitsOptionB(qs, H, layers[0], k, a) : intended;
     const over10 = persist ? balancedOverrunBits(qs * 10, H, k, a) : u1_10;
-    const both = persist ? forsBitsExplicitE(qs * 10, H, layers[0], k, a) : u1_10;
+    const both = persist ? forsBitsOptionB(qs * 10, H, layers[0], k, a) : u1_10;
     return { step, qs, fill, cap75, persist, ar, k, a, sigF, H, d, layers, sigBytes, verCalls, ew64, r1cs, m6SignMs, m6VerUs, m33SignS, m33VerMs, intended, pFail, over10, both };
   }
 
@@ -384,7 +385,7 @@
     document.getElementById("bVal").innerHTML = stepLabelHtml(state.step);
     document.getElementById("bSub").textContent = fmtQ(t.qs);
     document.getElementById("btnDn").disabled = state.step <= 14;
-    document.getElementById("btnUp").disabled = state.step >= 84;
+    document.getElementById("btnUp").disabled = state.step >= 79;
     document.getElementById("btnTrue").className = state.persist ? "on-t" : "";
     document.getElementById("btnFalse").className = !state.persist ? "on-f" : "";
     slider.style.accentColor = state.persist ? "var(--green)" : "var(--blue)";
@@ -443,7 +444,7 @@
     }
     if (state.showPersist && state.showBudget) {
       document.getElementById("bodyBoth").innerHTML =
-        `<tr><td>Both misuses</td><td class="${ct} ${sCls(t.both)}">${t.both.toFixed(1)} b</td><td class="${cf} ${sCls(f.both)}">${f.both.toFixed(1)} b</td></tr>`;
+        `<tr><td>Storage fails and 10× overrun</td><td class="${ct} ${sCls(t.both)}">${t.both.toFixed(1)} b</td><td class="${cf} ${sCls(f.both)}">${f.both.toFixed(1)} b</td></tr>`;
     }
 
     // Multi-curve budget SVG (1:1 pixel viewBox, zero text distortion, dedicated right gutter for non-overlapping dark pills)
@@ -468,13 +469,13 @@
     state._plot = { W, padL: pad.l, iw };
 
     const allEv = [];
-    for (let s = 14; s <= 84; s++) {
+    for (let s = 14; s <= 79; s++) {
       const et = evaluate(s, true), ef = evaluate(s, false);
       allEv.push({ lx: Math.log2(et.qs), t: et, f: ef });
     }
-    const sx = (lx) => pad.l + ((lx - 7) / 35.6) * iw;
+    const sx = (lx) => pad.l + ((lx - 7) / 33.1) * iw;
     let out = `<rect x="0" y="0" width="${W}" height="${H}" rx="6" fill="#090f1b"/>`;
-    for (const k of [10, 15, 20, 25, 30, 35, 40]) {
+    for (const k of [10, 15, 20, 25, 30, 35, 39]) {
       const px = sx(k);
       out += `<line x1="${px}" y1="${pad.t}" x2="${px}" y2="${H - pad.b}" stroke="#131e32"/>`;
       out += `<text x="${px}" y="${H - 5}" text-anchor="middle" fill="#6b7f9e" font-size="9.5" font-family="monospace">2^${k}</text>`;
@@ -580,7 +581,7 @@
   document.getElementById("hdT").addEventListener("click", () => { state.persist = true; render(); });
   document.getElementById("hdF").addEventListener("click", () => { state.persist = false; render(); });
   document.getElementById("btnDn").addEventListener("click", () => { state.step = Math.max(14, state.step - 1); slider.value = String(state.step); render(); });
-  document.getElementById("btnUp").addEventListener("click", () => { state.step = Math.min(84, state.step + 1); slider.value = String(state.step); render(); });
+  document.getElementById("btnUp").addEventListener("click", () => { state.step = Math.min(79, state.step + 1); slider.value = String(state.step); render(); });
   slider.addEventListener("input", () => { state.step = parseInt(slider.value, 10); render(); });
   document.querySelectorAll("#mPills button[data-m]").forEach(b => b.addEventListener("click", () => {
     const id = b.dataset.m;
@@ -593,9 +594,9 @@
     const r = ev.currentTarget.getBoundingClientRect();
     const pl = state._plot || { W: 420, padL: 34, iw: 324 };
     const x = ((ev.clientX - r.left) / r.width) * pl.W;
-    const lx = 7 + ((x - pl.padL) / pl.iw) * 35.6;
-    let ceilS = 84;
-    for (let s = 14; s <= 84; s++) {
+    const lx = 7 + ((x - pl.padL) / pl.iw) * 33.1;
+    let ceilS = 79;
+    for (let s = 14; s <= 79; s++) {
       if (Math.log2(stepToQs(s)) >= lx) { ceilS = s; break; }
     }
     state.step = ceilS;
