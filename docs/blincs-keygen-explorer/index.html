@@ -200,6 +200,8 @@
   }
   .tip-pop.show { display: block; }
   .info-box td:first-child { white-space: normal; }
+  .row-tip { border-bottom: 1px dotted #475569; cursor: help; }
+  .row-tip:hover, .row-tip:focus { color: #e6eef9; border-bottom-color: #94a3b8; outline: none; }
   .info-box td.pending { font: 11px var(--sans); color: var(--muted); }
   .info-box .note { font-size: 10.5px; margin: 3px 5px; }
   .seg button, .ibtn, .pill { white-space: nowrap; }
@@ -233,11 +235,11 @@
   <div class="card bar">
     <div class="crow">
       <span class="lbl-wrap">
-        <span class="lbl">persistentstorage</span>
+        <span class="lbl">storage</span>
         <button id="btnInfoP" class="ibtn" type="button" aria-pressed="false" title="Toggle persistent-storage info">ⓘ</button>
       </span>
       <div class="seg">
-        <button id="btnTrue" type="button">Persistent</button>
+        <button id="btnTrue" type="button">Storage</button>
         <button id="btnFalse" class="on-f" type="button">Volatile</button>
       </div>
     </div>
@@ -259,7 +261,7 @@
       <thead>
         <tr>
           <th><span class="vktag">VK 24 B</span></th>
-          <th class="col-t" id="hdT">● Persistent</th>
+          <th class="col-t" id="hdT">● Storage</th>
           <th class="col-f act" id="hdF">● Volatile</th>
         </tr>
       </thead>
@@ -290,12 +292,12 @@
         <button class="pill on" data-m="sig" type="button" aria-pressed="true" data-tip="Bytes per signature: 68 B header, optional 4 B high index, 2,288 B binary FORS, WOTS and tree paths. Excludes the 24 B verifying key."><i style="background:#38bdf8"></i>sigsize</button>
         <button class="pill on" data-m="ew64" type="button" aria-pressed="true" data-tip="Estimated cost to verify a signature in Shielded Labs’ Epoch proving system, in 64-bit gate words (w64). Lower is cheaper."><i style="background:#a78bfa"></i>Epoch</button>
         <button class="pill on" data-m="vc" type="button" aria-pressed="true" data-tip="Exact BLAKE3 compression function calls to verify a short (0–64 B) signature: FORS leaves/auth, Fold11, WOTS chains/QuadFold64, hypertree auth, message &amp; VK commit."><i style="background:#2dd4bf"></i>ver calls</button>
-        <button class="pill" data-m="sc" type="button" aria-pressed="false" data-tip="Estimated BLAKE3 compression function calls per signature when signing (FORS + WOTS + lower-tree rebuild in Volatile or subtree grinding in Persistent; excludes KeyGen)."><i style="background:#a3e635"></i>sign calls</button>
-        <button class="pill" data-m="m6s" type="button" aria-pressed="false" data-tip="Estimated average signing time on one Apple M6 core. Persistent uses a warm subtree cache; Volatile rebuilds lower trees. Excludes setup and disk I/O."><i style="background:#fbbf24"></i>M6 sign</button>
+        <button class="pill" data-m="sc" type="button" aria-pressed="false" data-tip="Estimated BLAKE3 compression function calls per signature when signing (FORS + WOTS + lower-tree rebuild in Volatile or subtree grinding in Storage; excludes KeyGen)."><i style="background:#a3e635"></i>sign calls</button>
+        <button class="pill" data-m="m6s" type="button" aria-pressed="false" data-tip="Estimated average signing time on one Apple M6 core. Storage uses a warm subtree cache; Volatile rebuilds lower trees. Excludes setup and disk I/O."><i style="background:#fbbf24"></i>M6 sign</button>
         <button class="pill" data-m="m6v" type="button" aria-pressed="false" data-tip="Single-core signature verification time on Apple M6."><i style="background:#34d399"></i>M6 ver</button>
         <button class="pill" data-m="m33s" type="button" aria-pressed="false" data-tip="Signing time on an embedded ARM Cortex-M33 microcontroller at 100 MHz."><i style="background:#fb923c"></i>M33 sign</button>
         <button class="pill" data-m="m33v" type="button" aria-pressed="false" data-tip="Signature verification time on an embedded ARM Cortex-M33 microcontroller at 100 MHz."><i style="background:#f472b6"></i>M33 ver</button>
-        <button class="pill" data-m="cap" type="button" aria-pressed="false" data-tip="Modeled capacity of the selected tree, not the requested signature count. Persistent stops at 75% fill. Locked Design X supports heights up to 46 (52.8T sigs)."><i style="background:#e2e8f0"></i>budget</button>
+        <button class="pill" data-m="cap" type="button" aria-pressed="false" data-tip="Modeled capacity of the selected tree, not the requested signature count. Storage stops at 75% fill. Supports heights up to 46 (52.8T sigs)."><i style="background:#e2e8f0"></i>budget</button>
       </div>
     </div>
     <div class="svgwrap">
@@ -401,7 +403,7 @@
     const m6VerUs = verCalls * (6.7 / 402);
     const m33SignS = (base + grind + rebuild) * 757.1 / 1e8;
     const m33VerMs = (verCalls * 757.1 + 15328) / 1e5;
-    return { step, qs, cap: Math.floor(capacity(H)), persist, H, layers, sigBytes, verCalls, signCalls, ew64, r1cs, m6SignMs, m6VerUs, m33SignS, m33VerMs };
+    return { step, qs, cap: Math.floor(capacity(H)), persist, H, layers, hasEhi, sigBytes, verCalls, signCalls, ew64, r1cs, m6SignMs, m6VerUs, m33SignS, m33VerMs };
   }
 
   const fmtQ = (n) => n >= 1e12 ? (n / 1e12).toFixed(2) + "T" : n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(Math.round(n));
@@ -640,22 +642,42 @@
     const ct = "ct" + (state.persist ? " act" : "");
     const cf = "cf" + (!state.persist ? " act" : "");
     const bf = bruteForceLevels(t, f, state.U);
+    const sigTip = ev => `${ev.hasEhi ? 72 : 68} B header + 2,288 B binary FORS + ${(16 * 64 * ev.layers.length).toLocaleString("en-US")} B WOTS (${ev.layers.length}×1,024) + ${(16 * ev.H).toLocaleString("en-US")} B tree auth (${ev.H}×16). Excludes 24 B VK.`;
+    const verTip = ev => `${ev.verCalls} BLAKE3 compressions (≤64 B msg): ${K} FORS leaves + ${K * A} FORS auth + ${FOLD} Fold11 + ${89 * ev.layers.length} WOTS chain + ${21 * ev.layers.length} QuadFold64 + ${ev.H} tree auth + 4 msg/VK.`;
+    const m6Tip = ev => ev.persist
+      ? `~${ev.signCalls.toLocaleString("en-US")} compressions/sign (warm cached bottom subtree + grinding; excludes KeyGen & disk I/O). Verify: ${ev.verCalls} compressions.`
+      : `~${ev.signCalls.toLocaleString("en-US")} compressions/sign (FORS + WOTS + lower-tree rebuild; stateless). Verify: ${ev.verCalls} compressions.`;
+    const m33Tip = ev => `Modeled 100 MHz Cortex-M33 (~757 cyc/comp): ~${(ev.signCalls * 757.1 / 1e6).toFixed(1)}M sign cycles · ~${((ev.verCalls * 757.1 + 15328) / 1e3).toFixed(0)}k verify cycles.`;
     const rows = [
       { m: "meta", l: "FORS", tv: "F2(11×2¹²)", fv: "F2(11×2¹²)", tt: "Binary FORS · Fold11 · 2,288 B", ft: "Binary FORS · Fold11 · 2,288 B" },
       { m: "meta", l: "Shape", tv: `[${t.layers.join(",")}]`, fv: `[${f.layers.join(",")}]` },
-      { l: "Budget cap", tv: fmtQ(t.cap), fv: fmtQ(f.cap), fc: f.cap < f.qs ? "s-mid" : "" },
-      { l: "Sig size", tv: `${t.sigBytes.toLocaleString("en-US")} B`, fv: `${f.sigBytes.toLocaleString("en-US")} B` },
-      { l: "Epoch", tv: `${(t.ew64 / 1000).toFixed(1)}k w64`, fv: `${(f.ew64 / 1000).toFixed(1)}k w64`,
+      { l: "Budget cap", lt: "Maximum signatures this tree geometry is rated for before stepping up to a taller tree. Storage stops at 75% fill; Volatile uses the stateless collision cap.",
+        tv: fmtQ(t.cap), fv: fmtQ(f.cap), fc: f.cap < f.qs ? "s-mid" : "",
+        tt: `75% fill of 2${toSup(t.H)} leaves (${(2 ** t.H).toLocaleString("en-US")} total across [${t.layers.join(",")}]).`,
+        ft: `Stateless capacity for 2${toSup(f.H)} leaves across [${f.layers.join(",")}] (≥ 126 b brute-force resistance at U = 10¹²).` },
+      { l: "Sig size", lt: "Total bytes per signature on the wire (excludes the 24 B verifying key): header, 2,288 B binary FORS, WOTS chains, and Merkle auth paths.",
+        tv: `${t.sigBytes.toLocaleString("en-US")} B`, fv: `${f.sigBytes.toLocaleString("en-US")} B`,
+        tt: sigTip(t), ft: sigTip(f) },
+      { l: "Epoch", lt: "Estimated cost to verify one signature in Shielded Labs’ Epoch binary-field proving system, in 64-bit gate words (w64). Lower is cheaper to prove.",
+        tv: `${(t.ew64 / 1000).toFixed(1)}k w64`, fv: `${(f.ew64 / 1000).toFixed(1)}k w64`,
         tt: epochTip(t), ft: epochTip(f) },
-      { l: "Verify calls", tv: t.verCalls, fv: f.verCalls },
-      { l: "M6 Sign · Ver", tv: `${fmtMs(t.m6SignMs)} · ${t.m6VerUs.toFixed(1)}µs`, fv: `${fmtMs(f.m6SignMs)} · ${f.m6VerUs.toFixed(1)}µs` },
-      { l: "M33 Sign · Ver", tv: `${fmtS(t.m33SignS)} · ${t.m33VerMs.toFixed(1)}ms`, fv: `${fmtS(f.m33SignS)} · ${f.m33VerMs.toFixed(1)}ms` },
-      { l: "Brute-force", tv: bfSpan(bf.pInt), fv: bfSpan(bf.vInt), tc: bfClass(bf.pInt), fc: bfClass(bf.vInt) },
+      { l: "Verify calls", lt: "Exact BLAKE3 compression calls to verify a short (≤ 64 B) message: FORS leaves & auth, Fold11, WOTS chains & QuadFold64, tree auth, message & VK commit.",
+        tv: t.verCalls, fv: f.verCalls,
+        tt: verTip(t), ft: verTip(f) },
+      { l: "M6 Sign · Ver", lt: "Measured single-core Apple M6 signing and verification time (blake3-servil-core SME2/NEON). Storage uses a warm subtree cache; Volatile rebuilds lower trees.",
+        tv: `${fmtMs(t.m6SignMs)} · ${t.m6VerUs.toFixed(1)}µs`, fv: `${fmtMs(f.m6SignMs)} · ${f.m6VerUs.toFixed(1)}µs`,
+        tt: m6Tip(t), ft: m6Tip(f) },
+      { l: "M33 Sign · Ver", lt: "Modeled single-core signing and verification time on a 100 MHz ARM Cortex-M33 microcontroller (~757 cycles per BLAKE3 compression).",
+        tv: `${fmtS(t.m33SignS)} · ${t.m33VerMs.toFixed(1)}ms`, fv: `${fmtS(f.m33SignS)} · ${f.m33VerMs.toFixed(1)}ms`,
+        tt: m33Tip(t), ft: m33Tip(f) },
+      { l: "Brute-force", lt: "Classical brute-force resistance (log₂ hash ops) across U = 10¹² keys at this budget, capped at the 128-bit primitive width. Hover/tap numbers for rough $ comparators.",
+        tv: bfSpan(bf.pInt), fv: bfSpan(bf.vInt), tc: bfClass(bf.pInt), fc: bfClass(bf.vInt) },
     ];
     const tb = document.getElementById("tbody");
     tb.innerHTML = rows.map(r => {
       const cls = r.m ? "meta-r" : "";
-      return `<tr class="${cls}"><td>${r.l}</td>` +
+      const lblHtml = r.lt ? `<span class="row-tip" tabindex="0" data-tip="${escAttr(r.lt)}">${r.l}</span>` : r.l;
+      return `<tr class="${cls}"><td>${lblHtml}</td>` +
         `<td class="${ct} ${r.tc || ""}" data-p="1" ${r.tt ? `data-tip="${escAttr(r.tt)}"` : ""}>${r.tv}</td>` +
         `<td class="${cf} ${r.fc || ""}" data-p="0" ${r.ft ? `data-tip="${escAttr(r.ft)}"` : ""}>${r.fv}</td></tr>`;
     }).join("");
@@ -675,17 +697,17 @@
         `<b>Persistent storage</b> is used to harden and accelerate signing. If storage fails, you lose some bits of security, but not catastrophically.`;
       drawStorageSparkline(t, bf);
       document.getElementById("bodyP").innerHTML =
-        `<tr><td>Total storage loss (100%)</td><td class="${ct} ${bfClass(bf.pSf)}">${bfSpan(bf.pSf)}</td><td class="${cf}">No storage</td></tr>`;
+        `<tr><td><span class="row-tip" tabindex="0" data-tip="Worst case where 100% of signatures lose storage tracking and fall back to stateless uniform sampling. Scrub the curve above to inspect partial faults.">Total storage loss (100%)</span></td><td class="${ct} ${bfClass(bf.pSf)}">${bfSpan(bf.pSf)}</td><td class="${cf}">No storage</td></tr>`;
     }
     if (state.showBudget) {
       document.getElementById("infoTextB").innerHTML =
         `<b>Budget overrun:</b> if you exceed the signature budget by 10×, you lose some bits of security, but not catastrophically.`;
       document.getElementById("bodyB").innerHTML =
-        `<tr><td>10× overrun</td><td class="${ct} ${bfClass(bf.p10)}">${bfSpan(bf.p10)}</td><td class="${cf} ${bfClass(bf.v10)}">${bfSpan(bf.v10)}</td></tr>`;
+        `<tr><td><span class="row-tip" tabindex="0" data-tip="Brute-force resistance across U = 10¹² keys if you issue 10× the requested signature budget with the same key.">10× overrun</span></td><td class="${ct} ${bfClass(bf.p10)}">${bfSpan(bf.p10)}</td><td class="${cf} ${bfClass(bf.v10)}">${bfSpan(bf.v10)}</td></tr>`;
     }
     if (state.showPersist && state.showBudget) {
       document.getElementById("bodyBoth").innerHTML =
-        `<tr><td>Total storage loss + 10× overrun</td><td class="${ct} ${bfClass(bf.pBoth)}">${bfSpan(bf.pBoth)}</td><td class="${cf} ${bfClass(bf.v10)}">${bfSpan(bf.v10)}</td></tr>`;
+        `<tr><td><span class="row-tip" tabindex="0" data-tip="Combined worst case: 100% storage loss AND 10× signature budget overrun across U = 10¹² keys.">Total storage loss + 10× overrun</span></td><td class="${ct} ${bfClass(bf.pBoth)}">${bfSpan(bf.pBoth)}</td><td class="${cf} ${bfClass(bf.v10)}">${bfSpan(bf.v10)}</td></tr>`;
     }
 
     // Sync footnote cost calculator controls + live preview
@@ -706,7 +728,7 @@
     });
     document.getElementById("calcTestOut").textContent = bfTip(state.testBits);
     document.getElementById("calcLiveRow").textContent = state.persist
-      ? `Persistent (${fmtQ(t.qs)}): 1× ${costCalc(bf.pInt).usd} · Storage fails ${costCalc(bf.pSf).usd} · 10× overrun ${costCalc(bf.p10).usd} · Storage fails & 10× ${costCalc(bf.pBoth).usd}`
+      ? `Storage (${fmtQ(t.qs)}): 1× ${costCalc(bf.pInt).usd} · Total storage loss ${costCalc(bf.pSf).usd} · 10× overrun ${costCalc(bf.p10).usd} · Loss & 10× ${costCalc(bf.pBoth).usd}`
       : `Volatile (${fmtQ(f.qs)}): 1× ${costCalc(bf.vInt).usd} · 10× overrun ${costCalc(bf.v10).usd}`;
 
     // Multi-curve budget SVG (1:1 pixel viewBox, zero text distortion, dedicated right gutter for non-overlapping dark pills)
@@ -857,9 +879,9 @@
     if (ev.target.closest("[data-tip]")) hideTip();
   });
   document.addEventListener("pointerdown", (ev) => {
-    const bfEl = ev.target.closest(".bf-tip");
-    if (bfEl) {
-      if (activeTipEl === bfEl) hideTip(); else showTip(bfEl);
+    const tipEl = ev.target.closest(".bf-tip, .row-tip");
+    if (tipEl) {
+      if (activeTipEl === tipEl) hideTip(); else showTip(tipEl);
       return;
     }
     if (activeTipEl && !activeTipEl.contains(ev.target)) hideTip();
