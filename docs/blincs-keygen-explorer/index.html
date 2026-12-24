@@ -588,7 +588,7 @@
     boxBoth.classList.toggle("hidden", !(state.showPersist && state.showBudget));
     if (state.showPersist) {
       document.getElementById("infoTextP").innerHTML =
-        `<b>Persistent storage</b> is used to optimize signing. If storage fails, you lose some bits of security, but not catastrophically.`;
+        `<b>Persistent storage</b> is used to harden signing. If storage fails, you lose some bits of security, but not catastrophically.`;
       document.getElementById("bodyP").innerHTML =
         `<tr><td>Storage fails</td><td class="${ct} ${bfClass(bf.pSf)}">${bfSpan(bf.pSf)}</td><td class="${cf}">No storage</td></tr>`;
     }
