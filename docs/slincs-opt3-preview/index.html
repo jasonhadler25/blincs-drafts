@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SLINCS / BLINCS Paper Suite — Option 3 + Design X Draft Preview</title>
+<style>
+:root{--bg:#f8fafc;--card:#ffffff;--ink:#0f172a;--muted:#475569;--border:#cbd5e1;--accent:#0f4c81;--accent-bg:#eff6ff;--ok:#15803d;--ok-bg:#f0fdf4;--add-bg:#dcfce7;--add-ink:#166534;--del-bg:#fee2e2;--del-ink:#991b1b;--hunk-bg:#e0f2fe;--hunk-ink:#075985}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,#0f172a,#1e3a5f);color:#fff;padding:28px 20px 24px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+h1{margin:0 0 6px;font-size:1.65rem;letter-spacing:-.01em}
+.sub{margin:0;color:#cbd5e1;font-size:.95rem}
+.banner{margin:18px 0 0;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:10px 14px;font-size:.9rem;color:#e2e8f0}
+.banner strong{color:#fde047}
+main{padding:24px 0 48px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-bottom:24px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card h2{margin:0;font-size:1.05rem;color:var(--accent)}
+.card p{margin:0;color:var(--muted);font-size:.88rem;flex:1}
+.meta{font-size:.8rem;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+a.btn,button.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:6px;font-size:.84rem;font-weight:600;text-decoration:none;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--ink)}
+a.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+a.btn:hover,button.btn:hover{filter:brightness(.96)}
+.summary{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:24px}
+.summary h3{margin:0 0 10px;font-size:1rem}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th,td{padding:7px 9px;border-bottom:1px solid var(--border);text-align:left}
+th{background:#f1f5f9;font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.tab{padding:7px 13px;border-radius:6px;border:1px solid var(--border);background:#fff;cursor:pointer;font-size:.85rem;font-weight:600;color:var(--muted)}
+.tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+#diffbox{background:#fff;border:1px solid var(--border);border-radius:8px;overflow:auto;max-height:68vh;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;padding:10px 0}
+.dline{padding:0 12px;white-space:pre;min-width:max-content}
+.dadd{background:var(--add-bg);color:var(--add-ink)}
+.ddel{background:var(--del-bg);color:var(--del-ink)}
+.dhunk{background:var(--hunk-bg);color:var(--hunk-ink);font-weight:600}
+.dmeta{color:var(--muted);font-weight:600}
+.links{display:flex;flex-wrap:wrap;gap:12px;font-size:.88rem;margin-top:10px}
+.links a{color:var(--accent);font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>SLINCS &amp; BLINCS Paper Suite — Option 3 + Design X Draft Preview</h1>
+    <p class="sub">Complete 4-paper update diffed against <code>servil-software-factory/blincs-paper:staging</code> @ <code>9860c14</code></p>
+    <div class="banner"><strong>Preview Only:</strong> Official <code>blincs-paper</code> branches (<code>main</code> and <code>staging</code>) have <em>not</em> been modified. Review the rendered PDFs and unified TeX diffs below before approving any official PR.</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+    <div class="card">
+      <h2>1. Design &amp; Motivation</h2>
+      <p>Updated architecture rationale: unified binary FORS F2(11&times;2<sup>12</sup>) + Fold11, 24&nbsp;B VK, Persistent &amp; Volatile modes, Carry-Forward #1 WAL fallback, Design X tweaks up to H&le;46 (52.8T), and Apple M6 SME2 results.</p>
+      <div class="meta">SLINCS_DESIGN_AND_MOTIVATION.pdf &middot; 200 KiB</div>
+      <div class="btns">
+        <a class="btn primary" href="SLINCS_DESIGN_AND_MOTIVATION.pdf" target="_blank">Open PDF</a>
+        <a class="btn" href="tex/SLINCS_DESIGN_AND_MOTIVATION.tex" target="_blank">.tex</a>
+        <button class="btn" onclick="loadDiff('SLINCS_DESIGN_AND_MOTIVATION')">View Diff</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Normative Specification</h2>
+      <p>Locked Option 3 + Design X wire layout (4,900&nbsp;B Persistent / 5,972&nbsp;B Volatile), pure-geometry <code>shape4</code> (<code>ver=1</code>, <code>has_e_hi</code>), SME2-contiguous tweaks, unified 60&nbsp;B <code>K_MSG</code>, upfront verifier checks, and all 6 bit-exact KATs.</p>
+      <div class="meta">BLINCS_SPEC.pdf &middot; 231 KiB</div>
+      <div class="btns">
+        <a class="btn primary" href="BLINCS_SPEC.pdf" target="_blank">Open PDF</a>
+        <a class="btn" href="tex/BLINCS_SPEC.tex" target="_blank">.tex</a>
+        <button class="btn" onclick="loadDiff('BLINCS_SPEC')">View Diff</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Security Reduction</h2>
+      <p>Extends the frozen <code>v2.5</code> dual-kernel proof (<code>7532a57</code>) with &Pi;<sub>VK</sub> M-SPR (152.1&nbsp;b classical / 2<sup>112.1</sup> quantum P&middot;D), Fold11, Three-Case Exclusivity, exact U=10<sup>12</sup>/10<sup>15</sup> FORS bounds, and <code>BlincsVNext.lean</code>.</p>
+      <div class="meta">BLINCS_SECURITY_REDUCTION.pdf &middot; 302 KiB</div>
+      <div class="btns">
+        <a class="btn primary" href="BLINCS_SECURITY_REDUCTION.pdf" target="_blank">Open PDF</a>
+        <a class="btn" href="tex/BLINCS_SECURITY_REDUCTION.tex" target="_blank">.tex</a>
+        <button class="btn" onclick="loadDiff('BLINCS_SECURITY_REDUCTION')">View Diff</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>4. Post-Quantum Comparison</h2>
+      <p>Updated scorecard, overrun, MCU, and F<sub>2</sub>-R1CS tables (4.14M uniform / 3.36M sparse), generic Keccak sponge counts, and direct Apple M6 <code>sig-bench-v1</code> Option 3 + Design X benchmarks (6.70&nbsp;&mu;s Verify, sole hash-based All-PQ Pareto contender).</p>
+      <div class="meta">BLINCS_COMPARISON.pdf &middot; 292 KiB</div>
+      <div class="btns">
+        <a class="btn primary" href="BLINCS_COMPARISON.pdf" target="_blank">Open PDF</a>
+        <a class="btn" href="tex/BLINCS_COMPARISON.tex" target="_blank">.tex</a>
+        <button class="btn" onclick="loadDiff('BLINCS_COMPARISON')">View Diff</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="summary">
+    <h3>Locked Option 3 + Design X Metrics Verified Across All 4 Papers</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Profile</th><th>Shape</th><th class="num">VK</th><th class="num">Sig</th><th class="num">Ver Calls</th><th class="num">KeyGen Calls</th><th class="num">Apple M6 (KG / Sign / Ver)</th><th class="num">Fail + 10&times; (U=10<sup>12</sup>)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Persistent (default)</strong></td><td>[18,13]</td><td class="num">24 B</td><td class="num">4,900 B</td><td class="num">402</td><td class="num">2,539,523</td><td class="num">15.63 ms / 1.51 ms / 6.70 &mu;s</td><td class="num"><strong>93.62 b</strong> (&ge; 88 b)</td></tr>
+        <tr><td><strong>Volatile (stateless)</strong></td><td>[10,10,14]</td><td class="num">24 B</td><td class="num">5,972 B</td><td class="num">515</td><td class="num">5,079,043</td><td class="num">31.24 ms / 4.76 ms / 8.47 &mu;s</td><td class="num"><strong>115.76 b</strong> (2<sup>30</sup>&times;10)</td></tr>
+        <tr><td><strong>Persistent H=40</strong></td><td>[18,8,14]</td><td class="num">24 B</td><td class="num">6,072 B</td><td class="num">521</td><td class="num">5,079,043</td><td class="num">31.23 ms / 1.17&ndash;2.22 ms / 8.8 &mu;s</td><td class="num"><strong>93.61 b</strong> (825B cap)</td></tr>
+        <tr><td><strong>Persistent H=46</strong></td><td>[18,9,9,10]</td><td class="num">24 B</td><td class="num">7,192 B</td><td class="num">637</td><td class="num">317,443</td><td class="num">1.96 ms / 1.51 ms / 10.61 &mu;s</td><td class="num"><strong>93.60 b</strong> (52.8T cap)</td></tr>
+      </tbody>
+    </table>
+    <div class="links">
+      <span>Companion artifacts:</span>
+      <a href="blincs_opt3_designx_kat.json" target="_blank">6-Way Bit-Exact KAT JSON</a>
+      <a href="../blincs-keygen-explorer/" target="_blank">Interactive KeyGen Explorer</a>
+      <a href="../bench-sigs-opt3/?view=3way" target="_blank">Apple M6 bench-sigs 3-Way Pareto Preview</a>
+    </div>
+  </div>
+
+  <div class="summary">
+    <h3>Unified TeX Diffs vs. Official <code>staging</code> (<code>9860c14</code>)</h3>
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-doc="SLINCS_DESIGN_AND_MOTIVATION" onclick="loadDiff('SLINCS_DESIGN_AND_MOTIVATION')">Design &amp; Motivation</button>
+      <button class="tab" data-doc="BLINCS_SPEC" onclick="loadDiff('BLINCS_SPEC')">Specification</button>
+      <button class="tab" data-doc="BLINCS_SECURITY_REDUCTION" onclick="loadDiff('BLINCS_SECURITY_REDUCTION')">Security Reduction</button>
+      <button class="tab" data-doc="BLINCS_COMPARISON" onclick="loadDiff('BLINCS_COMPARISON')">Comparison</button>
+      <a class="btn" id="rawdiff" href="diffs/SLINCS_DESIGN_AND_MOTIVATION.diff" target="_blank" style="margin-left:auto">Download Raw .diff</a>
+    </div>
+    <div id="diffbox"><div class="dline dmeta">Loading diff...</div></div>
+  </div>
+</main>
+
+<script>
+async function loadDiff(name){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active', b.dataset.doc===name));
+  document.getElementById('rawdiff').href = 'diffs/' + name + '.diff';
+  const box = document.getElementById('diffbox');
+  box.innerHTML = '<div class="dline dmeta">Loading diffs/' + name + '.diff ...</div>';
+  try{
+    const res = await fetch('diffs/' + name + '.diff');
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const txt = await res.text();
+    const frag = document.createDocumentFragment();
+    for(const line of txt.split('\n')){
+      const d = document.createElement('div');
+      d.className = 'dline ' + (
+        line.startsWith('+++')||line.startsWith('---')||line.startsWith('diff ')||line.startsWith('index ') ? 'dmeta' :
+        line.startsWith('@@') ? 'dhunk' :
+        line.startsWith('+') ? 'dadd' :
+        line.startsWith('-') ? 'ddel' : ''
+      );
+      d.textContent = line;
+      frag.appendChild(d);
+    }
+    box.innerHTML = '';
+    box.appendChild(frag);
+  }catch(e){
+    box.innerHTML = '<div class="dline ddel">Failed to load diff: ' + e.message + '</div>';
+  }
+}
+loadDiff('SLINCS_DESIGN_AND_MOTIVATION');
+</script>
+</body>
+</html>

@@ -1,0 +1,988 @@
+diff --git a/BLINCS_SPEC.tex b/BLINCS_SPEC.tex
+index e809b93..dda4284 100644
+--- a/BLINCS_SPEC.tex
++++ b/BLINCS_SPEC.tex
+@@ -21,7 +21,7 @@
+ \newcommand{\fvl}[3]{\href{\fvbase/#1\#L#2}{\textcolor{leancol}{\texttt{#3}}}}
+ \newcommand{\fvh}[3]{\href{\fvbase/#1\#L#2}{\textcolor{holcol}{\texttt{#3}}}}
+ \newcommand{\fvnote}[1]{\par\vspace{2pt}{\raggedright\noindent\scriptsize\textsf{\color{muted}Formal check (\tg{7532a57}):}~#1\par}}
+-\newcommand{\fvnew}[1]{\par\vspace{2pt}{\raggedright\noindent\scriptsize\textsf{\color{muted}Formal check (\tg{lean/Blincs20261223/}):}~#1\par}}
++\newcommand{\fvnew}[1]{\par\vspace{2pt}{\raggedright\noindent\scriptsize\textsf{\color{muted}Formal check (\tg{BlincsVNext.lean}):}~#1\par}}
+ 
+ \newlist{reqs}{enumerate}{1}
+ \setlist[reqs]{label=\textbf{\sffamily\color{accent}R\arabic*.},ref=\textbf{R\arabic*},leftmargin=2.1em,itemsep=3pt,topsep=4pt}
+@@ -32,18 +32,18 @@
+ \begin{document}
+ 
+ \blincstitle{SLINCS-128 and BLINCS Specification}%
+-  {Normative Specification (\SuiteID)}%
+-  {Zooko Wilcox (Shielded Labs) with extensive use of AI \textperiodcentered{} 23 December 2026\footnotemark}
+-\footnotetext{Normative wire/algorithm revision \tg{2026-12-23} (\SuiteID).}
++  {Normative Specification — Option~3 + Design~X (Draft Preview)}%
++  {Zooko Wilcox (Shielded Labs) with extensive use of AI \textperiodcentered{} 24 December 2026\footnotemark}
++\footnotetext{Draft preview (locked Option~3 + Design~X wire/algorithm specification; \tg{ver=1}, \tg{shape4[26]=has\_e\_hi}).}
+ 
+ \begin{blincsabstract}[Overview]
+ \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf}{The design paper} explains our aim in building SLINCS and BLINCS: to make digital signatures as secure and conservative as we know how. This specification gives the algorithms, byte encodings, and conformance tests.
+ 
+ \medskip
+-SLINCS-128 is a stateless hash-based signature scheme parameterized by three keyed 256-bit primitives: a fixed-input tweakable pseudorandom function $\Pi_{\mathrm{PRF}}(K, B, t)$ ($|B| \le 64$\,B, oracle-only), a fixed-length tweakable hash function $\Pi_{\mathrm{THF}}(K, B, t)$ ($|B| \le 64$\,B, key-given), and an arbitrary-length keyed message hash $\Pi_{\mathrm{msg}}(K, M) \to \{0,1\}^{256}$. \textbf{BLINCS} is the normative BLAKE3 profile, $\mathrm{SLINCS}\text{-}128[\mathrm{BLAKE3f},\allowbreak\mathrm{BLAKE3f},\allowbreak\mathrm{BLAKE3}]$, in which every evaluation uses standard keyed BLAKE3 and reads only its standard 32-byte folded output (bytes $0..31$).
++SLINCS-128 is a hash-based signature scheme parameterized by keyed 256-bit primitives: a fixed-input tweakable pseudorandom function $\Pi_{\mathrm{PRF}}(K, B, t)$ ($|B| \le 64$\,B, oracle-only), a fixed-length tweakable hash function $\Pi_{\mathrm{THF}}(K, B, t)$ ($|B| \le 64$\,B, key-given), an arbitrary-length keyed message hash $\Pi_{\mathrm{msg}}(K, M) \to \{0,1\}^{256}$, and a 24-byte verifying-key commitment $\Pi_{\mathrm{VK}}$. \textbf{BLINCS} is the normative BLAKE3 profile, in which every structured evaluation uses keyed \tg{BLAKE3f} compression reading only its standard 32-byte folded output (bytes $0..31$; XOF bytes $32..63$ are never read).
+ 
+ \medskip
+-Each signing key is budgeted for $10^{9}$ (one billion) signatures; the master seed is a 32-byte object (\tgu{master_seed}); the verifying key is 52 bytes $(P \parallel \tg{root} \parallel \tg{shape4})$; every signature is 6,960 bytes; and verifying a message with $|\mathrm{ctx}| + |M| \le 62$\,B takes exactly 451 compression calls in one forward pass. Internally, SLINCS-128 pairs 128-bit tree nodes with a table-free bit-sliced fixed-type multinomial Winternitz one-time signature (\tg{WOTS-MT}, $w{=}5, L{=}64, S{=}89$, fixed compression count), a $16{\times}2^{8}$ pure 4-ary FORS forest (four 4-ary levels, 208\,B per tree), a $[9,10,14]$ three-layer hypertree ($H{=}33$), 32-byte dual secret generation, unmodified stock keyed BLAKE3 throughout, context framing ($0 \le |\mathrm{ctx}| \le 255$\,B), 3-level 4-ary \tgu{QuadFold64} \tgu{WOTS_FOLD} (21 calls/layer), and 4-ary \tgu{FORS_FOLD} (5 calls). Every structured domain uses a disjoint 58-bit counter tweak ($2^{54} \le t < 2^{58}$), bit-for-bit identical under BLINCS to the keyed BLAKE3 XOF read at byte offset $64t$. Sections~\ref{sec:params}--\ref{sec:kats} are normative except where labeled informative (including all figures and Section~\ref{sec:sec_summary}); Section~\ref{sec:informative} and Appendix~\ref{app:siblings} are informative, and Appendices~\ref{app:shapes}--\ref{app:audit} define optional extensions (alternative hypertree signature budgets, \tg{SubtreeCache} and \tg{SlotFilter} signing, and \tg{AuditKey} viewing metadata). Component properties of this revision are checked in standalone Lean~4.36.0 (\tg{lean/Blincs20261223/}); inline links to Lean~4 (\textcolor{leancol}{\textsf{blue-teal}}) and HOL~Light (\textcolor{holcol}{\textsf{rust}}) theorems at commit~\tg{7532a57} cover the unchanged \tg{WOTS-MT} CNS encoding, the abstract-hash \tgu{QuadFold16} lemma, and the \tg{v2.5} security reduction~\cite{blincs_sec}.
++A BLINCS master seed is 32 bytes (\tgu{master_seed}); the verifying key is \textbf{24 bytes} ($\tg{VK} = \tg{BLAKE3}(\text{\tg{"BLINCS-VK-v1"}} \parallel P[32] \parallel \tg{root}[16] \parallel \tg{shape4}[4])[0{:}24)$, 39-character lowercase RFC~4648 Base32); and a single shared verifier serves both \textbf{Persistent} ($\tg{persistentstorage}=\tg{true}$, default) and stateless \textbf{Volatile} ($\tg{persistentstorage}=\tg{false}$) signers via a self-describing pure-geometry 4-byte \tg{shape4} header ($\tg{ver}=1$, bit~26 $=\tg{has\_e\_hi}$, $\tg{MAX\_LAYER\_HEIGHT}=40$, $\tg{MAX\_TOTAL\_HEIGHT}=46$). Every profile shares unified binary FORS $F_2(11{\times}2^{12})$ + 4-call \tg{Fold11} ($2{,}288$\,B, byte-aligned $11{\times}12$-bit $\operatorname{Parse}(X)$), table-free fixed-type \tg{WOTS-MT} ($w{=}5, L{=}64, S{=}89$, 21-call \tg{QuadFold64}), context framing ($0 \le |\mathrm{ctx}| \le 255$\,B), unified 60-byte \tg{K\_MSG}, three-call hedged \tg{HPRF}, and SME2-contiguous Design~X tweaks ($64t < 2^{64}$ stock BLAKE3 for all $H \le 40$, overflow $\tg{hi6}$ in $t[63{:}58]$ for $41 \le H \le 46$). Canonical profiles span \textbf{Persistent} $[18,13]$ ($\mathbf{4{,}900}$\,B, $\mathbf{402}$ short-message Verify calls for $2{+}|\mathrm{ctx}|{+}|M| \le 64$\,B, $1.61\text{B}$ cap), \textbf{Volatile} $[10,10,14]$ ($\mathbf{5{,}972}$\,B, $\mathbf{515}$ Verify calls, $1.14\text{B}$ cap), \textbf{Persistent} $[18,8,14]$ ($6{,}072$\,B, $521$ Verify, $825\text{B}$ cap), and \textbf{Persistent} $[18,9,9,10]$ ($7{,}192$\,B, $637$ Verify, $52.8\text{T}$ cap, $H{=}46$). All wire, \tg{Fold11}, and Design~X tweak invariants are checked in standalone Lean~4.36.0 (\tg{BlincsVNext.lean}, verified by \tg{leanchecker}), and all 6 canonical KATs pass 6-way bit-exact parity.
+ \end{blincsabstract}
+ 
+ \section{Parameters, Architecture, and Notation}
+@@ -74,8 +74,8 @@ Figure~\ref{fig:pipeline} illustrates the signing and verification dataflow acro
+   at ([yshift=2.6mm]skprf.north west) {Signer salt derivation (\tg{HPRF}; subkeys $P, \tgu{sk_tree}, \tgu{sk_prf}$ derived from 32\,B \tgu{master_seed} via \tg{0xE:4/1/0})};
+ 
+ % Row 2: Verifier preamble
+-\node[pub, below=18mm of skprf, minimum width=23mm] (pkbox) {\textbf{$P$ (32\,B)}\\[-1pt]{\fontsize{6.2}{7.2}\selectfont $\mathrm{VK}[0:32)$}};
+-\node[pub, right=6.5mm of pkbox, minimum width=29mm] (kmsg) {\tgu{0xC K_MSG}\\[-1pt]{\fontsize{6.2}{7.2}\selectfont $P;\,R[0:28)\parallel\mathrm{s4}\parallel\mathrm{rt}$ (1c)}};
++\node[pub, below=18mm of skprf, minimum width=23mm] (pkbox) {\textbf{$P$ (32\,B)}\\[-1pt]{\fontsize{6.2}{7.2}\selectfont $\mathrm{sig}$ header}};
++\node[pub, right=6.5mm of pkbox, minimum width=29mm] (kmsg) {\tgu{0xC K_MSG}\\[-1pt]{\fontsize{6.2}{7.2}\selectfont $P;\,R_{28}\!\parallel\!\mathrm{VK}\!\parallel\!\mathrm{s4}\!\parallel\!e_{\mathrm{hi}}$ (1c)}};
+ \node[pub, right=6.5mm of kmsg, minimum width=25mm] (hmsg) {\tgu{H_MSG} (1-pass)\\[-1pt]{\fontsize{6.2}{7.2}\selectfont $K_{\mathrm{msg}};\,\mathrm{ctxFrame}$}};
+ \node[pub, right=6.5mm of hmsg, minimum width=27mm] (hfin) {\tgu{0x1 H_MSG_X}\\[-1pt]{\fontsize{6.2}{7.2}\selectfont $P;\,D_{\mathrm{msg}}\parallel R$ (1c) $\to X$}};
+ 
+@@ -87,15 +87,15 @@ Figure~\ref{fig:pipeline} illustrates the signing and verification dataflow acro
+ \draw[arr] (hmsg) -- node[above, yshift=1pt]{\fontsize{6}{7}\selectfont $D_{\mathrm{msg}}$} (hfin);
+ 
+ % Row 3: Tree verification
+-\node[tree, below=16.5mm of pkbox, minimum width=23mm] (fors) {\textbf{FORS} $16{\times}2^{8}$\\[-1pt]{\fontsize{6.2}{7.2}\selectfont 4-ary ($h{=}1..4$)}};
+-\node[tree, right=9.5mm of fors, minimum width=25mm] (comm) {\tgu{FORS_FOLD}\\[-1pt]{\fontsize{6.2}{7.2}\selectfont 4-ary $\mathrm{root}_{0..15}$ (5c)}};
+-\node[tree, right=6.0mm of comm, minimum width=30mm] (ht) {\textbf{3-Layer HT} $[9,10,14]$\\[-1pt]{\fontsize{6.2}{7.2}\selectfont \tg{WOTS-MT}, \tgu{WOTS_FOLD}, \tgu{HT_NODE}}};
+-\node[box, fill=white, draw=safecolor, thick, right=4.5mm of ht, minimum width=23mm] (acc) {\textbf{Accept?}\\[-1pt]{\fontsize{6.2}{7.2}\selectfont $\widehat{\tg{root}} = \mathrm{VK}[32:48)$}};
++\node[tree, below=16.5mm of pkbox, minimum width=23mm] (fors) {\textbf{FORS} $11{\times}2^{12}$\\[-1pt]{\fontsize{6.2}{7.2}\selectfont binary ($h{=}1..12$)}};
++\node[tree, right=9.5mm of fors, minimum width=25mm] (comm) {\tgu{Fold11}\\[-1pt]{\fontsize{6.2}{7.2}\selectfont $4{+}4{+}3{\to}3{\to}1$ (4c)}};
++\node[tree, right=6.0mm of comm, minimum width=30mm] (ht) {\textbf{HT} $[h_0..h_{d-1}]$\\[-1pt]{\fontsize{6.2}{7.2}\selectfont \tg{WOTS-MT}, \tgu{QuadFold64}, \tgu{HT_NODE}}};
++\node[box, fill=white, draw=safecolor, thick, right=4.5mm of ht, minimum width=23mm] (acc) {\textbf{Accept?}\\[-1pt]{\fontsize{6.2}{7.2}\selectfont $\Pi_{\mathrm{VK}}(\widehat{\tg{root}}) = \mathrm{VK}$}};
+ 
+ \draw[arr] ([xshift=3mm]hfin.south) -- ++(0,-8.5mm) coordinate (mid) -| (fors.north);
+ \node[fill=white, inner sep=1.4pt, font=\fontsize{6.2}{7.2}\selectfont, text=ink]
+-  at ($(mid)!0.50!(fors.north |- mid)$) {$\operatorname{Parse}(X) \to (x_{0..15},\, J)$};
+-\draw[arr] (fors) -- node[above, yshift=1pt]{\fontsize{6}{7}\selectfont $\mathrm{root}_{0..15}$} (comm);
++  at ($(mid)!0.50!(fors.north |- mid)$) {$\operatorname{Parse}(X) \to (x_{0..10},\, j_{\mathrm{lo}})$};
++\draw[arr] (fors) -- node[above, yshift=1pt]{\fontsize{6}{7}\selectfont $\mathrm{root}_{0..10}$} (comm);
+ \draw[arr] (comm) -- node[above, yshift=1pt]{\fontsize{6}{7}\selectfont $\mathrm{val}_0$} (ht);
+ \draw[arr] (ht) -- (acc);
+ 
+@@ -104,34 +104,33 @@ Figure~\ref{fig:pipeline} illustrates the signing and verification dataflow acro
+   \node[draw=accent!65, dashed, rounded corners=3pt, inner sep=4.5pt, fill=accenttint!18,
+         fit=(vtop)(pkbox)(kmsg)(hmsg)(hfin)(fors)(comm)(ht)(acc)] (vbox) {};
+   \node[anchor=north west, font=\sffamily\bfseries\fontsize{6.5}{7.5}\selectfont, text=accent]
+-        at ([yshift=-1.2mm,xshift=1mm]vbox.south west) {Verifier path (inputs: 52\,B $\mathrm{VK} = P \parallel \tg{root} \parallel \tg{shape4}$, $\mathrm{ctx}$, message $M$, 6,960\,B wire $\mathrm{sig}$)};
++        at ([yshift=-1.2mm,xshift=1mm]vbox.south west) {Verifier path (inputs: 24\,B $\mathrm{VK}$, $\mathrm{ctx}$, $M$, self-describing wire $\mathrm{sig}$: 4,900\,B Persist / 5,972\,B Volatile)};
+ \end{scope}
+ \end{tikzpicture}
+-\caption{BLINCS dataflow across keyed BLAKE3 domains (informative; secret PRF domains \tgu{FORS_PRF} and \tgu{WOTS_PRF} omitted). Tags \tg{(1c)} and \tg{(5c)} indicate fixed single-block compression counts. Top: signer-only derivation of the per-signature salt $R$ via \tg{HPRF}. Dashed box: single-pass verifier accepting if and only if the reconstructed layer-2 root equals $\mathrm{VK}[32:48)$ in constant time.}
++\caption{BLINCS Option~3 + Design~X dataflow across BLAKE3 domains (informative; secret PRF domains omitted). Top: signer-only derivation of $R$ via \tg{HPRF}. Dashed box: single-pass verifier accepting iff $\Pi_{\mathrm{VK}}(P, \widehat{\tg{root}}, \tg{shape4}) = \mathrm{VK}$ in constant time.}
+ \label{fig:pipeline}
+ \end{figure}
+ 
+ \begin{table}[htbp]
+ \centering
+-\caption{Normative Core parameter set for BLINCS (\SuiteID).}
++\caption{Normative Option~3 + Design~X parameter set for BLINCS.}
+ \label{tab:params}
+ \footnotesize
+ \begin{tabularx}{\textwidth}{>{\bfseries}l Y}
+ \toprule
+ \bfseries\sffamily Parameter & \bfseries\sffamily Normative Value \\
+ \midrule
+-Suite identifier & \SuiteID \\
+-Per-key signature budget ($q_s$) & $10^{9}$ (one billion signatures across all copies/replicas; Section~\ref{sec:reqs}) \\
++Profile / modes & \textbf{BLINCS} (\tg{Persistent} $\tg{persistentstorage}=\tg{true}$ default; \tg{Volatile} $\tg{persistentstorage}=\tg{false}$) \\
+ Node / key widths & $n = 16$\,B (128 bits) for tree/chain nodes; $\kappa = 32$\,B (256 bits) for keys, salts, and message digests \\
+-Master seed (32\,B) & 32-byte uniform secret \tgu{master_seed}; derives shape-bound $(P, \tgu{sk_tree}, \tgu{sk_prf})$ via \tg{0xE:4/1/0} (Section~\ref{sec:fors}) \\
+-Verifying key $\mathrm{VK}$ (52\,B) & $P\,(32\,\text{B}) \parallel \tg{root}\,(16\,\text{B}) \parallel \tg{shape4}\,(4\,\text{B})$, with $\tg{shape4} = \mathtt{26\,8a\,03\,00}$ ($\operatorname{u32le}(\mathtt{0x00038a26})$) \\
++Master seed (32\,B) & 32-byte uniform secret \tgu{master_seed}; derives shape-bound $(P, \tgu{sk_tree}, \tgu{sk_prf})$ via \tg{0xE:4/1/0} \\
++Verifying key $\mathrm{VK}$ (24\,B) & $\tg{BLAKE3}_{\mathrm{unkeyed}}(\text{\tg{"BLINCS-VK-v1"}} \parallel P[32] \parallel \tg{root}[16] \parallel \tg{shape4}[4])[0{:}24)$ (flags \tg{0x0B}; 39-char lowercase RFC~4648 Base32) \\
++Pure-geometry \tg{shape4} (4\,B) & $\tg{ver}=1$ in $[31{:}27]$, bit~26 $=\tg{has\_e\_hi}$, $1 \le d \le 4$, $1 \le h_\ell \le 40$, $8 \le H \le 46$; when $\tg{has\_e\_hi}=1$, require $h_0 \ge 18$, $H > h_0 + 13$, and canonical $e_{\mathrm{hi}} < 2^{H - h_0 - 13}$ upfront before hashing $M$ \\
++Canonical shapes & \textbf{Persistent} $[18,13]$ (\tg{0x08000d49}, $4{,}900$\,B, $402$ Ver, $1.61\text{B}$ cap); \textbf{Volatile} $[10,10,14]$ (\tg{0x08038a2a}, $5{,}972$\,B, $515$ Ver, $1.14\text{B}$ cap); \textbf{Persistent} $[18,8,14]$ (\tg{0x0c03884a}, $6{,}072$\,B, $521$ Ver, $825\text{B}$ cap); \textbf{Persistent} $[18,9,9,10]$ (\tg{0x0ca2494b}, $7{,}192$\,B, $637$ Ver, $52.8\text{T}$ cap, $H{=}46$) \\
+ Context string ($\mathrm{ctx}$) & $0 \le |\mathrm{ctx}| \le 255$\,B (default $\varepsilon$), framed as $\mathrm{ctxFrame}(\mathrm{ctx}, M) = \mathtt{0x00} \parallel \operatorname{u8}(|\mathrm{ctx}|) \parallel \mathrm{ctx} \parallel M$ \\
+-Hypertree geometry & $d = 3$ layers, binary Merkle heights $(h_0, h_1, h_2) = (9, 10, 14)$, total $H = 33$ bits ($2^{33}$ FORS slots) \\
+-FORS forest & $k = 16$ trees of $2^{a}$ leaves ($a = 8$; $256$ leaves/tree, $4{,}096$ leaves total): four pure 4-ary levels ($h{=}1..4$); 208\,B/tree, 3,328\,B total \\
+-One-time signature (\tg{WOTS-MT}) & Base $w = 5$ ($4$ chain steps, $0 \ldots 4$), $L = 64$ chains ($32$ secret pairs via 32\,B folded output), fixed bucket counts $(23, 14, 12, 9, 6)$, exact verifier sum $S = 89$, LE bit slices $(57, 35, 24, 12)$, Combinatorial Number System unranking, no lookup tables, fixed compression count \\
+-Node folding & 4-ary \tgu{FORS_FOLD} (\tgu{QuadFold16}, $16 \to 4 \to 1$, 5 calls) and 3-level 4-ary \tgu{WOTS_FOLD} (\tgu{QuadFold64}, $64 \to 16 \to 4 \to 1$, 21 calls/layer) \\
+-Signature size & \textbf{6,960 bytes} fixed (single-pass forward-streaming layout; Table~\ref{tab:wire}) \\
+-Optional layer-2 cache & Non-secret binary heap: 512\,KiB full ($h{=}0..14$), 256\,KiB internal ($h{=}1..14$), 16\,KiB embedded ($h{=}5..14$), or 4\,KiB embedded ($h{=}7..14$) \\
++Unified binary FORS & $F_2(11{\times}2^{12})$: $k = 11$ binary trees of $2^{12} = 4{,}096$ leaves ($h{=}1..12$, level-major wire layout, $2{,}288$\,B total); byte-aligned $11{\times}12$-bit LE $\operatorname{Parse}(X)$ \\
++One-time signature (\tg{WOTS-MT}) & Base $w = 5$ ($4$ steps), $L = 64$ chains ($32$ secret pairs), fixed buckets $(23, 14, 12, 9, 6)$, exact verifier sum $S = 89$, LE bit slices $(57, 35, 24, 12)$, table-free CNS unranking \\
++Node folding & 4-call \tg{Fold11} (\tgu{FORS_FOLD}: $4{+}4{+}3 \to 3 \to 1$) and 21-call 4-ary \tgu{QuadFold64} (\tgu{WOTS_FOLD}: $64 \to 16 \to 4 \to 1$) \\
++Signature size & $\mathrm{hdr} + 2{,}288 + 1{,}024 d + 16 H$\,B ($\mathrm{hdr} = 72$ if $\tg{has\_e\_hi}=1$ else $68$; Table~\ref{tab:wire}) \\
+ \bottomrule
+ \end{tabularx}
+ \end{table}
+@@ -141,26 +140,26 @@ The keywords \reqkw{MUST}, \reqkw{MUST NOT}, \reqkw{REQUIRED}, \reqkw{SHOULD}, \
+ Byte strings are zero-indexed; $X[a:b)$ denotes the half-open slice of bytes $a, a+1, \ldots, b-1$; $\parallel$ denotes concatenation; $\varepsilon$ denotes the empty byte string; $\operatorname{zeros}(k)$ denotes a string of $k$ zero bytes; $\operatorname{u8}(x)$, $\operatorname{u32le}(x)$, and $\operatorname{u64le}(x)$ encode or decode 1-, 4-, and 8-byte little-endian unsigned integers; and integer division $\lfloor a/b \rfloor$ truncates toward zero.
+ 
+ \paragraph{Generic SLINCS-128 primitives and BLINCS binding.}
+-The generic construction \tg{SLINCS-128}$[\Pi_{\mathrm{PRF}},\allowbreak \Pi_{\mathrm{THF}},\allowbreak \Pi_{\mathrm{msg}}]$ invokes three keyed 256-bit primitives: a fixed-input tweakable pseudorandom function $\Pi_{\mathrm{PRF}}(K, B, t)$ ($0 \le |B| \le 64$\,B, $t \in [2^{54}, 2^{58})$, 32\,B output, used during \tg{KeyGen} and \tg{Sign}---plus optional Appendix~\ref{app:audit} auditing under \tg{AK}---on secret-keyed domains), a fixed-length tweakable hash function $\Pi_{\mathrm{THF},m}(K, B, t)$ ($0 \le |B| \le 64$\,B, $t \in [2^{54}, 2^{58})$, $m \in \{16, 32\}$\,B output, used on key-given domains), and an arbitrary-length keyed message hash $\Pi_{\mathrm{msg}}(K, M)$ ($0 \le |M| < 2^{64}$\,B, 32\,B output, reducing to one block whenever $|M| \le 64$\,B). In the normative \textbf{BLINCS} profile, $\Pi_{\mathrm{msg}}$ is bound to standard keyed BLAKE3~\cite{blake3spec} and both short-input slots $\Pi_{\mathrm{PRF}}$ and $\Pi_{\mathrm{THF}}$ share its single-block compression function \tg{BLAKE3f}:
++The generic construction \tg{SLINCS-128}$[\Pi_{\mathrm{PRF}},\allowbreak \Pi_{\mathrm{THF}},\allowbreak \Pi_{\mathrm{msg}},\allowbreak \Pi_{\mathrm{VK}}]$ invokes four primitives: a fixed-input tweakable pseudorandom function $\Pi_{\mathrm{PRF}}(K, B, t)$ ($0 \le |B| \le 64$\,B, Design~X tweak $t$, 32\,B output), a fixed-length tweakable hash function $\Pi_{\mathrm{THF},m}(K, B, t)$ ($0 \le |B| \le 64$\,B, $m \in \{16, 32\}$\,B output, key-given), an arbitrary-length keyed message hash $\Pi_{\mathrm{msg}}(K, M)$ ($0 \le |M| < 2^{64}$\,B, 32\,B output), and a 24-byte verifying-key commitment $\Pi_{\mathrm{VK}}(P, \tg{root}, \tg{shape4})$. In the normative \textbf{BLINCS} profile, $\Pi_{\mathrm{msg}}$ binds to standard keyed BLAKE3~\cite{blake3spec}, $\Pi_{\mathrm{VK}}$ binds to single-block unkeyed BLAKE3 (\tg{flags}=\tg{0x0B}), and both $\Pi_{\mathrm{PRF}}$ and $\Pi_{\mathrm{THF}}$ share single-block \tg{BLAKE3f}:
+ \begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
+-  \item \textbf{Arbitrary-length keyed hash} $\Pi_{\mathrm{msg}}(K, M) = \operatorname{keyed\_hash}(K, M) \in \{0,1\}^{256}$: standard BLAKE3 keyed hashing of byte string $M$ ($0 \le |M| < 2^{64}$) under 32-byte key $K$ (used exclusively by \tgu{H_SALT} and \tgu{H_MSG}). For $|M| \le 64$\,B (including the empty string $M = \varepsilon$, which pads to a single all-zero 64-byte block with $\tgu{block_len} = 0$), $\operatorname{keyed\_hash}(K, M)$ executes one single-block \tg{BLAKE3f} compression at counter $t{=}0$ and flags $\mathtt{0x1B}$.
+-  \item \textbf{Single-block keyed XOF} $\operatorname{thash\_block}(K, B, t, m) \in \{0,1\}^{8m}$ ($0 \le |B| \le 64$\,B, $t \in [2^{54}, 2^{58})$, $m \in \{16, 32\}$): the first $m$ bytes of the unmodified standard BLAKE3 keyed-mode XOF output on $(K, B)$ starting at byte seek offset $64t$ (initializing a standard BLAKE3 keyed hasher with $K$, absorbing $B$, finalizing the XOF reader, seeking to byte position $64t$, and reading $m \le 32$ bytes). Because $|B| \le 64$ and $m \le 32$, each evaluation executes one stock \tg{BLAKE3f} compression on $(K, B, t, |B|, \mathtt{0x1B})$, where $\mathtt{0x1B} = 27 = \tgu{KEYED_HASH} \mid \tgu{CHUNK_START} \mid \tgu{CHUNK_END} \mid \tgu{ROOT}$ (splitting $t$ into 32-bit little-endian counter words $t \bmod 2^{32}$ and $\lfloor t / 2^{32} \rfloor$, zero-padding $B$ to 64 bytes read as sixteen little-endian \tg{u32} words, with native $\tgu{block_len} = |B|$), and reads only the standard 32-byte folded chaining output $h[0:32) = s[0:8) \oplus s[8:16)$ (serialized little-endian); implementations \reqkw{MUST NOT} read XOF bytes $32..63$.
++  \item \textbf{Arbitrary-length keyed hash} $\Pi_{\mathrm{msg}}(K, M) = \operatorname{keyed\_hash}(K, M) \in \{0,1\}^{256}$: standard BLAKE3 keyed hashing of $M$ under 32-byte key $K$ (used exclusively by \tgu{H_SALT} and \tgu{H_MSG}; one block at $t{=}0$, flags \tg{0x1B} when $|M| \le 64$\,B).
++  \item \textbf{Single-block keyed compression} $\operatorname{thash\_block}(K, B, t, m) \in \{0,1\}^{8m}$ ($0 \le |B| \le 64$\,B, $m \in \{16, 32\}$): single-block \tg{BLAKE3f} on $(K, B, t, |B|, \mathtt{0x1B})$, reading only the standard 32-byte folded output $h[0:32) = s[0:8) \oplus s[8:16)$ (XOF bytes $32..63$ \reqkw{MUST NOT} be read). For every key with $H \le 40$, $\operatorname{hi6} = 0$ and $2^{54} \le t < 2^{58}$ ($64t < 2^{64}$), bit-for-bit identical to unmodified stock \tg{blake3} XOF at byte seek offset $64t$; for $41 \le H \le 46$, Design~X places the 6 overflow bits in $t[63{:}58]$ via standard raw 64-bit \tg{BLAKE3f} counters.
+ \end{itemize}
+-In BLINCS, both structured primitives bind directly to $\operatorname{thash\_block}$: $\Pi_{\mathrm{THF},m}(K, B, t) = \operatorname{thash\_block}(K, B, t, m)$ and $\Pi_{\mathrm{PRF}}(K, B, t) = \operatorname{thash\_block}(K, B, t, 32)$ across all structured domains (with $B = \varepsilon$, $\tgu{block_len} = 0$ on \tgu{WOTS_PRF}, \tgu{FORS_PRF}, and \tg{0xE:2}).
++In BLINCS, both structured slots bind directly to $\operatorname{thash\_block}$: $\Pi_{\mathrm{THF},m}(K, B, t) = \operatorname{thash\_block}(K,\allowbreak B, t, m)$ and $\Pi_{\mathrm{PRF}}(K, B, t) = \operatorname{thash\_block}(K,\allowbreak B, t, 32)$.
+ 
+-\paragraph{Primitive requirements (\tg{TPRF}, \tg{FL-THF}, and $\Pi_{\mathrm{msg}}$).}
+-SLINCS-128 assigns each primitive one role: $\Pi_{\mathrm{PRF}}$ is a fixed-input \emph{tweakable PRF} (\tg{TPRF}) used in \tg{KeyGen} and \tg{Sign} (and optional Appendix~\ref{app:audit} auditing under \tg{AK}); $\Pi_{\mathrm{THF}}$ is a \emph{fixed-length tweakable hash function} (\tg{FL-THF}) whose every call reads one block of at most 64\,B; and $\Pi_{\mathrm{msg}}$ is an arbitrary-length keyed message hash. BLINCS targets 128-bit classical primitive security (\ref{prim:prf}--\ref{prim:finalize}) across $U \le 10^{12}$ users ($q_s \le 10^{9}$ signatures per key), with classical FORS occupancy under idealized \tgu{H_MSG} evaluating to $111.97$\,bits ($U{=}1$) and $102.25$\,bits ($U{=}10^{12}$) in stateless Core mode, and $128.00$\,bits in Appendix~\ref{app:epoch}'s 2-layer \tg{Epoch-Pinned} mode with an active \tg{SlotFilter} (Table~\ref{tab:sec}). Theorem~1 of~\cite{blincs_sec} proves a black-box \tg{MU-EUF-CMA} reduction for the \tg{v2.5} construction (commit~\tg{7532a57}); that end-to-end reduction has not yet been re-proved for this revision, whose component properties (\tg{shape4}/tweaks, 21-call \tgu{QuadFold64} \tgu{WOTS_FOLD}, pure 4-ary FORS, \tg{ctxFrame}, \tg{Parse}, \tgu{DeriveKeys}/\tg{HPRF}/\tgu{H_MSG} structural lemmas, and \tg{AuditKey}) are checked in standalone Lean~4.36.0 (\tg{lean/Blincs20261223/}). Requirement~\ref{prim:ct} governs side-channel implementation, and Requirement~\ref{prim:wb} governs white-box wrapper design for concrete SLINCS instantiations:
++\paragraph{Primitive requirements (\tg{TPRF}, \tg{FL-THF}, $\Pi_{\mathrm{msg}}$, and $\Pi_{\mathrm{VK}}$).}
++BLINCS targets 128-bit classical primitive security (\ref{prim:prf}--\ref{prim:finalize}) across $U \le 10^{12}$ users: \textbf{Persistent} $[18,13]$ ($1.61\text{B}$ cap) achieves $132.4$\,b brute-force resistance with intact storage, $113.99$\,b under storage loss, and $93.62$\,b under simultaneous storage loss and $10\times$ overrun (clearing the $\ge 88$\,b floor), while stateless \textbf{Volatile} $[10,10,14]$ ($1.14\text{B}$ cap) achieves $126.76$\,b at $2^{30}$ ($115.76$\,b at $10\times$; Table~\ref{tab:sec}). Theorem~1 of~\cite{blincs_sec} proves a black-box \tg{MU-EUF-CMA} reduction for the \tg{v2.5} construction (commit~\tg{7532a57}); Option~3 + Design~X invariants (\tg{shape4}, \tg{Fold11}, \tg{option3\_ehi\_shield\_ge\_31}, \tg{option3\_J\_bijective}, and Design~X domain disjointness/injectivity across $H \le 46$) are machine-checked in standalone Lean~4.36.0 (\tg{BlincsVNext.lean}, verified by \tg{leanchecker}). Requirement~\ref{prim:ct} governs side-channel implementation, and Requirement~\ref{prim:wb} governs white-box wrapper design:
+ \begin{enumerate}[label=\textbf{\sffamily\color{accent}P\arabic*.},ref=P\arabic*,leftmargin=2.1em,itemsep=3pt,topsep=4pt]
+-  \item\label{prim:fidelity} \textbf{Input fidelity and domain separation.} $\Pi_{\mathrm{PRF}}$ (256-bit key $K$, $|B| \in \{0, 4,\allowbreak 20, 32,\allowbreak 36, 64\}$\,B, tweak $t \in [2^{54}, 2^{58})$, 32-byte outputs on secret-keyed domains \tgu{WOTS_PRF}, \tgu{FORS_PRF}, and \tg{KDF} domains \tg{0x2}, \tg{0x3}, \tg{0xE}) and $\Pi_{\mathrm{THF}}$ (256-bit key $K$, $|B| \in \{16, 32, 48, 64\}$\,B, $t \in [2^{54}, 2^{58})$, 32-byte outputs on \tg{0x1}, \tg{0xC} and 16-byte truncated outputs $\Pi_{\mathrm{THF},16} = \Pi_{\mathrm{THF}}[0:16)$ on \tgu{FORS_LEAF}, \tgu{FORS_NODE}, \tgu{FORS_FOLD}, \tgu{WOTS_CHAIN}, \tgu{WOTS_FOLD}, and \tgu{HT_NODE}) \reqkw{MUST} be total and deterministic, treating every distinct $(K, B, t)$ as distinct---including distinguishing $|B|$ unless each tweak $t$ fixes one input length (as in BLINCS, Table~\ref{tab:domains}, where native $\tgu{block_len} = |B|$ and fixed-length zero-padding are both injective): all 256 key bits and all 58 tweak bits \reqkw{MUST} take effect. Whenever two or more of $\Pi_{\mathrm{PRF}}$, $\Pi_{\mathrm{THF}}$, and $\Pi_{\mathrm{msg}}$ share an underlying core (as in BLINCS), structured calls with $t \in [2^{54}, 2^{58})$ \reqkw{MUST} be pairwise domain-separated across slots and from $\Pi_{\mathrm{msg}}$'s internal calls.
++  \item\label{prim:fidelity} \textbf{Input fidelity and domain separation.} $\Pi_{\mathrm{PRF}}$ (256-bit key $K$, $|B| \in \{0, 4,\allowbreak 20, 32,\allowbreak 36, 64\}$\,B, 32-byte outputs) and $\Pi_{\mathrm{THF}}$ (256-bit key $K$, $|B| \in \{16, 32, 48, 60, 64\}$\,B, 32-byte outputs on \tg{0x1}/\tg{0xC} and 16-byte truncated outputs elsewhere) \reqkw{MUST} be total and deterministic, treating every distinct $(K, B, t)$ as distinct (all 256 key bits and all 64 Design~X tweak bits taking effect, and pairwise domain-separated from $\Pi_{\mathrm{msg}}$ chunk counters $c < 2^{54}$ and unkeyed $\Pi_{\mathrm{VK}}$).
+   \item\label{prim:prf} \textbf{Multi-user tweakable PRF ($\Pi_{\mathrm{PRF}}$, oracle-only).} For up to $U = 10^{12}$ independent uniform 256-bit secret keys $K_u$ withheld from the adversary, $\Pi_{\mathrm{PRF}}(K_u, B, t)$ targets 128-bit multi-user PRF security (\tgu{PRF_S} on \tgu{FORS_PRF}, \tgu{WOTS_PRF}, and \tg{0xE} key derivation), including when all users share the same public tweaks $t$.
+   \item\label{prim:public} \textbf{Fixed-length tweakable hash ($\Pi_{\mathrm{THF}}$, key-given).} For independent uniform 256-bit keys $P_1, \ldots, P_U$ conditioned on being distinct, $\Pi_{\mathrm{THF},16}(P_u,\allowbreak B,\allowbreak t)$ targets 128-bit multi-user security in the four key-given games of~\cite{blincs_sec}: two-phase target-collision resistance (\tg{SM-TCR} on 16, 32, and 64\,B inputs, with honest targets fixed before $P_u$ is revealed), undetectability (\tg{SM-UD} on uniform 16\,B inputs), preimage resistance (\tg{SM-PRE}), and adaptive-opening preimage resistance (\tg{SM-oPRE}).
+-  \item\label{prim:finalize} \textbf{Variable-length message hash ($\Pi_{\mathrm{msg}}$) and digest finalization.} $\Pi_{\mathrm{msg}}$ (keyed by 256-bit $K$ on framed byte strings of length $< 2^{64}$\,B) composes with $\Pi_{\mathrm{PRF}}$ (domains~\tg{0x3} and~\tg{0x2}) for 128-bit multi-user \tgu{PRF_msg} in \tgu{H_SALT}, and with $\Pi_{\mathrm{THF}}$ (domains~\tg{0xC} and~\tg{0x1} under key-given $P_u$, Section~\ref{sec:fors}) for 128-bit one-stage multi-user \tg{ITSR} in \tgu{H_MSG}: before disclosure of the uniform salt $R$, $K_{\mathrm{msg}}$ is unpredictable to the adversary, and steering the low $128 + H$ bits ($161$ bits in Core) of the finalized digest $X$ into a user's opened FORS leaves takes at least as much work as random trials.
++  \item\label{prim:finalize} \textbf{Variable-length message hash ($\Pi_{\mathrm{msg}}$) and digest finalization.} $\Pi_{\mathrm{msg}}$ (keyed by 256-bit $K$ on framed byte strings of length $< 2^{64}$\,B) composes with $\Pi_{\mathrm{PRF}}$ (domains~\tg{0x3} and~\tg{0x2}) for 128-bit multi-user \tgu{PRF_msg} in \tgu{H_SALT}, and with $\Pi_{\mathrm{THF}}$ (domains~\tg{0xC} and~\tg{0x1} under key-given $P_u$, Section~\ref{sec:fors}) for 128-bit one-stage multi-user \tg{ITSR} in \tgu{H_MSG}: before disclosure of the uniform salt $R$, $K_{\mathrm{msg}}$ is unpredictable to the adversary, and steering the $132 + \mathrm{lo\_bits}$ selector bits ($163$ bits in Persistent $[18,13]$, $166$ bits in Volatile $[10,10,14]$) of $X$ into a user's opened FORS leaves takes at least as much work as random trials.
+   \item\label{prim:ct} \textbf{Constant-time execution on secret inputs.} Implementations of $\Pi_{\mathrm{PRF}}$ (on secret keys $K$ and secret inputs), $\Pi_{\mathrm{THF}}$ (on secret input bytes $B$ during signing, notably \tgu{FORS_LEAF} and \tgu{WOTS_CHAIN}), and $\Pi_{\mathrm{msg}}$ (when keyed by secret $K_{\mathrm{in}}$ in \tgu{H_SALT}) \reqkw{MUST NOT} leak secret bytes through timing, control flow, or memory-access patterns (Requirement~\ref{req:sc}).
+   \item\label{prim:wb} \textbf{White-box wrapper requirements for concrete SLINCS instantiations (W1--W3 \& non-bypassing tweak topology).} To preserve the underlying primitive's scaled security margin under SLINCS's single-block keyed/tweaked regime (white-box analysis across thirteen symmetric families in~\cite{blincs_whitebox} and the companion \href{https://devonjonte.github.io/blincs-paper/slincs-sufficiency.html}{Thirteen-Family SLINCS Study}), every concrete SLINCS instantiation \reqkw{MUST} satisfy four structural wrapper invariants (separate from, and not premises of, Theorem~1 of~\cite{blincs_sec} (\tg{v2.5})):
+   \begin{enumerate}[label=\textbf{(\alph*)},leftmargin=1.8em,itemsep=1.5pt,topsep=2pt]
+     \item \textbf{Single-block isolation for structured calls:} every structured call ($\Pi_{\mathrm{PRF}}$ and $\Pi_{\mathrm{THF}}$) \reqkw{MUST} absorb its entire $(K, B, t)$ input in one compression or permutation evaluation, ruling out multi-block chosen-chaining-value prefix attacks.
+     \item \textbf{Hidden state and primitive eligibility (\tg{W1}):} every primitive plugged in for $\Pi_{\mathrm{PRF}}$, $\Pi_{\mathrm{THF}}$, or $\Pi_{\mathrm{msg}}$ \reqkw{MUST} conceal at least $N$ bits of internal permutation state behind non-invertible truncation or XOR folding on single-block compression functions (blocking backward state inversion), and at least $2N$ bits of hidden capacity $c$ on iterated sponges (a capacity requirement based on the classical inner-state birthday scale $\ge 2^N$); wrappers \reqkw{MUST NOT} expose invertible full-state feedforward. Thus 512-bit-and-wider folded compression functions---\tg{BLAKE3} (32-byte folded digest $h[0:32) = s[0:8) \oplus s[8:16)$ hides 256\,bits and 16--20\,B outputs hide 352--384\,bits; XOF bytes $32..63$ \reqkw{MUST NOT} be read), \tg{BLAKE2s}, \tg{BLAKE2b}, and truncated \tg{SHA-512/256} (256\,bits hidden)---satisfy this rule across all $N \in \{128, 144, 160\}$; sponges require $c \ge 256$\,bits at $N{=}128$ (\tg{SHAKE128}, \tg{Ascon-Hash256}) and $c \ge 288$/$320$\,bits at $N \in \{144, 160\}$ (\tg{SHAKE256}/\allowbreak\tg{SHA3-256}); and untruncated 64-byte \tg{BLAKE3} XOF, \tg{SHA-256}, and 64-byte \tg{SHA-512} (0\,bits hidden) are excluded.
+-    \item \textbf{Round-1 nonlinear tweak mixing (W2 / non-bypassing tweak topology):} all 58 tweak bits $t$ \reqkw{MUST} enter the internal state before the first nonlinear round and mix nonlinearly in round~1; wrappers \reqkw{MUST NOT} inject public tweaks late in a sequential message schedule (leaving early rounds tweak-free) or exclusively into a linear-layer kernel or key schedule. On degree-2 sponge permutations (such as \tg{Keccak}), wrappers \reqkw{MUST} duplicate public tweak bits across distinct columns in row~0 (e.g.\ $(0,0){+}(1,0)$ on \tg{Keccak}-$f[1600]$, forcing $\alpha \le 15 < 17$, or $(0,0){+}(2,0)$ and $(1,0){+}(3,0)$ on \tg{Keccak}-$f[800]$ / \tg{MiniSHAKE128}, forcing $\alpha \le 7$) so no round-0 S-box-independent tweak subset reaches the reduced-round degree threshold. (BLINCS initializes state words $v[12..13]$ with $t$ prior to Round~0.)
++    \item \textbf{Round-1 nonlinear tweak mixing (W2 / non-bypassing tweak topology):} all 64 Design~X tweak bits $t$ \reqkw{MUST} enter the internal state before the first nonlinear round and mix nonlinearly in round~1; wrappers \reqkw{MUST NOT} inject public tweaks late in a sequential message schedule (leaving early rounds tweak-free) or exclusively into a linear-layer kernel or key schedule. On degree-2 sponge permutations (such as \tg{Keccak}), wrappers \reqkw{MUST} duplicate public tweak bits across distinct columns in row~0 (e.g.\ $(0,0){+}(1,0)$ on \tg{Keccak}-$f[1600]$, forcing $\alpha \le 15 < 17$, or $(0,0){+}(2,0)$ and $(1,0){+}(3,0)$ on \tg{Keccak}-$f[800]$ / \tg{MiniSHAKE128}, forcing $\alpha \le 7$) so no round-0 S-box-independent tweak subset reaches the reduced-round degree threshold. (BLINCS initializes state words $v[12..13]$ with $t$ prior to Round~0.)
+     \item \textbf{Data-path input binding (W3):} message/node bytes $B$ \reqkw{MUST} enter through the compression or sponge data path rather than through a block-cipher key schedule, avoiding related-key differential bypasses. (BLINCS passes data inputs $B$ directly into the stock \tg{BLAKE3f} compression message block $m[0..15]$ with native $\tgu{block_len} = |B|$, using unmodified stock keyed BLAKE3 throughout.)
+   \end{enumerate}
+ \end{enumerate}
+@@ -175,65 +174,56 @@ BLINCS frames every context string $\mathrm{ctx}$ ($0 \le |\mathrm{ctx}| \le 255
+ \]
+ (matching FIPS~205 pure-mode framing~\cite{fips205}). Signers and verifiers \reqkw{MUST} reject $|\mathrm{ctx}| > 255$ and require $|M| + |\mathrm{ctx}| + 10 < 2^{64}$. Deployments that share one verifying key $\mathrm{VK}$ across multiple protocols, message types, or hash-then-sign modes \reqkw{SHOULD} supply a distinct, unambiguous $\mathrm{ctx}$ string to bind each signature to its application.
+ 
+-\section{Keyed BLAKE3 Counter-Tweak Domains}
++\section{Design~X Counter-Tweak Domains (\texorpdfstring{$8 \le H \le 46$}{8 <= H <= 46})}
+ \label{sec:domains}
+ 
+-BLINCS partitions all internal single-block evaluations into disjoint 58-bit counter-tweak domains ($2^{54} \le t < 2^{58}$, bits $[63:58] = 0$) using a 2-bit top prefix in bits $[57:56]$: \tg{01}, \tg{10}, and \tg{11} address \tgu{FORS_PRF}, \tgu{FORS_LEAF}, and \tgu{FORS_NODE} respectively; \tg{00} with bit $54 = 1$ (bits $[55:51] \in \{\mathtt{01000}, \ldots, \mathtt{01101}\}$) addresses the WOTS, folding, hypertree, and KDF/message domains. Because every structured call satisfies $|B| \le 64$ and $t < 2^{58}$, the byte seek offset $64t$ stays strictly below $2^{64}$, making every structured call bit-for-bit identical to the standard BLAKE3 keyed XOF without changing the compression function or flags.
++BLINCS uses the locked **Design~X** counter-tweak schedule across all hypertree geometries $8 \le H \le 46$ ($\tg{MAX\_LAYER\_HEIGHT}=40$, $\tg{MAX\_TOTAL\_HEIGHT}=46$). Let $\mathrm{M40} = 2^{40}-1$ and $\operatorname{hi6}(x) = (x \gg 40) \ll 58$. For every key with $H \le 40$ ($\le 825\text{B}$ signatures), $\operatorname{hi6}(x) = 0$, so every structured tweak satisfies $2^{54} \le t < 2^{58}$ ($64t < 2^{64}$, 100\% compatible with unmodified stock \tg{blake3::OutputReader::set\_position}$(64t)$ and \tg{b3sum}). Gargantuan keys ($41 \le H \le 46$, up to $52.8\text{T}$ signatures) spill the six overflow bits into $t[63{:}58]$ using standard raw 64-bit \tg{BLAKE3f} counters. Tightening \tgu{WOTS_PRF} ($\mathrm{pos}\ll 5$) and \tgu{WOTS_CHAIN} ($\mathrm{pos}\ll 8$) makes all 32 \tgu{WOTS_PRF} pairs strictly contiguous across 256-leaf SME2 tiles and all 64 chains stride-4 contiguous.
+ 
+-Arbitrary-length message hashing (\tgu{H_SALT} and \tgu{H_MSG}) uses standard BLAKE3 keyed hash mode ($\operatorname{keyed\_hash}$) on framed inputs of length $< 2^{64}$ bytes (chunk counters $c < 2^{54}$), so its chunk counters always have bits $[57:54] = \mathtt{0000}$ ($[55:51] = \mathtt{00xxx}$), disjoint from all structured domains ($t \ge 2^{54}$) and separated further by independent per-call keys ($K_{\mathrm{in}}$ and $K_{\mathrm{msg}}$ vs.\ \tgu{master_seed}, \tgu{sk_tree}, \tgu{sk_prf}, and $P$).
+-For hypertree layer $\ell \in [0, d)$, let $\mathrm{tree}_\ell = \lfloor J / 2^{\sum_{j \le \ell} h_j} \rfloor$, $\mathrm{leaf}_\ell = \lfloor J / 2^{\sum_{j < \ell} h_j} \rfloor \bmod 2^{h_\ell}$, and $\mathrm{pos}_\ell = (\mathrm{tree}_\ell \ll h_\ell) \mid \mathrm{leaf}_\ell < 2^{40}$. Internal Merkle nodes at height $h \in [1, h_\ell]$ and parent index $u \in [0, 2^{h_\ell - h})$ use 1-based heap slot $\mathrm{heap}(h_\ell, h, u) = 2^{h_\ell - h} + u \in [1, 2^{h_\ell}-1]$ and $\mathrm{posHeap}_\ell = (\mathrm{tree}_\ell \ll h_\ell) \mid \mathrm{heap}(h_\ell, h, u) < 2^{40}$.
+-Table~\ref{tab:domains} specifies every domain's key, counter layout, input length, and output width; Table~\ref{tab:b3flags} summarizes the exact BLAKE3 compression parameters.
++Arbitrary-length message hashing (\tgu{H_SALT} and \tgu{H_MSG}) uses standard BLAKE3 keyed hash mode ($\operatorname{keyed\_hash}$) on framed inputs ($c < 2^{54}$, bits $[63{:}54] = 0$), strictly disjoint from all structured domains. Table~\ref{tab:domains} specifies every Design~X domain.
+ 
+ \begin{table}[htbp]
+ \centering
+-\caption{Normative BLINCS keyed BLAKE3 domains ($0 \le t < 2^{58}$; bits $[63:58]$ and all unlisted bits are zero). All structured domains have $t \ge 2^{54}$ and are distinguished by bits $[57:56]$ and $[55:51]$ (with bit $54{=}1$ separating structured \tg{00} roles from raw chunk counters \tg{00xxx}). All unlisted \tg{KDF} $(\mathrm{dom}, \mathrm{tag})$ pairs and role prefixes \reqkw{MUST NOT} be used.}
++\caption{Normative Design~X BLAKE3 domains ($8 \le H \le 46$, $h_\ell \le 40$). For all $H \le 40$, $\operatorname{hi6}=0$ and $2^{54} \le t < 2^{58}$ ($64t < 2^{64}$). All 10 domains are machine-checked pairwise disjoint across $H \le 46$ (\tg{BlincsVNext.lean}).}
+ \label{tab:domains}
+ \scriptsize
+-\setlength{\tabcolsep}{2.6pt}
+-\begin{tabularx}{\textwidth}{>{\ttfamily}l c c c Y >{\centering\arraybackslash}p{2.35cm} c}
++\setlength{\tabcolsep}{2.2pt}
++\begin{tabularx}{\textwidth}{>{\ttfamily}l c c c Y >{\centering\arraybackslash}p{2.30cm} c}
+ \toprule
+ \normalfont\bfseries\sffamily Role & \bfseries\sffamily $[57:56]$ & \bfseries\sffamily $[55:51]$ & \bfseries\sffamily Key & \bfseries\sffamily Payload Bit Fields (MSB $\to$ LSB) & \bfseries\sffamily Input $B$ & \bfseries\sffamily Out \\
+ \midrule
+-WOTS\_CHAIN & \texttt{00} & \texttt{01000} & $P$ & $\ell\,[50:49]$, $\mathrm{pos}_\ell\,[48:9]$, $c\,[7:2]$ ($[8]{=}0$), $\mathrm{step}\,[1:0]$ & $x$ (16\,B) & 16\,B \\
+-WOTS\_PRF   & \texttt{00} & \texttt{01001} & $\tgu{sk_tree}$ & $\ell\,[50:49]$, $\mathrm{pos}_\ell\,[46:7]$ ($[48:47]{=}0$), $\mathrm{pair}\,[4:0]$ ($[6:5]{=}0$) & $\varepsilon$ (0\,B) & 32\,B \\
+-WOTS\_FOLD  & \texttt{00} & \texttt{01010} & $P$ & $\ell\,[50:49]$, $\mathrm{pos}_\ell\,[45:6]$ ($[48:46]{=}0$), $\mathrm{st}\,[5:0]$ ($<21$) & $4{\times}16$\,B ($64$\,B) & 16\,B \\
+-FORS\_FOLD  & \texttt{00} & \texttt{01011} & $P$ & $J\,[43:4]$ ($<2^{40}$), $\mathrm{st}\,[2:0]$ ($[3]{=}0$) & $4{\times}16$\,B ($64$\,B) & 16\,B \\
+-HT\_NODE    & \texttt{00} & \texttt{01100} & $P$ & $\ell\,[41:40]$, $\mathrm{posHeap}_\ell\,[39:0]$ ($<2^{40}$) & $\mathrm{left} \parallel \mathrm{right}$ (32\,B) & 16\,B \\
++WOTS\_CHAIN & \texttt{00} & \texttt{01000} & $P$ & $\operatorname{hi6}(\mathrm{pos})$, $\ell\,[50:49]$, $(\mathrm{pos}\&\mathrm{M40})\,[47:8]$, $c\,[7:2]$, $\mathrm{step}\,[1:0]$ & $x$ (16\,B) & 16\,B \\
++WOTS\_PRF   & \texttt{00} & \texttt{01001} & $\tgu{sk_tree}$ & $\operatorname{hi6}(\mathrm{pos})$, $\ell\,[50:49]$, $(\mathrm{pos}\&\mathrm{M40})\,[44:5]$, $\mathrm{pair}\,[4:0]$ & $\varepsilon$ (0\,B) & 32\,B \\
++WOTS\_FOLD  & \texttt{00} & \texttt{01010} & $P$ & $\operatorname{hi6}(\mathrm{pos})$, $\ell\,[50:49]$, $(\mathrm{pos}\&\mathrm{M40})\,[48:9]$, $\mathrm{st}\,[4:0]$ ($<21$) & $4{\times}16$\,B ($64$\,B) & 16\,B \\
++FORS\_FOLD  & \texttt{00} & \texttt{01011} & $P$ & $\operatorname{hi6}(J)$, $(J\&\mathrm{M40})\,[43:4]$, $\mathrm{st}\,[1:0]$ ($0..3$) & $64$ or $48$\,B & 16\,B \\
++HT\_NODE    & \texttt{00} & \texttt{01100} & $P$ & $\operatorname{hi6}(q)$, $\ell\,[41:40]$, $(q\&\mathrm{M40})\,[39:0]$ ($q{=}\mathrm{posHeap}_\ell$) & $\mathrm{left} \parallel \mathrm{right}$ (32\,B) & 16\,B \\
+ \midrule
+-KDF / H\_MSG & \texttt{00} & \texttt{01101} & --- & $\mathrm{dom}\,[50:47]$, $\mathrm{tag}\,[46:0]$: & & \\
++KDF / H\_MSG & \texttt{00} & \texttt{01101} & --- & $\mathrm{dom}\,[50:47]$, $\mathrm{tag}\,[46:0]$ ($[63:58]{=}0$): & & \\
+ \ \ 0x1:0 H\_MSG\_X    & \texttt{00} & \texttt{01101} & $P$ & $\mathrm{dom}{=}\mathtt{0x1}, \mathrm{tag}{=}0$ & $D_{\mathrm{msg}} \parallel R$ (64\,B) & 32\,B \\
+ \ \ 0x2:0 H\_SALT\_OUT & \texttt{00} & \texttt{01101} & $\tgu{sk_prf}$ & $\mathrm{dom}{=}\mathtt{0x2}, \mathrm{tag}{=}0$ & $D_{\mathrm{salt}} \parallel \tgu{opt_rand}$ (64\,B) & 32\,B \\
+ \ \ 0x3:0 H\_SALT\_IN  & \texttt{00} & \texttt{01101} & $\tgu{sk_prf}$ & $\mathrm{dom}{=}\mathtt{0x3}, \mathrm{tag}{=}0$ & $\tgu{opt_rand}$ (32\,B) & 32\,B \\
+-\ \ 0xC:0 K\_MSG       & \texttt{00} & \texttt{01101} & $P$ & $\mathrm{dom}{=}\mathtt{0xC}, \mathrm{tag}{=}0$ & $R[0:28)\parallel\mathrm{s4}\parallel\mathrm{rt}$ (48\,B) & 32\,B \\
+-\ \ 0xE:0 SK\_PRF      & \texttt{00} & \texttt{01101} & $\tgu{master_seed}$ & $\mathrm{dom}{=}\mathtt{0xE}, \mathrm{tag}{=}0$ & $P \parallel \mathrm{shape4}$ (36\,B) & 32\,B \\
+-\ \ 0xE:1 SK\_TREE     & \texttt{00} & \texttt{01101} & $\tgu{master_seed}$ & $\mathrm{dom}{=}\mathtt{0xE}, \mathrm{tag}{=}1$ & $P \parallel \mathrm{shape4}$ (36\,B) & 32\,B \\
+-\ \ 0xE:2 AK           & \texttt{00} & \texttt{01101} & $\tgu{sk_prf}$ & $\mathrm{dom}{=}\mathtt{0xE}, \mathrm{tag}{=}2$ (App.~\ref{app:audit}) & $\varepsilon$ (0\,B) & 32\,B \\
+-\ \ 0xE:3 AK\_MASK     & \texttt{00} & \texttt{01101} & $\mathrm{AK}$ & $\mathrm{dom}{=}\mathtt{0xE}, \mathrm{tag}{=}3$ (App.~\ref{app:audit}) & $R[0:20)$ (20\,B) & 32\,B \\
+-\ \ 0xE:4 PK\_SEED     & \texttt{00} & \texttt{01101} & $\tgu{master_seed}$ & $\mathrm{dom}{=}\mathtt{0xE}, \mathrm{tag}{=}4$ & $\mathrm{shape4}$ (4\,B) & 32\,B \\
++\ \ 0xC:0 K\_MSG       & \texttt{00} & \texttt{01101} & $P$ & $\mathrm{dom}{=}\mathtt{0xC}, \mathrm{tag}{=}0$ & $R_{28}\!\parallel\!\mathrm{VK}\!\parallel\!\mathrm{s4}\!\parallel\!e_{\mathrm{hi}}$ (60\,B) & 32\,B \\
++\ \ 0xE:0/1/4 KeyKDF   & \texttt{00} & \texttt{01101} & $\tgu{master_seed}$ & $\mathrm{dom}{=}\mathtt{0xE}, \mathrm{tag}{\in}\{0,1,4\}$ & $P\!\parallel\!\mathrm{s4}$ / $\mathrm{s4}$ & 32\,B \\
++\ \ 0xE:2/3 AuditKey   & \texttt{00} & \texttt{01101} & $\tgu{sk_prf}$/$\mathrm{AK}$ & $\mathrm{dom}{=}\mathtt{0xE}, \mathrm{tag}{\in}\{2,3\}$ (App.~\ref{app:audit}) & $\varepsilon$ / $R[0:20)$ & 32\,B \\
+ \midrule
+-FORS\_PRF  & \texttt{01} & --- & $\tgu{sk_tree}$ & $J\,[54:15]$ ($[55]{=}0$), $i\,[14:11]$, $\mathrm{pair}\,[6:0]$ ($[10:7]{=}0$) & $\varepsilon$ (0\,B) & 32\,B \\
+-FORS\_LEAF & \texttt{10} & --- & $P$ & $J\,[54:15]$ ($[55]{=}0$), $i\,[14:11]$, $g\,[7:0]$ ($[10:8]{=}0$, $<256$) & $s_{J,i,g}$ (16\,B) & 16\,B \\
+-FORS\_NODE & \texttt{11} & --- & $P$ & $J\,[55:16]$, $i\,[15:12]$, $h\,[11:9]$ ($1..4$), $u\,[5:0]$ ($[8:6]{=}0$) & $4{\times}16$\,B ($64$\,B) & 16\,B \\
++FORS\_PRF  & \texttt{01} & --- & $\tgu{sk_tree}$ & $\operatorname{hi6}(J)$, $(J\&\mathrm{M40})\,[55:16]$, $i\,[15:12]$, $\mathrm{pair}\,[10:0]$ & $\varepsilon$ (0\,B) & 32\,B \\
++FORS\_LEAF & \texttt{10} & --- & $P$ & $\operatorname{hi6}(J)$, $(J\&\mathrm{M40})\,[55:16]$, $i\,[15:12]$, $g\,[11:0]$ & $s_{J,i,g}$ (16\,B) & 16\,B \\
++FORS\_NODE & \texttt{11} & --- & $P$ & $\operatorname{hi6}(J)$, $(J\&\mathrm{M40})\,[55:16]$, $i\,[15:12]$, $(2^{12-h}{+}u)\,[11:0]$ & $\mathrm{left}\parallel\mathrm{right}$ (32\,B) & 16\,B \\
+ \midrule
+-raw H\_SALT & \texttt{00} & \texttt{00xxx} & $K_{\mathrm{in}}$  & Standard $\operatorname{keyed\_hash}$ (chunk counter $c < 2^{54}$) & $\operatorname{zeros}(8)\parallel\mathrm{ctxFrame}$ & 32\,B \\
+-raw H\_MSG  & \texttt{00} & \texttt{00xxx} & $K_{\mathrm{msg}}$ & Standard $\operatorname{keyed\_hash}$ (chunk counter $c < 2^{54}$) & $\mathrm{ctxFrame}$ & 32\,B \\
++raw H\_SALT/H\_MSG & \texttt{00} & \texttt{00xxx} & $K_{\mathrm{in}}$/$K_{\mathrm{msg}}$ & Standard $\operatorname{keyed\_hash}$ (chunk counter $c < 2^{54}$) & framed $M$ & 32\,B \\
++VK commit ($\Pi_{\mathrm{VK}}$) & --- & --- & IV (unkeyed) & Flags \tg{0x0B}, $t{=}0$ (disjoint from keyed \tg{0x1B}) & \tg{"BLINCS-VK-v1"}$\|P\|\mathrm{rt}\|\mathrm{s4}$ & 24\,B \\
+ \bottomrule
+ \end{tabularx}
+-\tblnote{Index ranges: FORS slot $J \in [0, 2^{H})$ ($H{=}33$ in Core; $H \le 40$ in Appendix~\ref{app:shapes}); tree $i \in [0, 16)$; $\mathrm{pair} \in [0, 128)$; $g \in [0, 256)$; FORS internal node $h \in [1, 4]$, $u \in [0, 4^{4-h})$ ($u < 64$); hypertree layer $\ell \in [0, d)$; $c < 64$; $\mathrm{step} < 4$; WOTS $\mathrm{pair} < 32$; WOTS fold $\mathrm{st} < 21$ ($0..15$ bottom quads, $16..19$ middle quads, $20$ final tip fold); FORS fold $\mathrm{st} < 5$. In \tgu{0xC:0}, $\mathrm{s4} = \tg{shape4}$ and $\mathrm{rt} = \tg{root}$; Appendices~\ref{app:epoch}--\ref{app:audit} substitute $R_{\mathrm{msg}}$ for $R[0:28)$ and $\mathrm{meta8}$ for $\operatorname{zeros}(8)$.}
+ \end{table}
+ 
+-\paragraph{Explicit counter-tweak functions.}
+-The nine parameterized counter-tweak functions invoked in Sections~\ref{sec:components}--\ref{sec:scheme} pack the unsigned fields of Table~\ref{tab:domains} into 58-bit unsigned integers:
+-{\small\begin{align*}
+-  t_{\mathrm{wch}}(\ell, \mathrm{pos}, c, \mathrm{step}) &= (1{\ll}54) \mid (0{\ll}51) \mid (\ell{\ll}49) \mid (\mathrm{pos}{\ll}9) \mid (c{\ll}2) \mid \mathrm{step}, \\
+-  t_{\mathrm{wprf}}(\ell, \mathrm{pos}, \mathrm{pair}) &= (1{\ll}54) \mid (1{\ll}51) \mid (\ell{\ll}49) \mid (\mathrm{pos}{\ll}7) \mid \mathrm{pair}, \\
+-  t_{\mathrm{wfold}}(\ell, \mathrm{pos}, \mathrm{st}) &= (1{\ll}54) \mid (2{\ll}51) \mid (\ell{\ll}49) \mid (\mathrm{pos}{\ll}6) \mid \mathrm{st}, \\
+-  t_{\mathrm{ffold}}(J, \mathrm{st}) &= (1{\ll}54) \mid (3{\ll}51) \mid (J{\ll}4) \mid \mathrm{st}, \\
+-  t_{\mathrm{ht}}(\ell, \mathrm{tree}, h_\ell, h, u) &= (1{\ll}54) \mid (4{\ll}51) \mid (\ell{\ll}40) \mid ((\mathrm{tree}{\ll}h_\ell) \mid (2^{h_\ell - h} + u)), \\
++\paragraph{Explicit Design~X counter-tweak functions.}
++{\footnotesize\begin{align*}
++  t_{\mathrm{wch}}(\ell, \mathrm{pos}, c, \mathrm{step}) &= \operatorname{hi6}(\mathrm{pos}) \mid (1{\ll}54) \mid (0{\ll}51) \mid (\ell{\ll}49) \mid ((\mathrm{pos}\&\mathrm{M40}){\ll}8) \mid (c{\ll}2) \mid \mathrm{step}, \\
++  t_{\mathrm{wprf}}(\ell, \mathrm{pos}, \mathrm{pair}) &= \operatorname{hi6}(\mathrm{pos}) \mid (1{\ll}54) \mid (1{\ll}51) \mid (\ell{\ll}49) \mid ((\mathrm{pos}\&\mathrm{M40}){\ll}5) \mid \mathrm{pair}, \\
++  t_{\mathrm{wfold}}(\ell, \mathrm{pos}, \mathrm{st}) &= \operatorname{hi6}(\mathrm{pos}) \mid (1{\ll}54) \mid (2{\ll}51) \mid (\ell{\ll}49) \mid ((\mathrm{pos}\&\mathrm{M40}){\ll}9) \mid \mathrm{st}, \\
++  t_{\mathrm{ffold}}(J, \mathrm{st}) &= \operatorname{hi6}(J) \mid (1{\ll}54) \mid (3{\ll}51) \mid ((J\&\mathrm{M40}){\ll}4) \mid \mathrm{st}, \\
++  t_{\mathrm{ht}}(\ell, \mathrm{tree}, h_\ell, h, u) &= \operatorname{hi6}(q) \mid (1{\ll}54) \mid (4{\ll}51) \mid (\ell{\ll}40) \mid (q\&\mathrm{M40}), \quad q = (\mathrm{tree}{\ll}h_\ell) \mid (2^{h_\ell-h} + u), \\
+   t_{\mathrm{kdf}}(\mathrm{dom}, \mathrm{tag}) &= (1{\ll}54) \mid (5{\ll}51) \mid (\mathrm{dom}{\ll}47) \mid \mathrm{tag}, \\
+-  t_{\mathrm{fprf}}(J, i, \mathrm{pair}) &= (1{\ll}56) \mid (J{\ll}15) \mid (i{\ll}11) \mid \mathrm{pair}, \\
+-  t_{\mathrm{leaf}}(J, i, g) &= (2{\ll}56) \mid (J{\ll}15) \mid (i{\ll}11) \mid g, \\
+-  t_{\mathrm{fnode}}(J, i, h, u) &= (3{\ll}56) \mid (J{\ll}16) \mid (i{\ll}12) \mid (h{\ll}9) \mid u.
++  t_{\mathrm{fors}}(\mathrm{role}, J, i, \mathrm{low12}) &= \operatorname{hi6}(J) \mid (\mathrm{role}{\ll}56) \mid ((J\&\mathrm{M40}){\ll}16) \mid (i{\ll}12) \mid \mathrm{low12} \;\; (\mathrm{role}\in\{1,2,3\}).
+ \end{align*}}
+ 
+ \paragraph{Domain separation invariants.}
+@@ -264,7 +254,7 @@ Structured \tgu{thash_block} domains & 32\,B key $K$ & $|B|$ ($0 \ldots 64$) & \
+ \label{sec:fors}
+ 
+ \paragraph{Shape-bound subkey derivation and hedged salt (\tg{HPRF}).}
+-Given a 32-byte \tgu{master_seed} and 4-byte \tg{shape4} ($\mathtt{26\,8a\,03\,00}$ for the Core parameter set of Table~\ref{tab:params}), define $\tgu{DeriveKeys}(\tgu{master_seed}, \tg{shape4})$:
++Given a 32-byte \tgu{master_seed} and valid 4-byte \tg{shape4} (e.g.\ \tg{49\,0d\,00\,08} for Persistent $[18,13]$ or \tg{2a\,8a\,03\,08} for Volatile $[10,10,14]$), define $\tgu{DeriveKeys}(\tgu{master_seed}, \tg{shape4})$:
+ \begin{align*}
+   P &= \operatorname{thash\_block}(\tgu{master_seed},\, \tg{shape4},\, t_{\mathrm{kdf}}(\mathtt{0xE}, 4),\, 32), \\
+   \tgu{sk_tree} &= \operatorname{thash\_block}(\tgu{master_seed},\, P \parallel \tg{shape4},\, t_{\mathrm{kdf}}(\mathtt{0xE}, 1),\, 32), \\
+@@ -279,54 +269,34 @@ Given a fresh 32-byte randomizer $\rho = \tgu{opt_rand}$, context string $\mathr
+ \end{align*}
+ The per-signature salt is $R = \mathrm{out}_{32}$.
+ 
+-\paragraph{Three-call message digest and little-endian selector parsing.}
+-Given $\mathrm{VK} = P \parallel \tg{root} \parallel \tg{shape4}$, the 32-byte salt $R$, $\mathrm{ctx}$, and $M$:
+-\begin{align*}
+-  K_{\mathrm{msg}} &= \operatorname{thash\_block}(P,\, R[0:28) \parallel \tg{shape4} \parallel \tg{root},\, t_{\mathrm{kdf}}(\mathtt{0xC}, 0),\, 32), \\
++\paragraph{Three-call message digest and byte-aligned selector parsing.}
++Given the 24-byte $\mathrm{VK}$, header fields $(\tg{shape4}, e_{\mathrm{hi}}, P, R)$ (where $e_{\mathrm{hi}} = 0$ whenever $\tg{has\_e\_hi} = 0$), $\mathrm{ctx}$, and $M$:
++{\small\begin{align*}
++  K_{\mathrm{msg}} &= \operatorname{thash\_block}\bigl(P,\, R[0:28) \parallel \mathrm{VK} \parallel \tg{shape4} \parallel \operatorname{u32le}(e_{\mathrm{hi}}),\, t_{\mathrm{kdf}}(\mathtt{0xC}, 0),\, 32\bigr), \\
+   D_{\mathrm{msg}} &= \operatorname{keyed\_hash}\bigl(K_{\mathrm{msg}},\, \mathrm{ctxFrame}(\mathrm{ctx}, M)\bigr), \\
+   X &= \operatorname{thash\_block}(P,\, D_{\mathrm{msg}} \parallel R,\, t_{\mathrm{kdf}}(\mathtt{0x1}, 0),\, 32).
+-\end{align*}
+-Treat $X[0:32)$ as a 32-byte string. Define $\operatorname{Parse}(X) \to (x_{0..15}, J)$ by extracting the sixteen 8-bit FORS leaf indices directly from the first 16 bytes and the 33-bit hypertree slot index from the low 33 bits of the little-endian 64-bit word $X[16:24)$:
+-\[
+-  x_i = X[i] \in [0, 256) \quad (i = 0, \ldots, 15),
+-  \qquad
+-  J = \operatorname{u64le}\bigl(X[16:24)\bigr) \bmod 2^{33}.
+-\]
+-Bits $[255:161]$ of $X$ are unused in Core (in Appendix~\ref{app:shapes}, $J$ reads the low $H \le 40$ bits of $X[16:24)$, leaving bytes $X[21:32)$ unused).
+-
+-\paragraph{FORS forest ($k{=}16$, $a{=}8$, four 4-ary levels, 208\,B/tree).}
+-Each slot $J \in [0, 2^{33})$ owns $k = 16$ trees ($i \in \{0, \ldots, 15\}$), each having $2^{8} = 256$ leaves ($g \in \{0, \ldots, 255\}$).
+-For each tree $i$ and pair index $\mathrm{pair} \in \{0, \ldots, 127\}$, one 32-byte folded keyed call generates two consecutive 16-byte FORS leaf secrets:
++\end{align*}}
++Define $\operatorname{Parse}(X, \tg{shape4}, e_{\mathrm{hi}}) \to (x_{0..10}, J)$ cleanly by reading eleven byte-aligned 12-bit indices from $X[0:22)$ and $\mathrm{lo\_bits} = H - \mathrm{rem\_hi}$ bits from $X[24:32)$ (disjoint from $X[0:22)$):
+ \[
+-  Q_{J,i,\mathrm{pair}} = \operatorname{thash\_block}\bigl(\tgu{sk_tree},\, \varepsilon,\, t_{\mathrm{fprf}}(J, i, \mathrm{pair}),\, 32\bigr),
++  x_i = \operatorname{u16le}\bigl(X[2i : 2i+2)\bigr) \mathbin{\&} \mathtt{0x0FFF} \in [0, 4096) \quad (i = 0, \ldots, 10),
+ \]
+ \[
+-  s_{J,i,2\mathrm{pair}+r} = Q_{J,i,\mathrm{pair}}[16r : 16(r+1)) \qquad (r \in \{0, 1\}).
++  j_{\mathrm{lo}} = \operatorname{u64le}\bigl(X[24:32)\bigr) \bmod 2^{\mathrm{lo\_bits}}, \qquad
++  J = (e_{\mathrm{hi}} \ll \mathrm{lo\_bits}) \mid j_{\mathrm{lo}} \in [0, 2^H).
+ \]
+-Each leaf node at height $0$ is $\mathrm{node}_{i,0,g} = \operatorname{thash\_block}(P,\, s_{J,i,g},\, t_{\mathrm{leaf}}(J, i, g),\, 16)$.
+-Internal nodes span four pure 4-ary levels ($h = 1, 2, 3, 4$; $256 \to 64 \to 16 \to 4 \to 1$ root): for $u \in [0, 4^{4-h})$,
+-{\small\begin{align*}
+-  \mathrm{node}_{i,h,u} = \operatorname{thash\_block}\bigl(&P,\, \mathrm{node}_{i,h-1,4u} \parallel \mathrm{node}_{i,h-1,4u+1} \parallel \mathrm{node}_{i,h-1,4u+2} \parallel \mathrm{node}_{i,h-1,4u+3}, \\
+-  &t_{\mathrm{fnode}}(J, i, h, u),\, 16\bigr).
+-\end{align*}}
+-Tree $i$'s root is $\mathrm{root}_i = \mathrm{node}_{i,4,0}$. For selected leaf $x_i$, initialize $\mathrm{idx} \leftarrow x_i$ and define the authentication path $\mathrm{auth}_{i,1..4}$ ($192$\,B) as follows: for $h = 1, \ldots, 4$, $\mathrm{auth}_{i,h}$ (48\,B) is the concatenation of the three sibling nodes $\{\mathrm{node}_{i,h-1,(\mathrm{idx} - (\mathrm{idx}\bmod 4))+c} : c \in \{0,1,2,3\} \setminus \{\mathrm{idx}\bmod 4\}\}$ in ascending child-index order $c$, followed by $\mathrm{idx} \leftarrow \lfloor \mathrm{idx}/4 \rfloor$. Tree $i$'s 208-byte wire record is $s_{J,i,x_i}\,(16\,\text{B}) \parallel \mathrm{auth}_{i,1..4}\,(192\,\text{B})$.
+ 
+-\subsection{Single-Block FORS and WOTS Endpoint Folding (\texorpdfstring{\tgu{QuadFold16} and \tgu{WOTS_FOLD}}{QuadFold16 and WOTS\_FOLD})}
++\paragraph{Unified binary FORS forest ($F_2(11{\times}2^{12})$, 2,288\,B level-major).}
++Each slot $J \in [0, 2^{H})$ owns $k = 11$ binary Merkle trees ($i \in \{0, \ldots, 10\}$), each having $2^{12} = 4{,}096$ leaves ($g \in \{0, \ldots, 4095\}$). For each tree $i$ and pair index $\mathrm{pair} \in \{0, \ldots, 2047\}$, one 32-byte folded call generates two 16-byte leaf secrets $Q_{J,i,\mathrm{pair}} = \operatorname{thash\_block}(\tgu{sk_tree}, \varepsilon, t_{\mathrm{fors}}(1, J, i, \mathrm{pair}), 32)$ with $s_{J,i,2\mathrm{pair}+r} = Q_{J,i,\mathrm{pair}}[16r : 16(r+1))$. Leaf nodes are $\mathrm{node}_{i,0,g} = \operatorname{thash\_block}(P, s_{J,i,g}, t_{\mathrm{fors}}(2, J, i, g), 16)$; binary internal nodes ($h = 1 \ldots 12$, $u \in [0, 2^{12-h})$) are $\mathrm{node}_{i,h,u} = \operatorname{thash\_block}(P, \mathrm{node}_{i,h-1,2u} \parallel \mathrm{node}_{i,h-1,2u+1}, t_{\mathrm{fors}}(3, J, i, 2^{12-h} + u), 16)$, with root $\mathrm{root}_i = \mathrm{node}_{i,12,0}$. On the wire, the 2,288-byte FORS payload emits all 11 leaf secrets $s_{J,0,x_0} \parallel \cdots \parallel s_{J,10,x_{10}}$ ($176$\,B), followed in global level-major order ($h = 1 \ldots 12$, then $i = 0 \ldots 10$) by the $12{\times}11 = 132$ binary XOR sibling nodes $\mathrm{node}_{i,h-1,\lfloor x_i / 2^{h-1} \rfloor \oplus 1}$ ($2{,}112$\,B).
++
++\subsection{Single-Block FORS and WOTS Folding (\texorpdfstring{\tgu{Fold11} and \tgu{QuadFold64}}{Fold11 and QuadFold64})}
+ \label{sec:quadfold}
+ 
+-BLINCS folds the 16 FORS tree roots and the 64 WOTS chain endpoints using single-block compressions:
++BLINCS folds the 11 FORS tree roots via 4-call \tgu{Fold11} and the 64 WOTS chain endpoints via 21-call \tgu{QuadFold64}:
+ \begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
+-  \item \textbf{\tgu{QuadFold16} (\tgu{FORS_FOLD}, 5 calls):} Given $\mathrm{root}_0, \ldots, \mathrm{root}_{15} \in \{0,1\}^{128}$, compute four digests $a_q = \operatorname{thash\_block}(P,\allowbreak \mathrm{root}_{4q} \parallel \mathrm{root}_{4q+1} \parallel \mathrm{root}_{4q+2} \parallel \mathrm{root}_{4q+3},\allowbreak t_{\mathrm{ffold}}(J, q),\allowbreak 16)$ for $q \in \{0,1,2,3\}$, and return $\mathrm{val}_0 = \operatorname{thash\_block}(P,\allowbreak a_0 \parallel a_1 \parallel a_2 \parallel a_3,\allowbreak t_{\mathrm{ffold}}(J, 4),\allowbreak 16)$.
+-  \item \textbf{\tgu{QuadFold64} (\tgu{WOTS_FOLD}, 21 calls):} Given 64 endpoints $y_0, \ldots, y_{63} \in \{0,1\}^{128}$ at hypertree address $(\ell, \mathrm{pos}_\ell)$, apply the same 4-ary tree fold across three levels ($64 \to 16 \to 4 \to 1$, $\mathrm{st} \in [0, 20]$):
+-  {\footnotesize\begin{align*}
+-    a_q &= \operatorname{thash\_block}\bigl(P,\, y_{4q} \parallel y_{4q+1} \parallel y_{4q+2} \parallel y_{4q+3},\, t_{\mathrm{wfold}}(\ell, \mathrm{pos}_\ell, q),\, 16\bigr) && (q \in [0, 16)),\\
+-    b_m &= \operatorname{thash\_block}\bigl(P,\, a_{4m} \parallel a_{4m+1} \parallel a_{4m+2} \parallel a_{4m+3},\, t_{\mathrm{wfold}}(\ell, \mathrm{pos}_\ell, 16 + m),\, 16\bigr) && (m \in [0, 4)),\\
+-    \mathrm{wpk} &= \operatorname{thash\_block}\bigl(P,\, b_0 \parallel b_1 \parallel b_2 \parallel b_3,\, t_{\mathrm{wfold}}(\ell, \mathrm{pos}_\ell, 20),\, 16\bigr).
+-  \end{align*}}
+-  Within each level, the 16 bottom calls are mutually independent and, once computed, the 4 middle calls are mutually independent, executing in parallel across 4-way SIMD registers using the exact same routine as \tgu{QuadFold16}.
++  \item \textbf{\tgu{Fold11} (\tgu{FORS_FOLD}, 4 calls):} Given $\mathrm{root}_0, \ldots, \mathrm{root}_{10} \in \{0,1\}^{128}$, compute $g_0 = \operatorname{thash\_block}(P,\allowbreak \mathrm{root}_{0..3},\allowbreak t_{\mathrm{ffold}}(J, 0), 16)$ ($64$\,B), $g_1 = \operatorname{thash\_block}(P,\allowbreak \mathrm{root}_{4..7},\allowbreak t_{\mathrm{ffold}}(J, 1), 16)$ ($64$\,B), $g_2 = \operatorname{thash\_block}(P,\allowbreak \mathrm{root}_{8..10},\allowbreak t_{\mathrm{ffold}}(J, 2), 16)$ ($48$\,B), and $\mathrm{val}_0 = \operatorname{thash\_block}(P,\allowbreak g_0 \parallel g_1 \parallel g_2,\allowbreak t_{\mathrm{ffold}}(J, 3), 16)$ ($48$\,B).
++  \item \textbf{\tgu{QuadFold64} (\tgu{WOTS_FOLD}, 21 calls):} Given 64 endpoints $y_0, \ldots, y_{63} \in \{0,1\}^{128}$ at hypertree address $(\ell, \mathrm{pos}_\ell)$, apply the 3-level 4-ary fold ($64 \to 16 \to 4 \to 1$, $\mathrm{st} \in [0, 20]$) using $t_{\mathrm{wfold}}(\ell, \mathrm{pos}_\ell, \mathrm{st})$.
+ \end{itemize}
+-\fvnew{Target-linked abstract-oracle collision-extraction lemmas for 21-call \tgu{QuadFold64} \tgu{WOTS_FOLD} (\tg{WotsFold.lean:wotsFold\_diff\_hasTargetCol}) and full 16-tree 4-ary FORS + \tgu{QuadFold16} (\tg{Fors4q.lean:fors4q\_forest\_target\_tcr}).}
+-\fvnote{Abstract-hash \tgu{QuadFold16} TCR extraction at \tg{7532a57}: \fvl{SlincsV2EndToEnd.lean}{136}{quadFold16\_diff\_eq\_hasCol} (Lean~4); \fvh{slincs_v2_end_to_end.ml}{163}{QUAD\_FOLD16\_DIFF\_EQ\_HAS\_COL} (HOL~Light).}
++\fvnew{Standalone Mathlib-free Lean~4.36.0 (\tg{BlincsVNext.lean}, verified by \tg{leanchecker}): \tg{fold11\_diff\_eq\_hasCol} (drop-in replacement for \tg{M2}), \tg{unpack\_pack\_shape4}, \tg{option3\_ehi\_shield\_ge\_31}, \tg{option3\_J\_bijective}, \tg{designX\_wots\_sme2\_contiguous}, individual injectivity of all 9 Design~X families, and \tg{designX\_all\_domains\_disjoint} across $H \le 46$.}
+ 
+ \subsection{Table-Free Bit-Sliced Multinomial Winternitz (\texorpdfstring{\tg{WOTS-MT}}{WOTS-MT})}
+ \label{sec:wotsmt}
+@@ -389,88 +359,79 @@ At address $(\ell, \mathrm{pos}_\ell)$, secret generation, chains, and the four
+   \]
+ \end{itemize}
+ 
+-\subsection{Three-Layer Hypertree (\texorpdfstring{$[9, 10, 14]$, $H{=}33$}{[9, 10, 14], H=33})}
++\subsection{Self-Describing Hypertree (\texorpdfstring{$1 \le d \le 4,\; 8 \le H \le 46$}{1 <= d <= 4, 8 <= H <= 46})}
+ \label{sec:ht}
+ 
+-The hypertree has $d = 3$ binary Merkle tree layers of heights $(h_0, h_1, h_2) = (9, 10, 14)$ ($512$, $1{,}024$, and $16{,}384$ leaves per tree; $H = 33$). Given slot $J \in [0, 2^{33})$, the per-layer tree and leaf indices are:
+-\begin{align*}
+-  \ell = 0:\quad & \mathrm{leaf}_0 = J \bmod 2^{9}, & \mathrm{tree}_0 &= \lfloor J / 2^{9} \rfloor \in [0, 2^{24}), \\
+-  \ell = 1:\quad & \mathrm{leaf}_1 = \lfloor J / 2^{9} \rfloor \bmod 2^{10}, & \mathrm{tree}_1 &= \lfloor J / 2^{19} \rfloor \in [0, 2^{14}), \\
+-  \ell = 2:\quad & \mathrm{leaf}_2 = \lfloor J / 2^{19} \rfloor \in [0, 2^{14}), & \mathrm{tree}_2 &= 0.
+-\end{align*}
+-In any subtree $(\ell, \mathrm{tree})$, leaves at height $0$ are the \tg{WOTS-MT} public keys $\mathrm{node}_{0,\mathrm{leaf}} = \mathrm{wpk}_{\ell,(\mathrm{tree} \ll h_\ell) \mid \mathrm{leaf}}$ ($\mathrm{leaf} \in [0, 2^{h_\ell})$), and internal nodes at heights $h = 1, \ldots, h_\ell$ ($u \in [0, 2^{h_\ell - h})$) are:
++The hypertree has $d \in \{1, 2, 3, 4\}$ binary Merkle tree layers of heights $(h_0, \ldots, h_{d-1})$ with $1 \le h_\ell \le 40$ and $8 \le H = \sum_{\ell=0}^{d-1} h_\ell \le 46$ (canonical shapes: Persistent $[18,13]$, Volatile $[10,10,14]$, Persistent $[18,8,14]$, and Persistent $[18,9,9,10]$). Given slot $J \in [0, 2^{H})$, initialize $\mathrm{rem} \leftarrow J$ and for each layer $\ell = 0, \ldots, d-1$ set $\mathrm{leaf}_\ell = \mathrm{rem} \bmod 2^{h_\ell}$, $\mathrm{tree}_\ell = \lfloor \mathrm{rem} / 2^{h_\ell} \rfloor$, $\mathrm{pos}_\ell = (\mathrm{tree}_\ell \ll h_\ell) \mid \mathrm{leaf}_\ell$, and $\mathrm{rem} \leftarrow \mathrm{tree}_\ell$ (so $\mathrm{tree}_{d-1} = 0$). In any subtree $(\ell, \mathrm{tree})$, leaves at height $0$ are the \tg{WOTS-MT} public keys $\mathrm{node}_{0,\mathrm{leaf}} = \mathrm{wpk}_{\ell,(\mathrm{tree} \ll h_\ell) \mid \mathrm{leaf}}$, and internal nodes ($h = 1 \ldots h_\ell$, $u \in [0, 2^{h_\ell - h})$) are:
+ \[
+   \mathrm{node}_{h, u} = \operatorname{thash\_block}\bigl(P,\, \mathrm{node}_{h-1, 2u} \parallel \mathrm{node}_{h-1, 2u+1},\, t_{\mathrm{ht}}(\ell, \mathrm{tree}, h_\ell, h, u),\, 16\bigr).
+ \]
+-Layer~0 signs the FORS root $\mathrm{val}_0$. Layers~1 and~2 sign the subtree roots $\mathrm{val}_1$ and $\mathrm{val}_2$ of the layers immediately below them. The root of layer~2 is the 16-byte public root $\tg{root} = \mathrm{VK}[32:48)$.
+-Each authentication path lists the $h_\ell$ sibling nodes $\mathrm{auth}^{(\ell)}_h := \mathrm{node}_{h-1, \lfloor \mathrm{leaf}_\ell / 2^{h-1} \rfloor \oplus 1}$ from $h = 1$ (leaf sibling) to $h = h_\ell$ (root child sibling).
++Layer~0 signs the \tg{Fold11} FORS root $\mathrm{val}_0$; each upper layer $\ell \ge 1$ signs the subtree root $\mathrm{val}_\ell$ of layer $\ell-1$. The top-layer root $\tg{root} = \mathrm{node}_{h_{d-1}, 0}$ is committed into the 24-byte verifying key $\mathrm{VK} = \Pi_{\mathrm{VK}}(P, \tg{root}, \tg{shape4})$. Each authentication path lists the $h_\ell$ sibling nodes $\mathrm{auth}^{(\ell)}_h := \mathrm{node}_{h-1, \lfloor \mathrm{leaf}_\ell / 2^{h-1} \rfloor \oplus 1}$ from $h = 1$ to $h_\ell$.
+ 
+ \section{Signature Scheme}
+ \label{sec:scheme}
+ 
+-\subsection{Single-Pass Streaming Wire Format (6,960 Bytes)}
++\subsection{Single-Pass Streaming Wire Format (4,900\,B Persistent / 5,972\,B Volatile)}
+ \label{sec:wire}
+ 
+-Every BLINCS signature is a fixed-length byte string of exactly \textbf{6,960 bytes} laid out in strict single-pass verification order (Table~\ref{tab:wire}). A verifier consumes the signature strictly left to right with constant stack working state ($\approx 1$\,KiB) and no heap allocation.
++Every BLINCS signature is self-describing and laid out in strict single-pass verification order (Table~\ref{tab:wire}), with exact length $\mathrm{hdr} + 2{,}288 + 1{,}024 d + 16 H$\,B ($\mathrm{hdr} = 72$ when $\tg{has\_e\_hi}=1$, else $68$). Verifiers check \tg{shape4}, canonical $e_{\mathrm{hi}} < 2^{H - h_0 - 13}$, and exact signature length upfront before hashing $M$ or allocating heap memory, consuming the signature left to right in $\sim 1.5$\,KiB of stack working state.
+ 
+ \begin{table}[htbp]
+ \centering
+-\caption{Normative 6,960-byte BLINCS signature wire layout.}
++\caption{Normative Option~3 + Design~X BLINCS wire layout (canonical Persistent $[18,13] = \mathbf{4{,}900}$\,B, Volatile $[10,10,14] = \mathbf{5{,}972}$\,B, Persistent $[18,8,14] = 6{,}072$\,B, Persistent $[18,9,9,10] = 7{,}192$\,B).}
+ \label{tab:wire}
+ \footnotesize
+ \begin{tabularx}{\textwidth}{>{\ttfamily}l r l Y}
+ \toprule
+-\normalfont\bfseries\sffamily Byte Slice & \bfseries\sffamily Length & \bfseries\sffamily Field & \bfseries\sffamily Exact Encoding \\
++\normalfont\bfseries\sffamily Offset & \bfseries\sffamily Length & \bfseries\sffamily Field & \bfseries\sffamily Exact Encoding \\
+ \midrule
+-{[0 : 32)} & 32\,B & $R$ & 32-byte per-signature salt \\
+-{[32 : 3360)} & 3,328\,B & FORS & 16 contiguous 208\,B records ($i = 0 \ldots 15$); record $i$ at $[32+208i : 32+208(i+1))$ holds $s_{J,i,x_i}\,(16\,\text{B}) \parallel \mathrm{auth}_{i,1..4}\,(192\,\text{B})$ \\
+-{[3360 : 4384)} & 1,024\,B & L0 \tg{WOTS-MT} & 64 chain elements $\sigma^{(0)}_0 \parallel \cdots \parallel \sigma^{(0)}_{63}$ ($16$\,B each) signing $\mathrm{val}_0$ \\
+-{[4384 : 4528)} & 144\,B & L0 auth path & 9 sibling nodes $\mathrm{auth}^{(0)}_1 \parallel \cdots \parallel \mathrm{auth}^{(0)}_9$ ($h{=}1 \to 9$) \\
+-{[4528 : 5552)} & 1,024\,B & L1 \tg{WOTS-MT} & 64 chain elements $\sigma^{(1)}_0 \parallel \cdots \parallel \sigma^{(1)}_{63}$ ($16$\,B each) signing $\mathrm{val}_1$ \\
+-{[5552 : 5712)} & 160\,B & L1 auth path & 10 sibling nodes $\mathrm{auth}^{(1)}_1 \parallel \cdots \parallel \mathrm{auth}^{(1)}_{10}$ ($h{=}1 \to 10$) \\
+-{[5712 : 6736)} & 1,024\,B & L2 \tg{WOTS-MT} & 64 chain elements $\sigma^{(2)}_0 \parallel \cdots \parallel \sigma^{(2)}_{63}$ ($16$\,B each) signing $\mathrm{val}_2$ \\
+-{[6736 : 6960)} & 224\,B & L2 auth path & 14 sibling nodes $\mathrm{auth}^{(2)}_1 \parallel \cdots \parallel \mathrm{auth}^{(2)}_{14}$ ($h{=}1 \to 14$) \\
++0 & 4\,B & \tg{shape4} & Pure-geometry header ($\tg{ver}{=}1$, bit~26 $=\tg{has\_e\_hi}$, $d$, $h_0..h_{d-1}$) \\
++4 (opt.) & 0 or 4\,B & $e_{\mathrm{hi}}$ & Present iff $\tg{has\_e\_hi}{=}1$; canonical $\operatorname{u32le}(e_{\mathrm{hi}}) < 2^{H - h_0 - 13}$ \\
++hdr$-$64 & 32\,B & $P$ & Public seed (committed in 24\,B $\mathrm{VK}$) \\
++hdr$-$32 & 32\,B & $R$ & Per-signature hedged salt ($R[20{:}28)$ carries optional App.~\ref{app:audit} mask) \\
++hdr & 176\,B & FORS leaves & 11 contiguous 16\,B leaf secrets $s_{J,0,x_0} \parallel \cdots \parallel s_{J,10,x_{10}}$ \\
++hdr$+$176 & 2,112\,B & FORS auth & Level-major ($h{=}1..12$, then $i{=}0..10$): 132 binary XOR sibling nodes \\
++hdr$+$2288 & $\sum (1024{+}16h_\ell)$ & HT layers & For $\ell = 0 \ldots d{-}1$: \tg{WOTS-MT} $\sigma^{(\ell)}_{0..63}$ ($1{,}024$\,B) $\parallel$ binary $\mathrm{auth}^{(\ell)}_{1..h_\ell}$ ($16 h_\ell$\,B) \\
+ \midrule
+-\normalfont\bfseries\sffamily Total & \textbf{6,960\,B} & & $32 + 16{\times}208 + 3{\times}1{,}024 + (9{+}10{+}14){\times}16 = 6{,}960$\,B \\
++\normalfont\bfseries\sffamily Totals & \textbf{4,900\,B} & Persist $[18,13]$ & $68 + 2{,}288 + 2{\times}1{,}024 + 31{\times}16 = 4{,}900$\,B ($+24$\,B VK $= 4{,}924$\,B) \\
++ & \textbf{5,972\,B} & Volatile $[10,10,14]$ & $68 + 2{,}288 + 3{\times}1{,}024 + 34{\times}16 = 5{,}972$\,B ($+24$\,B VK $= 5{,}996$\,B) \\
++ & 6,072\,B & Persist $[18,8,14]$ & $72 + 2{,}288 + 3{\times}1{,}024 + 40{\times}16 = 6{,}072$\,B ($\tg{has\_e\_hi}{=}1$) \\
++ & 7,192\,B & Persist $[18,9,9,10]$ & $72 + 2{,}288 + 4{\times}1{,}024 + 46{\times}16 = 7{,}192$\,B ($H{=}46$, $52.8\text{T}$ cap) \\
+ \bottomrule
+ \end{tabularx}
+ \end{table}
+ 
+-\subsection{Key Formats and Optional Layer-2 Caches}
++\subsection{Key Formats (32\,B Seed, 24\,B Verifying Key) and Subtree Caches}
+ \label{sec:cache}
+ 
+-\paragraph{Master seed (32\,B) and verifying key (52\,B).}
+-The sole canonical secret key format is the \textbf{32-byte master seed} \tgu{master_seed}, generated as 32 independent uniform bytes from a 256-bit-strength cryptographic RBG. Subkeys $(P, \tgu{sk_tree}, \tgu{sk_prf})$ are derived deterministically from \tgu{master_seed} and \tg{shape4} via \tgu{DeriveKeys} (Section~\ref{sec:fors}). The canonical verifying key is the \textbf{52-byte} string $\mathrm{VK} = P\,(32\,\text{B}) \parallel \tg{root}\,(16\,\text{B}) \parallel \tg{shape4}\,(4\,\text{B})$, where $\tg{shape4} = \mathtt{26\,8a\,03\,00}$ in Core.
++\paragraph{Master seed (32\,B) and verifying key (24\,B / 39-char Base32).}
++The sole canonical secret key format is the \textbf{32-byte master seed} \tgu{master_seed}. The canonical verifying key is the \textbf{24-byte} unkeyed BLAKE3 commitment (flags \tg{0x0B}, single 64-byte block):
++\[
++  \mathrm{VK} = \tg{BLAKE3}_{\mathrm{unkeyed}}\bigl(\text{\tg{"BLINCS-VK-v1"}} \parallel P[32] \parallel \tg{root}[16] \parallel \tg{shape4}[4]\bigr)[0{:}24).
++\]
++Its canonical text form is 39 unpadded lowercase RFC~4648 Base32 characters (decoders \reqkw{MUST} reject non-canonical trailing bits). On every \tg{Verify}, after reconstructing $\widehat{\tg{root}}$, the verifier computes $\widehat{\mathrm{VK}} = \Pi_{\mathrm{VK}}(P, \widehat{\tg{root}}, \tg{shape4})$ and compares all 24 bytes with $\mathrm{VK}$ in constant time.
+ 
+-\paragraph{Optional non-secret layer-2 caches and heap layout.}
+-Because layer~2 is a fixed binary Merkle tree of height $h_2 = 14$ ($16{,}384$ leaves), a signer \reqkw{MAY} retain any upper binary-heap slice $h \in [h_{\min}, 14]$ of layer~2 in non-secret RAM or Flash to avoid rebuilding the top tree on each signature. Node $(h, u)$ ($h \in [h_{\min}, 14]$, $u < 2^{14-h}$) maps injectively to 1-based heap slot
++\paragraph{Optional non-secret top-layer caches and heap layout.}
++Because the top layer $\ell = d-1$ is a fixed binary Merkle tree of height $h_{\mathrm{top}} = h_{d-1}$ ($2^{h_{\mathrm{top}}}$ leaves: e.g.\ $2^{13} = 8{,}192$ for Persistent $[18,13]$, $2^{14} = 16{,}384$ for Volatile $[10,10,14]$, or $2^{10} = 1{,}024$ for Persistent $[18,9,9,10]$), a signer \reqkw{MAY} retain any upper binary-heap slice $h \in [h_{\min}, h_{\mathrm{top}}]$ in non-secret RAM or Flash to avoid rebuilding the top tree on each signature. Node $(h, u)$ ($h \in [h_{\min}, h_{\mathrm{top}}]$, $u < 2^{h_{\mathrm{top}}-h}$) maps injectively to 1-based heap slot
+ \[
+-  \tgu{top_heap_slot}(h, u) = 2^{14 - h} + u \in \bigl[1,\, 2^{15 - h_{\min}} - 1\bigr],
++  \tgu{top_heap_slot}(h, u) = 2^{h_{\mathrm{top}} - h} + u \in \bigl[1,\, 2^{h_{\mathrm{top}} + 1 - h_{\min}} - 1\bigr],
+ \]
+-serialized contiguously at byte offset $16 \cdot (\tgu{top_heap_slot}(h, u) - 1)$ (slot~0 is not stored; root $(14,0)$ sits at slot~1, bytes $[0:16)$). Implementations \reqkw{MAY} instead retain an unused 16-byte slot~0 ($2^{15 - h_{\min}}$ slots total, placing node $(h, u)$ at byte offset $16 \cdot \tgu{top_heap_slot}(h, u)$ with root at bytes $[16:32)$) for power-of-two Flash erase-page alignment (e.g., exact $4{,}096$\,B at $h_{\min}{=}7$ or $524{,}288$\,B at $h_{\min}{=}0$) and direct 1-based indexing $\mathrm{cache}[\tgu{top_heap_slot}(h, u)]$. Writing $\mathrm{cache}[s]$ for 1-based slot~$s$, for any level $h \in [h_{\min}+1, 14]$ the layer-2 authentication sibling is $\mathrm{auth}^{(2)}_h = \mathrm{cache}[\tgu{top_heap_slot}(h-1,\, \lfloor \mathrm{leaf}_2 / 2^{h-1} \rfloor \oplus 1)]$. Canonical cutoffs are:
+-\begin{itemize}[leftmargin=1.5em,itemsep=1.5pt,topsep=2pt]
+-  \item \textbf{512\,KiB full host cache ($h_{\min}{=}0$):} all $32{,}767$ nodes ($524{,}272$\,B compact, or $524{,}288$\,B with unused slot~0); no layer-2 tree rebuild during \tg{Sign}.
+-  \item \textbf{256\,KiB internal host cache ($h_{\min}{=}1$):} $16{,}383$ internal nodes ($262{,}128$\,B compact, or $262{,}144$\,B with unused slot~0); rebuilds the 2-leaf subtree containing $\mathrm{leaf}_2$ ($+420$ compressions, satisfying C2).
+-  \item \textbf{16\,KiB embedded Flash cache ($h_{\min}{=}5$):} $1{,}023$ upper nodes ($16{,}368$\,B compact, or $16{,}384$\,B with unused slot~0); rebuilds the 32-leaf subtree containing $\mathrm{leaf}_2$ ($+9{,}720$ compressions, satisfying C2).
+-  \item \textbf{4\,KiB embedded Flash cache ($h_{\min}{=}7$):} $255$ upper nodes ($4{,}080$\,B compact, or $4{,}096$\,B with unused slot~0); rebuilds the 128-leaf subtree containing $\mathrm{leaf}_2$ ($+39{,}480$ compressions, satisfying C2).
+-\end{itemize}
+-Table~\ref{tab:cache} defines normative validation rules for any loaded cache.
++serialized contiguously at byte offset $16 \cdot (\tgu{top_heap_slot}(h, u) - 1)$ (or $16 \cdot \tgu{top_heap_slot}(h, u)$ with an unused slot~0). For Volatile $[10,10,14]$ ($h_{\mathrm{top}} = 14$), canonical cutoffs are $512$\,KiB full ($h_{\min}{=}0$), $256$\,KiB internal ($h_{\min}{=}1$), $16$\,KiB Flash ($h_{\min}{=}5$), and $4$\,KiB Flash ($h_{\min}{=}7$); for Persistent $[18,13]$ ($h_{\mathrm{top}} = 13$), a full top-layer cache is $256$\,KiB ($16{,}383$ nodes). Table~\ref{tab:cache} defines normative rules C1--C3 against the key's committed $\tg{root}$ ($\Pi_{\mathrm{VK}}(P, \tg{root}, \tg{shape4}) = \mathrm{VK}$).
+ 
+ \begin{table}[htbp]
+ \centering
+-\caption{Normative validation rules for an optional layer-2 cache with cutoff height $h_{\min} \in [0, 14]$.}
++\caption{Normative validation rules for an optional top-layer cache with cutoff height $h_{\min} \in [0, h_{\mathrm{top}}]$.}
+ \label{tab:cache}
+ \footnotesize
+ \begin{tabularx}{\textwidth}{>{\bfseries}l Y}
+ \toprule
+ \bfseries\sffamily Check & \bfseries\sffamily Normative Rule \\
+ \midrule
+-Layout & Covers heights $h_{\min} \ldots 14$ using 1-based heap slots $\tgu{top_heap_slot}(h, u) \in [1, 2^{15 - h_{\min}} - 1]$ (root at slot~1): either compact ($2^{15 - h_{\min}} - 1$ 16-byte nodes at offsets $16 \cdot (s - 1)$, slot~0 omitted) or slot-0-padded ($2^{15 - h_{\min}}$ 16-byte slots at offsets $16 s$, slot~0 unused, which implementations \reqkw{MAY} use for power-of-two alignment and direct indexing). When $h_{\min} \in [0, 14]$ is inferred from serialized byte length, implementations \reqkw{MUST} reject any length that does not match a valid $h_{\min}$ in their chosen layout. \\
+-C1: Root binding & On load, implementations \reqkw{MUST} verify that cached slot~1 equals $\mathrm{VK}[32:48)$ (aborting or rebuilding on mismatch). \\
+-C2: Pruned subtree & Whenever $h_{\min} > 0$, after rebuilding the $2^{h_{\min}}$-leaf subtree containing $\mathrm{leaf}_2$, signers \reqkw{MUST} verify that the recomputed node $(h_{\min}, \lfloor \mathrm{leaf}_2 / 2^{h_{\min}} \rfloor)$ equals $\mathrm{cache}[\tgu{top_heap_slot}(h_{\min}, \lfloor \mathrm{leaf}_2 / 2^{h_{\min}} \rfloor)]$ before reading upper siblings from the cache. \\
+-C3: Path integrity & Before releasing any signature produced using a layer-2 cache, signers \reqkw{MUST} verify that the extracted upper layer-2 authentication path hashes from node $(h_{\min}, \lfloor \mathrm{leaf}_2 / 2^{h_{\min}} \rfloor)$ up to $\mathrm{VK}[32:48)$ ($14 - h_{\min}$ compressions, i.e.\ $14$ compressions $= 0.003\%$ at $h_{\min}{=}0$), aborting on mismatch. Satisfied automatically whenever pre-release \tg{VerifyCore} (Algorithm~\ref{alg:sign}, step~8) is enabled. \\
+-Rebuildability & A missing or corrupted cache is non-fatal: executing \tgu{KeyGen_internal}$(\tgu{master_seed})$ deterministically reconstructs the identical tree and root. \\
+-Public data (inf.) & Cache nodes are public Merkle digests; compromise or disclosure of the cache reveals no secret key material. \\
++Layout & Covers heights $h_{\min} \ldots h_{\mathrm{top}}$ using 1-based heap slots $\tgu{top_heap_slot}(h, u) \in [1, 2^{h_{\mathrm{top}}+1-h_{\min}} - 1]$ (root at slot~1, compact or slot-0-padded). When $h_{\min}$ is inferred from serialized byte length, reject any invalid length. \\
++C1: Root binding & On load, verify that $\Pi_{\mathrm{VK}}(P, \mathrm{cache}[1], \tg{shape4}) = \mathrm{VK}$ in constant time (aborting or rebuilding on mismatch). \\
++C2: Pruned subtree & Whenever $h_{\min} > 0$, after rebuilding the $2^{h_{\min}}$-leaf subtree containing $\mathrm{leaf}_{d-1}$, verify that recomputed node $(h_{\min}, \lfloor \mathrm{leaf}_{d-1} / 2^{h_{\min}} \rfloor)$ equals $\mathrm{cache}[\tgu{top_heap_slot}(h_{\min}, \lfloor \mathrm{leaf}_{d-1} / 2^{h_{\min}} \rfloor)]$ before reading upper siblings. \\
++C3: Path integrity & Before releasing any signature built from a top-layer cache, verify that the extracted upper authentication path hashes from node $(h_{\min}, \lfloor \mathrm{leaf}_{d-1} / 2^{h_{\min}} \rfloor)$ up to $\tg{root}$ ($h_{\mathrm{top}} - h_{\min}$ compressions), aborting on mismatch. Satisfied automatically whenever pre-release \tg{VerifyCore} (Algorithm~\ref{alg:sign}, step~8) is enabled. \\
++Rebuildability & A missing or corrupted cache is non-fatal: \tgu{KeyGen_internal}$(\tgu{master_seed}, \tg{shape4})$ deterministically reconstructs the identical tree and root; cached digests are public data revealing no secret key material. \\
+ \bottomrule
+ \end{tabularx}
+ \end{table}
+@@ -483,50 +444,43 @@ Algorithms~\ref{alg:keygen}--\ref{alg:verify} specify the normative \tg{KeyGen},
+ \phantomsection\refstepcounter{algctr}\label{alg:keygen}
+ \begin{algbox}{Algorithm~\thealgctr: \tgu{KeyGen_internal} and Production \tg{KeyGen}}
+ \begin{enumerate}[leftmargin=1.8em,itemsep=1.5pt,topsep=1pt]
+-  \item \textbf{\tgu{KeyGen_internal}$(\tgu{master_seed})$:} Verify $|\tgu{master_seed}| = 32$ (abort $\bot$ otherwise); derive $(P, \tgu{sk_tree}, \tgu{sk_prf}) \leftarrow \tgu{DeriveKeys}(\tgu{master_seed}, \tg{shape4})$ with $\tg{shape4} = \mathtt{26\,8a\,03\,00}$ (Section~\ref{sec:fors}).
++  \item \textbf{\tgu{KeyGen_internal}$(\tgu{master_seed}, \tg{shape4})$:} Verify $|\tgu{master_seed}| = 32$ and validate \tg{shape4} (Appendix~\ref{app:shapes}; default Persistent $[18,13]$ \tg{49\,0d\,00\,08} or Volatile $[10,10,14]$ \tg{2a\,8a\,03\,08}); abort ($\bot$) otherwise. Derive $(P, \tgu{sk_tree}, \tgu{sk_prf}) \leftarrow \tgu{DeriveKeys}(\tgu{master_seed}, \tg{shape4})$. Let $h_{\mathrm{top}} = h_{d-1}$.
+   \begin{enumerate}[label=(\alph*),itemsep=1pt,topsep=1pt]
+-    \item For $\mathrm{leaf} = 0, \ldots, 16{,}383$: compute $\mathrm{node}_{0, \mathrm{leaf}} \leftarrow \tgu{WOTS_PK}(\tgu{sk_tree}, P, 2, \mathrm{leaf})$ (Section~\ref{sec:wotsmt}).
+-    \item For $h = 1, \ldots, 14$ and $u = 0, \ldots, 2^{14-h} - 1$: compute $\mathrm{node}_{h, u} \leftarrow \operatorname{thash\_block}(P, \mathrm{node}_{h-1, 2u} \parallel \mathrm{node}_{h-1, 2u+1}, t_{\mathrm{ht}}(2, 0, 14, h, u), 16)$.
+-    \item Set $\mathrm{VK} \leftarrow P \parallel \mathrm{node}_{14, 0} \parallel \tg{shape4}$ (52\,B). Optionally serialize heights $[h_{\min}, 14]$ into $\mathrm{cache}$ using $\tgu{top_heap_slot}(h, u)$. Return $(\mathrm{VK}\,[, \mathrm{cache}])$.
++    \item For $\mathrm{leaf} = 0, \ldots, 2^{h_{\mathrm{top}}} - 1$: compute $\mathrm{node}_{0, \mathrm{leaf}} \leftarrow \tgu{WOTS_PK}(\tgu{sk_tree}, P, d{-}1, \mathrm{leaf})$.
++    \item For $h = 1, \ldots, h_{\mathrm{top}}$ and $u = 0, \ldots, 2^{h_{\mathrm{top}}-h} - 1$: compute $\mathrm{node}_{h, u} \leftarrow \operatorname{thash\_block}(P, \mathrm{node}_{h-1, 2u} \parallel \mathrm{node}_{h-1, 2u+1}, t_{\mathrm{ht}}(d{-}1, 0, h_{\mathrm{top}}, h, u), 16)$.
++    \item Compute $\mathrm{VK} \leftarrow \Pi_{\mathrm{VK}}(P, \mathrm{node}_{h_{\mathrm{top}}, 0}, \tg{shape4})$ (24\,B; Section~\ref{sec:cache}). Optionally serialize heights $[h_{\min}, h_{\mathrm{top}}]$ into $\mathrm{cache}$. Return $(\mathrm{VK}, \tg{root}=\mathrm{node}_{h_{\mathrm{top}},0}\,[, \mathrm{cache}])$.
+   \end{enumerate}
+-  \item \textbf{Production \tg{KeyGen}$()$:} Draw 32 uniform random bytes $\tgu{master_seed}$ from a 256-bit-strength RBG; abort ($\bot$) on any RNG error or incomplete fill (Requirement~\ref{req:rng}). Compute $(\mathrm{VK}\,[, \mathrm{cache}]) \leftarrow \tgu{KeyGen_internal}(\tgu{master_seed})$ and return $(\tgu{master_seed}, \mathrm{VK}\,[, \mathrm{cache}])$.
++  \item \textbf{Production \tg{KeyGen}$(\tg{shape4})$:} Draw 32 uniform random bytes $\tgu{master_seed}$ from a 256-bit-strength RBG; abort ($\bot$) on any RNG error or incomplete fill (Requirement~\ref{req:rng}). Compute $(\mathrm{VK}\,[, \mathrm{cache}]) \leftarrow \tgu{KeyGen_internal}(\tgu{master_seed}, \tg{shape4})$ and return $(\tgu{master_seed}, \mathrm{VK}\,[, \mathrm{cache}])$.
+ \end{enumerate}
+ \end{algbox}
+ 
+ \phantomsection\refstepcounter{algctr}\label{alg:sign}
+ \begin{algbox}{Algorithm~\thealgctr: \tgu{Sign_internal} and Production \tg{Sign}}
+ \begin{enumerate}[leftmargin=1.8em,itemsep=1.5pt,topsep=1pt]
+-  \item \textbf{Production wrapper \tg{Sign}$(\tgu{master_seed}, \mathrm{VK}, \mathrm{ctx}, M\,[, \mathrm{cache}])$:} Draw 32 fresh random bytes $\tgu{opt_rand}$ from a 256-bit-strength RBG; abort ($\bot$) on any RNG error or incomplete fill (Requirement~\ref{req:rng}). Return $\tgu{Sign_internal}(\tgu{master_seed}, \mathrm{VK}, \tgu{opt_rand}, \mathrm{ctx}, M\,[, \mathrm{cache}])$. (Where a bare-metal or \tg{no\_std} library lacks a built-in platform RBG, it \reqkw{MAY} accept \tgu{opt_rand} or an RBG callback from the platform integration layer; production callers \reqkw{MUST} supply 32 fresh, unguessable, 256-bit-strength random bytes on every call and \reqkw{MUST NOT} fix or reuse \tgu{opt_rand} outside conformance testing.)
+-  \item \textbf{\tgu{Sign_internal}$(\tgu{master_seed}, \mathrm{VK}, \tgu{opt_rand}, \mathrm{ctx}, M\,[, \mathrm{cache}])$ --- validation:} Verify $|\tgu{master_seed}| = 32$, $|\tgu{opt_rand}| = 32$, $|\mathrm{VK}| = 52$, $\mathrm{VK}[48:52) = \mathtt{26\,8a\,03\,00}$, $|\mathrm{ctx}| \le 255$, and $|M| + |\mathrm{ctx}| + 10 < 2^{64}$ (Requirement~\ref{req:immut}); compute (or load cached) $(P, \tgu{sk_tree}, \tgu{sk_prf}) \leftarrow \tgu{DeriveKeys}(\tgu{master_seed}, \mathrm{VK}[48:52))$, and verify $\mathrm{VK}[0:32) = P$; abort ($\bot$) on any mismatch. If $\mathrm{cache}$ is supplied, validate its byte length and rule C1 against $\mathrm{VK}[32:48)$ (Table~\ref{tab:cache}).
+-  \item Compute $K_{\mathrm{in}} \leftarrow \operatorname{thash\_block}(\tgu{sk_prf}, \tgu{opt_rand}, t_{\mathrm{kdf}}(\mathtt{0x3}, 0), 32)$, $D_{\mathrm{salt}} \leftarrow \operatorname{keyed\_hash}(K_{\mathrm{in}}, \operatorname{zeros}(8) \parallel \mathrm{ctxFrame}(\mathrm{ctx}, M))$, and $R \leftarrow \operatorname{thash\_block}(\tgu{sk_prf}, D_{\mathrm{salt}} \parallel \tgu{opt_rand}, t_{\mathrm{kdf}}(\mathtt{0x2}, 0), 32)$. Emit $R$ (32\,B) as $\mathrm{sig}[0:32)$.
+-  \item Compute $K_{\mathrm{msg}} \leftarrow \operatorname{thash\_block}(P, R[0:28) \parallel \mathrm{VK}[48:52) \parallel \mathrm{VK}[32:48), t_{\mathrm{kdf}}(\mathtt{0xC}, 0), 32)$, $D_{\mathrm{msg}} \leftarrow \operatorname{keyed\_hash}(K_{\mathrm{msg}}, \mathrm{ctxFrame}(\mathrm{ctx}, M))$, and $X \leftarrow \operatorname{thash\_block}(P, D_{\mathrm{msg}} \parallel R, t_{\mathrm{kdf}}(\mathtt{0x1}, 0), 32)$. Extract $(x_{0..15}, J) \leftarrow \operatorname{Parse}(X)$ (Section~\ref{sec:fors}).
+-  \item \textbf{FORS:} For $i = 0, \ldots, 15$, build tree $(J, i)$ (four 4-ary levels $h{=}1..4$), emit $s_{J, i, x_i} \parallel \mathrm{auth}_{i, 1..4}$ (208\,B), and record $\mathrm{root}_i$. Compute $\mathrm{val}_0 \leftarrow \tgu{QuadFold16}(P, \mathrm{root}_{0..15}, J)$.
+-  \item \textbf{Hypertree layers $\ell = 0, 1$:} Set $\mathrm{rem} \leftarrow J$ and $\mathrm{cur} \leftarrow \mathrm{val}_0$. For $(\ell, h_\ell) \in \{(0, 9), (1, 10)\}$:
+-  \begin{enumerate}[label=(\alph*),itemsep=1pt,topsep=1pt]
+-    \item Set $\mathrm{leaf}_\ell \leftarrow \mathrm{rem} \bmod 2^{h_\ell}$ and $\mathrm{tree}_\ell \leftarrow \lfloor \mathrm{rem} / 2^{h_\ell} \rfloor$.
+-    \item Build the $2^{h_\ell}$-leaf subtree $(\ell, \mathrm{tree}_\ell)$: for $\mathrm{idx} = \mathrm{leaf}_\ell$ call $(\mathrm{node}_{0,\mathrm{leaf}_\ell},\, \sigma^{(\ell)}_{0..63}) \leftarrow \tgu{WOTS_SignCapture}(\tgu{sk_tree}, P, \mathrm{cur}, \ell, (\mathrm{tree}_\ell{\ll}h_\ell) \mid \mathrm{leaf}_\ell)$; for all other $\mathrm{idx} \neq \mathrm{leaf}_\ell$ call $\mathrm{node}_{0,\mathrm{idx}} \leftarrow \tgu{WOTS_PK}(\tgu{sk_tree}, P, \ell, (\mathrm{tree}_\ell{\ll}h_\ell) \mid \mathrm{idx})$.
+-    \item Emit $\sigma^{(\ell)}_{0..63}\,(1{,}024\,\text{B}) \parallel \mathrm{auth}^{(\ell)}_{1..h_\ell}\,(16 h_\ell\,\text{B})$, set $\mathrm{cur} \leftarrow \mathrm{node}_{h_\ell, 0}$, and set $\mathrm{rem} \leftarrow \mathrm{tree}_\ell$.
+-  \end{enumerate}
+-  \item \textbf{Hypertree layer $\ell = 2$:} Set $\mathrm{leaf}_2 \leftarrow \mathrm{rem}$. If $\mathrm{cache}$ is present with $h_{\min}{=}0$, compute $\sigma^{(2)}_{0..63} \leftarrow \tgu{WOTS_Sign}(\tgu{sk_tree}, P, \mathrm{cur}, 2, \mathrm{leaf}_2)$, extract $\mathrm{auth}^{(2)}_{1..14}$ from $\mathrm{cache}$, and enforce C3 (Table~\ref{tab:cache}). If $\mathrm{cache}$ is present with $h_{\min} > 0$, rebuild heights $[0, h_{\min}]$ of the $2^{h_{\min}}$-leaf subtree containing $\mathrm{leaf}_2$ (using \tgu{WOTS_SignCapture} on $\mathrm{leaf}_2$), enforce C2 and C3, and extract $\mathrm{auth}^{(2)}_{1..14}$. If uncached, rebuild layer~2 on demand (reusing $\sigma^{(2)}$ via \tgu{WOTS_SignCapture} on $\mathrm{leaf}_2$) and verify $\mathrm{node}_{14, 0} = \mathrm{VK}[32:48)$ in constant time (0 extra compressions; abort on mismatch). Emit $\sigma^{(2)}_{0..63}\,(1{,}024\,\text{B}) \parallel \mathrm{auth}^{(2)}_{1..14}\,(224\,\text{B})$, completing the 6,960-byte buffer $\mathrm{sig}$.
+-  \item \textbf{Pre-release self-check (\reqkw{SHOULD}) and return:} Run $\tg{VerifyCore}(\mathrm{VK}, X, \mathrm{sig})$ (Algorithm~\ref{alg:verify}, steps~3--5; reuses $X$ with no extra message pass, $+448$ compressions, automatically satisfying C3) before release; abort ($\bot$) on rejection without releasing the signature (Requirement~\ref{req:cache}). Return $\mathrm{sig}$.
++  \item \textbf{Production wrapper \tg{Sign}$(\tgu{master_seed}, \mathrm{VK}, \tg{shape4}, \mathrm{ctx}, M\,[, e_{\mathrm{hi}}, \mathrm{cache}])$:} Draw 32 fresh random bytes $\tgu{opt_rand}$ from a 256-bit-strength RBG; abort ($\bot$) on any RNG error or incomplete fill (Requirement~\ref{req:rng}). Return $\tgu{Sign_internal}(\tgu{master_seed}, \mathrm{VK}, \tg{shape4}, \tgu{opt_rand}, \mathrm{ctx}, M\,[, e_{\mathrm{hi}}, \mathrm{cache}])$. (Bare-metal/\tg{no\_std} adapters \reqkw{MAY} supply \tgu{opt_rand} from a platform 256-bit RBG; fixed \tgu{opt_rand} is strictly reserved for KATs.)
++  \item \textbf{Validation:} Verify $|\tgu{master_seed}| = 32$, $|\tgu{opt_rand}| = 32$, $|\mathrm{VK}| = 24$, valid \tg{shape4} (Appendix~\ref{app:shapes}), canonical $e_{\mathrm{hi}} < 2^{H - h_0 - 13}$ (or $e_{\mathrm{hi}} = 0$ if $\tg{has\_e\_hi}=0$), $|\mathrm{ctx}| \le 255$, and $|M| + |\mathrm{ctx}| + 10 < 2^{64}$; derive/load $(P, \tgu{sk_tree}, \tgu{sk_prf}) \leftarrow \tgu{DeriveKeys}(\tgu{master_seed}, \tg{shape4})$ and validate C1 on any supplied $\mathrm{cache}$ against $\mathrm{VK}$ (Table~\ref{tab:cache}); abort ($\bot$) on any error.
++  \item Compute $K_{\mathrm{in}} \leftarrow \operatorname{thash\_block}(\tgu{sk_prf}, \tgu{opt_rand}, t_{\mathrm{kdf}}(\mathtt{0x3}, 0), 32)$, $D_{\mathrm{salt}} \leftarrow \operatorname{keyed\_hash}(K_{\mathrm{in}}, \operatorname{zeros}(8) \parallel \mathrm{ctxFrame}(\mathrm{ctx}, M))$, and $R \leftarrow \operatorname{thash\_block}(\tgu{sk_prf}, D_{\mathrm{salt}} \parallel \tgu{opt_rand}, t_{\mathrm{kdf}}(\mathtt{0x2}, 0), 32)$ (replacing $\operatorname{zeros}(8)$ and $R[20{:}28)$ when Appendix~\ref{app:audit} is active, and optionally grinding $R[28{:}32)$ in Persistent mode, Appendix~\ref{app:epoch}). Emit header $\tg{shape4} \parallel [\operatorname{u32le}(e_{\mathrm{hi}})] \parallel P \parallel R$ ($\mathrm{hdr} \in \{68, 72\}$\,B).
++  \item Compute $K_{\mathrm{msg}} \leftarrow \operatorname{thash\_block}(P, R[0{:}28) \parallel \mathrm{VK} \parallel \tg{shape4} \parallel \operatorname{u32le}(e_{\mathrm{hi}}), t_{\mathrm{kdf}}(\mathtt{0xC}, 0), 32)$, $D_{\mathrm{msg}} \leftarrow \operatorname{keyed\_hash}(K_{\mathrm{msg}}, \mathrm{ctxFrame}(\mathrm{ctx}, M))$, and $X \leftarrow \operatorname{thash\_block}(P, D_{\mathrm{msg}} \parallel R, t_{\mathrm{kdf}}(\mathtt{0x1}, 0), 32)$. Extract $(x_{0..10}, J) \leftarrow \operatorname{Parse}(X, \tg{shape4}, e_{\mathrm{hi}})$ (Section~\ref{sec:fors}).
++  \item \textbf{Unified binary FORS ($F_2(11{\times}2^{12})$):} For $i = 0, \ldots, 10$, build binary tree $(J, i)$ ($h{=}1..12$), record leaf secret $s_{J, i, x_i}$, siblings $\mathrm{auth}_{i, 1..12}$, and $\mathrm{root}_i$. Emit all 11 leaf secrets ($176$\,B) followed by all 132 siblings in level-major order ($h{=}1..12$, then $i{=}0..10$; $2{,}112$\,B). Compute $\mathrm{val}_0 \leftarrow \tgu{Fold11}(P, \mathrm{root}_{0..10}, J)$.
++  \item \textbf{Hypertree layers $\ell = 0, \ldots, d{-}2$:} Set $\mathrm{rem} \leftarrow J$, $\mathrm{cur} \leftarrow \mathrm{val}_0$. For each layer $\ell < d{-}1$: set $\mathrm{leaf}_\ell \leftarrow \mathrm{rem} \bmod 2^{h_\ell}$, $\mathrm{tree}_\ell \leftarrow \lfloor \mathrm{rem} / 2^{h_\ell} \rfloor$; obtain $\sigma^{(\ell)}_{0..63}$ and $\mathrm{auth}^{(\ell)}_{1..h_\ell}$ (either by building the $2^{h_\ell}$-leaf subtree via \tgu{WOTS_SignCapture}/\tgu{WOTS_PK} or from a validated Persistent \tg{SubtreeCache}, Appendix~\ref{app:epoch}); emit $\sigma^{(\ell)}_{0..63} \parallel \mathrm{auth}^{(\ell)}_{1..h_\ell}$; set $\mathrm{cur} \leftarrow \mathrm{node}_{h_\ell, 0}$ and $\mathrm{rem} \leftarrow \mathrm{tree}_\ell$.
++  \item \textbf{Top layer $\ell = d{-}1$:} Set $\mathrm{leaf}_{d-1} \leftarrow \mathrm{rem}$, $h_{\mathrm{top}} = h_{d-1}$. Sign $\mathrm{cur}$ at $(d{-}1, \mathrm{leaf}_{d-1})$ using $\mathrm{cache}$ (enforcing C2/C3) or rebuilding on demand, verifying $\Pi_{\mathrm{VK}}(P, \mathrm{node}_{h_{\mathrm{top}},0}, \tg{shape4}) = \mathrm{VK}$ in constant time. Emit $\sigma^{(d-1)}_{0..63} \parallel \mathrm{auth}^{(d-1)}_{1..h_{\mathrm{top}}}$.
++  \item \textbf{Pre-release self-check (\reqkw{SHOULD}) and return:} Run $\tg{VerifyCore}(\mathrm{VK}, X, \mathrm{sig})$ before releasing $\mathrm{sig}$ ($+398$ calls Persistent $[18,13]$, $+511$ calls Volatile $[10,10,14]$; satisfies C3 automatically); abort ($\bot$) on failure. Return $\mathrm{sig}$.
+ \end{enumerate}
+ \end{algbox}
+ 
+ \phantomsection\refstepcounter{algctr}\label{alg:verify}
+ \begin{algbox}{Algorithm~\thealgctr: \tg{Verify}$(\mathrm{VK}, \mathrm{ctx}, M, \mathrm{sig}) \to \{\mathrm{accept}, \mathrm{reject}\}$ and \tg{VerifyCore}$(\mathrm{VK}, X, \mathrm{sig})$}
+ \begin{enumerate}[leftmargin=1.8em,itemsep=1.5pt,topsep=1pt]
+-  \item Reject immediately if $|\mathrm{VK}| \neq 52$, $|\mathrm{ctx}| > 255$, $|M| + |\mathrm{ctx}| + 10 \ge 2^{64}$, $\mathrm{VK}[48:52) \neq \mathtt{26\,8a\,03\,00}$, or $|\mathrm{sig}| \neq 6{,}960$. Parse $P \leftarrow \mathrm{VK}[0:32)$, $\tg{root} \leftarrow \mathrm{VK}[32:48)$, $\tg{shape4} \leftarrow \mathrm{VK}[48:52)$, and $R \leftarrow \mathrm{sig}[0:32)$.
+-  \item Compute $K_{\mathrm{msg}} \leftarrow \operatorname{thash\_block}(P, R[0:28) \parallel \tg{shape4} \parallel \tg{root}, t_{\mathrm{kdf}}(\mathtt{0xC}, 0), 32)$, $D_{\mathrm{msg}} \leftarrow \operatorname{keyed\_hash}(K_{\mathrm{msg}}, \mathrm{ctxFrame}(\mathrm{ctx}, M))$, and $X \leftarrow \operatorname{thash\_block}(P, D_{\mathrm{msg}} \parallel R, t_{\mathrm{kdf}}(\mathtt{0x1}, 0), 32)$. Return $\tg{VerifyCore}(\mathrm{VK}, X, \mathrm{sig})$ (steps~3--5 below).
+-  \item \textbf{\tg{VerifyCore} --- FORS:} Extract $(x_{0..15}, J) \leftarrow \operatorname{Parse}(X)$ (Section~\ref{sec:fors}). For $i = 0, \ldots, 15$, read record $i$ at $\mathrm{sig}[32+208i : 32+208(i+1))$ as $s_i\,(16\,\text{B}) \parallel \mathrm{auth}_{i, 1..4}\,(192\,\text{B})$. Compute $y \leftarrow \operatorname{thash\_block}(P, s_i, t_{\mathrm{leaf}}(J, i, x_i), 16)$ and set $\mathrm{idx} \leftarrow x_i$. For $h = 1, \ldots, 4$: split the 48-byte $\mathrm{auth}_{i,h}$ into three 16-byte siblings $(q_0, q_1, q_2) = (\mathrm{auth}_{i,h}[0:16), \mathrm{auth}_{i,h}[16:32), \mathrm{auth}_{i,h}[32:48))$, set $\mathrm{slot} \leftarrow \mathrm{idx} \bmod 4$, assemble $\mathrm{blk}_{64}$ by placing $y$ at child slot $\mathrm{slot}$ and $(q_0, q_1, q_2)$ in the remaining three slots in ascending order ($y{\parallel}q_0{\parallel}q_1{\parallel}q_2$ if $\mathrm{slot}{=}0$; $q_0{\parallel}y{\parallel}q_1{\parallel}q_2$ if $1$; $q_0{\parallel}q_1{\parallel}y{\parallel}q_2$ if $2$; $q_0{\parallel}q_1{\parallel}q_2{\parallel}y$ if $3$), set $\mathrm{idx} \leftarrow \lfloor \mathrm{idx}/4 \rfloor$, and compute $y \leftarrow \operatorname{thash\_block}(P, \mathrm{blk}_{64}, t_{\mathrm{fnode}}(J, i, h, \mathrm{idx}), 16)$. Set $\mathrm{root}_i \leftarrow y$. Compute $\mathrm{cur} \leftarrow \tgu{QuadFold16}(P, \mathrm{root}_{0..15}, J)$.
+-  \item \textbf{\tg{VerifyCore} --- Hypertree layers $\ell = 0, 1, 2$:} Set $\mathrm{off} \leftarrow 3{,}360$ and $\mathrm{rem} \leftarrow J$. For $(\ell, h_\ell) \in \{(0, 9), (1, 10), (2, 14)\}$:
++  \item \textbf{Upfront fail-closed header check (before hashing $M$):} Reject immediately if $|\mathrm{VK}| \neq 24$, $|\mathrm{ctx}| > 255$, $|M| + |\mathrm{ctx}| + 10 \ge 2^{64}$, or $|\mathrm{sig}| < 68$. Decode $\tg{shape4} \leftarrow \mathrm{sig}[0{:}4)$ and validate all geometry rules (Appendix~\ref{app:shapes}); if $\tg{has\_e\_hi}=1$, read $e_{\mathrm{hi}} \leftarrow \operatorname{u32le}(\mathrm{sig}[4{:}8))$ and reject unless $e_{\mathrm{hi}} < 2^{H - h_0 - 13}$ (else $e_{\mathrm{hi}} \leftarrow 0$). Set $\mathrm{hdr} \leftarrow 72$ if $\tg{has\_e\_hi}=1$ else $68$; reject unless $|\mathrm{sig}| = \mathrm{hdr} + 2{,}288 + 1{,}024 d + 16 H$. Parse $P \leftarrow \mathrm{sig}[\mathrm{hdr}{-}64 : \mathrm{hdr}{-}32)$ and $R \leftarrow \mathrm{sig}[\mathrm{hdr}{-}32 : \mathrm{hdr})$.
++  \item Compute $K_{\mathrm{msg}} \leftarrow \operatorname{thash\_block}(P, R[0{:}28) \parallel \mathrm{VK} \parallel \tg{shape4} \parallel \operatorname{u32le}(e_{\mathrm{hi}}), t_{\mathrm{kdf}}(\mathtt{0xC}, 0), 32)$, $D_{\mathrm{msg}} \leftarrow \operatorname{keyed\_hash}(K_{\mathrm{msg}}, \mathrm{ctxFrame}(\mathrm{ctx}, M))$, and $X \leftarrow \operatorname{thash\_block}(P, D_{\mathrm{msg}} \parallel R, t_{\mathrm{kdf}}(\mathtt{0x1}, 0), 32)$. Return $\tg{VerifyCore}(\mathrm{VK}, X, \mathrm{sig})$.
++  \item \textbf{\tg{VerifyCore} --- Unified binary FORS:} Extract $(x_{0..10}, J) \leftarrow \operatorname{Parse}(X, \tg{shape4}, e_{\mathrm{hi}})$. Read the 11 leaf secrets $s_i \leftarrow \mathrm{sig}[\mathrm{hdr}+16i : \mathrm{hdr}+16(i+1))$ and compute $y_i \leftarrow \operatorname{thash\_block}(P, s_i, t_{\mathrm{fors}}(2, J, i, x_i), 16)$ with $\mathrm{idx}_i \leftarrow x_i$. For $h = 1, \ldots, 12$ and $i = 0, \ldots, 10$ (level-major): read sibling $q$ (16\,B) sequentially from $\mathrm{sig}$, set $\mathrm{blk} \leftarrow (q \parallel y_i)$ if $\mathrm{idx}_i$ is odd else $(y_i \parallel q)$, set $\mathrm{idx}_i \leftarrow \lfloor \mathrm{idx}_i / 2 \rfloor$, and update $y_i \leftarrow \operatorname{thash\_block}(P, \mathrm{blk}, t_{\mathrm{fors}}(3, J, i, 2^{12-h} + \mathrm{idx}_i), 16)$. Compute $\mathrm{cur} \leftarrow \tgu{Fold11}(P, y_{0..10}, J)$.
++  \item \textbf{\tg{VerifyCore} --- Hypertree layers $\ell = 0, \ldots, d{-}1$:} Set $\mathrm{off} \leftarrow \mathrm{hdr} + 2{,}288$ and $\mathrm{rem} \leftarrow J$. For $\ell = 0, \ldots, d{-}1$:
+   \begin{enumerate}[label=(\alph*),itemsep=1pt,topsep=1pt]
+     \item Set $\mathrm{leaf}_\ell \leftarrow \mathrm{rem} \bmod 2^{h_\ell}$, $\mathrm{tree}_\ell \leftarrow \lfloor \mathrm{rem} / 2^{h_\ell} \rfloor$, and $\mathrm{pos}_\ell \leftarrow (\mathrm{tree}_\ell \ll h_\ell) \mid \mathrm{leaf}_\ell$.
+     \item Read $\sigma^{(\ell)} \leftarrow \mathrm{sig}[\mathrm{off} : \mathrm{off}+1{,}024)$ and $\mathrm{auth}^{(\ell)} \leftarrow \mathrm{sig}[\mathrm{off}+1{,}024 : \mathrm{off}+1{,}024+16h_\ell)$; advance $\mathrm{off} \leftarrow \mathrm{off} + 1{,}024 + 16h_\ell$.
+-    \item Compute $y \leftarrow \tgu{WOTS_VerifyPK}(P, \mathrm{cur}, \sigma^{(\ell)}, \ell, \mathrm{pos}_\ell)$ (Section~\ref{sec:wotsmt}).
+-    \item Set $\mathrm{idx} \leftarrow \mathrm{leaf}_\ell$. For $h = 1, \ldots, h_\ell$: set $\mathrm{blk} \leftarrow (\mathrm{auth}^{(\ell)}_h \parallel y)$ if $\mathrm{idx}$ is odd (bit $h{-}1$ of $\mathrm{leaf}_\ell$ is $1$) else $(y \parallel \mathrm{auth}^{(\ell)}_h)$, $\mathrm{idx} \leftarrow \lfloor \mathrm{idx}/2 \rfloor$, and $y \leftarrow \operatorname{thash\_block}(P, \mathrm{blk}, t_{\mathrm{ht}}(\ell, \mathrm{tree}_\ell, h_\ell, h, \mathrm{idx}), 16)$.
+-    \item Set $\mathrm{cur} \leftarrow y$ and $\mathrm{rem} \leftarrow \mathrm{tree}_\ell$.
++    \item Compute $y \leftarrow \tgu{WOTS_VerifyPK}(P, \mathrm{cur}, \sigma^{(\ell)}, \ell, \mathrm{pos}_\ell)$, then fold $y$ up $h_\ell$ binary levels via $t_{\mathrm{ht}}(\ell, \mathrm{tree}_\ell, h_\ell, h, \mathrm{idx})$ using $\mathrm{auth}^{(\ell)}_{1..h_\ell}$. Set $\mathrm{cur} \leftarrow y$ and $\mathrm{rem} \leftarrow \mathrm{tree}_\ell$.
+   \end{enumerate}
+-  \item \textbf{\tg{VerifyCore} --- Accept check:} Compare $\mathrm{cur}$ with $\tg{root} = \mathrm{VK}[32:48)$ in constant time; return \tg{accept} if equal and \tg{reject} otherwise.
++  \item \textbf{\tg{VerifyCore} --- Accept check:} Compute $\widehat{\mathrm{VK}} \leftarrow \Pi_{\mathrm{VK}}(P, \mathrm{cur}, \tg{shape4})$ (24\,B) and compare with $\mathrm{VK}$ in constant time; return \tg{accept} iff all 24 bytes match.
+ \end{enumerate}
+ \end{algbox}
+ 
+@@ -537,24 +491,25 @@ For a fixed framed message length and cache mode, the number of compressions is
+ 
+ \begin{table}[htbp]
+ \centering
+-\caption{Exact BLAKE3 compression counts for BLINCS (constant, data-independent; assumes the immutable-buffer execution of Requirement~\ref{req:immut}(a)---excluding the optional~\ref{req:immut}(b) pass-2 $D_{\mathrm{salt}}$ recomputation of $+c_{\mathrm{salt}}$ calls---and cached $(P, \tgu{sk_tree}, \tgu{sk_prf})$; all \tg{Sign} rows exclude mandatory C3 path verification, which adds $14 - h_{\min}$ compressions standalone or is satisfied automatically by \tg{VerifyCore}).}
++\caption{Exact BLAKE3 compression counts for canonical Option~3 + Design~X BLINCS profiles ($2{+}|\mathrm{ctx}|{+}|M| \le 64$\,B Verify; pre-C3 Sign with cached subkeys; measured Apple~M6 \tg{sig-bench-v1} includes grind and mandatory \tg{VerifyCore}).}
+ \label{tab:counts}
+ \footnotesize
+ \begin{tabularx}{\textwidth}{>{\bfseries}l r r Y}
+ \toprule
+-\bfseries\sffamily Operation & \bfseries\sffamily $|\mathrm{ctx}|{+}|M|{\le}54$\,B & \bfseries\sffamily General $(\mathrm{ctx}, M)$ & \bfseries\sffamily Exact Component Breakdown \\
++\bfseries\sffamily Profile / Operation & \bfseries\sffamily Short Msg & \bfseries\sffamily Apple~M6 (\tg{0.20.0}) & \bfseries\sffamily Exact Component Breakdown \\
++\midrule
++Persist $[18,13]$ KeyGen & \textbf{2,539,523} & \textbf{15.63\,ms} & $3$ KDF $+ 2^{13}{\times}309$ L1 leaves $+ 8{,}191$ nodes $+ 1$ $\Pi_{\mathrm{VK}}$ \\
++Persist $[18,13]$ Sign & \textbf{113,037}$^\ddagger$ & \textbf{1.51\,ms} ($50\%$) & $6$ framing $+ 112{,}633$ FORS $+ 2{\times}199$ WOTS ($+$ grind $+$ \tg{VerifyCore}) \\
++Persist $[18,13]$ Verify & \textbf{402} & \textbf{6.70\,\textmu s} & $4$ framing/VK $+ 147$ FORS/\tg{Fold11} $+ 2{\times}110$ WOTS $+ 31$ HT \\
+ \midrule
+-\tg{KeyGen} & \textbf{5,079,042} & $5{,}079{,}042$ & $3$ \tgu{DeriveKeys} $+ 16{,}384{\times}(32{+}256{+}21)$ L2 leaves $+ 16{,}383$ L2 Merkle nodes \\
+-\tg{Sign} (512\,KiB, pre-C3) & \textbf{483,872} & $483{,}870 + c_{\mathrm{salt}} + c_{\mathrm{msg}}$ & $(2{+}c_{\mathrm{salt}})$ \tg{HPRF} $+ (2{+}c_{\mathrm{msg}})$ \tgu{H_MSG} $+ 7{,}509$ FORS $+ 158{,}719$ L0 $+ 317{,}439$ L1 $+ 199$ L2 \\
+-\tg{Sign} (256\,KiB, pre-C3) & \textbf{484,292} & $484{,}290 + c_{\mathrm{salt}} + c_{\mathrm{msg}}$ & Full-cache \tg{Sign} $+ 420$ (2-leaf L2 subtree rebuild for C2) \\
+-\tg{Sign} (16\,KiB, pre-C3) & \textbf{493,592} & $493{,}590 + c_{\mathrm{salt}} + c_{\mathrm{msg}}$ & Full-cache \tg{Sign} $+ 9{,}720$ (32-leaf L2 subtree rebuild for C2) \\
+-\tg{Sign} (4\,KiB, pre-C3) & \textbf{523,352} & $523{,}350 + c_{\mathrm{salt}} + c_{\mathrm{msg}}$ & Full-cache \tg{Sign} $+ 39{,}480$ (128-leaf L2 subtree rebuild for C2) \\
+-\tg{Sign} (no L2 cache) & \textbf{5,562,712} & $5{,}562{,}710 + c_{\mathrm{salt}} + c_{\mathrm{msg}}$ & Full-cache \tg{Sign} $+ 5{,}078{,}840$ (full L2 rebuild reusing active leaf; $5{,}562{,}715$ if re-deriving subkeys) \\
+-Pre-release \tg{VerifyCore} & $+448$ & $+448$ & Reuses $X$ from pass~2 ($+0.09\%$ of cached \tg{Sign}; satisfies C3 automatically) \\
+-\tg{Verify} (exact) & \textbf{451} & $450 + c_{\mathrm{msg}}$ & $(2{+}c_{\mathrm{msg}})$ \tgu{H_MSG} $+ 85$ FORS $+ 3{\times}(89{+}21)$ WOTS $+ 33$ HT (451 for $|\mathrm{ctx}|{+}|M| \le 62$\,B) \\
++Volatile $[10,10,14]$ KeyGen & 5,079,043 & 31.24\,ms & $3$ KDF $+ 2^{14}{\times}309$ L2 leaves $+ 16{,}383$ nodes $+ 1$ $\Pi_{\mathrm{VK}}$ \\
++Volatile $[10,10,14]$ Sign & \textbf{747,716} & \textbf{4.76\,ms} & $6$ framing $+ 112{,}633$ FORS $+ 317{,}439$ L0 $+ 317{,}439$ L1 $+ 199$ L2 \\
++Volatile $[10,10,14]$ Verify & \textbf{515} & \textbf{8.47\,\textmu s} & $4$ framing/VK $+ 147$ FORS/\tg{Fold11} $+ 3{\times}110$ WOTS $+ 34$ HT \\
++\midrule
++Persist $[18,8,14]$ ($825\text{B}$) & 521 Ver & 8.8\,\textmu s Ver & $31.23$\,ms KG; $1.17$--$2.22$\,ms Sign; $6{,}072$\,B sig ($\tg{has\_e\_hi}{=}1$) \\
++Persist $[18,9,9,10]$ ($52.8\text{T}$) & 637 Ver & 10.61\,\textmu s Ver & \textbf{1.96\,ms} KG ($317{,}443$ calls); $1.51$\,ms Sign; $7{,}192$\,B ($H{=}46$) \\
+ \bottomrule
+ \end{tabularx}
+-\tblnote{Re-deriving $(P, \tgu{sk_tree}, \tgu{sk_prf})$ from \tgu{master_seed} instead of caching them in signer RAM adds $3$ compressions to every \tg{Sign} row ($483{,}875$ pre-C3 full-cache). Running standalone C3 without \tg{VerifyCore} adds $14 - h_{\min}$ compressions ($+14$ at $h_{\min}{=}0$, giving $483{,}886$ minimum conforming full-cache \tg{Sign}); enabling \tg{VerifyCore} ($+448$) satisfies C3 automatically.}
+ \end{table}
+ 
+ \needspace{6\baselineskip}
+@@ -564,26 +519,25 @@ Pre-release \tg{VerifyCore} & $+448$ & $+448$ & Reuses $X$ from pass~2 ($+0.09\%
+ \subsection{Companion Security Summary (Informative)}
+ \label{sec:sec_summary}
+ 
+-BLINCS targets 128-bit classical primitive security (\ref{prim:prf}--\ref{prim:finalize}) across up to $U = 10^{12}$ signing keys, each signing its $10^{9}$-signature budget (with $U = 10^{15}$ margins also reported in Table~\ref{tab:sec}). The companion analysis~\cite{blincs_sec} gives a straight-line standard-model \tg{MU-EUF-CMA} reduction for the \tg{v2.5} construction (commit~\tg{7532a57}, checked in Lean~4 and HOL~Light~3.2.0); that end-to-end reduction has not yet been re-proved for this revision, whose component properties (\tg{shape4}/tweaks, 21-call \tgu{QuadFold64} \tgu{WOTS_FOLD}, pure 4-ary FORS, \tg{ctxFrame}, \tg{Parse}, \tgu{DeriveKeys}/\tg{HPRF}/\tgu{H_MSG} structural lemmas, and \tg{AuditKey}) are checked in standalone Lean~4.36.0 (\tg{lean/Blincs20261223/}). Concrete \tg{BLAKE3f} cryptanalysis is studied in~\cite{blincs_whitebox}. Public seeds $P$ are \tg{0xE:4} outputs under independent uniform master seeds, indistinguishable from uniform 256-bit strings under~\ref{prim:prf}, giving a pair-collision bound below $U^2/2^{257}$ ($< 2^{-177.2}$ at $U{=}10^{12}$, $< 2^{-157.3}$ at $U{=}10^{15}$, up to the~\ref{prim:prf} advantage). Table~\ref{tab:sec} distinguishes classical FORS occupancy under idealized \tgu{H_MSG} (both stateless Core and Appendix~\ref{app:epoch}'s 2-layer \tg{Epoch-Pinned} \tg{SlotFilter} mode, reproduced by \tgu{check_fors_20261223.py}) from the companion white-box analysis.
++BLINCS targets 128-bit classical primitive security (\ref{prim:prf}--\ref{prim:finalize}) across up to $U = 10^{12}$ signing keys (with $U = 10^{15}$ margins also evaluated in~\cite{blincs_sec}). The companion analysis~\cite{blincs_sec} gives a straight-line standard-model \tg{MU-EUF-CMA} reduction for the \tg{v2.5} construction (commit~\tg{7532a57}, checked in Lean~4 and HOL~Light~3.2.0) and extends it to Option~3 + Design~X ($\Pi_{\mathrm{VK}}$ \tg{M-SPR}, \tg{Fold11}, and Three-Case Signature Exclusivity), with all Option~3 + Design~X wire, \tg{shape4}, \tg{Fold11}, and tweak invariants machine-checked in standalone Lean~4.36.0 (\tg{BlincsVNext.lean}, verified by \tg{leanchecker}). Concrete \tg{BLAKE3f} cryptanalysis is studied in~\cite{blincs_whitebox}. Public seeds $P$ are \tg{0xE:4} outputs under independent uniform master seeds ($< 2^{-177.2}$ collision at $U{=}10^{12}$). Table~\ref{tab:sec} summarizes classical brute-force resistance bounds under idealized \tgu{H_MSG} across both \textbf{Persistent} and \textbf{Volatile} modes.
+ 
+ \begin{table}[htbp]
+ \centering
+-\caption{Concrete security summary for BLINCS ($H{=}33, k{=}16, a{=}8$; informative; all FORS figures are classical under idealized \tgu{H_MSG} using exact leaf cover $(1 - (1 - 2^{-8})^r)^{16}$ and reproduced by \tgu{check_fors_20261223.py}).}
++\caption{Concrete security summary for locked Option~3 + Design~X BLINCS ($F_2(11{\times}2^{12})$, $24$\,B \tg{VK}; informative; all FORS figures are classical brute-force resistance bounds under idealized \tgu{H_MSG} at $U{=}10^{12}$).}
+ \label{tab:sec}
+ \scriptsize
+-\setlength{\tabcolsep}{3.6pt}
++\setlength{\tabcolsep}{3.2pt}
+ \begin{tabularx}{\textwidth}{>{\bfseries}l l Y}
+ \toprule
+ \bfseries\sffamily Security Metric & \bfseries\sffamily Bound & \bfseries\sffamily Regime / Notes \\
+ \midrule
+-FORS \tg{Epoch-Pinned} ($[19,14]$, \tg{SlotFilter}) & $128.00$\,b ($10^{9}$) / $102.73$\,b ($10^{10}$) & Appendix~\ref{app:epoch} ($d{=}2$ only, uninterrupted volatile filter, 50\% fill cap): $r \le 1$ on pass~1 ($\le 2^{32}$ sigs), $r \le 3$ at $10^{10}$ ($112.05$\,b at $r \le 2$); reverts to stateless on filter loss \\
+-FORS stateless Core ($q_s = 10^{9}$) & $111.97$\,b ($U{=}1$) / $102.25$\,b ($U{=}10^{12}$) & Single-user Binomial and worst-user Multinomial NA ($100.33$\,b at $U{=}10^{15}$; $102.15$\,b at $q_s{=}2^{30}, U{=}10^{12}$) \\
+-FORS $10\times$ overrun ($q_s = 10^{10}$) & $93.50$\,b ($U{=}1$) / $89.02$\,b ($U{=}10^{12}$) & Budget overrun, not a recommended operating point ($86.93$\,b at $U{=}10^{15}$) \\
+-FORS $100\times$ overrun ($q_s = 10^{11}$) & $63.20$\,b ($U{=}1$) / $63.18$\,b ($U{=}10^{12}$) & Graceful degradation with no hard stop ($63.15$\,b at $U{=}10^{15}$) \\
+-Key separation ($U = 10^{12} / 10^{15}$) & $< 2^{-177.2} / 2^{-157.3}$ coll. & Full 256-bit key $P = \mathrm{VK}[0:32)$ derived from \tgu{master_seed} and \tg{shape4} via \tg{0xE:4} \\
+-Black-box reduction & \tg{v2.5} std.-model \tg{MU-EUF-CMA} & Proved at \tg{7532a57} for the \tg{v2.5} construction~\cite{blincs_sec}; not yet re-proved end-to-end for this revision (component lemmas checked in \tg{lean/Blincs20261223/}) \\
+-White-box \tg{BLAKE3f} & Full-round ARX \& CRQC cost & Unmodified stock 7-round \tg{BLAKE3f} \tg{drat-trim} single-trail bounds ($W_{14}\ge 77$ for $b{>}0$; $W_{14}\ge 69$, $D_{14,\mathrm{coll}}\ge 128$\,bits on raw PRF calls) and CRQC ($\approx 2^{113.0}$--$2^{114.2}$ $T$-gates, $\mathrm{MAXDEPTH}{=}2^{40}$)~\cite{blincs_whitebox} \\
+-Formal verification & Lean~4.36.0 (comp.); Lean~4 + HOL (v2.5) & Standalone Mathlib-free Lean~4.36.0 (\tg{lean/Blincs20261223/} via \tg{lean/check\_blincs\_20261223.py}: 5 modules, 58 kernel-verified theorems---including 6 kernel refutations and 2 \tgu{QuadFold64} tweak-separation invariants---10 semantic negative mutation controls, \tg{leanchecker} clean); \tg{v2.5} reduction \& \tg{WOTS-MT} CNS at \tg{7532a57}~\cite{blincs_sec} \\
++Persistent $[18,13]$ ($1.61\text{B}$ cap) & $132.4$\,b int.\ / $114.0$\,b fail / \textbf{93.62}\,b fail+$10\times$ & Clears $\ge 88$\,b simultaneous storage-fail + $10\times$ floor ($98.84$\,b at $10^9$, $98.09$\,b at $2^{30}$) \\
++Persistent $[18,8,14]$ ($825\text{B}$ cap) & $132.4$\,b int.\ / $113.3$\,b fail / \textbf{93.61}\,b fail+$10\times$ & $\tg{has\_e\_hi}{=}1$ chunk shield ($M{=}5.12{\times}10^{14}$ chunks) + uniform $e_{\mathrm{hi}}$ WAL write-failure fallback \\
++Persistent $[18,9,9,10]$ ($52.8\text{T}$) & $132.4$\,b int.\ / $112.7$\,b fail / \textbf{93.60}\,b fail+$10\times$ & $H{=}46$ Design~X ($M{=}3.28{\times}10^{16}$ chunks) + uniform $e_{\mathrm{hi}}$ WAL write-failure fallback \\
++Volatile $[10,10,14]$ ($2^{30}$ / $1.14\text{B}$) & $126.76$\,b ($1\times$) / \textbf{115.76}\,b ($10\times$) & Stateless (zero storage); $128.25$\,b at $U{=}1$, $125.12$\,b at $U{=}10^{15}$ \\
++24\,B \tg{VK} ($\Pi_{\mathrm{VK}}$ at $U{=}10^{12}$) & $152.1$\,b \tg{M-SPR}; $2^{112.1}$ $P{\cdot}D$ & Depth-bounded quantum $P{\cdot}D$ at $\tg{MAXDEPTH}{=}2^{40}$ (vs.\ AES-128's $2^{88}$); honest coll.\ $<2^{-113.3}$ \\
++Internal seed $P$ ($U{=}10^{12}/10^{15}$) & $< 2^{-177.2} / 2^{-157.3}$ coll. & 256-bit $P$ derived from \tgu{master_seed} and \tg{shape4} via \tg{0xE:4} \\
++Formal verification & Lean~4.36.0 (Opt.~3); Lean~4+HOL (\tg{v2.5}) & \tg{BlincsVNext.lean} (\tg{leanchecker} clean, 0 axioms: \tg{shape4}, \tg{Fold11}, Design~X disjointness/injectivity); \tg{v2.5} 32 dual-kernel results at \tg{7532a57}~\cite{blincs_sec} \\
+ \bottomrule
+ \end{tabularx}
+ \end{table}
+@@ -592,7 +546,7 @@ Formal verification & Lean~4.36.0 (comp.); Lean~4 + HOL (v2.5) & Standalone Math
+ \label{sec:reqs}
+ 
+ \begin{reqs}
+-  \item\label{req:budget} \textbf{Per-key signature budget ($q_s \le 10^{9}$).} Operators \reqkw{MUST} ensure that no Core signing key exceeds 1,000,000,000 signatures in total across all copies and replicas of the key (alternative hypertree shapes in Appendix~\ref{app:shapes} carry their own per-shape budgets; 2-layer \tg{Epoch-Pinned} signing is governed by Appendix~\ref{app:epoch}). Operators \reqkw{MAY} meet this requirement by upper-bounding aggregate signing rate $\times$ key lifetime (for example, 10 signatures/second sustained for 3~years stays below $10^{9}$). Accidental overuse degrades FORS occupancy gradually, with no hard stop: stateless Core FORS occupancy evaluates to $111.97$\,bits ($U{=}1$) / $102.25$\,bits ($U{=}10^{12}$) at the budget, $93.50$\,bits ($U{=}1$) / $89.02$\,bits ($U{=}10^{12}$) at $10\times$ ($10^{10}$ signatures), and $63.20$\,bits ($U{=}1$) / $63.18$\,bits ($U{=}10^{12}$) at $100\times$ ($10^{11}$ signatures).
++  \item\label{req:budget} \textbf{Per-key signature budget ($q_s$).} Operators \reqkw{MUST} enforce the per-shape signature cap across all copies and replicas of a key: $1.61\text{B}$ for Persistent $[18,13]$, $1.14\text{B}$ for Volatile $[10,10,14]$, $825\text{B}$ for Persistent $[18,8,14]$, and $52.8\text{T}$ for Persistent $[18,9,9,10]$ (Table~\ref{tab:shapes}). Accidental overuse degrades FORS brute-force resistance gradually with no hard stop: even under simultaneous complete storage loss and $10\times$ budget overrun at $U = 10^{12}$, every canonical Persistent profile remains above $93.6$\,b (clearing the $\ge 88$\,b floor), and Volatile $[10,10,14]$ remains at $115.76$\,b at $10\times$.
+ 
+   \item\label{req:rng} \textbf{32\,B master seed, hedged-only signing, and RNG failure.} \tg{KeyGen} \reqkw{MUST} draw 32 independent uniform bytes for \tgu{master_seed} from a cryptographic RBG providing at least 256-bit security strength and \reqkw{MUST} abort ($\bot$) on any reported RNG error or incomplete fill rather than substituting fixed or weak bytes. Production \tg{Sign} operates in hedged mode only (no deterministic signing mode): on every call it \reqkw{MUST} draw 32 fresh, unguessable bytes for \tgu{opt_rand} from a 256-bit-strength RBG and \reqkw{MUST} abort ($\bot$) on any reported RNG error or incomplete fill rather than substituting fixed or weak bytes. Hosted signers with a platform RBG \reqkw{SHOULD} draw \tgu{opt_rand} internally; bare-metal or \tg{no\_std} libraries without a built-in RBG \reqkw{MAY} accept \tgu{opt_rand} (or an RBG callback) from the platform integration layer, provided production callers populate it with 32 fresh, unguessable, 256-bit-strength random bytes on every call (fixed \tgu{opt_rand} is reserved strictly for conformance test vectors in Section~\ref{sec:kats}).
+ 
+@@ -604,185 +558,50 @@ Formal verification & Lean~4.36.0 (comp.); Lean~4 + HOL (v2.5) & Standalone Math
+ 
+   \item\label{req:cache} \textbf{Cache validation and pre-release self-verification.} Any supplied layer-2 cache \reqkw{MUST} satisfy rules C1, C2 (when $h_{\min} > 0$), and C3 of Table~\ref{tab:cache}. Signers \reqkw{SHOULD} run pre-release self-verification (\tg{VerifyCore}, Algorithm~\ref{alg:sign}, step~8, which satisfies C3 automatically) before releasing any signature and fail closed ($\bot$ --- e.g., process abort or fatal error without releasing the signature) on failure.
+ 
+-  \item\label{req:sc} \textbf{Side-channel boundary and declassification policy.} Implementations \reqkw{MUST NOT} branch on or index lookup tables by secret bytes \tgu{master_seed}, \tgu{sk_tree}, \tgu{sk_prf}, $K_{\mathrm{in}}$, $D_{\mathrm{salt}}$, raw FORS leaves $s_{J,i,g}$ prior to publication, or unrevealed WOTS chain elements, and \reqkw{MUST} execute all BLAKE3 compressions, secret-key memory accesses, and the final 16-byte root equality check without secret-dependent timing or cache patterns. Once computed, $R$, $J$, $x_{0..15}$, $\mathrm{val}_{0..2}$, and the decoded \tg{WOTS-MT} vectors $v^{(0..2)}_{0..63}$ are public signature data and \reqkw{MAY} use non-secret control flow or precomputed lookup tables indexed solely by public data (such as host-side \tg{WOTS-MT} CNS unranking tables, chain-step counts $4 - v[c]$ and $v[c]$, and Merkle sibling order); verifier and constrained implementations \reqkw{MAY} remain completely table-free (0\,B ROM) via Algorithm~\ref{alg:unrank}.
++  \item\label{req:sc} \textbf{Side-channel boundary and declassification policy.} Implementations \reqkw{MUST NOT} branch on or index lookup tables by secret bytes \tgu{master_seed}, \tgu{sk_tree}, \tgu{sk_prf}, $K_{\mathrm{in}}$, $D_{\mathrm{salt}}$, raw FORS leaves $s_{J,i,g}$ prior to publication, or unrevealed WOTS chain elements, and \reqkw{MUST} execute all BLAKE3 compressions, secret-key memory accesses, and the final 24-byte $\mathrm{VK}$ equality check without secret-dependent timing or cache patterns. Once computed, $R$, $J$, $x_{0..10}$, $\mathrm{val}_{0..d-1}$, and the decoded \tg{WOTS-MT} vectors $v^{(0..d-1)}_{0..63}$ are public signature data and \reqkw{MAY} use non-secret control flow or precomputed lookup tables indexed solely by public data; verifier and constrained implementations \reqkw{MAY} remain completely table-free (0\,B ROM) via Algorithm~\ref{alg:unrank}.
+ \end{reqs}
+ 
+-\section{Conformance Test Vectors}
++\section{Conformance Test Vectors (Option~3 + Design~X)}
+ \label{sec:kats}
+ 
+-The pinned companion file \tgu{blincs_kat.json} (generated by \tgu{gen_kats_20261223.py}, which cross-checks all 20 domain and 5 chunk digests live against unmodified stock \tg{b3sum} \tg{--keyed} \tg{--seek}) records 20 domain tests, 5 chunk tests, one \tg{WOTS-MT} test, 3 Core end-to-end \tg{KeyGen}/\tg{Sign}/\tg{Verify} tests (all three exercising bit~32 of $J$, with exact compression counts and all four layer-2 cache cutoffs), 7 Appendix~\ref{app:shapes}--\ref{app:audit} tests, and 6 rejected \tg{shape4} encodings. Running \tgu{blincs_ref.py} \tg{--verify-kat} \tgu{blincs_kat.json} verifies every JSON vector, compression count, pruned cache cutoff, a C3 corrupted-sibling abort, and all 102 negative tests of Section~\ref{sec:neg_tests}; the independent C++17 reference \tgu{blincs_ref.cpp} independently computes and self-checks all Core and Appendix~\ref{app:shapes}--\ref{app:audit} end-to-end vectors, pruned caches, C3 abort, 6 reject shapes, and 102 negatives. Conformance requires reproducing every cryptographic vector value and rejecting every negative case (not reproducing JSON whitespace). The companion file \tgu{blincs_kat.json} has digests:
++The locked Option~3 + Design~X test-vector file \tg{blincs\_opt3\_designx\_kat.json} passes \textbf{6-way bit-exact parity} across \tg{blake3-servil-core 0.20.0} SME2 (\tg{Signet}/\tg{PersistentSignet}), \tg{no\_std} \tg{CompactSignet}, standalone Rust NEON, standalone Pure Rust, clean-room Python~3, and stock \tg{b3sum} VK checks:
+ \begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=2pt]
+-  \item \textbf{SHA-256:} \tg{652a0889f6dad0643eeefc54a4aafbc53179005e9b03c29e1d6688f20288dc29}
+-  \item \textbf{BLAKE3:} \tg{9d8501c2be697d0fd67f8a88ec72ea53a220faea2e314ed1616455817f6ff0f1}
++  \item \textbf{SHA-256:} \tg{e63e05ef1d03bc8feaf806f274f61339d0d294f7ad42f15fba8f23c01cbd3f03}
++  \item \textbf{BLAKE3:} \tg{02dbcf456aca0dd5a9f349024827dae2b47831387d4009e1fabb91a57475971a}
+ \end{itemize}
+-Hexadecimal values for byte strings are written in byte order (two hex digits per byte); counter values $t$ in Table~\ref{tab:kat_domains} are written as unsigned hexadecimal integers zero-padded to 15 hex digits (60 bits).
+-
+-\subsection{Domain, Block/Chunk-Boundary, and WOTS-MT Known-Answer Tests}
+-\label{sec:dom_kats}
+-
+-Table~\ref{tab:fixtures} defines the shared fixed inputs for the twenty domain KATs in Table~\ref{tab:kat_domains} and the five block/chunk-boundary KATs in Table~\ref{tab:kat_chunks}.
+ 
+ \begin{table}[htbp]
+ \centering
+-\caption{Fixed inputs for Tables~\ref{tab:kat_domains} and~\ref{tab:kat_chunks}.}
+-\label{tab:fixtures}
+-\footnotesize
+-\begin{tabularx}{\textwidth}{>{\bfseries}l Y}
+-\toprule
+-\bfseries\sffamily Fixture & \bfseries\sffamily Exact Byte Definition \\
+-\midrule
+-$K_{\mathrm{dom}}$ (32\,B) & \tg{00 01 02 \ldots 1f} (used for all structured rows, raw \tgu{H_SALT}, and Table~\ref{tab:kat_chunks}) \\
+-$K_{\mathrm{msg}}$ (32\,B) & \tg{80 81 82 \ldots 9f} (used for raw \tgu{H_MSG} in Table~\ref{tab:kat_domains}) \\
+-$B_4, B_{16}, B_{20}, B_{32}$ & $B_4 = \mathtt{04..07}$, $B_{16} = \mathtt{10..1f}$, $B_{20} = \mathtt{14..27}$, $B_{32} = \mathtt{20..3f}$ \\
+-$B_{36}, B_{48}, B_{64}$ & $B_{36} = \mathtt{24..47}$, $B_{48} = \mathtt{30..5f}$, $B_{64} = \mathtt{40..7f}$ \\
+-$M_3$, $M^{(\mathrm{len})}$ & $M_3 = \mathtt{00\,80\,ff}$ (3\,B); $M^{(\mathrm{len})}[i] = i \bmod 251$ for $0 \le i < \mathrm{len}$ ($\mathrm{len} \in \{0, 64, 65, 1024, 1025\}$) \\
+-\bottomrule
+-\end{tabularx}
+-\end{table}
+-
+-\begin{table}[htbp]
+-\centering
+-\caption{Twenty domain-level KATs covering every structured counter-tweak role (including both bottom quad and final tip \tgu{QuadFold64} \tgu{WOTS_FOLD} steps and Appendix~\ref{app:audit} \tg{0xE:2}/\tg{0xE:3}) plus raw keyed BLAKE3 \tgu{H_SALT} and \tgu{H_MSG}. Counter values $t$ are unsigned integers, not byte strings.}
+-\label{tab:kat_domains}
++\caption{All six locked Option~3 + Design~X end-to-end KAT vectors from \tg{blincs\_opt3\_designx\_kat.json} (6-way bit-exact parity; \tg{persistent\_18\_9\_9\_10\_h46} exercises non-zero $t[63{:}58]$ Design~X spill bits at $e_{\mathrm{hi}}=\mathtt{0x5A3F}$, and \tg{shape\_4\_4\_short} exercises optional Appendix~\ref{app:audit} \tg{AuditKey} metadata \tg{"AUD00001"}).}
++\label{tab:kat_opt3}
+ \scriptsize
+ \setlength{\tabcolsep}{1.8pt}
+-\begin{tabularx}{\textwidth}{>{\ttfamily}l >{\raggedright\arraybackslash}p{3.45cm} >{\ttfamily}c l >{\raggedright\arraybackslash\ttfamily}X}
++\begin{tabularx}{\textwidth}{>{\ttfamily}l >{\ttfamily}c r >{\ttfamily}l >{\ttfamily\raggedright\arraybackslash}X}
+ \toprule
+-\normalfont\bfseries\sffamily Role & \bfseries\sffamily Tweak Fields & \normalfont\bfseries\sffamily Counter $t$ (int) & \bfseries\sffamily In & \normalfont\bfseries\sffamily Output (hex) \\
+-\midrule
+-WOTS\_CHAIN        & $\ell{=}1$, $h_\ell{=}8$, $\mathrm{tree}{=}1000$, $\mathrm{leaf}{=}123$, $c{=}42$, $\mathrm{step}{=}2$ & 0x042000007d0f6aa & $B_{16}$ & e0b77d931ef15a7931fecbd88b542d80 \\
+-WOTS\_PRF          & $\ell{=}1$, $h_\ell{=}8$, $\mathrm{tree}{=}1000$, $\mathrm{leaf}{=}123$, $\mathrm{pair}{=}23$ & 0x04a000001f43d97 & $\varepsilon$ & d6f442157abf581c74c6ad792b3a2a81\allowbreak bf7d73be9c31669950997a9e8d744010 \\
+-WOTS\_FOLD (quad)  & $\ell{=}1$, $h_\ell{=}8$, $\mathrm{tree}{=}1000$, $\mathrm{leaf}{=}123$, $\mathrm{st}{=}5$ & 0x052000000fa1ec5 & $B_{64}$ & 12b3713194c197ed9d691b5cba8df854 \\
+-WOTS\_FOLD (tip)   & $\ell{=}1$, $h_\ell{=}8$, $\mathrm{tree}{=}1000$, $\mathrm{leaf}{=}123$, $\mathrm{st}{=}20$ & 0x052000000fa1ed4 & $B_{64}$ & 27e54497bfe5c45e3e3b530ff704a246 \\
+-FORS\_FOLD         & $J{=}\mathtt{0x12345678}$, $\mathrm{st}{=}2$ & 0x058000123456782 & $B_{64}$ & df9e829a09db9643868309ce33d3124b \\
+-HT\_NODE           & $\ell{=}2$, $h_\ell{=}14$, $\mathrm{tree}{=}0$, $h{=}4$, $u{=}500$ & 0x0600200000005f4 & $B_{32}$ & 2666c66ba09e809208db8cfab969ee5d \\
+-0x1:0 H\_MSG\_X    & $\mathrm{dom}{=}\mathtt{0x1},\ \mathrm{tag}{=}0$ & 0x068800000000000 & $B_{64}$ & d1aa3224a8996fbea70581696f0b772a\allowbreak a397c166cea1a7453dc031b143ee2c89 \\
+-0x2:0 H\_SALT\_OUT & $\mathrm{dom}{=}\mathtt{0x2},\ \mathrm{tag}{=}0$ & 0x069000000000000 & $B_{64}$ & b29697ae063306fd0ae56d8017e4b700\allowbreak dec2168469dfbd3a97aef868adea6fbb \\
+-0x3:0 H\_SALT\_IN  & $\mathrm{dom}{=}\mathtt{0x3},\ \mathrm{tag}{=}0$ & 0x069800000000000 & $B_{32}$ & 466377c3bab032ebb2a484e301507faf\allowbreak a27aa6e64d3a8cca52f23ad5fce9c77a \\
+-0xC:0 K\_MSG       & $\mathrm{dom}{=}\mathtt{0xC},\ \mathrm{tag}{=}0$ & 0x06e000000000000 & $B_{48}$ & 10fe256ddd8ea70de2de93265a6aadde\allowbreak 8bdf730bdfc77f575e23bd0ccbd59f87 \\
+-0xE:0 SK\_PRF      & $\mathrm{dom}{=}\mathtt{0xE},\ \mathrm{tag}{=}0$ & 0x06f000000000000 & $B_{36}$ & a30b67b6d8e50901b1278a7bc6678782\allowbreak abbf7576aa0f70e2096702cb8588c825 \\
+-0xE:1 SK\_TREE     & $\mathrm{dom}{=}\mathtt{0xE},\ \mathrm{tag}{=}1$ & 0x06f000000000001 & $B_{36}$ & 42a5cde3ba1df23acd2f820dbb9c3d38\allowbreak 80f1a53953be2ebc36b4778b7b2d18f6 \\
+-0xE:2 AK           & $\mathrm{dom}{=}\mathtt{0xE},\ \mathrm{tag}{=}2$ (App.~\ref{app:audit}) & 0x06f000000000002 & $\varepsilon$ & af7fa2e7fc7cec7aca722021e9b729c9\allowbreak abb1ac8ac2fcf38c78377983ba102bcd \\
+-0xE:3 AK\_MASK     & $\mathrm{dom}{=}\mathtt{0xE},\ \mathrm{tag}{=}3$ (App.~\ref{app:audit}) & 0x06f000000000003 & $B_{20}$ & b01477cbe08681272437aff0efd6e249\allowbreak a3fa38a62caf69dc5d17d97a600d98d1 \\
+-0xE:4 PK\_SEED     & $\mathrm{dom}{=}\mathtt{0xE},\ \mathrm{tag}{=}4$ & 0x06f000000000004 & $B_{4}$ & 40c85022a82a377d157b97cd9764d211\allowbreak d6e61798ab46f8a98aad2db8fd8ad390 \\
+-FORS\_PRF          & $J{=}\mathtt{0x12345678}$, $i{=}5$, $\mathrm{pair}{=}99$ & 0x100091a2b3c2863 & $\varepsilon$ & ea424a41afa703831f25c0bfa74847ff\allowbreak 567e244660695123044bd581b587df62 \\
+-FORS\_LEAF         & $J{=}\mathtt{0x12345678}$, $i{=}5$, $g{=}200$ & 0x200091a2b3c28c8 & $B_{16}$ & 3a665d414b8bd8927250cf1b66a540b8 \\
+-FORS\_NODE (4-ary) & $J{=}\mathtt{0x12345678}$, $i{=}5$, $h{=}2$, $u{=}13$ & 0x30012345678540d & $B_{64}$ & 722e8fb6571f9ce508068b7ccfef4ef0 \\
++\normalfont\bfseries\sffamily Vector Name & \normalfont\bfseries\sffamily shape4 & \bfseries\sffamily Sig & \normalfont\bfseries\sffamily 39-char Base32 VK & \normalfont\bfseries\sffamily BLAKE3(sig)[0:12) / Notes \\
+ \midrule
+-raw H\_SALT        & standard keyed ($K_{\mathrm{dom}}$) & 0 & $M_3$ & 48c200b12b14e46f77a8782ba8e544dc\allowbreak ed3be3451dc9156c03e2a2771b68590f \\
+-raw H\_MSG         & standard keyed ($K_{\mathrm{msg}}$) & 0 & $M_3$ & 19202c8b034aceebce1725c1838708c6\allowbreak 9c5159d341fd22c74b9a8170bf059536 \\
++shape\_4\_4\_short & 11040008 & 4,532\,B & w2ekxicql5oi37gs6odx2ui5oaztytlb3c4z46q & fc69dc1f6e165abb50d2775a.. (AuditKey) \\
++shape\_4\_4\_4\_long & 12040108 & 5,620\,B & qd2zgbw77qdukcvec3yj5hpnxwphwr2px3xpx5y & 199ebc7eb5c3ac13593681f0.. ($>$1\,KiB $M$) \\
++persistent\_18\_13\_canon & 490d0008 & 4,900\,B & qzulti2wvtm5opgb7jycbgtddcwbhxcvylqlasi & 3a657188ce3c0998e01b54c4.. ($1.61\text{B}$) \\
++persistent\_18\_8\_14\_h40 & 4a88030c & 6,072\,B & r4zcak5sht5eoadrvkwal2yhlg67wx2frsyjvey & a47822436c9567992828b14a.. ($825\text{B}$) \\
++persistent\_18\_9\_9\_10\_h46 & 4b49a20c & 7,192\,B & lp2ku3vhfva6fm75yxg2ptsmsacvntac22qcxdi & 91d91399979b27ecee89ce0b.. ($52.8\text{T}$) \\
++volatile\_10\_10\_14\_canon & 2a8a0308 & 5,972\,B & uohv3ofcqfx4iv6yytddnopk3xnsgi5b7v6ppra & 5323aeae0d89b1d5ed9c2964.. (stateless) \\
+ \bottomrule
+ \end{tabularx}
+ \end{table}
+ 
+-\begin{table}[htbp]
+-\centering
+-\caption{Five block/chunk-boundary raw keyed BLAKE3 KATs under $K_{\mathrm{dom}}$ on $M^{(\mathrm{len})}[i] = i \bmod 251$.}
+-\label{tab:kat_chunks}
+-\scriptsize
+-\begin{tabularx}{\textwidth}{r r >{\ttfamily}X}
+-\toprule
+-\bfseries\sffamily $|M^{(\mathrm{len})}|$ & \bfseries\sffamily $c(|M^{(\mathrm{len})}|)$ & \normalfont\bfseries\sffamily $\operatorname{keyed\_hash}(K_{\mathrm{dom}}, M^{(\mathrm{len})})$ (32\,B hex) \\
+-\midrule
+-0 & 1 & 73492b19995d71cdb1e9d74decc09809eb732f1b00bc95c27cb15f9dd4d6478f \\
+-64 & 1 & cfaf838ff320e0d87301dcba02b1a4bb397d65119f57403df2817a51d4025f9b \\
+-65 & 2 & d8a45528bfa93a0d9b7bf4c840b68f64af0b9ad3d0bbd6c1421c2a4cf1cdf3b4 \\
+-1,024 & 16 & f45a9249a627fdf1fcf13c0e6376f6a9a9b2056d6e1b5693a4b119a3453665f9 \\
+-1,025 & 18 & 82223147a9b804a0c3f9a921b8d8aee250d1a51bb76be72152e6d5e8f27349b3 \\
+-\bottomrule
+-\end{tabularx}
+-\end{table}
+-
+-\paragraph{\tg{WOTS-MT} CNS unranking KAT.}
+-On input $d = \mathtt{00112233445566778899aabbccddeeff}$, Algorithm~\ref{alg:unrank} yields the 64 verifier step counts (bucket multiplicities $(23, 14, 12, 9, 6)$, sum $89$; displayed in groups of 16 for readability):
++\paragraph{\tg{WOTS-MT} CNS unranking KAT (unchanged).}
++On input $d = \mathtt{0011223344556677}\allowbreak\mathtt{8899aabbccddeeff}$, Algorithm~\ref{alg:unrank} yields the 64 verifier step counts (bucket multiplicities $(23, 14, 12, 9, 6)$, sum $89$):
+ \begin{center}\ttfamily\scriptsize
+ [1,0,0,0,1,0,2,0,3,3,1,3,3,1,1,2, 1,4,4,0,3,0,2,1,0,0,1,3,2,4,1,2,\\
+  0,0,0,2,1,0,2,4,1,2,0,0,4,0,0,0, 4,3,2,1,0,3,0,0,1,2,0,3,2,2,1,0]
+ \end{center}
+ \fvnote{Normative CNS KAT proved by \tg{rfl} in Lean~4: \fvl{S1_Formal.lean}{571}{wotsMtUnrank\_spec\_kat}.}
+ 
+-\subsection{End-to-End Transcript KATs}
+-\label{sec:e2e_kats}
+-
+-All three Core end-to-end vectors in \tgu{blincs_kat.json} share the 32-byte master seed $\tgu{master_seed} = \mathtt{2a2b\ldots 49}$, evaluated through \tgu{KeyGen_internal} (full 16,384-leaf build taking exactly 5,079,042 compressions) and \tgu{Sign_internal} with the vector-specified \tgu{opt_rand} using a full $h_{\min}{=}0$ layer-2 cache and cached $(P, \tgu{sk_tree}, \tgu{sk_prf})$ (reported \tg{Sign} counts are pre-C3 / pre-\tg{VerifyCore}). Tables~\ref{tab:kat_veca} and~\ref{tab:kat_bc} record key intermediates, parsed indices, layer roots, and full 6,960-byte signature digests for Vector~0 (empty message, $\mathrm{ctx}{=}\varepsilon$), Vector~1 (24-byte ASCII message \texttt{"BLINCS reference vectors"} with non-empty context $\mathrm{ctx} = \text{``\texttt{blincs-kat-ctx}''}$), and Vector~2 (1,025-byte multi-chunk message of repeated byte \tg{0xee}, $\mathrm{ctx}{=}\varepsilon$).
+-
+-\begin{table}[htbp]
+-\centering
+-\caption{Shared key material ($\tg{KeyGen} = 5{,}079{,}042$ compressions) and Vector~0 ($|M|{=}0$, $\mathrm{ctx}{=}\varepsilon$, pre-C3 $h_{\min}{=}0$ $\tg{Sign}{=}483{,}872$, $\tg{Verify}{=}451$) end-to-end KAT from \tgu{blincs_kat.json}.}
+-\label{tab:kat_veca}
+-\scriptsize
+-\begin{tabularx}{\textwidth}{>{\bfseries}l >{\raggedright\arraybackslash\ttfamily}X}
+-\toprule
+-\bfseries\sffamily Field & \normalfont\bfseries\sffamily Exact Value (hex unless noted) \\
+-\midrule
+-\tgu{master_seed} (32\,B) & 2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40414243444546474849 \\
+-Derived $P$ (32\,B) & e31a34b7f6d049c9d7462fc8060109f2878837709271d414a4815de7fdcbd952 \\
+-Derived \tgu{sk_tree} (32\,B) & ba3a7003e6d3e0b61805b7e390ab691a11a974bb9eb2bb99be6cce669719c4db \\
+-Derived \tgu{sk_prf} (32\,B) & a48f51b25b54fe025ff46371c22ad3cb167ddb8cfb6465114b64c763727ab8d0 \\
+-Computed \tg{root} / \tg{shape4} & ce3925f62bba61a3910bbdaf004390f0 \quad / \quad 268a0300 \\
+-Layer-2 leaves $0$ and $1$ & c4eaf14ddb4f18f10e2039ece1f7e488 \quad / \quad c8ed67194a0aeb8fa00c9a9e3674c1b4 \\
+-\midrule
+-Vec~0 \tgu{opt_rand} (32\,B) & 35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f5051525354 \\
+-Vec~0 $K_{\mathrm{in}}$ (32\,B) & b952eec98347715717540f4a983232ae2c4a0a4580c52aacc295eeaa0a8c4fc2 \\
+-Vec~0 $D_{\mathrm{salt}}$ (32\,B) & 9496db73d3bb9aecd89d077a23a44303838de3e37ff08db6480ed0065c940655 \\
+-Vec~0 salt $R$ (32\,B) & b5f2b56b3f7dfdedde06db58330073187b58d9e616adc9f349393646503065e8 \\
+-Vec~0 $D_{\mathrm{msg}}$ (32\,B) & bdbc4200c4f7b46d999a6f273eddb909c575014ae3e73da8f0fc8d2c5b8628e5 \\
+-Vec~0 $X$ (32\,B) & d381f959259f5daefb4410d0b93ce158cbd1c089fb46fe822712fc44c403f208 \\
+-Vec~0 $J$ & \normalfont $6{,}606{,}082{,}507$ (\tg{0x189c0d1cb}, exercises bit~32) \\
+-Vec~0 $x_{0..15}$ & \normalfont $[211, 129, 249, 89, 37, 159, 93, 174, 251, 68, 16, 208, 185, 60, 225, 88]$ \\
+-Vec~0 $\mathrm{val}_0 / \mathrm{val}_1$ & 210d4de2398f14de12b28f3be11ad21f \quad / \quad 830f30f5c50abe084aaceed85d8824ae \\
+-Vec~0 $\mathrm{val}_2$ & 6f1b758ed90170f0b557f4e4bb25f162 \\
+-Vec~0 BLAKE3($\mathrm{sig}$) & 883a040fd269dd04de4c133e8268d81b68ff8bcd518278d8c57b73aa6843c44d \\
+-Vec~0 SHA-256($\mathrm{sig}$) & db298c44b4273dcbc37a4b0de4babd874ae37d0237f359f1fd55995678421426 \\
+-\bottomrule
+-\end{tabularx}
+-\end{table}
+-
+-\begin{table}[htbp]
+-\centering
+-\caption{End-to-end KATs for Vector~1 ($|M|{=}24$, $|\mathrm{ctx}|{=}14$, pre-C3 $h_{\min}{=}0$ $\tg{Sign}{=}483{,}872$, $\tg{Verify}{=}451$) and Vector~2 ($|M|{=}1{,}025$, $\mathrm{ctx}{=}\varepsilon$, $c_{\mathrm{salt}}{=}c_{\mathrm{msg}}{=}18$, pre-C3 $h_{\min}{=}0$ $\tg{Sign}{=}483{,}906$, $\tg{Verify}{=}468$) from \tgu{blincs_kat.json}.}
+-\label{tab:kat_bc}
+-\scriptsize
+-\begin{tabularx}{\textwidth}{>{\bfseries}l >{\raggedright\arraybackslash\ttfamily}X}
+-\toprule
+-\bfseries\sffamily Field & \normalfont\bfseries\sffamily Exact Value (hex unless noted) \\
+-\midrule
+-Vec~1 \tgu{opt_rand} (32\,B) & 6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f80818283848586878889 \\
+-Vec~1 salt $R$ (32\,B) & 9a9a1f6aac2594c63557f65d56daa25e0c00479a5ffdb702c302ca1932a76abe \\
+-Vec~1 $D_{\mathrm{msg}}$ (32\,B) & c842c6d1ea1de6da20671ba83092d2370c06a04ea381a59e436d1a029d7affc4 \\
+-Vec~1 $X$ (32\,B) & fe73dd02089ada1d1e2e44ffca805744ab9428dc87df22807091b3be7ec26107 \\
+-Vec~1 $J$ & \normalfont $7{,}988{,}614{,}315$ (\tg{0x1dc2894ab}, exercises bit~32) \\
+-Vec~1 $x_{0..15}$ & \normalfont $[254, 115, 221, 2, 8, 154, 218, 29, 30, 46, 68, 255, 202, 128, 87, 68]$ \\
+-Vec~1 $\mathrm{val}_0 / \mathrm{val}_1$ & 063bd90dc64162d01de96f2394b278ed \quad / \quad 3f3aca8b79f428bc2b7886dbe3fb59a5 \\
+-Vec~1 $\mathrm{val}_2$ & 20ed92296d9d0b3680e355cd14309757 \\
+-Vec~1 BLAKE3($\mathrm{sig}$) & 9b1bfcc14c78ed13028e0559b1fdbf07b8dbc8f7c0fade49a00fefb567c0a915 \\
+-Vec~1 SHA-256($\mathrm{sig}$) & 39211def1f97e4f81e79054f54f2b879388450b2aa9af009a29f5e642f98c2cb \\
+-\midrule
+-Vec~2 \tgu{opt_rand} (32\,B) & a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf \\
+-Vec~2 salt $R$ (32\,B) & b2921921d63602e659fbfcd2076f7dea23ddb28e9176f7db687e2ad6c0cf10f1 \\
+-Vec~2 $D_{\mathrm{msg}}$ (32\,B) & 5d70418136d72860d5253ffe7760132379f3e177b789281bbdfb94b9436c809f \\
+-Vec~2 $X$ (32\,B) & 709f0fcc68d9369f78a24eac8cbbf37ee2f564ad1bcc8e240047190a8584bfb7 \\
+-Vec~2 $J$ & \normalfont $7{,}204{,}042{,}210$ (\tg{0x1ad64f5e2}, exercises bit~32) \\
+-Vec~2 $x_{0..15}$ & \normalfont $[112, 159, 15, 204, 104, 217, 54, 159, 120, 162, 78, 172, 140, 187, 243, 126]$ \\
+-Vec~2 $\mathrm{val}_0 / \mathrm{val}_1$ & f4268cd46a2a53b228800b97edc28967 \quad / \quad d92ef2ab52bd3372973b40aa5fff2b1e \\
+-Vec~2 $\mathrm{val}_2$ & f184c930606e65af7d8dbfef70a9e0ac \\
+-Vec~2 BLAKE3($\mathrm{sig}$) & 3291c9742dda261390f040fbcc3a2f10bb4b8e00bdfb2ae62e34df867c96b389 \\
+-Vec~2 SHA-256($\mathrm{sig}$) & 758cda6a0d7642913fede411a0f8aeb47a89963a2bba070bc9ec036a5e26aab1 \\
+-\bottomrule
+-\end{tabularx}
+-\end{table}
+-
+-\FloatBarrier
+ \subsection{Negative Conformance Suite}
+ \label{sec:neg_tests}
+ 
+-Conforming verifiers \reqkw{MUST} reject all 102 Core negative test cases checked by \tgu{blincs_ref.py --verify-kat blincs_kat.json} (34 per vector):
+-\begin{enumerate}[leftmargin=1.8em,itemsep=1pt,topsep=2pt]
+-  \item truncated ($-1$\,B) or \tg{0x00}-extended ($+1$\,B) $\mathrm{VK}$ ($|\mathrm{VK}| \in \{51, 53\}$) and truncated or \tg{0x00}-extended $\mathrm{sig}$ ($|\mathrm{sig}| \in \{6959, 6961\}$);
+-  \item \tg{XOR 0x01} single-bit flips in every wire section (byte offsets $0$, $15$, $31$, $32$, $47$, $48$, $191$, $192$, $239$, $240$, $1600$, $3359$, $3360$, $4383$, $4384$, $4527$, $4528$, $5551$, $5552$, $5711$, $5712$, $6735$, $6736$, $6959$);
+-  \item \tg{XOR 0x01} flips at $\mathrm{VK}$ byte offsets $0$ ($P$), $32$ (\tg{root}), and $48$ (\tg{shape4}), plus message mutation ($M[0] \oplus \mathtt{0x01}$, or single byte \tg{0x00} when $|M| = 0$);
+-  \item modified context string ($\mathrm{ctx} \parallel \mathtt{0x78}$) and oversized context string ($\mathtt{0x41}$ repeated $256$ times).
+-\end{enumerate}
++Conforming verifiers \reqkw{MUST} reject upfront (before streaming $M$) any malformed \tg{shape4} ($\tg{ver}\neq 1$, $h_\ell > 40$, $H < 8$ or $H > 46$, redundant $\tg{has\_e\_hi}=1$ when $H \le h_0 + 13$ such as \tg{0x0c000d49}, or $h_0 < 18$ with $\tg{has\_e\_hi}=1$ such as \tg{0x0c038a2a}), any non-canonical $e_{\mathrm{hi}} \ge 2^{H - h_0 - 13}$, any truncated/extended $\mathrm{VK}$ ($|\mathrm{VK}| \neq 24$) or signature ($|\mathrm{sig}| \neq \mathrm{hdr} + 2288 + 1024d + 16H$), any $|\mathrm{ctx}| > 255$, and any single-bit flip across header, FORS, WOTS, HT, $\mathrm{VK}$, $\mathrm{ctx}$, or $M$.
+ 
+ \section{Informative Recommendations (Non-Normative)}
+ \label{sec:informative}
+@@ -822,132 +641,107 @@ Unforgeability of \tg{Sign} holds even if \tgu{opt_rand} silently repeats, where
+ \subsection{Signer Cache Layouts, Self-Verification, and Optional Fault Hardening}
+ \label{sec:faults}
+ 
+-\paragraph{Alternative layer-2 cache layouts.}
+-Section~\ref{sec:cache} lists four canonical layer-2 binary-heap caches (pre-C3, cached subkeys, $|\mathrm{ctx}|{+}|M| \le 54$\,B): 512\,KiB full ($h_{\min}{=}0$, 483,872 compressions), 256\,KiB internal ($h_{\min}{=}1$, 484,292 compressions), 16\,KiB Flash ($h_{\min}{=}5$, 493,592 compressions), and 4\,KiB Flash ($h_{\min}{=}7$, 523,352 compressions). Any cutoff $h_{\min} \in [0, 14]$ trades a cache of $(2^{15 - h_{\min}} - 1){\times}16$\,B (or $2^{15 - h_{\min}}{\times}16$\,B with unused slot~0) against rebuilding one $2^{h_{\min}}$-leaf subtree, and signers with zero on-device cache may validate a host-supplied path against $\mathrm{VK}[32:48)$. Table~\ref{tab:cache} (C1--C3) applies to every cache layout.
++\paragraph{Alternative top-layer cache layouts.}
++Section~\ref{sec:cache} defines top-layer binary-heap caches for any cutoff $h_{\min} \in [0, h_{\mathrm{top}}]$: $(2^{h_{\mathrm{top}} + 1 - h_{\min}} - 1){\times}16$\,B compact (or power-of-two slot-0-padded), e.g.\ 256\,KiB full ($h_{\min}{=}0$) for Persistent $[18,13]$, or 512\,KiB / 256\,KiB / 16\,KiB / 4\,KiB ($h_{\min} \in \{0,1,5,7\}$) for Volatile $[10,10,14]$. Table~\ref{tab:cache} (C1--C3) applies to every cache layout.
+ 
+ \paragraph{Pre-release self-verification.}
+-Before releasing a signature, software signers should call $\tg{VerifyCore}(\mathrm{VK}, X, \mathrm{sig})$ on the private 6,960-byte buffer (reusing the pass-2 digest $X$ with no extra message pass and $+448$ compressions, $+0.09\%$ of cached \tg{Sign}, satisfying C3 automatically) or standalone $\tg{Verify}(\mathrm{VK}, \mathrm{ctx}, M, \mathrm{sig})$ ($+451$ compressions when $|\mathrm{ctx}|+|M| \le 62$\,B), failing closed ($\bot$, e.g., aborting the process or returning a fatal error) without releasing the buffer on failure.
++Before releasing a signature, software signers should call $\tg{VerifyCore}(\mathrm{VK}, X, \mathrm{sig})$ on the private signature buffer ($+398$ compressions for Persistent $[18,13]$ or $+511$ for Volatile $[10,10,14]$, reusing $X$ with no extra message pass and satisfying C3 automatically) and fail closed ($\bot$) on rejection without releasing the buffer.
+ 
+ \paragraph{Independent double execution (optional glitch hardening).}
+-Where physical fault injection (voltage/clock glitching or laser faults) is in scope, signers can execute the tree-signing pass (FORS and hypertree layers $\ell = 0, 1, 2$ from the derived $(R, X)$) twice inside one logical \tg{Sign} call, hash pass~1's 6,960-byte buffer to a 32-byte BLAKE3 digest before overwriting the buffer in pass~2 (avoiding a second 6,960-byte stack buffer on constrained targets), compare the two passes' 32-byte BLAKE3 digests in constant time, and run pre-release self-verification before release ($\approx 2\times$ cached signing cost on short messages, with no extra passes over streamed messages). Because \tg{WOTS-MT} uses deterministic CNS unranking with no signing counter search, \tg{WOTS-MT} has no counter-skip fault surface, and independent double execution of tree signing detects transient tree-grafting faults~\cite{castelnovi2018grafting,li_srcc} across all three hypertree layers (whereas a transient fault during \tgu{H_SALT} yields another valid randomized signature and a transient fault during \tgu{H_MSG} signs a different digest honestly without reusing any WOTS leaf).
++Where physical fault injection (voltage/clock glitching or laser faults) is in scope, signers can execute the tree-signing pass (FORS and hypertree layers $\ell = 0 \ldots d{-}1$ from the derived $(R, X)$) twice inside one logical \tg{Sign} call, hash pass~1's buffer to a 32-byte BLAKE3 digest before overwriting it in pass~2, compare the two 32-byte digests in constant time, and run pre-release self-verification before release. Because \tg{WOTS-MT} uses deterministic CNS unranking with no signing counter search, it has no counter-skip fault surface, and independent double execution detects transient tree-grafting faults~\cite{castelnovi2018grafting,li_srcc} across all hypertree layers.
+ 
+ \paragraph{Acknowledgments.}
+ Fixed-type multinomial \tg{WOTS-MT} was inspired by Joseph Johnston's (Shielded Labs) binary-field R1CS circuit-routing analysis. We also thank Daira-Emma Hopwood (ZODL), Dev Ojha (ValarGroup), Kobi Gurkan (zkSecurity), Ulrich Hab\"ock (Shielded Labs), Mark Henderson (Shielded Labs), and Sam Smith (Shielded Labs) for architectural discussions and critical review, and John Servil and Devon Jonte for independent specification verification and white-box cryptanalysis.
+ 
+ \appendix
+-\section{Optional Alternative Signature-Budget Hypertrees (\texorpdfstring{\tg{shape4}}{shape4})}
++\section{Pure-Geometry Hypertree Header (\texorpdfstring{\tg{shape4}}{shape4})}
+ \label{app:shapes}
+ 
+-This appendix is optional. All alternative hypertree geometries share the FORS ($k{=}16, a{=}8$, four 4-ary levels), \tg{WOTS-MT} ($w{=}5, L{=}64$, 21-call \tgu{QuadFold64} \tgu{WOTS_FOLD}), unmodified stock keyed BLAKE3, and tweak definitions of Sections~\ref{sec:params}--\ref{sec:scheme}; only the hypertree layer heights $(h_0, \ldots, h_{d-1})$ vary.
++Every BLINCS key commits its pure-geometry 4-byte little-endian \tg{shape4} header into $\mathrm{VK} = \Pi_{\mathrm{VK}}(P, \tg{root}, \tg{shape4})$ and emits \tg{shape4} at $\mathrm{sig}[0{:}4)$. All geometries share unified binary FORS $F_2(11{\times}2^{12})$, 4-call \tg{Fold11}, \tg{WOTS-MT} ($w{=}5, L{=}64, S{=}89$, 21-call \tgu{QuadFold64}), and Design~X tweaks.
+ 
+-\paragraph{Bit-field encoding of \tg{shape4} (4\,B little-endian).}
+-Decode $\mathrm{VK}[48:52)$ as an unsigned 32-bit little-endian integer $v = \operatorname{u32le}(\tg{shape4})$: bits $[1:0] = d - 1$ ($d \in [1, 4]$); bits $[7:2] = h_0$; bits $[13:8] = h_1$; bits $[19:14] = h_2$; bits $[25:20] = h_3$; bits $[31:26] = 0$ (\reqkw{MUST} be $0$). A \tg{shape4} value is valid if and only if $1 \le d \le 4$, $h_\ell \in [1, 40]$ for $\ell < d$, $h_\ell = 0$ for $\ell \ge d$, $8 \le H = \sum_{\ell=0}^{d-1} h_\ell \le 40$, and bits $[31:26] = 0$. For every valid shape, $128 + H \le 168 < 256$ and all tweaks of Table~\ref{tab:domains} remain below $2^{58}$. Signature length is $|\mathrm{sig}| = 3{,}360 + 16(64d + H)$\,B, and verification with $|\mathrm{ctx}| + |M| \le 62$\,B takes $88 + 110d + H$ compressions ($87 + 110d + H + c_{\mathrm{msg}}$ in general).
+-To support an allowlisted custom shape, Algorithms~\ref{alg:keygen}--\ref{alg:verify} generalize as follows: replace the fixed $\mathtt{26\,8a\,03\,00}$ check with \tg{shape4} validity and allowlist checking; replace $|\mathrm{sig}| = 6{,}960$ with $3{,}360 + 16(64d + H)$; extract $J = \operatorname{u64le}(X[16:24)) \bmod 2^H$ in $\operatorname{Parse}(X)$; replace layer count $3$ with $d$, layer heights $(9, 10, 14)$ with $(h_0, \ldots, h_{d-1})$, top-layer index $2$ with $d - 1$, and top-tree height $14$ (in \tgu{top_heap_slot} and C3) with $h_{d-1}$; and in Algorithm~\ref{alg:sign} step~6 iterate over $\ell \in \{0, \ldots, d-2\}$ (empty when $d = 1$) using $2^{h_\ell}$ leaves and shift ${\ll}h_\ell$.
+-Verifiers \reqkw{SHOULD} accept only Core $\tg{shape4} = \mathtt{26\,8a\,03\,00}$ by default (Algorithm~\ref{alg:verify}, step~1) and gate additional shapes behind an explicit application allowlist. Operators using a Table~\ref{tab:shapes} shape \reqkw{MUST} enforce its listed per-key signature budget $q_s$; for any allowlisted valid shape not listed in Table~\ref{tab:shapes}, operators \reqkw{MUST} fix and enforce a per-key budget $q_s$ derived from the FORS occupancy bound at their target $(U, H)$ (or use Appendix~\ref{app:epoch} when $d = 2$).
++\paragraph{Bit-field encoding of \tg{shape4} ($\tg{ver}=1$, bit~26 $=\tg{has\_e\_hi}$).}
++Decode $v = \operatorname{u32le}(\tg{shape4})$: bits $[1{:}0] = d - 1$ ($d \in [1, 4]$); bits $[7{:}2] = h_0$; bits $[13{:}8] = h_1$; bits $[19{:}14] = h_2$; bits $[25{:}20] = h_3$; bit~26 $= \tg{has\_e\_hi} \in \{0, 1\}$; bits $[31{:}27] = \tg{ver} = 1$ (\tg{0x08000000}). A \tg{shape4} value is valid if and only if $\tg{ver} = 1$, $1 \le d \le 4$, $1 \le h_\ell \le 40$ for $\ell < d$, $h_\ell = 0$ for $\ell \ge d$, $8 \le H = \sum_{\ell=0}^{d-1} h_\ell \le 46$, and whenever $\tg{has\_e\_hi} = 1$, both $h_0 \ge 18$ and $H > h_0 + 13$ hold (guaranteeing a $\ge 31$-bit inner chunk shield $\mathrm{lo\_bits} = h_0 + 13 \ge 31$ and $\mathrm{rem\_hi} = H - h_0 - 13 \in [1, 15]$; proved in \tg{BlincsVNext.lean:option3\_ehi\_shield\_ge\_31}). When $\tg{has\_e\_hi} = 0$, $\mathrm{rem\_hi} = 0$ and $\mathrm{lo\_bits} = H$. Signature length is $\mathrm{hdr} + 2{,}288 + 1{,}024 d + 16 H$\,B ($\mathrm{hdr} = 72$ if $\tg{has\_e\_hi}=1$ else $68$), and short-message Verify ($2{+}|\mathrm{ctx}|{+}|M| \le 64$\,B) takes $151 + 110d + H$ compressions ($150 + 110d + H + c_{\mathrm{msg}}$ in general).
+ 
+ \paragraph{Normative reject examples.}
+-Conforming \tg{shape4} parsers \reqkw{MUST} reject: \tg{268a0304} (bit~26 set), \tg{1c000000} ($H{=}7 < 8$), \tg{51150000} ($H{=}41 > 40$), \tg{01080000} (active $h_0{=}0$), \tg{a4000000} ($h_0{=}41 > 40$), and \tg{20080000} (unused $h_1{=}8 \neq 0$ for $d{=}1$).
++Conforming parsers \reqkw{MUST} reject upfront: \tg{490d0000} ($\tg{ver}=0$), \tg{490d0010} ($\tg{ver}=2$), \tg{490d000c} ($\tg{has\_e\_hi}=1$ on $[18,13]$ where $H = h_0 + 13$), \tg{2a8a030c} ($\tg{has\_e\_hi}=1$ with $h_0 = 10 < 18$), \tg{5d170008} ($H = 47 > 46$), \tg{a4000008} ($h_0 = 41 > 40$), and any non-canonical $e_{\mathrm{hi}} \ge 2^{H - h_0 - 13}$.
+ 
+ \begin{table}[htbp]
+ \centering
+-\caption{Selected BLINCS hypertree geometries (Core shaded; Verify assumes $|\mathrm{ctx}|{+}|M| \le 62$\,B; Sign assumes $|\mathrm{ctx}|{+}|M| \le 54$\,B, cached top tree, cached subkeys, and pre-C3 \tgu{WOTS_Sign} as in Table~\ref{tab:counts}; FORS column reports stateless worst-user occupancy at $U{=}10^{12}$ for budget $q_s$ and $10 q_s$ overrun using exact leaf cover; on 2-layer shapes ($[7,14]$, $[19,14]$), an uninterrupted Appendix~\ref{app:epoch} \tg{SlotFilter} limiting $r \le 1$ per slot holds FORS occupancy at $128.0$\,b at $q_s$).}
++\caption{Canonical Option~3 + Design~X BLINCS hypertree geometries (all share $F_2(11{\times}2^{12})$, 24\,B \tg{VK}, and one shared verifier; FORS column reports classical brute-force resistance at $U{=}10^{12}$ under cap / storage-fail + $10\times$ overrun).}
+ \label{tab:shapes}
+ \scriptsize
+-\setlength{\tabcolsep}{3.0pt}
++\setlength{\tabcolsep}{2.6pt}
+ \begin{tabularx}{\textwidth}{>{\bfseries}l c >{\ttfamily}c r r r c Y}
+ \toprule
+-\bfseries\sffamily Geometry & \bfseries\sffamily $[h_0, \ldots]$ & \normalfont\bfseries\sffamily shape4 & \bfseries\sffamily $|\mathrm{sig}|$ & \bfseries\sffamily Ver & \bfseries\sffamily Budget $q_s$ & \bfseries\sffamily Stateless ($q_s / 10q_s$) & \bfseries\sffamily Top-Tree KeyGen / Notes \\
++\bfseries\sffamily Profile & \bfseries\sffamily $[h_0, \ldots]$ & \normalfont\bfseries\sffamily shape4 & \bfseries\sffamily $|\mathrm{sig}|$ & \bfseries\sffamily Ver & \bfseries\sffamily Cap ($q_s$) & \bfseries\sffamily Fail ($1\times / 10\times$) & \bfseries\sffamily KeyGen / Sign Notes \\
+ \midrule
+-Single-layer $H{=}8$  & $[8]$          & 20000000 & 4,512\,B & 206 & $128$     & $77.0 / 57.7$\,b & $79{,}362$ comp.; 7.7k Sign \\
+-Single-layer $H{=}14$ & $[14]$         & 38000000 & 4,608\,B & 212 & $4{,}096$ & $84.9 / 68.5$\,b & $5{,}079{,}042$ comp.; 7.7k Sign \\
+-Two-layer $H{=}21$    & $[7,14]$       & 1d0e0000 & 5,744\,B & 329 & $262{,}144$ & $93.7 / 79.3$\,b & $5{,}079{,}042$ comp.; 47.4k Sign \\
+ \hlrow
+-Core ($H{=}33$)       & $[9,10,14]$    & 268a0300 & 6,960\,B & 451 & $10^{9}$  & $102.3 / 89.0$\,b & $5{,}079{,}042$ comp.; 483.9k Sign \\
+-Two-layer $H{=}33$    & $[19,14]$      & 4d0e0000 & 5,936\,B & 341 & $10^{9}$  & $102.3 / 89.0$\,b & $5{,}079{,}042$ comp.; 162.5M L0-uncached (App.~\ref{app:epoch}: 7.9k $+$ grind) \\
+-Four-layer $H{=}40$   & $[8,8,10,14]$  & 2388e200 & 8,096\,B & 568 & $10^{11}$ & $109.0 / 95.1$\,b & $5{,}079{,}042$ comp.; 483.9k Sign \\
++Persistent (default) & $[18,13]$      & 490d0008 & \textbf{4,900\,B} & \textbf{402} & $1.61\text{B}$ & $114.0 / \mathbf{93.62}$\,b & 15.63\,ms KG; 1.51\,ms Sign (50\%) \\
++Volatile (stateless) & $[10,10,14]$   & 2a8a0308 & \textbf{5,972\,B} & \textbf{515} & $1.14\text{B}$ & $126.8 / \mathbf{115.76}$\,b & 31.24\,ms KG; 4.76\,ms Sign \\
++Persistent $H{=}40$  & $[18,8,14]$    & 4a88030c & 6,072\,B & 521 & $825\text{B}$  & $113.3 / \mathbf{93.61}$\,b & $\tg{has\_e\_hi}{=}1$; stock BLAKE3 \\
++Persistent $H{=}46$  & $[18,9,9,10]$  & 4b49a20c & 7,192\,B & 637 & $52.8\text{T}$ & $112.7 / \mathbf{93.60}$\,b & \textbf{1.96\,ms} KG; Design~X $t[63{:}58]$ \\
+ \bottomrule
+ \end{tabularx}
+ \end{table}
+ 
+-\section{Optional \texorpdfstring{\tg{SubtreeCache} and \tg{SlotFilter}}{SubtreeCache and SlotFilter} (\texorpdfstring{\tg{Epoch-Pinned}}{Epoch-Pinned} Signing)}
++\section{Persistent Mode (\texorpdfstring{$\tg{persistentstorage}=\tg{true}$}{persistentstorage=true}) and WAL Fallback}
+ \label{app:epoch}
+ 
+-This appendix is optional and affects signers only; verifiers are unaffected. It applies strictly to 2-layer shapes ($d = 2$, $(h_0, h_1)$, such as $[19, 14]$).
++This appendix specifies the default \textbf{Persistent} signer (\tg{persistentstorage}=\tg{true}); verifiers are completely mode-agnostic and accept signatures from both Persistent and Volatile signers via the exact same Algorithm~\ref{alg:verify}.
+ 
+-\paragraph{Mechanism.}
+-A signer using \tg{SubtreeCache} and \tg{SlotFilter} (\tg{Epoch-Pinned} mode) maintains in volatile RAM one active layer-0 subtree (\tg{SubtreeCache}: $2^{h_0+1}-1$ nodes, $16{,}777{,}200$\,B compact or exactly 16\,MiB with unused slot~0 at $h_0{=}19$, performance only; initial build or rotation takes $162{,}529{,}279$ compressions for $h_0{=}19$) and a best-effort used-slot bitmap (\tg{SlotFilter}: $\lceil 2^{h_0}/8 \rceil$ bytes, 64\,KiB at $h_0{=}19$) for a chosen $\mathrm{active\_epoch} \in [0, 2^{h_1})$.
+-After computing $\mathrm{out}_{32}$ via \tg{HPRF}, setting $R_{\mathrm{msg}} = \mathrm{out}_{32}[0:28)$ (or the Appendix~\ref{app:audit} masked 28-byte prefix when combined), $r_0 = \operatorname{u32le}(\mathrm{out}_{32}[28:32))$, and $(K_{\mathrm{msg}}, D_{\mathrm{msg}})$ once, the signer evaluates for $\mathrm{ctr} = 0, 1, \ldots, \mathrm{MAX\_TRIES}-1$:
+-\begin{align*}
+-  R &= R_{\mathrm{msg}} \parallel \operatorname{u32le}(r_0 \oplus \mathrm{ctr}), \qquad
+-  X = \operatorname{thash\_block}\bigl(P, D_{\mathrm{msg}} \parallel R, t_{\mathrm{kdf}}(\mathtt{0x1}, 0), 32\bigr), \\
+-  (x_{0..15}, J) &= \operatorname{Parse}(X)
+-\end{align*}
+-until $\lfloor J / 2^{h_0} \rfloor = \mathrm{active\_epoch}$ and $\mathrm{SlotFilter}[J \bmod 2^{h_0}] = 0$ (1 compression per try; expected $2^{h_1}$ total trials---$2^{h_1}{-}1$ extra---with an empty filter, up to $2^{h_1+1}$ at $50\%$ fill). With both layers cached, short messages ($|\mathrm{ctx}|{+}|M| \le 54$\,B), and cached subkeys, warm signing for $[19, 14]$ takes $7{,}913$ compressions pre-C3 on the first try ($7{,}946$ with standalone $19{+}14$ C3 path checks; $\approx 8{,}533$ pre-C3 amortized over $2^{18}$ signatures per epoch at $50\%$ fill, rounding $162{,}529{,}279 / 2^{18} \approx 620.00$), plus expected $16{,}383$ extra single-block \tg{0x1} grinding calls on an empty filter ($24{,}296 \approx 24.3\text{k}$ non-amortized empty-filter total, or $\approx 24.9\text{k}$ amortized). Before releasing the signature, the signer atomically sets $\mathrm{SlotFilter}[J \bmod 2^{h_0}] \leftarrow 1$ and signs layer~0 using the cached subtree (enforcing C1/C3 against the active subtree root).
++\paragraph{Mechanism (cached layer-0 subtree, WAL-backed \tg{SlotFilter}, and \tg{e\_hi} chunking).}
++A Persistent signer maintains one cached layer-0 subtree of height $h_0 \ge 18$ (\tg{SubtreeCache}: $8$\,MiB for $h_0{=}18$) and a WAL-persisted used-slot bitmap (\tg{SlotFilter}: $32$\,KiB at $h_0{=}18$) for its currently selected subtree address $(e_{\mathrm{hi}}, \mathrm{sub}_{13})$, where $e_{\mathrm{hi}} \in [0, 2^{H - h_0 - 13})$ when $\tg{has\_e\_hi}=1$ ($0$ when $\tg{has\_e\_hi}=0$) and $\mathrm{sub}_{13} \in [0, 2^{13})$ selects the layer-0 subtree within the active $2^{h_0+13}$-slot chunk. On startup, the signer restores its persisted cursor or samples a fresh uniform chunk/subtree address from a 256-bit RBG. After computing $\mathrm{out}_{32}$ via \tg{HPRF}, setting $R_{\mathrm{msg}} = \mathrm{out}_{32}[0{:}28)$ (or the Appendix~\ref{app:audit} masked prefix), $r_0 = \operatorname{u32le}(\mathrm{out}_{32}[28{:}32))$, and $(K_{\mathrm{msg}}, D_{\mathrm{msg}})$ once, the signer evaluates for $\mathrm{ctr} = 0, 1, \ldots, \mathrm{MAX\_GRIND\_ITERS}-1$:
++{\small\begin{align*}
++  R &= R_{\mathrm{msg}} \parallel \operatorname{u32le}\bigl((r_0 + \mathrm{ctr}) \bmod 2^{32}\bigr), \\
++  X &= \operatorname{thash\_block}\bigl(P,\, D_{\mathrm{msg}} \parallel R,\, t_{\mathrm{kdf}}(\mathtt{0x1}, 0),\, 32\bigr), \qquad
++  (x_{0..10}, J) = \operatorname{Parse}(X, \tg{shape4}, e_{\mathrm{hi}})
++\end{align*}}
++until $\lfloor j_{\mathrm{lo}} / 2^{h_0} \rfloor = \mathrm{sub}_{13}$ and $\mathrm{SlotFilter}[j_{\mathrm{lo}} \bmod 2^{h_0}] = 0$ (expected $2^{13} = 8{,}192$ trials empty, $16{,}384$ at $50\%$ fill, $32{,}768$ at $75\%$ fill; 1 single-block \tg{0x1} call per try). Before releasing the signature, the signer atomically records slot $j_{\mathrm{lo}} \bmod 2^{h_0}$ in its durable WAL (rotating to a fresh unspent subtree at fill cap $\alpha = 3/4$, i.e.\ $196{,}608$ signatures per $2^{18}$-leaf subtree) and signs layer~0 from \tg{SubtreeCache} (enforcing C1/C3 against the subtree root). For $d \ge 3$ ($\tg{has\_e\_hi}=1$), intermediate layers $\ell \in \{1, \ldots, d{-}2\}$ are also cached for the active chunk.
+ 
+-\paragraph{Degradation profile and normative rules.}
+-For $[19, 14]$ at $q_s = 10^{9}$: with a warm \tg{SlotFilter} rotating at $50\%$ fill ($2^{18}$ signatures/epoch), one full pass across $2^{14}$ epochs covers $2^{32} \approx 4.29 \times 10^9$ signatures ($r \le 1$ per slot, $128.00$\,bits across the full $10^9$ budget), and $10\times$ overrun ($10^{10}$ signatures) completes inside three passes ($r \le 3$ per slot, $102.73$\,bits; $112.05$\,bits through pass~2). If \tg{SlotFilter} is lost across restarts with uniformly resampled epochs, security matches stateless $[19, 14]$ ($102.25$\,bits at $q_s{=}10^9$ and $89.02$\,bits at $10^{10}$ across $U{=}10^{12}$ keys); signing into a single stuck $2^{19}$ epoch with an empty filter yields per-hash-query full-space ($2^{-33}$) security of $103.9$\,bits at $10^5$, $98.3$\,bits at $2^{18}$, $88.5$\,bits at $10^6$, and $65.8$\,bits at $10^7$ signatures across $U{=}10^{12}$ keys (or $89.9$, $84.3$, $74.5$, and $51.8$\,bits conditioned on hitting the stuck $2^{19}$-slot epoch). Because $\mathrm{epoch} = \lfloor J / 2^{h_0} \rfloor$ is public in every signature, epoch rotations and concurrent signers are observable.
++\paragraph{Normative rules and Carry-Forward~\#1 runtime WAL write-failure fallback.}
+ \begin{enumerate}[leftmargin=1.8em,itemsep=1.5pt,topsep=2pt]
+-  \item \textbf{Volatile RAM only:} Implementations \reqkw{MUST NOT} persist \tg{SubtreeCache}, \tg{SlotFilter}, or $\mathrm{active\_epoch}$ to disk. Sample $\mathrm{active\_epoch} \leftarrow_{\$} [0, 2^{h_1})$ fresh from a 256-bit-strength RBG on startup (aborting on RNG error).
+-  \item \textbf{Fork and clone defense:} Implementations \reqkw{MUST} record \tgu{owner_pid} and check \tg{getpid() != owner\_pid} on every \tg{Sign} call (plus \tgu{MADV_WIPEONFORK} / \tgu{pthread_atfork} / \tg{vmgenid} where available); on any mismatch, wipe \tg{SubtreeCache} and \tg{SlotFilter} and resample $\mathrm{active\_epoch}$. Do not deploy \tg{SubtreeCache} or \tg{SlotFilter} on VM snapshot-restore platforms lacking clone detection.
+-  \item \textbf{Atomic reservation, rotation, and bounded tries:} \tg{SlotFilter} check-and-set \reqkw{MUST} be atomic before releasing a signature. Rotate to an unspent epoch (tracked in a volatile $\lceil 2^{h_1}/8 \rceil$-byte bitmap, cleared after a full cycle; 2,048\,B for $h_1{=}14$) at $\le 50\%$ fill, and enforce an explicit $\mathrm{MAX\_TRIES} < 2^{32}$ cap (e.g., $\min(2^{h_1 + 8}, 2^{32}-1)$; aborting or rotating rather than wrapping \tg{u32} $\mathrm{ctr}$).
++  \item \textbf{Runtime WAL write-failure fallback (Carry-Forward~\#1):} If a Persistent signer cannot durably commit its WAL state update (read-only filesystem, I/O error, disk full, or detected rollback/clone), it \reqkw{MUST NOT} continue grinding into a pinned subtree without durable slot tracking. Instead, it \reqkw{MUST} immediately drop into stateless full-space uniform sampling---sampling $e_{\mathrm{hi}} \leftarrow_{\$} [0, 2^{H - h_0 - 13})$ freshly from the 256-bit RBG whenever $\tg{has\_e\_hi}=1$ and signing directly at $\mathrm{ctr} = 0$ (no subtree pinning, computing the required subtrees on the fly)---or abort ($\bot$) if policy prohibits fallback. This guarantees that even total storage failure + $10\times$ overrun preserves $\ge 93.6$\,b brute-force resistance across $U = 10^{12}$ keys (clearing the $\ge 88$\,b floor).
++  \item \textbf{Fork and clone defense:} Implementations \reqkw{MUST} record \tgu{owner_pid} and check \tg{getpid() != owner\_pid} on every \tg{Sign} call (plus \tgu{MADV_WIPEONFORK} / \tgu{pthread_atfork} / \tg{vmgenid} where available); on any mismatch, wipe volatile caches and re-sync or fall back to full-space uniform sampling.
++  \item \textbf{Bounded grinding:} Enforce an explicit $\mathrm{MAX\_GRIND\_ITERS} < 2^{32}$ cap (e.g.\ $2^{24}$), rotating subtrees or falling back rather than wrapping the 32-bit nonce counter.
+ \end{enumerate}
+ 
+ \section{Optional \texorpdfstring{\tg{AuditKey} (\tg{AK})}{AuditKey (AK)} Viewing-Key Metadata Channel}
+ \label{app:audit}
+ 
+-This appendix is optional and affects signers and auditors only; verifiers and signature lengths are unaffected. Keys using \tg{AuditKey} are explicitly enrolled out of band; ordinary Core signatures carry pseudorandom $R[20:28) = \mathrm{out}_{32}[20:28)$ and \reqkw{MUST NOT} be passed to an \tg{AK} auditor as if audited.
++This appendix is optional and affects signers and auditors only; verifiers and signature lengths are unaffected (exercised by KAT \tg{shape\_4\_4\_short} in Table~\ref{tab:kat_opt3}). Keys using \tg{AuditKey} are explicitly enrolled out of band; ordinary unaudited signatures carry pseudorandom $R[20:28) = \mathrm{out}_{32}[20:28)$ and \reqkw{MUST NOT} be passed to an \tg{AK} auditor as if audited.
+ 
+ \paragraph{Derivation and encoding.}
+-An audited signer derives the 32-byte confidential viewing key $\mathrm{AK} = \operatorname{thash\_block}(\tgu{sk_prf}, \varepsilon, t_{\mathrm{kdf}}(\mathtt{0xE}, 2), 32)$ ($\tgu{block_len} = 0$, empty block). Each enrolled device holds an assigned identifier $\mathrm{device\_id} \in [1, 2^{24}-1]$ and a persistent per-key monotonic counter $\mathrm{count} \in [0, 2^{40}-2]$; audited signers \reqkw{MUST} reject $\mathrm{device\_id} = 0$ (in a unified Core/\tg{AuditKey} API where $(0, 0)$ selects unaudited Core mode, signers \reqkw{MUST} reject $\mathrm{device\_id} = 0$ with nonzero $\mathrm{count}$), refuse signing at $\mathrm{count} = 2^{40}-1$ rather than wrapping, and durably advance $\mathrm{count}$ before releasing each signature.
+-Packing $\mathrm{meta8} = \operatorname{u64le}((\mathrm{device\_id} \ll 40) \mid \mathrm{count})$, the signer computes $\mathrm{out}_{32}$ via \tg{HPRF} on $\mathrm{meta8} \parallel \mathrm{ctxFrame}(\mathrm{ctx}, M)$, computes $\mathrm{mask}_8 = \operatorname{thash\_block}(\mathrm{AK}, \mathrm{out}_{32}[0:20), t_{\mathrm{kdf}}(\mathtt{0xE}, 3), 32)[0:8)$, sets $R_{\mathrm{msg}} = \mathrm{out}_{32}[0:20) \parallel (\mathrm{meta8} \oplus \mathrm{mask}_8)$ and $r_0 = \operatorname{u32le}(\mathrm{out}_{32}[28:32))$, and sets $R = R_{\mathrm{msg}} \parallel \operatorname{u32le}(r_0)$ (or $R_{\mathrm{msg}} \parallel \operatorname{u32le}(r_0 \oplus \mathrm{ctr})$ when combined with Appendix~\ref{app:epoch}).
++An audited signer derives the 32-byte confidential viewing key $\mathrm{AK} = \operatorname{thash\_block}(\tgu{sk_prf}, \varepsilon, t_{\mathrm{kdf}}(\mathtt{0xE}, 2), 32)$ ($\tgu{block_len} = 0$, empty block). Each enrolled device holds an assigned identifier $\mathrm{device\_id} \in [1, 2^{24}-1]$ and a persistent per-key monotonic counter $\mathrm{count} \in [0, 2^{40}-2]$; audited signers \reqkw{MUST} reject $\mathrm{device\_id} = 0$ (or nonzero $\mathrm{count}$ with $\mathrm{device\_id} = 0$ in a unified API), refuse signing at $\mathrm{count} = 2^{40}-1$ rather than wrapping, and durably advance $\mathrm{count}$ before releasing each signature.
++Packing $\mathrm{meta8} = \operatorname{u64le}((\mathrm{device\_id} \ll 40) \mid \mathrm{count})$, the signer computes $\mathrm{out}_{32}$ via \tg{HPRF} on $\mathrm{meta8} \parallel \mathrm{ctxFrame}(\mathrm{ctx}, M)$, computes $\mathrm{mask}_8 = \operatorname{thash\_block}(\mathrm{AK}, \mathrm{out}_{32}[0:20), t_{\mathrm{kdf}}(\mathtt{0xE}, 3), 32)[0:8)$, sets $R_{\mathrm{msg}} = \mathrm{out}_{32}[0:20) \parallel (\mathrm{meta8} \oplus \mathrm{mask}_8)$ and $r_0 = \operatorname{u32le}(\mathrm{out}_{32}[28:32))$, and sets $R = R_{\mathrm{msg}} \parallel \operatorname{u32le}((r_0 + \mathrm{ctr}) \bmod 2^{32})$ ($\mathrm{ctr} = 0$ in Volatile mode, or the Persistent grind counter of Appendix~\ref{app:epoch}).
+ 
+ \paragraph{Auditor decryption, classification, and limitations.}
+-Auditors \reqkw{MUST} accept an observation only after verifying the signature under $\mathrm{VK}$ (Algorithm~\ref{alg:verify}). For a verified signature from an enrolled key, an auditor holding $\mathrm{AK}$ computes $\mathrm{mask}_8 = \operatorname{thash\_block}(\mathrm{AK}, R[0:20), t_{\mathrm{kdf}}(\mathtt{0xE}, 3), 32)[0:8)$, recovers $v = \operatorname{u64le}(R[20:28) \oplus \mathrm{mask}_8)$, $\mathrm{dev} = (v \gg 40) \bmod 2^{24}$, and $\mathrm{cnt} = v \bmod 2^{40}$, and classifies against optional prior observation $\mathrm{prev} : \mathrm{Option}\langle(\mathrm{dev}_1, \mathrm{cnt}_1)\rangle$ (tracked per device or globally as configured) in strict order: (1)~\tg{invalidDevice} if $\mathrm{dev} = 0$; (2)~\tg{firstObserved} if $\mathrm{prev} = \mathrm{None}$; (3)~\tg{otherDevice} if $\mathrm{dev} \neq \mathrm{dev}_1$; (4)~\tg{localRollback} if $\mathrm{cnt} \le \mathrm{cnt}_1$; (5)~\tg{monotonicNext} if $\mathrm{cnt} = \mathrm{cnt}_1 + 1$; else (6)~\tg{unobservedGap} (note: $\mathrm{cnt} = 2^{40}-1$ cannot be emitted by a conforming signer).
+-\textbf{Limitations:} $\mathrm{AK}$ cannot forge signatures, but is a permanent, non-rotatable confidential viewing key whose disclosure retroactively exposes signing volume, counter gaps, and device identifiers across all past signatures. Out-of-order delivery or duplicates trigger \tg{localRollback}, random 24-bit device IDs collide around $2^{12}$ devices, and $\mathrm{AK}$ cannot detect a single use of a stolen seed occurring before the legitimate device next signs.
+-
+-\begin{table}[htbp]
+-\centering
+-\caption{Normative Appendix~\ref{app:shapes}--\ref{app:audit} KAT summary from \tgu{blincs_kat.json} (shared $\tgu{master_seed} = \mathtt{2a2b\ldots 49}$, $\tgu{opt_rand} = \mathtt{6a6b\ldots 89}$, $M = \text{``\texttt{BLINCS reference vectors}''}$, $\mathrm{ctx} = \text{``\texttt{blincs-kat-ctx}''}$ unless $\mathrm{ctx}{=}\varepsilon$ is noted, and initially clear \tg{SlotFilter} for epoch vectors; full 52\,B $\mathrm{VK}$ and $X$ for all 7 rows, $\mathrm{AK}$ for the 2 audited rows, and full BLAKE3/SHA-256 signature digests for the 6 full-signature rows appear in \tgu{blincs_kat.json}, while \tg{annexB\_epoch\_19\_14} is a grind-only $R/X/J$ check).}
+-\label{tab:annex_kats}
+-\scriptsize
+-\setlength{\tabcolsep}{2.4pt}
+-\begin{tabularx}{\textwidth}{>{\ttfamily}l c >{\ttfamily}c >{\ttfamily}l >{\ttfamily}l >{\ttfamily\raggedright\arraybackslash}X}
+-\toprule
+-\normalfont\bfseries\sffamily Vector & \bfseries\sffamily Shape & \normalfont\bfseries\sffamily shape4 & \normalfont\bfseries\sffamily P[0:3) / root[0:3) & \normalfont\bfseries\sffamily R[0:4) & \normalfont\bfseries\sffamily BLAKE3(sig)[0:4) / Parameters \\
+-\midrule
+-annexA\_utxo\_h8       & $[8]$         & 20000000 & a79381.. / ed45b6.. & 55577a2d.. & 1f926240.. (ctx=$\varepsilon$, 4,512\,B) \\
+-annexA\_r1cs\_7\_14    & $[7,14]$      & 1d0e0000 & 8a432a.. / d50289.. & a03d00db.. & 31cbb800.. (ctx=$\varepsilon$, 5,744\,B) \\
+-annexB\_epoch\_6\_4    & $[6,4]$       & 19040000 & 7b8f93.. / 18f09b.. & 23e1cbec.. & efafd663.. (ep=5, ctr=6, 5,568\,B) \\
+-annexB\_epoch\_19\_14  & $[19,14]$     & 4d0e0000 & 02fd33.. / a5f52a.. & ceffbf10.. & ep=8234, ctr=6661, J=4317296069 (bit~32; X/J check) \\
+-annexC\_audited\_core  & $[9,10,14]$   & 268a0300 & e31a34.. / ce3925.. & 30a8fdc0.. & d8ea5c6f.. (dev=0x123456, cnt=7) \\
+-annexBC\_epoch\_audited& $[6,4]$       & 19040000 & 7b8f93.. / 18f09b.. & dc3fb909.. & 568af2b1.. (ep=5, ctr=0, dev=0x123456, cnt=7) \\
+-annexA\_h40\_8\_8\_10\_14 & $[8,8,10,14]$ & 2388e200 & 2ad715.. / e403de.. & 1e13ef6f.. & 23d0d936.. (ctx=$\varepsilon$, 8,096\,B) \\
+-\bottomrule
+-\end{tabularx}
+-\end{table}
++Auditors \reqkw{MUST} accept an observation only after verifying the signature under $\mathrm{VK}$ (Algorithm~\ref{alg:verify}). For a verified signature from an enrolled key, an auditor holding $\mathrm{AK}$ computes $\mathrm{mask}_8 = \operatorname{thash\_block}(\mathrm{AK}, R[0:20), t_{\mathrm{kdf}}(\mathtt{0xE}, 3), 32)[0:8)$, recovers $v = \operatorname{u64le}(R[20:28) \oplus \mathrm{mask}_8)$, $\mathrm{dev} = (v \gg 40) \bmod 2^{24}$, and $\mathrm{cnt} = v \bmod 2^{40}$, and classifies against optional prior observation $\mathrm{prev} : \mathrm{Option}\langle(\mathrm{dev}_1, \mathrm{cnt}_1)\rangle$ in strict order: (1)~\tg{invalidDevice} if $\mathrm{dev} = 0$; (2)~\tg{firstObserved} if $\mathrm{prev} = \mathrm{None}$; (3)~\tg{otherDevice} if $\mathrm{dev} \neq \mathrm{dev}_1$; (4)~\tg{localRollback} if $\mathrm{cnt} \le \mathrm{cnt}_1$; (5)~\tg{monotonicNext} if $\mathrm{cnt} = \mathrm{cnt}_1 + 1$; else (6)~\tg{unobservedGap}.
++\textbf{Limitations:} $\mathrm{AK}$ cannot forge signatures, but is a permanent, non-rotatable confidential viewing key whose disclosure retroactively exposes signing volume, counter gaps, and device identifiers across all past signatures.
+ 
+ \section[Sibling Higher-Width Profiles]{Sibling Higher-Width Profiles (SLINCS-144 and SLINCS-160, Informative)}
+ \label{app:siblings}
+ 
+-Core BLINCS (\SuiteID) is unaffected by wider-node profiles. Table~\ref{tab:siblings} records the companion sibling profiles \tg{SLINCS-144} (18-byte nodes) and \tg{SLINCS-160} (20-byte nodes) for deployments requiring larger per-node collision margins; both remain single-block \tg{BLAKE3f} strictly within standard 32-byte folded output (1 secret per PRF call, concealing 352--368\,bits of internal state and satisfying Requirement~\ref{prim:wb}(b)) via 3-ary folding (\tg{TriFold}: $3{\times}18 = 54$\,B and $3{\times}20 = 60$\,B). Sibling profiles use distinct suite identifiers, wider counter-tweak field layouts (accommodating $k{=}18$, $L \in \{72, 81\}$, and $a{=}12$), explicit \tg{TriFold} grouping rules, and 128-bit CNS arithmetic (\tg{u128}, as \tg{SLINCS-160} slice~0 is 73~bits and \tg{SLINCS-144} binomial intermediates exceed $2^{64}$); those wire encodings are outside this specification.
++BLINCS is unaffected by wider-node profiles. Table~\ref{tab:siblings} records the companion sibling profiles \tg{SLINCS-144} (18-byte nodes) and \tg{SLINCS-160} (20-byte nodes) for deployments requiring larger per-node collision margins; both remain single-block \tg{BLAKE3f} strictly within standard 32-byte folded output (1 secret per PRF call, concealing 352--368\,bits of internal state and satisfying Requirement~\ref{prim:wb}(b)) via 3-ary folding (\tg{TriFold}: $3{\times}18 = 54$\,B and $3{\times}20 = 60$\,B).
+ 
+ \begin{table}[htbp]
+ \centering
+-\caption{Sibling profile parameters alongside normative BLINCS (standard 32-byte folded \tg{BLAKE3f} output throughout, informative). Last column gives FORS occupancy bits across $U{=}10^{15}$ keys at $q_s{=}10^{9}$ and $10^{11}$ (pre-C3 full-cache \tg{Sign} counts).}
++\caption{Sibling profile parameters alongside normative Option~3 + Design~X BLINCS (standard 32-byte folded \tg{BLAKE3f} output throughout, informative).}
+ \label{tab:siblings}
+ \scriptsize
+-\setlength{\tabcolsep}{3.0pt}
+-\begin{tabularx}{\textwidth}{>{\bfseries}l c c c Y r r r r c}
++\setlength{\tabcolsep}{1.9pt}
++\begin{tabularx}{\textwidth}{>{\bfseries}l c c c l r r r Y}
+ \toprule
+-\bfseries\sffamily Profile & \bfseries\sffamily $n$ & \bfseries\sffamily FORS & \bfseries\sffamily HT & \bfseries\sffamily \tg{WOTS-MT} ($L, S$) & \bfseries\sffamily VK & \bfseries\sffamily Sig & \bfseries\sffamily Ver & \bfseries\sffamily Sign & \bfseries\sffamily FORS ($10^{9}/10^{11}$) \\
++\bfseries\sffamily Profile & \bfseries\sffamily $n$ & \bfseries\sffamily FORS & \bfseries\sffamily HT & \bfseries\sffamily \tg{WOTS-MT} & \bfseries\sffamily VK & \bfseries\sffamily Sig & \bfseries\sffamily Ver & \bfseries\sffamily FORS ($1\times/10\times$) \\
+ \midrule
+ \hlrow
+-BLINCS & 16\,B & $16{\times}2^{8}$ & $[9,10,14]$ & $L{=}64, S{=}89$ & 52\,B & 6,960\,B & 451 & 483,872 & $100.3 / 63.1$\,bits \\
+-\tg{SLINCS-144} & 18\,B & $18{\times}2^{11}$ & $[8,8,14]$ & $L{=}72, S{=}99$ & 50\,B$^*$ & 8,348\,B$^*$ & 663$^*$ & 314,112$^*$ & $146.1 / 78.1$\,bits \\
+-\tg{SLINCS-160} & 20\,B & $18{\times}2^{12}$ & $[8,8,14]$ & $L{=}81, S{=}105$ & 52\,B$^*$ & 10,172\,B$^*$ & 711$^*$ & 449,831$^*$ & $164.1 / 96.1$\,bits \\
++BLINCS Persist & 16\,B & $11{\times}2^{12}$ & $[18,13]$ & $L{=}64, S{=}89$ & 24\,B & 4,900\,B & 402 & $132.4 / 93.62$\,b (fail) \\
++\hlrow
++BLINCS Volatile & 16\,B & $11{\times}2^{12}$ & $[10,10,14]$ & $L{=}64, S{=}89$ & 24\,B & 5,972\,B & 515 & $126.8 / 115.76$\,b \\
++\tg{SLINCS-144} & 18\,B & $18{\times}2^{11}$ & $[8,8,14]$ & $L{=}72, S{=}99$ & 50\,B$^*$ & 8,348\,B$^*$ & 663$^*$ & $146.1 / 78.1$\,b ($10^{15}$) \\
++\tg{SLINCS-160} & 20\,B & $18{\times}2^{12}$ & $[8,8,14]$ & $L{=}81, S{=}105$ & 52\,B$^*$ & 10,172\,B$^*$ & 711$^*$ & $164.1 / 96.1$\,b ($10^{15}$) \\
+ \bottomrule
+ \end{tabularx}
+-\tblnote{\tg{SLINCS-144} uses buckets $(25, 18, 13, 9, 7)$ ($S{=}99$), bit slices $(63, 42, 26, 13)$ (binomial capacities $63.73, 42.05, 26.02, 13.48$\,bits), 32\,B folded PRF (1 secret/call), and 3-ary \tg{TriFold}. \tg{SLINCS-160} uses buckets $(30, 20, 15, 9, 7)$ ($S{=}105$), bit slices $(73, 46, 28, 13)$ (capacities $73.58, 46.14, 28.16, 13.48$\,bits), 32\,B folded PRF (1 secret/call), and 3-ary \tg{TriFold}. $^*$Sibling rows retain the earlier $H{=}30$ ($[8,8,14]$), $a \ge 11$ binary-FORS parameter choices and two-field verifying keys $(P \parallel \tg{root})$, so their higher FORS margins reflect $a \ge 11$ rather than node width alone.}
++\tblnote{$^*$Sibling rows retain the earlier $H{=}30$ ($[8,8,14]$) parameter choices and two-field $(P \parallel \tg{root})$ verifying keys.}
+ \end{table}
+ 
+ \FloatBarrier
