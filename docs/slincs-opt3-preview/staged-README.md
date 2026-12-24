@@ -10,7 +10,8 @@
 - [BLINCS Specification](BLINCS_SPEC.pdf) · [LaTeX](BLINCS_SPEC.tex) · [KATs](blincs_v2_kat.json)
 - [SLINCS: Stateless Digital Signatures from Symmetric Primitives](BLINCS_SECURITY_REDUCTION.pdf) · [LaTeX](BLINCS_SECURITY_REDUCTION.tex) · [Lean 4 & HOL Light proofs](lean/README.md)
 - [BLINCS in Context: Post-Quantum Signature Trade-Offs](BLINCS_COMPARISON.pdf) · [LaTeX](BLINCS_COMPARISON.tex)
-- [BLINCS White-Box Cryptanalysis (v4.0, BLINCS, 15-row invocation map)](https://devonjonte.github.io/blincs-paper/BLINCS_WHITEBOX.pdf) · [Primitive Headroom Chart](https://servil-software-factory.github.io/blincs-paper/margins.html) · [15-Family SLINCS Sufficiency](https://devonjonte.github.io/blincs-paper/slincs-sufficiency.html)
+- [BLINCS White-Box Cryptanalysis (v4.0, 15-row invocation map)](https://github.com/devonjonte/blincs-paper/blob/a7db86b4/BLINCS_WHITEBOX.pdf) · [Primitive Headroom Chart](https://servil-software-factory.github.io/blincs-paper/margins.html) · [15-Family SLINCS Sufficiency](https://devonjonte.github.io/blincs-paper/slincs-sufficiency.html)
+- [A Three-Rule Interface for Symmetric Cryptography](https://devonjonte.github.io/blincs-paper/THREE_RULE_SYMMETRIC_INTERFACE.pdf)
 
 ## Reproduce the checks
 

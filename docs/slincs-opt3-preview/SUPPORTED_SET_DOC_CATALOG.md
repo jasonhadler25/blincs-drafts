@@ -22,6 +22,7 @@ The canonical Supported Set comprises **10 tracked files** in `servil-software-f
 | 10 | `RECEIPTS.tsv` | Anchored to `main` (`196261e6`) | Stale (pre-Option-3) | **STAGED & RECOMPUTED** | Refreshed byte lengths, SHA-256, and BLAKE3 digests across all staged files |
 | 11 | `WHEN_TRAILS_ALIGN.{tex,pdf}` | PR `#119` + `devonjonte` fork (`docs/`) | Not merged | **COMPANION (CLEAN)** | 9-family signed-hull study aligned in `#130`; no Option 3 breakage |
 | 12 | `docs/slincs-sufficiency.html` | `devonjonte` fork (`feat/site-m6-sign-verify`) | External link | **COMPANION (MINOR SYNC NOTE)** | Updated to 15-family 2D planar A×T reference by Devon; suggest adding 1-sentence Keccak `Π_VK` 2-block `≤ 40 B` Door 3 note |
+| 13 | **`THREE_RULE_SYMMETRIC_INTERFACE.{tex,pdf}`** | `devonjonte.github.io/blincs-paper/THREE_RULE_SYMMETRIC_INTERFACE.pdf` | Added to Supported Set (2026-12-24) | **SUPPORTED SET (ADDED)** | 18 pp.: Wave 3 `(PRG, Th, MAC)` interface, Mix64*, rotated Keccak Door 3, 3-call Hedged-NMAC, 15-family 2D A×T |
 
 ---
 
@@ -50,8 +51,7 @@ Every document outside the Supported Set across `servil-software-factory/blincs-
 
 | # | Document / Site | Location | Size / Scope | Recommended Classification |
 |---|---|---|---|---|
-| 1 | **`THREE_RULE_SYMMETRIC_INTERFACE.{tex,pdf}`** | `devonjonte/blincs-paper:feat/site-m6-sign-verify` (`docs/`) | 18 pp. (Dec 21): Wave 3 `(PRG, Th, MAC)`, Mix64*, rotated Keccak Door 3, 3-call Hedged-NMAC, 15-family 2D A×T | **NEW RESEARCH PAPER** — Classify: Companion Science Shelf (or merge into formal papers repo) |
-| 2 | **`WHEN_WEAKER_BREAKS_FIRST.{tex,pdf}`** | `devonjonte/blincs-paper:feat/site-m6-sign-verify` (`docs/`) | 15 pp. (Dec 21): Black-box reductions vs. white-box cryptanalysis, SLINCS vs. SLH-DSA | **NEW RESEARCH PAPER** — Companion Science Shelf |
+| 1 | **`WHEN_WEAKER_BREAKS_FIRST.{tex,pdf}`** | `devonjonte/blincs-paper:feat/site-m6-sign-verify` (`docs/`) | 15 pp. (Dec 21): Black-box reductions vs. white-box cryptanalysis, SLINCS vs. SLH-DSA | **NEW RESEARCH PAPER** — Companion Science Shelf |
 | 3 | **`THE_BIG_THREE_SAFETY_AND_SPEED.{tex,pdf}`** | `devonjonte/blincs-paper:feat/site-m6-sign-verify` (`docs/`) | 8 pp. (Dec 20): BLAKE3 vs. SHA-256 vs. SHA-3 safety, speed, RAPL energy | **NEW RESEARCH PAPER** — Companion Science Shelf |
 | 4 | **`UNIFIED_CRYPTANALYSIS_THEORY.{tex,pdf}`** | `devonjonte/blincs-paper:feat/site-m6-sign-verify` (`docs/`) | 8 pp. (Dec 21): 3-mechanism symmetric hash cryptanalysis monograph + 31 Lean modules | **NEW RESEARCH PAPER** — Companion Science Shelf |
 | 5 | **`SYMMETRIC_FRONTIER_CRYPTO.{tex,pdf}`** | `devonjonte/blincs-paper:feat/site-m6-sign-verify` (`docs/`) | Width law & exact algebraic structure at the symmetric frontier | **NEW RESEARCH PAPER** — Companion Science Shelf (cited by `SLINCS_DESIGN_AND_MOTIVATION`) |

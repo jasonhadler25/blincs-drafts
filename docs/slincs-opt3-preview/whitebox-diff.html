@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BLINCS_WHITEBOX Diff — main-linked (e51e378 v2.2) → PR #167 (a7db86b4 v4.0)</title>
+<style>
+:root{--bg:#f8fafc;--card:#fff;--ink:#0f172a;--muted:#475569;--border:#cbd5e1;--accent:#0f4c81;--add-bg:#dcfce7;--add-ink:#166534;--del-bg:#fee2e2;--del-ink:#991b1b;--hunk-bg:#e0f2fe;--hunk-ink:#075985}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,#0f172a,#1e3a5f);color:#fff;padding:24px 18px 20px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+h1{margin:0 0 6px;font-size:1.45rem}
+.sub{margin:0;color:#cbd5e1;font-size:.93rem}
+.btns{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0 0}
+a.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:6px;font-size:.86rem;font-weight:600;text-decoration:none;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff}
+a.btn.primary{background:#2563eb;border-color:#60a5fa}
+a.btn:hover{filter:brightness(1.08)}
+main{padding:20px 0 44px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:18px}
+.card h2{margin:0 0 8px;font-size:1.05rem;color:var(--accent)}
+.card ul{margin:6px 0 0;padding-left:20px}
+.card li{margin:4px 0;font-size:.92rem}
+#diffbox{background:#fff;border:1px solid var(--border);border-radius:8px;overflow:auto;max-height:76vh;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;padding:10px 0}
+.dline{padding:0 12px;white-space:pre;min-width:max-content}
+.dadd{background:var(--add-bg);color:var(--add-ink)}
+.ddel{background:var(--del-bg);color:var(--del-ink)}
+.dhunk{background:var(--hunk-bg);color:var(--hunk-ink);font-weight:600}
+.dmeta{color:var(--muted);font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1><code>BLINCS_WHITEBOX.tex</code> — Delta from Current <code>main</code> Link (<code>e51e378</code>, v2.2) &rarr; PR #167 (<code>a7db86b4</code>, v4.0)</h1>
+    <p class="sub">GitHub PR #167 displays this as a brand-new file only because <code>blincs-paper:main</code> linked externally to <code>e51e378</code> instead of committing the file. Below is the exact single-file diff (638 &rarr; 844 lines).</p>
+    <div class="btns">
+      <a class="btn primary" href="https://github.com/servil-software-factory/blincs-paper/pull/167/files" target="_blank">Review / Approve on GitHub PR #167</a>
+      <a class="btn" href="https://github.com/devonjonte/blincs-paper/blob/a7db86b4/BLINCS_WHITEBOX.pdf" target="_blank">Rendered PDF: PR #167 (v4.0)</a>
+      <a class="btn" href="https://github.com/devonjonte/blincs-paper/blob/e51e378/BLINCS_WHITEBOX.pdf" target="_blank">Rendered PDF: Current main link (v2.2)</a>
+      <a class="btn" href="diffs/BLINCS_WHITEBOX_e51e378_to_a7db86b4.diff" target="_blank">Raw .diff</a>
+      <a class="btn" href="doc-catalog.html">&larr; Doc Catalog</a>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="card">
+    <h2>What Actually Changed (v2.2 &rarr; v4.0)</h2>
+    <ul>
+      <li><strong>Sections 1&ndash;7 (updated in place):</strong> Updates the architecture, VK commitment analysis (48&nbsp;B &rarr; 24&nbsp;B <code>&Pi;<sub>VK</sub></code>, 152.1&nbsp;b classical / 2<sup>112.1</sup> quantum P&middot;D), 15-row BLAKE3 invocation map, and bit-exact verified 2D planar surface-code quantum costs.</li>
+      <li><strong>New Section 8:</strong> <em>White-Box Trade-Offs of Targeting &gt;128-Bit vs. 128-Bit Security for SLINCS-Sufficiency.</em></li>
+      <li><strong>New Section 9:</strong> <em>Audit of current BLINCS (15-row map, 64-core Kissat SAT / DL tests, Keccak-1600 <code>&Pi;<sub>VK</sub></code> Door 3 fix), Goldzweig's 3-Round Collision, and 15-Family SLH-DSA Comparison.</em></li>
+    </ul>
+  </div>
+  <div id="diffbox"><div class="dline dmeta">Loading diffs/BLINCS_WHITEBOX_e51e378_to_a7db86b4.diff ...</div></div>
+</main>
+<script>
+(async () => {
+  const box = document.getElementById('diffbox');
+  try {
+    const res = await fetch('diffs/BLINCS_WHITEBOX_e51e378_to_a7db86b4.diff');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const txt = await res.text();
+    const frag = document.createDocumentFragment();
+    for (const line of txt.split('\n')) {
+      const d = document.createElement('div');
+      d.className = 'dline ' + (
+        line.startsWith('+++') || line.startsWith('---') ? 'dmeta' :
+        line.startsWith('@@') ? 'dhunk' :
+        line.startsWith('+') ? 'dadd' :
+        line.startsWith('-') ? 'ddel' : ''
+      );
+      d.textContent = line;
+      frag.appendChild(d);
+    }
+    box.innerHTML = '';
+    box.appendChild(frag);
+  } catch (e) {
+    box.innerHTML = '<div class="dline ddel">Failed to load diff: ' + e.message + '</div>';
+  }
+})();
+</script>
+</body>
+</html>
