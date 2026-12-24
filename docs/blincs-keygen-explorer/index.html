@@ -489,7 +489,6 @@
   }
   function fmtGdp(usd) {
     const r = usd / GLOBAL_GDP_USD;
-    if (r < 0.01) return `${(r * 100).toFixed(2)}% of global GDP`;
     if (r < 1) return `${(r * 100).toFixed(r < 0.1 ? 1 : 0)}% of global GDP`;
     if (r < 1e3) return `${r.toFixed(r < 10 ? 1 : 0)}× global GDP`;
     if (r < 1e6) return `${(r / 1e3).toFixed(r < 1e4 ? 1 : 0)}k× global GDP`;
@@ -502,7 +501,7 @@
     const nreUsd = Math.max(0, state.nreM) * 1e6;
     const ops = Math.pow(2, bits);
     const totalUsd = ops / opsPerUsd + nreUsd;
-    const gdp = totalUsd >= 10e9 ? fmtGdp(totalUsd) : "";
+    const gdp = totalUsd >= 0.01 * GLOBAL_GDP_USD ? fmtGdp(totalUsd) : "";
     return { opsPerUsd, nreUsd, ops, totalUsd, usd: fmtUsd(totalUsd), gdp };
   }
   const uLabel = (u) => u <= 1 ? "U = 1" : u >= 1e15 ? "U = 10¹⁵" : "U = 10¹²";
