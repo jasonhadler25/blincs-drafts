@@ -153,6 +153,13 @@
   .info-box b { color: #e6eef9; font-weight: 600; }
   .info-box table { border-spacing: 0 1px; }
   .info-box td { padding: 3px 5px; font-size: 11.5px; }
+  .tip-pop {
+    position: fixed; z-index: 99; pointer-events: none; max-width: 260px;
+    background: #0d1628; border: 1px solid #334a6e; border-radius: 7px;
+    color: #dbe8f8; font-size: 11.5px; line-height: 1.38; padding: 6px 9px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.48); opacity: 0; transition: opacity 0.1s ease;
+  }
+  .tip-pop.show { opacity: 1; }
 </style>
 </head>
 <body>
@@ -208,22 +215,21 @@
   <div class="card viz">
     <div class="vhead">
       <div class="pills" id="mPills">
-        <button class="pill on" data-m="sig" type="button" aria-pressed="true" title="Signature size in bytes"><i style="background:#38bdf8"></i>sigsize</button>
-        <button class="pill on" data-m="ew64" type="button" aria-pressed="true" title="Epoch (binius64) verifier circuit cost in 64-bit gate words (w64)"><i style="background:#a78bfa"></i>Epoch</button>
-        <button id="btnInfoE" class="ibtn" type="button" aria-pressed="false" title="What is Epoch?">ⓘ</button>
-        <button class="pill" data-m="m6s" type="button" aria-pressed="false" title="Apple M6 single-core signing time"><i style="background:#fbbf24"></i>M6 sign</button>
-        <button class="pill" data-m="m6v" type="button" aria-pressed="false" title="Apple M6 single-core verification time"><i style="background:#34d399"></i>M6 ver</button>
-        <button class="pill" data-m="m33s" type="button" aria-pressed="false" title="Cortex-M33 (100 MHz) signing time"><i style="background:#fb923c"></i>M33 sign</button>
-        <button class="pill" data-m="m33v" type="button" aria-pressed="false" title="Cortex-M33 (100 MHz) verification time"><i style="background:#f472b6"></i>M33 ver</button>
-        <button class="pill" data-m="cap" type="button" aria-pressed="false" title="Quantized max signing budget capacity for this key shape (log2)"><i style="background:#e2e8f0"></i>budget</button>
+        <button class="pill on" data-m="sig" type="button" aria-pressed="true" data-tip="Signature size in bytes (4 B shape header, 32 B seed, 32 B salt, FORS, WOTS, and hypertree paths)."><i style="background:#38bdf8"></i>sigsize</button>
+        <button class="pill on" data-m="ew64" type="button" aria-pressed="true" data-tip="Epoch (binius64-style) zero-knowledge verifier circuit cost, measured in 64-bit gate words (w64; 1 w64 ≈ 60 bit-level R1CS constraints)."><i style="background:#a78bfa"></i>Epoch</button>
+        <button class="pill" data-m="m6s" type="button" aria-pressed="false" data-tip="Single-core signing time on Apple M6 (cached active subtree in Persistent mode; stateless signing in Volatile mode)."><i style="background:#fbbf24"></i>M6 sign</button>
+        <button class="pill" data-m="m6v" type="button" aria-pressed="false" data-tip="Single-core signature verification time on Apple M6."><i style="background:#34d399"></i>M6 ver</button>
+        <button class="pill" data-m="m33s" type="button" aria-pressed="false" data-tip="Signing time on an embedded ARM Cortex-M33 microcontroller at 100 MHz."><i style="background:#fb923c"></i>M33 sign</button>
+        <button class="pill" data-m="m33v" type="button" aria-pressed="false" data-tip="Signature verification time on an embedded ARM Cortex-M33 microcontroller at 100 MHz."><i style="background:#f472b6"></i>M33 ver</button>
+        <button class="pill" data-m="cap" type="button" aria-pressed="false" data-tip="Max signing budget supported by this quantized key shape (75% watermark cap in Persistent mode; stateless 128 b ceiling in Volatile mode)."><i style="background:#e2e8f0"></i>budget</button>
       </div>
     </div>
-    <div id="epTip" class="ep-tip hidden"><b>Epoch</b> is the zero-knowledge verifier circuit cost in Shielded Labs' Epoch (<code>binius64</code>-style) proving system, measured in 64-bit gate words (<code>w64</code>; 1 w64 ≈ 60 bit-level R1CS constraints).</div>
     <div class="svgwrap">
       <svg id="chart" viewBox="0 0 420 170"></svg>
     </div>
   </div>
 </div>
+<div id="tipPop" class="tip-pop" role="tooltip"></div>
 <script>
 (() => {
   // Persistent: F4(16x2^8) (QuadFold16 = 5 calls, 3/4 fill watermark = 1.5x free headroom, counter-balanced lazy DB)
@@ -425,11 +431,6 @@
         `<tr><td>Both misuses</td><td class="${ct} ${sCls(t.both)}">${t.both.toFixed(1)} b</td><td class="${cf} ${sCls(f.both)}">${f.both.toFixed(1)} b</td></tr>`;
     }
 
-    const ibE = document.getElementById("btnInfoE");
-    ibE.className = "ibtn" + (state.showEpoch ? " on-b" : "");
-    ibE.setAttribute("aria-pressed", String(state.showEpoch));
-    document.getElementById("epTip").classList.toggle("hidden", !state.showEpoch);
-
     // Multi-curve budget SVG (1:1 pixel viewBox, zero text distortion, dedicated right gutter for non-overlapping dark pills)
     const svg = document.getElementById("chart");
     const rect = svg.getBoundingClientRect ? svg.getBoundingClientRect() : { width: 420, height: 170 };
@@ -538,7 +539,27 @@
 
   document.getElementById("btnInfoP").addEventListener("click", () => { state.showPersist = !state.showPersist; render(); });
   document.getElementById("btnInfoB").addEventListener("click", () => { state.showBudget = !state.showBudget; render(); });
-  document.getElementById("btnInfoE").addEventListener("click", () => { state.showEpoch = !state.showEpoch; render(); });
+  // Instant hover/focus tooltips for every curve toggle button (clamped inside viewport)
+  const tipPop = document.getElementById("tipPop");
+  function showTip(el) {
+    const txt = el.dataset.tip;
+    if (!txt) return;
+    tipPop.textContent = txt;
+    tipPop.classList.add("show");
+    const r = el.getBoundingClientRect();
+    const tw = tipPop.offsetWidth || 220, th = tipPop.offsetHeight || 40;
+    const left = Math.max(8, Math.min(window.innerWidth - tw - 8, r.left + r.width / 2 - tw / 2));
+    const top = r.top > th + 12 ? r.top - th - 8 : r.bottom + 8;
+    tipPop.style.left = `${left}px`;
+    tipPop.style.top = `${top}px`;
+  }
+  function hideTip() { tipPop.classList.remove("show"); }
+  document.querySelectorAll("#mPills button[data-m]").forEach(b => {
+    b.addEventListener("mouseenter", () => showTip(b));
+    b.addEventListener("mouseleave", hideTip);
+    b.addEventListener("focus", () => showTip(b));
+    b.addEventListener("blur", hideTip);
+  });
   document.getElementById("btnTrue").addEventListener("click", () => { state.persist = true; render(); });
   document.getElementById("btnFalse").addEventListener("click", () => { state.persist = false; render(); });
   document.getElementById("hdT").addEventListener("click", () => { state.persist = true; render(); });
