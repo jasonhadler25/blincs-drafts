@@ -32,9 +32,9 @@
 \begin{document}
 
 \blincstitle{SLINCS-128 and BLINCS Specification}%
-  {Normative Specification — Option~3 + Design~X (Draft Preview)}%
+  {Normative Specification}%
   {Zooko Wilcox (Shielded Labs) with extensive use of AI \textperiodcentered{} 24 December 2026\footnotemark}
-\footnotetext{Draft preview (locked Option~3 + Design~X wire/algorithm specification; \tg{ver=1}, \tg{shape4[26]=has\_e\_hi}).}
+\footnotetext{Normative BLINCS wire/algorithm specification (\tg{ver=1}, \tg{shape4[26]=has\_e\_hi}).}
 
 \begin{blincsabstract}[Overview]
 \href{https://servil-software-factory.github.io/blincs-paper/SLINCS_DESIGN_AND_MOTIVATION.pdf}{The design paper} explains our aim in building SLINCS and BLINCS: to make digital signatures as secure and conservative as we know how. This specification gives the algorithms, byte encodings, and conformance tests.
@@ -43,7 +43,7 @@
 SLINCS-128 is a hash-based signature scheme parameterized by keyed 256-bit primitives: a fixed-input tweakable pseudorandom function $\Pi_{\mathrm{PRF}}(K, B, t)$ ($|B| \le 64$\,B, oracle-only), a fixed-length tweakable hash function $\Pi_{\mathrm{THF}}(K, B, t)$ ($|B| \le 64$\,B, key-given), an arbitrary-length keyed message hash $\Pi_{\mathrm{msg}}(K, M) \to \{0,1\}^{256}$, and a 24-byte verifying-key commitment $\Pi_{\mathrm{VK}}$. \textbf{BLINCS} is the normative BLAKE3 profile, in which every structured evaluation uses keyed \tg{BLAKE3f} compression reading only its standard 32-byte folded output (bytes $0..31$; XOF bytes $32..63$ are never read).
 
 \medskip
-A BLINCS master seed is 32 bytes (\tgu{master_seed}); the verifying key is \textbf{24 bytes} ($\tg{VK} = \tg{BLAKE3}(\text{\tg{"BLINCS-VK-v1"}} \parallel P[32] \parallel \tg{root}[16] \parallel \tg{shape4}[4])[0{:}24)$, 39-character lowercase RFC~4648 Base32); and a single shared verifier serves both \textbf{Persistent} ($\tg{persistentstorage}=\tg{true}$, default) and stateless \textbf{Volatile} ($\tg{persistentstorage}=\tg{false}$) signers via a self-describing pure-geometry 4-byte \tg{shape4} header ($\tg{ver}=1$, bit~26 $=\tg{has\_e\_hi}$, $\tg{MAX\_LAYER\_HEIGHT}=40$, $\tg{MAX\_TOTAL\_HEIGHT}=46$). Every profile shares unified binary FORS $F_2(11{\times}2^{12})$ + 4-call \tg{Fold11} ($2{,}288$\,B, byte-aligned $11{\times}12$-bit $\operatorname{Parse}(X)$), table-free fixed-type \tg{WOTS-MT} ($w{=}5, L{=}64, S{=}89$, 21-call \tg{QuadFold64}), context framing ($0 \le |\mathrm{ctx}| \le 255$\,B), unified 60-byte \tg{K\_MSG}, three-call hedged \tg{HPRF}, and SME2-contiguous Design~X tweaks ($64t < 2^{64}$ stock BLAKE3 for all $H \le 40$, overflow $\tg{hi6}$ in $t[63{:}58]$ for $41 \le H \le 46$). Canonical profiles span \textbf{Persistent} $[18,13]$ ($\mathbf{4{,}900}$\,B, $\mathbf{402}$ short-message Verify calls for $2{+}|\mathrm{ctx}|{+}|M| \le 64$\,B, $1.61\text{B}$ cap), \textbf{Volatile} $[10,10,14]$ ($\mathbf{5{,}972}$\,B, $\mathbf{515}$ Verify calls, $1.14\text{B}$ cap), \textbf{Persistent} $[18,8,14]$ ($6{,}072$\,B, $521$ Verify, $825\text{B}$ cap), and \textbf{Persistent} $[18,9,9,10]$ ($7{,}192$\,B, $637$ Verify, $52.8\text{T}$ cap, $H{=}46$). All wire, \tg{Fold11}, and Design~X tweak invariants are checked in standalone Lean~4.36.0 (\tg{BlincsVNext.lean}, verified by \tg{leanchecker}), and all 6 canonical KATs pass 6-way bit-exact parity.
+A BLINCS master seed is 32 bytes (\tgu{master_seed}); the verifying key is \textbf{24 bytes} ($\tg{VK} = \tg{BLAKE3}(\text{\tg{"BLINCS-VK-v1"}} \parallel P[32] \parallel \tg{root}[16] \parallel \tg{shape4}[4])[0{:}24)$, 39-character lowercase RFC~4648 Base32); and a single shared verifier serves both \textbf{Persistent} ($\tg{persistentstorage}=\tg{true}$, default) and stateless \textbf{Volatile} ($\tg{persistentstorage}=\tg{false}$) signers via a self-describing pure-geometry 4-byte \tg{shape4} header ($\tg{ver}=1$, bit~26 $=\tg{has\_e\_hi}$, $\tg{MAX\_LAYER\_HEIGHT}=40$, $\tg{MAX\_TOTAL\_HEIGHT}=46$). Every profile shares unified binary FORS $F_2(11{\times}2^{12})$ + 4-call \tg{Fold11} ($2{,}288$\,B, byte-aligned $11{\times}12$-bit $\operatorname{Parse}(X)$), table-free fixed-type \tg{WOTS-MT} ($w{=}5, L{=}64, S{=}89$, 21-call \tg{QuadFold64}), context framing ($0 \le |\mathrm{ctx}| \le 255$\,B), unified 60-byte \tg{K\_MSG}, three-call hedged \tg{HPRF}, and SME2-contiguous counter tweaks ($64t < 2^{64}$ stock BLAKE3 for all $H \le 40$, overflow $\tg{hi6}$ in $t[63{:}58]$ for $41 \le H \le 46$). Canonical profiles span \textbf{Persistent} $[18,13]$ ($\mathbf{4{,}900}$\,B, $\mathbf{402}$ short-message Verify calls for $2{+}|\mathrm{ctx}|{+}|M| \le 64$\,B, $1.61\text{B}$ cap), \textbf{Volatile} $[10,10,14]$ ($\mathbf{5{,}972}$\,B, $\mathbf{515}$ Verify calls, $1.14\text{B}$ cap), \textbf{Persistent} $[18,8,14]$ ($6{,}072$\,B, $521$ Verify, $825\text{B}$ cap), and \textbf{Persistent} $[18,9,9,10]$ ($7{,}192$\,B, $637$ Verify, $52.8\text{T}$ cap, $H{=}46$). All wire, \tg{Fold11}, and counter-tweak invariants are checked in standalone Lean~4.36.0 (\tg{BlincsVNext.lean}, verified by \tg{leanchecker}), and all 6 canonical KATs pass 6-way bit-exact parity.
 \end{blincsabstract}
 
 \section{Parameters, Architecture, and Notation}
@@ -107,13 +107,13 @@ Figure~\ref{fig:pipeline} illustrates the signing and verification dataflow acro
         at ([yshift=-1.2mm,xshift=1mm]vbox.south west) {Verifier path (inputs: 24\,B $\mathrm{VK}$, $\mathrm{ctx}$, $M$, self-describing wire $\mathrm{sig}$: 4,900\,B Persist / 5,972\,B Volatile)};
 \end{scope}
 \end{tikzpicture}
-\caption{BLINCS Option~3 + Design~X dataflow across BLAKE3 domains (informative; secret PRF domains omitted). Top: signer-only derivation of $R$ via \tg{HPRF}. Dashed box: single-pass verifier accepting iff $\Pi_{\mathrm{VK}}(P, \widehat{\tg{root}}, \tg{shape4}) = \mathrm{VK}$ in constant time.}
+\caption{BLINCS dataflow across BLAKE3 domains (informative; secret PRF domains omitted). Top: signer-only derivation of $R$ via \tg{HPRF}. Dashed box: single-pass verifier accepting iff $\Pi_{\mathrm{VK}}(P, \widehat{\tg{root}}, \tg{shape4}) = \mathrm{VK}$ in constant time.}
 \label{fig:pipeline}
 \end{figure}
 
 \begin{table}[htbp]
 \centering
-\caption{Normative Option~3 + Design~X parameter set for BLINCS.}
+\caption{Normative BLINCS parameter set for BLINCS.}
 \label{tab:params}
 \footnotesize
 \begin{tabularx}{\textwidth}{>{\bfseries}l Y}
@@ -140,17 +140,17 @@ The keywords \reqkw{MUST}, \reqkw{MUST NOT}, \reqkw{REQUIRED}, \reqkw{SHOULD}, \
 Byte strings are zero-indexed; $X[a:b)$ denotes the half-open slice of bytes $a, a+1, \ldots, b-1$; $\parallel$ denotes concatenation; $\varepsilon$ denotes the empty byte string; $\operatorname{zeros}(k)$ denotes a string of $k$ zero bytes; $\operatorname{u8}(x)$, $\operatorname{u32le}(x)$, and $\operatorname{u64le}(x)$ encode or decode 1-, 4-, and 8-byte little-endian unsigned integers; and integer division $\lfloor a/b \rfloor$ truncates toward zero.
 
 \paragraph{Generic SLINCS-128 primitives and BLINCS binding.}
-The generic construction \tg{SLINCS-128}$[\Pi_{\mathrm{PRF}},\allowbreak \Pi_{\mathrm{THF}},\allowbreak \Pi_{\mathrm{msg}},\allowbreak \Pi_{\mathrm{VK}}]$ invokes four primitives: a fixed-input tweakable pseudorandom function $\Pi_{\mathrm{PRF}}(K, B, t)$ ($0 \le |B| \le 64$\,B, Design~X tweak $t$, 32\,B output), a fixed-length tweakable hash function $\Pi_{\mathrm{THF},m}(K, B, t)$ ($0 \le |B| \le 64$\,B, $m \in \{16, 32\}$\,B output, key-given), an arbitrary-length keyed message hash $\Pi_{\mathrm{msg}}(K, M)$ ($0 \le |M| < 2^{64}$\,B, 32\,B output), and a 24-byte verifying-key commitment $\Pi_{\mathrm{VK}}(P, \tg{root}, \tg{shape4})$. In the normative \textbf{BLINCS} profile, $\Pi_{\mathrm{msg}}$ binds to standard keyed BLAKE3~\cite{blake3spec}, $\Pi_{\mathrm{VK}}$ binds to single-block unkeyed BLAKE3 (\tg{flags}=\tg{0x0B}), and both $\Pi_{\mathrm{PRF}}$ and $\Pi_{\mathrm{THF}}$ share single-block \tg{BLAKE3f}:
+The generic construction \tg{SLINCS-128}$[\Pi_{\mathrm{PRF}},\allowbreak \Pi_{\mathrm{THF}},\allowbreak \Pi_{\mathrm{msg}},\allowbreak \Pi_{\mathrm{VK}}]$ invokes four primitives: a fixed-input tweakable pseudorandom function $\Pi_{\mathrm{PRF}}(K, B, t)$ ($0 \le |B| \le 64$\,B, counter tweak $t$, 32\,B output), a fixed-length tweakable hash function $\Pi_{\mathrm{THF},m}(K, B, t)$ ($0 \le |B| \le 64$\,B, $m \in \{16, 32\}$\,B output, key-given), an arbitrary-length keyed message hash $\Pi_{\mathrm{msg}}(K, M)$ ($0 \le |M| < 2^{64}$\,B, 32\,B output), and a 24-byte verifying-key commitment $\Pi_{\mathrm{VK}}(P, \tg{root}, \tg{shape4})$. In the normative \textbf{BLINCS} profile, $\Pi_{\mathrm{msg}}$ binds to standard keyed BLAKE3~\cite{blake3spec}, $\Pi_{\mathrm{VK}}$ binds to single-block unkeyed BLAKE3 (\tg{flags}=\tg{0x0B}), and both $\Pi_{\mathrm{PRF}}$ and $\Pi_{\mathrm{THF}}$ share single-block \tg{BLAKE3f}:
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
   \item \textbf{Arbitrary-length keyed hash} $\Pi_{\mathrm{msg}}(K, M) = \operatorname{keyed\_hash}(K, M) \in \{0,1\}^{256}$: standard BLAKE3 keyed hashing of $M$ under 32-byte key $K$ (used exclusively by \tgu{H_SALT} and \tgu{H_MSG}; one block at $t{=}0$, flags \tg{0x1B} when $|M| \le 64$\,B).
-  \item \textbf{Single-block keyed compression} $\operatorname{thash\_block}(K, B, t, m) \in \{0,1\}^{8m}$ ($0 \le |B| \le 64$\,B, $m \in \{16, 32\}$): single-block \tg{BLAKE3f} on $(K, B, t, |B|, \mathtt{0x1B})$, reading only the standard 32-byte folded output $h[0:32) = s[0:8) \oplus s[8:16)$ (XOF bytes $32..63$ \reqkw{MUST NOT} be read). For every key with $H \le 40$, $\operatorname{hi6} = 0$ and $2^{54} \le t < 2^{58}$ ($64t < 2^{64}$), bit-for-bit identical to unmodified stock \tg{blake3} XOF at byte seek offset $64t$; for $41 \le H \le 46$, Design~X places the 6 overflow bits in $t[63{:}58]$ via standard raw 64-bit \tg{BLAKE3f} counters.
+  \item \textbf{Single-block keyed compression} $\operatorname{thash\_block}(K, B, t, m) \in \{0,1\}^{8m}$ ($0 \le |B| \le 64$\,B, $m \in \{16, 32\}$): single-block \tg{BLAKE3f} on $(K, B, t, |B|, \mathtt{0x1B})$, reading only the standard 32-byte folded output $h[0:32) = s[0:8) \oplus s[8:16)$ (XOF bytes $32..63$ \reqkw{MUST NOT} be read). For every key with $H \le 40$, $\operatorname{hi6} = 0$ and $2^{54} \le t < 2^{58}$ ($64t < 2^{64}$), bit-for-bit identical to unmodified stock \tg{blake3} XOF at byte seek offset $64t$; for $41 \le H \le 46$, BLINCS places the 6 overflow bits in $t[63{:}58]$ via standard raw 64-bit \tg{BLAKE3f} counters.
 \end{itemize}
 In BLINCS, both structured slots bind directly to $\operatorname{thash\_block}$: $\Pi_{\mathrm{THF},m}(K, B, t) = \operatorname{thash\_block}(K,\allowbreak B, t, m)$ and $\Pi_{\mathrm{PRF}}(K, B, t) = \operatorname{thash\_block}(K,\allowbreak B, t, 32)$.
 
 \paragraph{Primitive requirements (\tg{TPRF}, \tg{FL-THF}, $\Pi_{\mathrm{msg}}$, and $\Pi_{\mathrm{VK}}$).}
-BLINCS targets 128-bit classical primitive security (\ref{prim:prf}--\ref{prim:finalize}) across $U \le 10^{12}$ users: \textbf{Persistent} $[18,13]$ ($1.61\text{B}$ cap) achieves $132.4$\,b brute-force resistance with intact storage, $113.99$\,b under storage loss, and $93.62$\,b under simultaneous storage loss and $10\times$ overrun (clearing the $\ge 88$\,b floor), while stateless \textbf{Volatile} $[10,10,14]$ ($1.14\text{B}$ cap) achieves $126.76$\,b at $2^{30}$ ($115.76$\,b at $10\times$; Table~\ref{tab:sec}). Theorem~1 of~\cite{blincs_sec} proves a black-box \tg{MU-EUF-CMA} reduction for the \tg{v2.5} construction (commit~\tg{7532a57}); Option~3 + Design~X invariants (\tg{shape4}, \tg{Fold11}, \tg{option3\_ehi\_shield\_ge\_31}, \tg{option3\_J\_bijective}, and Design~X domain disjointness/injectivity across $H \le 46$) are machine-checked in standalone Lean~4.36.0 (\tg{BlincsVNext.lean}, verified by \tg{leanchecker}). Requirement~\ref{prim:ct} governs side-channel implementation, and Requirement~\ref{prim:wb} governs white-box wrapper design:
+BLINCS targets 128-bit classical primitive security (\ref{prim:prf}--\ref{prim:finalize}) across $U \le 10^{12}$ users: \textbf{Persistent} $[18,13]$ ($1.61\text{B}$ cap) achieves $132.4$\,b brute-force resistance with intact storage, $113.99$\,b under storage loss, and $93.62$\,b under simultaneous storage loss and $10\times$ overrun (clearing the $\ge 88$\,b floor), while stateless \textbf{Volatile} $[10,10,14]$ ($1.14\text{B}$ cap) achieves $126.76$\,b at $2^{30}$ ($115.76$\,b at $10\times$; Table~\ref{tab:sec}). Theorem~1 of~\cite{blincs_sec} proves a black-box \tg{MU-EUF-CMA} reduction for the \tg{v2.5} construction (commit~\tg{7532a57}); BLINCS invariants (\tg{shape4}, \tg{Fold11}, \tg{option3\_ehi\_shield\_ge\_31}, \tg{option3\_J\_bijective}, and BLINCS domain disjointness/injectivity across $H \le 46$) are machine-checked in standalone Lean~4.36.0 (\tg{BlincsVNext.lean}, verified by \tg{leanchecker}). Requirement~\ref{prim:ct} governs side-channel implementation, and Requirement~\ref{prim:wb} governs white-box wrapper design:
 \begin{enumerate}[label=\textbf{\sffamily\color{accent}P\arabic*.},ref=P\arabic*,leftmargin=2.1em,itemsep=3pt,topsep=4pt]
-  \item\label{prim:fidelity} \textbf{Input fidelity and domain separation.} $\Pi_{\mathrm{PRF}}$ (256-bit key $K$, $|B| \in \{0, 4,\allowbreak 20, 32,\allowbreak 36, 64\}$\,B, 32-byte outputs) and $\Pi_{\mathrm{THF}}$ (256-bit key $K$, $|B| \in \{16, 32, 48, 60, 64\}$\,B, 32-byte outputs on \tg{0x1}/\tg{0xC} and 16-byte truncated outputs elsewhere) \reqkw{MUST} be total and deterministic, treating every distinct $(K, B, t)$ as distinct (all 256 key bits and all 64 Design~X tweak bits taking effect, and pairwise domain-separated from $\Pi_{\mathrm{msg}}$ chunk counters $c < 2^{54}$ and unkeyed $\Pi_{\mathrm{VK}}$).
+  \item\label{prim:fidelity} \textbf{Input fidelity and domain separation.} $\Pi_{\mathrm{PRF}}$ (256-bit key $K$, $|B| \in \{0, 4,\allowbreak 20, 32,\allowbreak 36, 64\}$\,B, 32-byte outputs) and $\Pi_{\mathrm{THF}}$ (256-bit key $K$, $|B| \in \{16, 32, 48, 60, 64\}$\,B, 32-byte outputs on \tg{0x1}/\tg{0xC} and 16-byte truncated outputs elsewhere) \reqkw{MUST} be total and deterministic, treating every distinct $(K, B, t)$ as distinct (all 256 key bits and all 64 counter-tweak bits taking effect, and pairwise domain-separated from $\Pi_{\mathrm{msg}}$ chunk counters $c < 2^{54}$ and unkeyed $\Pi_{\mathrm{VK}}$).
   \item\label{prim:prf} \textbf{Multi-user tweakable PRF ($\Pi_{\mathrm{PRF}}$, oracle-only).} For up to $U = 10^{12}$ independent uniform 256-bit secret keys $K_u$ withheld from the adversary, $\Pi_{\mathrm{PRF}}(K_u, B, t)$ targets 128-bit multi-user PRF security (\tgu{PRF_S} on \tgu{FORS_PRF}, \tgu{WOTS_PRF}, and \tg{0xE} key derivation), including when all users share the same public tweaks $t$.
   \item\label{prim:public} \textbf{Fixed-length tweakable hash ($\Pi_{\mathrm{THF}}$, key-given).} For independent uniform 256-bit keys $P_1, \ldots, P_U$ conditioned on being distinct, $\Pi_{\mathrm{THF},16}(P_u,\allowbreak B,\allowbreak t)$ targets 128-bit multi-user security in the four key-given games of~\cite{blincs_sec}: two-phase target-collision resistance (\tg{SM-TCR} on 16, 32, and 64\,B inputs, with honest targets fixed before $P_u$ is revealed), undetectability (\tg{SM-UD} on uniform 16\,B inputs), preimage resistance (\tg{SM-PRE}), and adaptive-opening preimage resistance (\tg{SM-oPRE}).
   \item\label{prim:finalize} \textbf{Variable-length message hash ($\Pi_{\mathrm{msg}}$) and digest finalization.} $\Pi_{\mathrm{msg}}$ (keyed by 256-bit $K$ on framed byte strings of length $< 2^{64}$\,B) composes with $\Pi_{\mathrm{PRF}}$ (domains~\tg{0x3} and~\tg{0x2}) for 128-bit multi-user \tgu{PRF_msg} in \tgu{H_SALT}, and with $\Pi_{\mathrm{THF}}$ (domains~\tg{0xC} and~\tg{0x1} under key-given $P_u$, Section~\ref{sec:fors}) for 128-bit one-stage multi-user \tg{ITSR} in \tgu{H_MSG}: before disclosure of the uniform salt $R$, $K_{\mathrm{msg}}$ is unpredictable to the adversary, and steering the $132 + \mathrm{lo\_bits}$ selector bits ($163$ bits in Persistent $[18,13]$, $166$ bits in Volatile $[10,10,14]$) of $X$ into a user's opened FORS leaves takes at least as much work as random trials.
@@ -159,7 +159,7 @@ BLINCS targets 128-bit classical primitive security (\ref{prim:prf}--\ref{prim:f
   \begin{enumerate}[label=\textbf{(\alph*)},leftmargin=1.8em,itemsep=1.5pt,topsep=2pt]
     \item \textbf{Single-block isolation for structured calls and sponge $\Pi_{\mathrm{VK}}$ rate cap:} every structured call ($\Pi_{\mathrm{PRF}}$ and $\Pi_{\mathrm{THF}}$) \reqkw{MUST} absorb its entire $(K, B, t)$ input in one compression or permutation evaluation, ruling out multi-block chosen-chaining-value prefix attacks. For generic-SLINCS sponge instantiations (such as \tg{Keccak}-$f[1600]$, whose Law~12 Pigeonhole Door~3 ceiling is $B_{\mathrm{safe}} = 40$\,B controllable bytes per absorption block), $\Pi_{\mathrm{VK}}$ \reqkw{MUST} absorb the 52-byte $(P \parallel \tg{root} \parallel \tg{shape4})$ input across two rate-capped absorption blocks ($\le 40$\,B controllable bytes per block) to exclude $\ker(\theta)$ column-parity bypasses; BLINCS's single 64-byte \tg{BLAKE3f} compression is unaffected and locks $m[0..2] = \text{\tg{"BLINCS-VK-v1"}}$ (blocking Goldzweig's $\{2,3,11,13\}$ support; 15/56 active 7-round $G$-calls and noise by 2.5r in~64-core white-box audit~\cite{blincs_whitebox}).
     \item \textbf{Hidden state and primitive eligibility (\tg{W1}):} every primitive plugged in for $\Pi_{\mathrm{PRF}}$, $\Pi_{\mathrm{THF}}$, or $\Pi_{\mathrm{msg}}$ \reqkw{MUST} conceal at least $N$ bits of internal permutation state behind non-invertible truncation or XOR folding on single-block compression functions (blocking backward state inversion), and at least $2N$ bits of hidden capacity $c$ on iterated sponges (a capacity requirement based on the classical inner-state birthday scale $\ge 2^N$); wrappers \reqkw{MUST NOT} expose invertible full-state feedforward. Thus 512-bit-and-wider folded compression functions---\tg{BLAKE3} (32-byte folded digest $h[0:32) = s[0:8) \oplus s[8:16)$ hides 256\,bits and 16--20\,B outputs hide 352--384\,bits; XOF bytes $32..63$ \reqkw{MUST NOT} be read), \tg{BLAKE2s}, \tg{BLAKE2b}, and truncated \tg{SHA-512/256} (256\,bits hidden)---satisfy this rule across all $N \in \{128, 144, 160\}$; sponges require $c \ge 256$\,bits at $N{=}128$ (\tg{SHAKE128}, \tg{Ascon-Hash256}) and $c \ge 288$/$320$\,bits at $N \in \{144, 160\}$ (\tg{SHAKE256}/\allowbreak\tg{SHA3-256}); and untruncated 64-byte \tg{BLAKE3} XOF, \tg{SHA-256}, and 64-byte \tg{SHA-512} (0\,bits hidden) are excluded.
-    \item \textbf{Round-1 nonlinear tweak mixing (W2 / non-bypassing tweak topology):} all 64 Design~X tweak bits $t$ \reqkw{MUST} enter the internal state before the first nonlinear round and mix nonlinearly in round~1; wrappers \reqkw{MUST NOT} inject public tweaks late in a sequential message schedule (leaving early rounds tweak-free) or exclusively into a linear-layer kernel or key schedule. On degree-2 sponge permutations (such as \tg{Keccak}), wrappers \reqkw{MUST} duplicate public tweak bits across distinct columns in row~0 (e.g.\ $(0,0){+}(1,0)$ on \tg{Keccak}-$f[1600]$, forcing $\alpha \le 15 < 17$, or $(0,0){+}(2,0)$ and $(1,0){+}(3,0)$ on \tg{Keccak}-$f[800]$ / \tg{MiniSHAKE128}, forcing $\alpha \le 7$) so no round-0 S-box-independent tweak subset reaches the reduced-round degree threshold. (BLINCS initializes state words $v[12..13]$ with $t$ prior to Round~0.)
+    \item \textbf{Round-1 nonlinear tweak mixing (W2 / non-bypassing tweak topology):} all 64 counter-tweak bits $t$ \reqkw{MUST} enter the internal state before the first nonlinear round and mix nonlinearly in round~1; wrappers \reqkw{MUST NOT} inject public tweaks late in a sequential message schedule (leaving early rounds tweak-free) or exclusively into a linear-layer kernel or key schedule. On degree-2 sponge permutations (such as \tg{Keccak}), wrappers \reqkw{MUST} duplicate public tweak bits across distinct columns in row~0 (e.g.\ $(0,0){+}(1,0)$ on \tg{Keccak}-$f[1600]$, forcing $\alpha \le 15 < 17$, or $(0,0){+}(2,0)$ and $(1,0){+}(3,0)$ on \tg{Keccak}-$f[800]$ / \tg{MiniSHAKE128}, forcing $\alpha \le 7$) so no round-0 S-box-independent tweak subset reaches the reduced-round degree threshold. (BLINCS initializes state words $v[12..13]$ with $t$ prior to Round~0.)
     \item \textbf{Data-path input binding (W3):} message/node bytes $B$ \reqkw{MUST} enter through the compression or sponge data path rather than through a block-cipher key schedule, avoiding related-key differential bypasses. (BLINCS passes data inputs $B$ directly into the stock \tg{BLAKE3f} compression message block $m[0..15]$ with native $\tgu{block_len} = |B|$, using unmodified stock keyed BLAKE3 throughout.)
   \end{enumerate}
 \end{enumerate}
@@ -174,16 +174,16 @@ BLINCS frames every context string $\mathrm{ctx}$ ($0 \le |\mathrm{ctx}| \le 255
 \]
 (matching FIPS~205 pure-mode framing~\cite{fips205}). Signers and verifiers \reqkw{MUST} reject $|\mathrm{ctx}| > 255$ and require $|M| + |\mathrm{ctx}| + 10 < 2^{64}$. Deployments that share one verifying key $\mathrm{VK}$ across multiple protocols, message types, or hash-then-sign modes \reqkw{SHOULD} supply a distinct, unambiguous $\mathrm{ctx}$ string to bind each signature to its application.
 
-\section{Design~X Counter-Tweak Domains (\texorpdfstring{$8 \le H \le 46$}{8 <= H <= 46})}
+\section{Counter-Tweak Domains (\texorpdfstring{$8 \le H \le 46$}{8 <= H <= 46})}
 \label{sec:domains}
 
-BLINCS uses the locked \textbf{Design~X} counter-tweak schedule across all hypertree geometries $8 \le H \le 46$ ($\tg{MAX\_LAYER\_HEIGHT}=40$, $\tg{MAX\_TOTAL\_HEIGHT}=46$). Let $\mathrm{M40} = 2^{40}-1$ and $\operatorname{hi6}(x) = (x \gg 40) \ll 58$. For every key with $H \le 40$ ($\le 825\text{B}$ signatures), $\operatorname{hi6}(x) = 0$, so every structured tweak satisfies $2^{54} \le t < 2^{58}$ ($64t < 2^{64}$, 100\% compatible with unmodified stock \tg{blake3::OutputReader::set\_position}$(64t)$ and \tg{b3sum}). Gargantuan keys ($41 \le H \le 46$, up to $52.8\text{T}$ signatures) spill the six overflow bits into $t[63{:}58]$ using standard raw 64-bit \tg{BLAKE3f} counters. Tightening \tgu{WOTS_PRF} ($\mathrm{pos}\ll 5$) and \tgu{WOTS_CHAIN} ($\mathrm{pos}\ll 8$) makes all 32 \tgu{WOTS_PRF} pairs strictly contiguous across 256-leaf SME2 tiles and all 64 chains stride-4 contiguous.
+BLINCS uses the \textbf{BLINCS} counter-tweak schedule across all hypertree geometries $8 \le H \le 46$ ($\tg{MAX\_LAYER\_HEIGHT}=40$, $\tg{MAX\_TOTAL\_HEIGHT}=46$). Let $\mathrm{M40} = 2^{40}-1$ and $\operatorname{hi6}(x) = (x \gg 40) \ll 58$. For every key with $H \le 40$ ($\le 825\text{B}$ signatures), $\operatorname{hi6}(x) = 0$, so every structured tweak satisfies $2^{54} \le t < 2^{58}$ ($64t < 2^{64}$, 100\% compatible with unmodified stock \tg{blake3::OutputReader::set\_position}$(64t)$ and \tg{b3sum}). Gargantuan keys ($41 \le H \le 46$, up to $52.8\text{T}$ signatures) spill the six overflow bits into $t[63{:}58]$ using standard raw 64-bit \tg{BLAKE3f} counters. Tightening \tgu{WOTS_PRF} ($\mathrm{pos}\ll 5$) and \tgu{WOTS_CHAIN} ($\mathrm{pos}\ll 8$) makes all 32 \tgu{WOTS_PRF} pairs strictly contiguous across 256-leaf SME2 tiles and all 64 chains stride-4 contiguous.
 
-Arbitrary-length message hashing (\tgu{H_SALT} and \tgu{H_MSG}) uses standard BLAKE3 keyed hash mode ($\operatorname{keyed\_hash}$) on framed inputs ($c < 2^{54}$, bits $[63{:}54] = 0$), strictly disjoint from all structured domains. Table~\ref{tab:domains} specifies every Design~X domain.
+Arbitrary-length message hashing (\tgu{H_SALT} and \tgu{H_MSG}) uses standard BLAKE3 keyed hash mode ($\operatorname{keyed\_hash}$) on framed inputs ($c < 2^{54}$, bits $[63{:}54] = 0$), strictly disjoint from all structured domains. Table~\ref{tab:domains} specifies every BLINCS domain.
 
 \begin{table}[htbp]
 \centering
-\caption{Normative Design~X BLAKE3 domains ($8 \le H \le 46$, $h_\ell \le 40$). For all $H \le 40$, $\operatorname{hi6}=0$ and $2^{54} \le t < 2^{58}$ ($64t < 2^{64}$). All 10 domains are machine-checked pairwise disjoint across $H \le 46$ (\tg{BlincsVNext.lean}).}
+\caption{Normative BLINCS BLAKE3 domains ($8 \le H \le 46$, $h_\ell \le 40$). For all $H \le 40$, $\operatorname{hi6}=0$ and $2^{54} \le t < 2^{58}$ ($64t < 2^{64}$). All 10 domains are machine-checked pairwise disjoint across $H \le 46$ (\tg{BlincsVNext.lean}).}
 \label{tab:domains}
 \scriptsize
 \setlength{\tabcolsep}{2.2pt}
@@ -215,7 +215,7 @@ VK commit ($\Pi_{\mathrm{VK}}$) & --- & --- & IV (unkeyed) & Flags \tg{0x0B}, $t
 \end{tabularx}
 \end{table}
 
-\paragraph{Explicit Design~X counter-tweak functions.}
+\paragraph{Explicit counter-tweak functions.}
 {\footnotesize\begin{align*}
   t_{\mathrm{wch}}(\ell, \mathrm{pos}, c, \mathrm{step}) &= \operatorname{hi6}(\mathrm{pos}) \mid (1{\ll}54) \mid (0{\ll}51) \mid (\ell{\ll}49) \mid ((\mathrm{pos}\&\mathrm{M40}){\ll}8) \mid (c{\ll}2) \mid \mathrm{step}, \\
   t_{\mathrm{wprf}}(\ell, \mathrm{pos}, \mathrm{pair}) &= \operatorname{hi6}(\mathrm{pos}) \mid (1{\ll}54) \mid (1{\ll}51) \mid (\ell{\ll}49) \mid ((\mathrm{pos}\&\mathrm{M40}){\ll}5) \mid \mathrm{pair}, \\
@@ -296,7 +296,7 @@ BLINCS folds the 11 FORS tree roots via 4-call \tgu{Fold11} and the 64 WOTS chai
   \item \textbf{\tgu{Fold11} (\tgu{FORS_FOLD}, 4 calls):} Given $\mathrm{root}_0, \ldots, \mathrm{root}_{10} \in \{0,1\}^{128}$, compute $g_0 = \operatorname{thash\_block}(P,\allowbreak \mathrm{root}_{0..3},\allowbreak t_{\mathrm{ffold}}(J, 0), 16)$ ($64$\,B), $g_1 = \operatorname{thash\_block}(P,\allowbreak \mathrm{root}_{4..7},\allowbreak t_{\mathrm{ffold}}(J, 1), 16)$ ($64$\,B), $g_2 = \operatorname{thash\_block}(P,\allowbreak \mathrm{root}_{8..10},\allowbreak t_{\mathrm{ffold}}(J, 2), 16)$ ($48$\,B), and $\mathrm{val}_0 = \operatorname{thash\_block}(P,\allowbreak g_0 \parallel g_1 \parallel g_2,\allowbreak t_{\mathrm{ffold}}(J, 3), 16)$ ($48$\,B).
   \item \textbf{\tgu{QuadFold64} (\tgu{WOTS_FOLD}, 21 calls):} Given 64 endpoints $y_0, \ldots, y_{63} \in \{0,1\}^{128}$ at hypertree address $(\ell, \mathrm{pos}_\ell)$, apply the 3-level 4-ary fold ($64 \to 16 \to 4 \to 1$, $\mathrm{st} \in [0, 20]$) using $t_{\mathrm{wfold}}(\ell, \mathrm{pos}_\ell, \mathrm{st})$.
 \end{itemize}
-\fvnew{Standalone Mathlib-free Lean~4.36.0 (\tg{BlincsVNext.lean}, verified by \tg{leanchecker}): \tg{fold11\_diff\_eq\_hasCol} (drop-in replacement for \tg{M2}), \tg{unpack\_pack\_shape4}, \tg{option3\_ehi\_shield\_ge\_31}, \tg{option3\_J\_bijective}, \tg{designX\_wots\_sme2\_contiguous}, individual injectivity of all 9 Design~X families, and \tg{designX\_all\_domains\_disjoint} across $H \le 46$.}
+\fvnew{Standalone Mathlib-free Lean~4.36.0 (\tg{BlincsVNext.lean}, verified by \tg{leanchecker}): \tg{fold11\_diff\_eq\_hasCol} (drop-in replacement for \tg{M2}), \tg{unpack\_pack\_shape4}, \tg{option3\_ehi\_shield\_ge\_31}, \tg{option3\_J\_bijective}, \tg{designX\_wots\_sme2\_contiguous}, individual injectivity of all 9 BLINCS tweak families, and \tg{designX\_all\_domains\_disjoint} across $H \le 46$.}
 
 \subsection{Table-Free Bit-Sliced Multinomial Winternitz (\texorpdfstring{\tg{WOTS-MT}}{WOTS-MT})}
 \label{sec:wotsmt}
@@ -378,7 +378,7 @@ Every BLINCS signature is self-describing and laid out in strict single-pass ver
 
 \begin{table}[htbp]
 \centering
-\caption{Normative Option~3 + Design~X BLINCS wire layout (canonical Persistent $[18,13] = \mathbf{4{,}900}$\,B, Volatile $[10,10,14] = \mathbf{5{,}972}$\,B, Persistent $[18,8,14] = 6{,}072$\,B, Persistent $[18,9,9,10] = 7{,}192$\,B).}
+\caption{Normative BLINCS wire layout (canonical Persistent $[18,13] = \mathbf{4{,}900}$\,B, Volatile $[10,10,14] = \mathbf{5{,}972}$\,B, Persistent $[18,8,14] = 6{,}072$\,B, Persistent $[18,9,9,10] = 7{,}192$\,B).}
 \label{tab:wire}
 \footnotesize
 \begin{tabularx}{\textwidth}{>{\ttfamily}l r l Y}
@@ -491,7 +491,7 @@ For a fixed framed message length and cache mode, the number of compressions is 
 
 \begin{table}[htbp]
 \centering
-\caption{Exact BLAKE3 compression counts for canonical Option~3 + Design~X BLINCS profiles ($2{+}|\mathrm{ctx}|{+}|M| \le 64$\,B Verify; pre-C3 Sign with cached subkeys; measured Apple~M6 \tg{sig-bench-v1} includes grind and mandatory \tg{VerifyCore}).}
+\caption{Exact BLAKE3 compression counts for Canonical BLINCS profiles ($2{+}|\mathrm{ctx}|{+}|M| \le 64$\,B Verify; pre-C3 Sign with cached subkeys; measured Apple~M6 \tg{sig-bench-v1} includes grind and mandatory \tg{VerifyCore}).}
 \label{tab:counts}
 \footnotesize
 \begin{tabularx}{\textwidth}{>{\bfseries}l r r Y}
@@ -519,11 +519,11 @@ Persist $[18,9,9,10]$ ($52.8\text{T}$) & 637 Ver & 10.61\,\textmu s Ver & \textb
 \subsection{Companion Security Summary (Informative)}
 \label{sec:sec_summary}
 
-BLINCS targets 128-bit classical primitive security (\ref{prim:prf}--\ref{prim:finalize}) across up to $U = 10^{12}$ signing keys (with $U = 10^{15}$ margins also evaluated in~\cite{blincs_sec}). The companion analysis~\cite{blincs_sec} gives a straight-line standard-model \tg{MU-EUF-CMA} reduction for the \tg{v2.5} construction (commit~\tg{7532a57}, checked in Lean~4 and HOL~Light~3.2.0) and extends it to Option~3 + Design~X ($\Pi_{\mathrm{VK}}$ \tg{M-SPR}, \tg{Fold11}, and Three-Case Signature Exclusivity), with all Option~3 + Design~X wire, \tg{shape4}, \tg{Fold11}, and tweak invariants machine-checked in standalone Lean~4.36.0 (\tg{BlincsVNext.lean}, verified by \tg{leanchecker}). Concrete \tg{BLAKE3f} cryptanalysis is studied in~\cite{blincs_whitebox}. Public seeds $P$ are \tg{0xE:4} outputs under independent uniform master seeds ($< 2^{-177.2}$ collision at $U{=}10^{12}$). Table~\ref{tab:sec} summarizes classical brute-force resistance bounds under idealized \tgu{H_MSG} across both \textbf{Persistent} and \textbf{Volatile} modes.
+BLINCS targets 128-bit classical primitive security (\ref{prim:prf}--\ref{prim:finalize}) across up to $U = 10^{12}$ signing keys (with $U = 10^{15}$ margins also evaluated in~\cite{blincs_sec}). The companion analysis~\cite{blincs_sec} gives a straight-line standard-model \tg{MU-EUF-CMA} reduction for the \tg{v2.5} construction (commit~\tg{7532a57}, checked in Lean~4 and HOL~Light~3.2.0) and extends it to BLINCS ($\Pi_{\mathrm{VK}}$ \tg{M-SPR}, \tg{Fold11}, and Three-Case Signature Exclusivity), with all BLINCS wire, \tg{shape4}, \tg{Fold11}, and tweak invariants machine-checked in standalone Lean~4.36.0 (\tg{BlincsVNext.lean}, verified by \tg{leanchecker}). Concrete \tg{BLAKE3f} cryptanalysis is studied in~\cite{blincs_whitebox}. Public seeds $P$ are \tg{0xE:4} outputs under independent uniform master seeds ($< 2^{-177.2}$ collision at $U{=}10^{12}$). Table~\ref{tab:sec} summarizes classical brute-force resistance bounds under idealized \tgu{H_MSG} across both \textbf{Persistent} and \textbf{Volatile} modes.
 
 \begin{table}[htbp]
 \centering
-\caption{Concrete security summary for locked Option~3 + Design~X BLINCS ($F_2(11{\times}2^{12})$, $24$\,B \tg{VK}; informative; all FORS figures are classical brute-force resistance bounds under idealized \tgu{H_MSG} at $U{=}10^{12}$).}
+\caption{Concrete security summary for BLINCS ($F_2(11{\times}2^{12})$, $24$\,B \tg{VK}; informative; all FORS figures are classical brute-force resistance bounds under idealized \tgu{H_MSG} at $U{=}10^{12}$).}
 \label{tab:sec}
 \scriptsize
 \setlength{\tabcolsep}{3.2pt}
@@ -533,11 +533,11 @@ BLINCS targets 128-bit classical primitive security (\ref{prim:prf}--\ref{prim:f
 \midrule
 Persistent $[18,13]$ ($1.61\text{B}$ cap) & $132.4$\,b int.\ / $114.0$\,b fail / \textbf{93.62}\,b fail+$10\times$ & Clears $\ge 88$\,b simultaneous storage-fail + $10\times$ floor ($98.84$\,b at $10^9$, $98.09$\,b at $2^{30}$) \\
 Persistent $[18,8,14]$ ($825\text{B}$ cap) & $132.4$\,b int.\ / $113.3$\,b fail / \textbf{93.61}\,b fail+$10\times$ & $\tg{has\_e\_hi}{=}1$ chunk shield ($M{=}5.12{\times}10^{14}$ chunks) + uniform $e_{\mathrm{hi}}$ WAL write-failure fallback \\
-Persistent $[18,9,9,10]$ ($52.8\text{T}$) & $132.4$\,b int.\ / $112.7$\,b fail / \textbf{93.60}\,b fail+$10\times$ & $H{=}46$ Design~X ($M{=}3.28{\times}10^{16}$ chunks) + uniform $e_{\mathrm{hi}}$ WAL write-failure fallback \\
+Persistent $[18,9,9,10]$ ($52.8\text{T}$) & $132.4$\,b int.\ / $112.7$\,b fail / \textbf{93.60}\,b fail+$10\times$ & $H{=}46$ ($M{=}3.28{\times}10^{16}$ chunks) + uniform $e_{\mathrm{hi}}$ WAL write-failure fallback \\
 Volatile $[10,10,14]$ ($2^{30}$ / $1.14\text{B}$) & $126.76$\,b ($1\times$) / \textbf{115.76}\,b ($10\times$) & Stateless (zero storage); $128.25$\,b at $U{=}1$, $125.12$\,b at $U{=}10^{15}$ \\
 24\,B \tg{VK} ($\Pi_{\mathrm{VK}}$ at $U{=}10^{12}$) & $152.1$\,b \tg{M-SPR}; $2^{112.1}$ $P{\cdot}D$ & Depth-bounded quantum $P{\cdot}D$ at $\tg{MAXDEPTH}{=}2^{40}$ (vs.\ AES-128's $2^{88}$); honest coll.\ $<2^{-113.3}$ \\
 Internal seed $P$ ($U{=}10^{12}/10^{15}$) & $< 2^{-177.2} / 2^{-157.3}$ coll. & 256-bit $P$ derived from \tgu{master_seed} and \tg{shape4} via \tg{0xE:4} \\
-Formal verification & Lean~4.36.0 (Opt.~3); Lean~4+HOL (\tg{v2.5}) & \tg{BlincsVNext.lean} (\tg{leanchecker} clean, 0 axioms: \tg{shape4}, \tg{Fold11}, Design~X disjointness/injectivity); \tg{v2.5} 32 dual-kernel results at \tg{7532a57}~\cite{blincs_sec} \\
+Formal verification & Lean~4.36.0 (current BLINCS); Lean~4+HOL (\tg{v2.5}) & \tg{BlincsVNext.lean} (\tg{leanchecker} clean, 0 axioms: \tg{shape4}, \tg{Fold11}, BLINCS disjointness/injectivity); \tg{v2.5} 32 dual-kernel results at \tg{7532a57}~\cite{blincs_sec} \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -561,10 +561,10 @@ Formal verification & Lean~4.36.0 (Opt.~3); Lean~4+HOL (\tg{v2.5}) & \tg{BlincsV
   \item\label{req:sc} \textbf{Side-channel boundary and declassification policy.} Implementations \reqkw{MUST NOT} branch on or index lookup tables by secret bytes \tgu{master_seed}, \tgu{sk_tree}, \tgu{sk_prf}, $K_{\mathrm{in}}$, $D_{\mathrm{salt}}$, raw FORS leaves $s_{J,i,g}$ prior to publication, or unrevealed WOTS chain elements, and \reqkw{MUST} execute all BLAKE3 compressions, secret-key memory accesses, and the final 24-byte $\mathrm{VK}$ equality check without secret-dependent timing or cache patterns. Once computed, $R$, $J$, $x_{0..10}$, $\mathrm{val}_{0..d-1}$, and the decoded \tg{WOTS-MT} vectors $v^{(0..d-1)}_{0..63}$ are public signature data and \reqkw{MAY} use non-secret control flow or precomputed lookup tables indexed solely by public data; verifier and constrained implementations \reqkw{MAY} remain completely table-free (0\,B ROM) via Algorithm~\ref{alg:unrank}.
 \end{reqs}
 
-\section{Conformance Test Vectors (Option~3 + Design~X)}
+\section{Conformance Test Vectors}
 \label{sec:kats}
 
-The locked Option~3 + Design~X test-vector file \tg{blincs\_opt3\_designx\_kat.json} passes \textbf{6-way bit-exact parity} across \tg{blake3-servil-core 0.20.0} SME2 (\tg{Signet}/\tg{PersistentSignet}), \tg{no\_std} \tg{CompactSignet}, standalone Rust NEON, standalone Pure Rust, clean-room Python~3, and stock \tg{b3sum} VK checks:
+The BLINCS test-vector file \tg{blincs\_opt3\_designx\_kat.json} passes \textbf{6-way bit-exact parity} across \tg{blake3-servil-core 0.20.0} SME2 (\tg{Signet}/\tg{PersistentSignet}), \tg{no\_std} \tg{CompactSignet}, standalone Rust NEON, standalone Pure Rust, clean-room Python~3, and stock \tg{b3sum} VK checks:
 \begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=2pt]
   \item \textbf{SHA-256:} \tg{e63e05ef1d03bc8feaf806f274f61339d0d294f7ad42f15fba8f23c01cbd3f03}
   \item \textbf{BLAKE3:} \tg{02dbcf456aca0dd5a9f349024827dae2b47831387d4009e1fabb91a57475971a}
@@ -572,7 +572,7 @@ The locked Option~3 + Design~X test-vector file \tg{blincs\_opt3\_designx\_kat.j
 
 \begin{table}[htbp]
 \centering
-\caption{All six locked Option~3 + Design~X end-to-end KAT vectors from \tg{blincs\_opt3\_designx\_kat.json} (6-way bit-exact parity; \tg{persistent\_18\_9\_9\_10\_h46} exercises non-zero $t[63{:}58]$ Design~X spill bits at $e_{\mathrm{hi}}=\mathtt{0x5A3F}$, and \tg{shape\_4\_4\_short} exercises optional Appendix~\ref{app:audit} \tg{AuditKey} metadata \tg{"AUD00001"}).}
+\caption{All six BLINCS end-to-end KAT vectors from \tg{blincs\_opt3\_designx\_kat.json} (6-way bit-exact parity; \tg{persistent\_18\_9\_9\_10\_h46} exercises non-zero $t[63{:}58]$ high-index spill bits at $e_{\mathrm{hi}}=\mathtt{0x5A3F}$, and \tg{shape\_4\_4\_short} exercises optional Appendix~\ref{app:audit} \tg{AuditKey} metadata \tg{"AUD00001"}).}
 \label{tab:kat_opt3}
 \scriptsize
 \setlength{\tabcolsep}{1.8pt}
@@ -657,7 +657,7 @@ Fixed-type multinomial \tg{WOTS-MT} was inspired by Joseph Johnston's (Shielded 
 \section{Pure-Geometry Hypertree Header (\texorpdfstring{\tg{shape4}}{shape4})}
 \label{app:shapes}
 
-Every BLINCS key commits its pure-geometry 4-byte little-endian \tg{shape4} header into $\mathrm{VK} = \Pi_{\mathrm{VK}}(P, \tg{root}, \tg{shape4})$ and emits \tg{shape4} at $\mathrm{sig}[0{:}4)$. All geometries share unified binary FORS $F_2(11{\times}2^{12})$, 4-call \tg{Fold11}, \tg{WOTS-MT} ($w{=}5, L{=}64, S{=}89$, 21-call \tgu{QuadFold64}), and Design~X tweaks.
+Every BLINCS key commits its pure-geometry 4-byte little-endian \tg{shape4} header into $\mathrm{VK} = \Pi_{\mathrm{VK}}(P, \tg{root}, \tg{shape4})$ and emits \tg{shape4} at $\mathrm{sig}[0{:}4)$. All geometries share unified binary FORS $F_2(11{\times}2^{12})$, 4-call \tg{Fold11}, \tg{WOTS-MT} ($w{=}5, L{=}64, S{=}89$, 21-call \tgu{QuadFold64}), and counter-tweaks.
 
 \paragraph{Bit-field encoding of \tg{shape4} ($\tg{ver}=1$, bit~26 $=\tg{has\_e\_hi}$).}
 Decode $v = \operatorname{u32le}(\tg{shape4})$: bits $[1{:}0] = d - 1$ ($d \in [1, 4]$); bits $[7{:}2] = h_0$; bits $[13{:}8] = h_1$; bits $[19{:}14] = h_2$; bits $[25{:}20] = h_3$; bit~26 $= \tg{has\_e\_hi} \in \{0, 1\}$; bits $[31{:}27] = \tg{ver} = 1$ (\tg{0x08000000}). A \tg{shape4} value is valid if and only if $\tg{ver} = 1$, $1 \le d \le 4$, $1 \le h_\ell \le 40$ for $\ell < d$, $h_\ell = 0$ for $\ell \ge d$, $8 \le H = \sum_{\ell=0}^{d-1} h_\ell \le 46$, and whenever $\tg{has\_e\_hi} = 1$, both $h_0 \ge 18$ and $H > h_0 + 13$ hold (guaranteeing a $\ge 31$-bit inner chunk shield $\mathrm{lo\_bits} = h_0 + 13 \ge 31$ and $\mathrm{rem\_hi} = H - h_0 - 13 \in [1, 15]$; proved in \tg{BlincsVNext.lean:option3\_ehi\_shield\_ge\_31}). When $\tg{has\_e\_hi} = 0$, $\mathrm{rem\_hi} = 0$ and $\mathrm{lo\_bits} = H$. Signature length is $\mathrm{hdr} + 2{,}288 + 1{,}024 d + 16 H$\,B ($\mathrm{hdr} = 72$ if $\tg{has\_e\_hi}=1$ else $68$), and short-message Verify ($2{+}|\mathrm{ctx}|{+}|M| \le 64$\,B) takes $151 + 110d + H$ compressions ($150 + 110d + H + c_{\mathrm{msg}}$ in general).
@@ -667,7 +667,7 @@ Conforming parsers \reqkw{MUST} reject upfront: \tg{490d0000} ($\tg{ver}=0$), \t
 
 \begin{table}[htbp]
 \centering
-\caption{Canonical Option~3 + Design~X BLINCS hypertree geometries (all share $F_2(11{\times}2^{12})$, 24\,B \tg{VK}, and one shared verifier; FORS column reports classical brute-force resistance at $U{=}10^{12}$ under cap / storage-fail + $10\times$ overrun).}
+\caption{Canonical BLINCS hypertree geometries (all share $F_2(11{\times}2^{12})$, 24\,B \tg{VK}, and one shared verifier; FORS column reports classical brute-force resistance at $U{=}10^{12}$ under cap / storage-fail + $10\times$ overrun).}
 \label{tab:shapes}
 \scriptsize
 \setlength{\tabcolsep}{2.6pt}
@@ -679,7 +679,7 @@ Conforming parsers \reqkw{MUST} reject upfront: \tg{490d0000} ($\tg{ver}=0$), \t
 Persistent (default) & $[18,13]$      & 490d0008 & \textbf{4,900\,B} & \textbf{402} & $1.61\text{B}$ & $114.0 / \mathbf{93.62}$\,b & 15.63\,ms KG; 1.51\,ms Sign (50\%) \\
 Volatile (stateless) & $[10,10,14]$   & 2a8a0308 & \textbf{5,972\,B} & \textbf{515} & $1.14\text{B}$ & $126.8 / \mathbf{115.76}$\,b & 31.24\,ms KG; 4.76\,ms Sign \\
 Persistent $H{=}40$  & $[18,8,14]$    & 4a88030c & 6,072\,B & 521 & $825\text{B}$  & $113.3 / \mathbf{93.61}$\,b & $\tg{has\_e\_hi}{=}1$; stock BLAKE3 \\
-Persistent $H{=}46$  & $[18,9,9,10]$  & 4b49a20c & 7,192\,B & 637 & $52.8\text{T}$ & $112.7 / \mathbf{93.60}$\,b & \textbf{1.96\,ms} KG; Design~X $t[63{:}58]$ \\
+Persistent $H{=}46$  & $[18,9,9,10]$  & 4b49a20c & 7,192\,B & 637 & $52.8\text{T}$ & $112.7 / \mathbf{93.60}$\,b & \textbf{1.96\,ms} KG; $t[63{:}58]$ spill \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -725,7 +725,7 @@ BLINCS is unaffected by wider-node profiles. Table~\ref{tab:siblings} records th
 
 \begin{table}[htbp]
 \centering
-\caption{Sibling profile parameters alongside normative Option~3 + Design~X BLINCS (standard 32-byte folded \tg{BLAKE3f} output throughout, informative).}
+\caption{Sibling profile parameters alongside Normative BLINCS (standard 32-byte folded \tg{BLAKE3f} output throughout, informative).}
 \label{tab:siblings}
 \scriptsize
 \setlength{\tabcolsep}{1.9pt}
@@ -754,7 +754,7 @@ BLINCS Volatile & 16\,B & $11{\times}2^{12}$ & $[10,10,14]$ & $L{=}64, S{=}89$ &
 \bibitem{fips204} National Institute of Standards and Technology, \emph{Module-Lattice-Based Digital Signature Standard}, FIPS~PUB~204, Aug.\ 2024.
 \bibitem{fips205} National Institute of Standards and Technology, \emph{Stateless Hash-Based Digital Signature Standard}, FIPS~PUB~205, Aug.\ 2024.
 \bibitem{blincs_sec} Zooko Wilcox (Shielded Labs) with extensive use of AI, \emph{SLINCS: Stateless Digital Signatures from Symmetric Primitives} (\tg{v2.5}; 32 results checked in Lean~4 and HOL~Light~3.2.0: 221 / 251 audited statements at \tg{7532a57}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}).
-\bibitem{blincs_whitebox} D.~Jonte, \emph{White-Box Cryptanalysis, Quantum Cost Modeling, and Whole-System Design Analysis of BLINCS (\tg{v4.0}, Option~3 + SME2-Contiguous Design~X, 15-row invocation map)}, 24 Dec.\ 2026, \url{https://devonjonte.github.io/blincs-paper/BLINCS_WHITEBOX.pdf} (\tg{blincs-paper} PR~\#167).
+\bibitem{blincs_whitebox} D.~Jonte, \emph{White-Box Cryptanalysis, Quantum Cost Modeling, and Whole-System Design Analysis of BLINCS (\tg{v4.0}, 15-row invocation map)}, 24 Dec.\ 2026, \url{https://devonjonte.github.io/blincs-paper/BLINCS_WHITEBOX.pdf} (\tg{blincs-paper} PR~\#167).
 \bibitem{li_srcc} Y.~Li, T.~Yan, G.~Liu, S.~Yao, N.~He, H.~Wen, and Y.~Xue, \emph{Fault Attack Countermeasures for SPHINCS+: WOTS+ with Checksum Segmentation and Subtree Root Children Caching}, IACR TCHES, 2026, \url{https://tches.iacr.org/index.php/TCHES/article/view/13073}.
 \bibitem{castelnovi2018grafting} L.~Castelnovi, A.~Martinelli, and T.~Prest, \emph{Grafting Trees: A Fault Attack against the SPHINCS Framework}, PQCrypto 2018, LNCS~10786, pp.~165--184.
 \bibitem{bernstein2017fke} D.~J.~Bernstein, \emph{Fast-key-erasure random-number generators}, July 2017, \url{https://blog.cr.yp.to/20170723-random.html}.

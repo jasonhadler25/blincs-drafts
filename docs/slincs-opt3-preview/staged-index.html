@@ -722,13 +722,13 @@
         <details class="inline-details">
           <summary>For cryptographers: exact proof terms and reduction properties</summary>
           <div class="details-body">
-            Theorem&nbsp;1 in <a href="BLINCS_SECURITY_REDUCTION.pdf"><code>BLINCS_SECURITY_REDUCTION.pdf</code></a> gives nine straight-line reductions bounding the probability of a multi-user existential forgery (<code>MU-EUF-CMA</code>) for the <code>v2.5</code> baseline (commit <code>7532a57</code>) and extends it to Option&nbsp;3 + Design&nbsp;X over four primitive roles (<code>&Pi;<sub>PRF</sub></code>, <code>&Pi;<sub>THF</sub></code>, <code>&Pi;<sub>msg</sub></code>, and 24-byte <code>&Pi;<sub>VK</sub></code> under <code>M-SPR</code>):
+            Theorem&nbsp;1 in <a href="BLINCS_SECURITY_REDUCTION.pdf"><code>BLINCS_SECURITY_REDUCTION.pdf</code></a> gives nine straight-line reductions bounding the probability of a multi-user existential forgery (<code>MU-EUF-CMA</code>) for the archival <code>v2.5</code> baseline (commit <code>7532a57</code>) and extends it to current BLINCS over four primitive roles (<code>&Pi;<sub>PRF</sub></code>, <code>&Pi;<sub>THF</sub></code>, <code>&Pi;<sub>msg</sub></code>, and 24-byte <code>&Pi;<sub>VK</sub></code> under <code>M-SPR</code>):
             <ul>
               <li>multi-user pseudorandomness (<code>PRF<sub>S</sub></code>, <code>PRF<sub>msg</sub></code>) for secret derivation and 3-call <code>Hedged-1-NMAC</code> salt keying;</li>
               <li>multi-key preimage resistance, adaptive-opening preimage resistance, and three undetectability hops (<code>SM-PRE</code>, <code>SM-oPRE</code>, <code>SM-UD</code>), directly as testable games;</li>
               <li>two-phase single-block target-collision resistance (<code>SM-TCR</code>), one-stage target-subset resilience (<code>ITSR</code>), and 24-byte verifying-key second-preimage resistance (<code>M-SPR</code>).</li>
             </ul>
-            Lean&nbsp;4 and HOL&nbsp;Light independently check 32 <code>v2.5</code> baseline results covering the classical byte-level probability bound, exact binomial FORS certificates, and worst-user negative association; Option&nbsp;3 + Design&nbsp;X invariants (<code>shape4</code>, <code>Fold11</code>, Design&nbsp;X disjointness across <code>H &le; 46</code>) are checked in standalone Lean&nbsp;4.36.0 + <code>leanchecker</code>. A companion white-box study (v4.0, 15-row invocation map) analyzes full-round BLAKE3 and reversible-circuit quantum costs.
+            Lean&nbsp;4 and HOL&nbsp;Light independently check 32 archival <code>v2.5</code> baseline results covering the classical byte-level probability bound, exact binomial FORS certificates, and worst-user negative association; BLINCS invariants (<code>shape4</code>, <code>Fold11</code>, counter-tweak disjointness across <code>H &le; 46</code>) are checked in standalone Lean&nbsp;4.36.0 + <code>leanchecker</code>. A companion white-box study (v4.0, 15-row invocation map) analyzes full-round BLAKE3 and reversible-circuit quantum costs.
           </div>
         </details>
       </section>
@@ -815,7 +815,7 @@
           </table>
         </div>
         <p class="table-note" style="margin-top:0.65rem">
-          All Apple&nbsp;M6 numbers are loaded live from <a href="https://servil-software-factory.github.io/bench-sigs/"><code>bench-sigs</code></a> (<span id="m6-dataset-badge">latest canonical dataset</span>; single-core native batch medians across 4 alternating quiet rounds with layout pads 0/512/1024/1536). Option&nbsp;3 + Design&nbsp;X BLINCS runs a fixed compression count with fixed-work encoding (515 Verify / 5,972&nbsp;B Volatile <code>[10,10,14]</code> at 1.14&nbsp;B budget; 402 Verify / 4,900&nbsp;B Persistent <code>[18,13]</code> at 1.61&nbsp;B budget; 24&nbsp;B VK). Bonsai (Regular) targets q&nbsp;&le;&nbsp;2<sup>21</sup>; leanSPHINCS (single-core <code>Profile::Standard</code>) targets q&nbsp;&le;&nbsp;340,000.
+          All Apple&nbsp;M6 numbers are loaded live from <a href="https://servil-software-factory.github.io/bench-sigs/"><code>bench-sigs</code></a> (<span id="m6-dataset-badge">latest canonical dataset</span>; single-core native batch medians across 4 alternating quiet rounds with layout pads 0/512/1024/1536). BLINCS runs a fixed compression count with fixed-work encoding (515 Verify / 5,972&nbsp;B Volatile <code>[10,10,14]</code> at 1.14&nbsp;B budget; 402 Verify / 4,900&nbsp;B Persistent <code>[18,13]</code> at 1.61&nbsp;B budget; 24&nbsp;B VK). Bonsai (Regular) targets q&nbsp;&le;&nbsp;2<sup>21</sup>; leanSPHINCS (single-core <code>Profile::Standard</code>) targets q&nbsp;&le;&nbsp;340,000.
         </p>
 
         <p style="margin-top:1rem">
@@ -873,7 +873,7 @@
               </li>
               <li>
                 <a href="https://devonjonte.github.io/blincs-paper/BLINCS_WHITEBOX.pdf"><strong>BLINCS White-Box Cryptanalysis (v4.0)</strong></a>
-                <span class="doc-meta">Option&nbsp;3 + Design&nbsp;X 15-row invocation map, 64-core SAT/DL audit, and physical quantum-circuit cost modeling (PR&nbsp;#167).</span>
+                <span class="doc-meta">BLINCS 15-row invocation map, 64-core SAT/DL audit, and physical quantum-circuit cost modeling (PR&nbsp;#167).</span>
               </li>
             </ul>
           </div>
@@ -925,7 +925,7 @@
     (function () {
       var METRICS_URL = "https://servil-software-factory.github.io/bench-sigs/metrics.json";
       var SCHEME_META = [
-        { id: "blincs", key: "blincs_128", name: "BLINCS (Volatile)", short: "BLINCS", cls: "hash", family: "Hash (BLAKE3)", color: "#1d3c78", assumption: "Hash (BLAKE3, 128-bit)", budget: "q ≤ 1.14B (Vol) / 1.61B (Pers)", pk: 24, sig: 5972, note: "Option 3 + Design X: 24 B VK, 5,972 B / 515 Ver (Volatile [10,10,14]) or 4,900 B / 402 Ver (Persistent [18,13])." },
+        { id: "blincs", key: "blincs_128", name: "BLINCS (Volatile)", short: "BLINCS", cls: "hash", family: "Hash (BLAKE3)", color: "#1d3c78", assumption: "Hash (BLAKE3, 128-bit)", budget: "q ≤ 1.14B (Vol) / 1.61B (Pers)", pk: 24, sig: 5972, note: "BLINCS: 24 B VK, 5,972 B / 515 Ver (Volatile [10,10,14]) or 4,900 B / 402 Ver (Persistent [18,13])." },
         { id: "leansphincs", key: "leansphincs", name: "leanSPHINCS", short: "leanSPHINCS", cls: "hash", family: "Hash (Keccak)", color: "#6d28d9", assumption: "Hash (Keccak-256, 143-bit)", budget: "q ≤ 340k (Std) / 32.6M (Auto)", pk: 36, sig: 5646, note: "symbolicsoft/leansphincs-rs (single-core Profile::Standard)." },
         { id: "bonsai", key: "bonsai_regular", name: "Bonsai (Regular)", short: "Bonsai", cls: "hash", family: "Hash (BLAKE2)", color: "#15803d", assumption: "Hash (BLAKE2s/2b, 160-bit*)", budget: "q ≤ 2²¹ Reg / 2²⁸ Cust", pk: 40, sig: 7812, note: "valargroup/bonsai Regular." },
         { id: "slh128s", key: "slh_dsa_sha2_128s", name: "SLH-DSA-128s", short: "SLH-DSA-128s", cls: "hash", family: "Hash (SHA-256)", color: "#0f766e", assumption: "Hash (SHA-256, 128-bit)", budget: "q ≤ 2⁶⁴ (FIPS 205)", pk: 32, sig: 7856, note: "FIPS 205 SHA2-128s (sphincs/sphincsplus)." },

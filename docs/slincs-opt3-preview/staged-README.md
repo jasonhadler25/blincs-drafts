@@ -2,7 +2,7 @@
 
 *Zooko Wilcox (Shielded Labs) with extensive use of AI*
 
-**SLINCS** is a framework for stateless post-quantum signatures; **BLINCS** instantiates it with unmodified stock keyed BLAKE3 (Option 3 + SME2-Contiguous Design X: 24-byte verifying keys / 39-char Base32, single binary FORS $F_2(11 \times 2^{12})$ + `Fold11`, 21-call `QuadFold64`, 3-call `Hedged-1-NMAC`, and a unified verifier serving both **Volatile** `[10,10,14]` — 5,972 B signatures, 515 compressions to verify, 1.14 B budget — and **Persistent** `[18,13]` — 4,900 B signatures, 402 compressions to verify, 1.61 B budget, plus custom `shape4` up to $H \le 46$ / 52.8 T signatures). The black-box `MU-EUF-CMA` reduction (`v2.5` baseline) is checked in Lean 4 and HOL Light, with Option 3 + Design X wire/tweak/Fold11 invariants and Volatile-only Rust+NEON executable proofs checked in Lean 4.36.0 + `leanchecker` + Z3. See the [BLINCS web portal](https://servil-software-factory.github.io/blincs-paper/) and [the Rust implementation](https://github.com/servil-software-factory/blincs).
+**SLINCS** is a framework for stateless post-quantum signatures; **BLINCS** instantiates it with unmodified stock keyed BLAKE3 (24-byte verifying keys / 39-char Base32, single binary FORS $F_2(11 \times 2^{12})$ + `Fold11`, 21-call `QuadFold64`, 3-call `Hedged-1-NMAC`, and a unified verifier serving both **Volatile** `[10,10,14]` — 5,972 B signatures, 515 compressions to verify, 1.14 B budget — and **Persistent** `[18,13]` — 4,900 B signatures, 402 compressions to verify, 1.61 B budget, plus custom `shape4` up to $H \le 46$ / 52.8 T signatures). The black-box `MU-EUF-CMA` reduction (`v2.5` baseline) is checked in Lean 4 and HOL Light, with BLINCS wire/tweak/Fold11 invariants and Volatile-only Rust+NEON executable proofs checked in Lean 4.36.0 + `leanchecker` + Z3. See the [BLINCS web portal](https://servil-software-factory.github.io/blincs-paper/) and [the Rust implementation](https://github.com/servil-software-factory/blincs).
 
 ## Supported Set of Documents
 
@@ -10,7 +10,7 @@
 - [BLINCS Specification](BLINCS_SPEC.pdf) · [LaTeX](BLINCS_SPEC.tex) · [KATs](blincs_v2_kat.json)
 - [SLINCS: Stateless Digital Signatures from Symmetric Primitives](BLINCS_SECURITY_REDUCTION.pdf) · [LaTeX](BLINCS_SECURITY_REDUCTION.tex) · [Lean 4 & HOL Light proofs](lean/README.md)
 - [BLINCS in Context: Post-Quantum Signature Trade-Offs](BLINCS_COMPARISON.pdf) · [LaTeX](BLINCS_COMPARISON.tex)
-- [BLINCS White-Box Cryptanalysis (v4.0, Option 3 + Design X, 15-row invocation map)](https://devonjonte.github.io/blincs-paper/BLINCS_WHITEBOX.pdf) · [Primitive Headroom Chart](https://servil-software-factory.github.io/blincs-paper/margins.html) · [15-Family SLINCS Sufficiency](https://devonjonte.github.io/blincs-paper/slincs-sufficiency.html)
+- [BLINCS White-Box Cryptanalysis (v4.0, BLINCS, 15-row invocation map)](https://devonjonte.github.io/blincs-paper/BLINCS_WHITEBOX.pdf) · [Primitive Headroom Chart](https://servil-software-factory.github.io/blincs-paper/margins.html) · [15-Family SLINCS Sufficiency](https://devonjonte.github.io/blincs-paper/slincs-sufficiency.html)
 
 ## Reproduce the checks
 

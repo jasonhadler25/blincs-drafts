@@ -184,6 +184,13 @@
   .info-box b { color: #e6eef9; font-weight: 600; }
   .info-box table { border-spacing: 0 1px; }
   .info-box td { padding: 3px 5px; font-size: 11.5px; }
+  .sf-wrap { margin: 5px 0 4px; padding: 5px 6px 4px; border-radius: 6px; background: #070d18; border: 1px solid #162238; }
+  .sf-hdr { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 10px; font-family: var(--mono); margin-bottom: 3px; color: #94a3b8; flex-wrap: wrap; }
+  .sf-hdr b { font-weight: 700; }
+  .sf-hdr .s-ok b { color: var(--green); }
+  .sf-hdr .s-mid b { color: var(--amber); }
+  .sf-hdr .s-low b { color: var(--red); }
+  .sf-svg { width: 100%; height: 56px; display: block; cursor: ew-resize; touch-action: none; user-select: none; }
   .tip-pop {
     position: fixed; z-index: 99; pointer-events: none; display: none;
     width: max-content; max-width: min(290px, calc(100vw - 16px));
@@ -262,6 +269,10 @@
     <p class="note s-mid" hidden id="capNotice"></p>
     <div id="infoP" class="info-box p-box hidden">
       <p id="infoTextP"></p>
+      <div class="sf-wrap" id="sfWrap">
+        <div class="sf-hdr"><span id="sfReadout"></span><span id="sfHint" style="color:#64748b">scrub curve</span></div>
+        <svg id="sfSvg" class="sf-svg" role="img" aria-label="Brute-force bits vs. number of storage faults"></svg>
+      </div>
       <table><colgroup><col class="c-lbl"><col class="c-val"><col class="c-val"></colgroup><tbody id="bodyP"></tbody></table>
     </div>
     <div id="infoB" class="info-box b-box hidden">
@@ -449,6 +460,79 @@
     return -Math.log2(best) + (hTotal - hLive);
   }
 
+  // Mixed intact + lost-storage FORS brute-force bits: k of qsChunk signatures lose storage tracking
+  function mixedForsBits(U, qs, k, hLive) {
+    if (k <= 0) return -Math.log2((qs / (2 ** hLive)) * coverExact(1));
+    if (k >= qs) return forsBitsExact(U, qs, hLive, hLive);
+    const N = 2 ** hLive, p1 = (qs - k) / N, p0 = 1 - p1, lam0 = k / N;
+    const rMax = Math.min(k + 2, Math.max(40, Math.floor(lam0 + 35 * Math.sqrt(Math.max(lam0, 1)) + 70)));
+    const px = new Float64Array(rMax + 2), ep = new Float64Array(rMax + 2), g = new Float64Array(rMax + 2);
+    let lp = k * Math.log1p(-1 / N); px[0] = Math.exp(lp);
+    const lnNm1 = Math.log(N - 1);
+    for (let r = 1; r <= rMax; r++) {
+      lp = r <= k ? lp + Math.log(k + 1 - r) - Math.log(r) - lnNm1 : -Infinity;
+      px[r] = Math.exp(lp);
+    }
+    ep[0] = p0 * px[0];
+    for (let r = 1; r <= rMax + 1; r++) { ep[r] = p0 * px[r] + p1 * px[r - 1]; g[r] = coverExact(r); }
+    if (U <= 1) {
+      let val = 0; for (let r = 1; r <= rMax + 1; r++) val += ep[r] * g[r];
+      return val > 0 ? -Math.log2(val) : 1000;
+    }
+    const lnU = Math.log(U), phi = (Math.sqrt(5) - 1) / 2;
+    const suf = new Float64Array(rMax + 3);
+    for (let r = rMax + 1; r >= 1; r--) suf[r] = suf[r + 1] + ep[r] * g[r];
+    let rLo = 1; while (rLo <= rMax && ep[rLo] === 0) rLo++;
+    let rHi = rMax + 1; while (rHi > rLo && ep[rHi] === 0) rHi--;
+    let best = 1.0;
+    const r0End = Math.min(rMax, Math.floor(lam0) + 55);
+    for (let r0 = Math.max(1, Math.floor(lam0) + 1); r0 <= r0End; r0++) {
+      const tail = U * suf[r0 + 1]; if (tail >= best) continue;
+      const gr0 = Math.max(g[r0], 1e-300), lo = Math.log(lnU / gr0) - 8, hi = Math.log(lnU / gr0) + 10;
+      const evalLL = (ll) => {
+        const lm = Math.exp(ll); let s = 0;
+        for (let r = rLo; r <= rHi; r++) {
+          const x = lm * g[r < r0 ? r : r0]; if (x > 700) return 1e300;
+          s += ep[r] * Math.expm1(x);
+        }
+        return (lnU + N * Math.log1p(s)) / (lm * N) + tail;
+      };
+      let bestLL = lo, bestV = 1e300;
+      for (let i = 0; i <= 28; i++) { const ll = lo + (hi - lo) * i / 28, v = evalLL(ll); if (v < bestV) { bestV = v; bestLL = ll; } }
+      let aL = bestLL - 0.6, bL = bestLL + 0.6, cL = bL - phi * (bL - aL), dL = aL + phi * (bL - aL);
+      let fc = evalLL(cL), fd = evalLL(dL);
+      for (let it = 0; it < 18; it++) {
+        if (fc < fd) { bL = dL; dL = cL; fd = fc; cL = bL - phi * (bL - aL); fc = evalLL(cL); }
+        else { aL = cL; cL = dL; fc = fd; dL = aL + phi * (bL - aL); fd = evalLL(dL); }
+      }
+      const vOpt = fc < fd ? fc : fd; if (vOpt < best) best = vOpt;
+    }
+    return -Math.log2(best);
+  }
+  const sfCurveCache = new Map();
+  function getStorageFaultCurve(t, U, bf) {
+    const key = `${t.step}|${U}`;
+    if (sfCurveCache.has(key)) return sfCurveCache.get(key);
+    const remHi = Math.max(0, t.H - t.layers[0] - G_CAP);
+    const loBits = t.H - remHi;
+    const Ueff = U * (2 ** remHi);
+    const qsChunk = Math.max(1, Math.round(t.qs / (2 ** remHi)));
+    const maxK = Math.max(2, qsChunk);
+    const logMax = Math.log10(maxK);
+    const pts = [];
+    const nSteps = 22;
+    for (let i = 0; i <= nSteps; i++) {
+      const frac = i / nSteps;
+      const k = i === 0 ? 1 : i === nSteps ? qsChunk : Math.max(1, Math.min(qsChunk, Math.round(Math.pow(10, frac * logMax))));
+      if (pts.length && pts[pts.length - 1].k === k) continue;
+      const raw = k >= qsChunk ? bf.pSf : mixedForsBits(Ueff, qsChunk, k, loBits);
+      pts.push({ k, x: Math.log10(Math.max(1, k)) / logMax, bits: Math.min(128, raw), pct: (k / qsChunk) * 100 });
+    }
+    const res = { qsChunk, logMax, pts };
+    sfCurveCache.set(key, res);
+    return res;
+  }
+
   const bfCache = new Map();
   function bruteForceLevels(t, f, U) {
     const key = `${t.step}|${U}`;
@@ -589,8 +673,9 @@
     if (state.showPersist) {
       document.getElementById("infoTextP").innerHTML =
         `<b>Persistent storage</b> is used to harden and accelerate signing. If storage fails, you lose some bits of security, but not catastrophically.`;
+      drawStorageSparkline(t, bf);
       document.getElementById("bodyP").innerHTML =
-        `<tr><td>Storage fails</td><td class="${ct} ${bfClass(bf.pSf)}">${bfSpan(bf.pSf)}</td><td class="${cf}">No storage</td></tr>`;
+        `<tr><td>Total storage loss (100%)</td><td class="${ct} ${bfClass(bf.pSf)}">${bfSpan(bf.pSf)}</td><td class="${cf}">No storage</td></tr>`;
     }
     if (state.showBudget) {
       document.getElementById("infoTextB").innerHTML =
@@ -600,7 +685,7 @@
     }
     if (state.showPersist && state.showBudget) {
       document.getElementById("bodyBoth").innerHTML =
-        `<tr><td>Storage fails and 10× overrun</td><td class="${ct} ${bfClass(bf.pBoth)}">${bfSpan(bf.pBoth)}</td><td class="${cf} ${bfClass(bf.v10)}">${bfSpan(bf.v10)}</td></tr>`;
+        `<tr><td>Total storage loss + 10× overrun</td><td class="${ct} ${bfClass(bf.pBoth)}">${bfSpan(bf.pBoth)}</td><td class="${cf} ${bfClass(bf.v10)}">${bfSpan(bf.v10)}</td></tr>`;
     }
 
     // Sync footnote cost calculator controls + live preview
@@ -779,6 +864,107 @@
     }
     if (activeTipEl && !activeTipEl.contains(ev.target)) hideTip();
   });
+
+  // Interactive Storage-Fault Plateau Sparkline inside #infoP
+  let sfHoverX = null, sfCur = null;
+  function fmtFaults(k, qs) {
+    if (k >= qs) return "100% total loss";
+    if (k === 1) return "1 fault";
+    const pct = (k / qs) * 100;
+    const pctStr = pct >= 1 ? `${Math.round(pct)}%` : pct >= 0.01 ? `${pct.toFixed(2)}%` : `${pct.toExponential(0)}%`;
+    return `${fmtQ(k)} faults (${pctStr})`;
+  }
+  function drawStorageSparkline(t, bf) {
+    const svg = document.getElementById("sfSvg");
+    const ro = document.getElementById("sfReadout");
+    const curve = getStorageFaultCurve(t, state.U, bf);
+    sfCur = { t, bf, curve };
+    const rect = svg.getBoundingClientRect ? svg.getBoundingClientRect() : { width: 380, height: 56 };
+    const W = Math.max(240, Math.round(rect.width || 380)), H = 56;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const pad = { l: 34, r: 10, t: 8, b: 16 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+    const pts = curve.pts;
+    const yHi = 128, yLo = Math.min(110, Math.floor(bf.pSf - 2));
+    const sx = (x) => pad.l + x * iw;
+    const sy = (b) => pad.t + ih - ((Math.max(yLo, Math.min(yHi, b)) - yLo) / Math.max(1, yHi - yLo)) * ih;
+
+    // Split flat green shelf (>= 127.95 b) vs descending amber tail
+    let kneeIdx = 0;
+    for (let i = 0; i < pts.length; i++) if (pts[i].bits >= 127.95) kneeIdx = i;
+    const kneeK = pts[kneeIdx].k;
+    const allPath = pts.map((p, i) => `${i ? "L" : "M"}${sx(p.x).toFixed(1)},${sy(p.bits).toFixed(1)}`).join(" ");
+    const greenPts = pts.slice(0, kneeIdx + 1);
+    const tailPts = pts.slice(kneeIdx);
+    const areaGreen = greenPts.length >= 2
+      ? `${greenPts.map((p, i) => `${i ? "L" : "M"}${sx(p.x).toFixed(1)},${sy(p.bits).toFixed(1)}`).join(" ")} L${sx(greenPts[greenPts.length - 1].x).toFixed(1)},${H - pad.b} L${sx(0).toFixed(1)},${H - pad.b} Z`
+      : "";
+    const areaTail = tailPts.length >= 2
+      ? `${tailPts.map((p, i) => `${i ? "L" : "M"}${sx(p.x).toFixed(1)},${sy(p.bits).toFixed(1)}`).join(" ")} L${sx(1).toFixed(1)},${H - pad.b} L${sx(tailPts[0].x).toFixed(1)},${H - pad.b} Z`
+      : "";
+
+    let s = `<defs><linearGradient id="sfG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34d399" stop-opacity="0.28"/><stop offset="100%" stop-color="#34d399" stop-opacity="0.02"/></linearGradient>`
+      + `<linearGradient id="sfA" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fbbf24" stop-opacity="0.28"/><stop offset="100%" stop-color="#fbbf24" stop-opacity="0.02"/></linearGradient></defs>`;
+    // Subtle reference lines at 128b and pSf
+    s += `<line x1="${pad.l}" y1="${sy(128).toFixed(1)}" x2="${W - pad.r}" y2="${sy(128).toFixed(1)}" stroke="#16283f" stroke-dasharray="2 2"/>`;
+    s += `<line x1="${pad.l}" y1="${sy(bf.pSf).toFixed(1)}" x2="${W - pad.r}" y2="${sy(bf.pSf).toFixed(1)}" stroke="#1e293b" stroke-dasharray="2 2"/>`;
+    s += `<text x="${pad.l - 4}" y="${(sy(128) + 3).toFixed(1)}" text-anchor="end" fill="#34d399" font-size="8.5" font-family="monospace">128b</text>`;
+    s += `<text x="${pad.l - 4}" y="${(sy(bf.pSf) + 3).toFixed(1)}" text-anchor="end" fill="#fbbf24" font-size="8.5" font-family="monospace">${Math.round(bf.pSf)}b</text>`;
+
+    // Log X-axis ticks: 1, 1k, 1M (if in range), 100%
+    const xTicks = [{ x: 0, lbl: "1 fault", anc: "start" }];
+    for (const [k, lbl] of [[1e3, "1k"], [1e6, "1M"]]) {
+      if (k < curve.qsChunk * 0.25) xTicks.push({ x: Math.log10(k) / curve.logMax, lbl, anc: "middle" });
+    }
+    xTicks.push({ x: 1, lbl: "100% total", anc: "end" });
+    for (const tk of xTicks) {
+      const px = sx(tk.x).toFixed(1);
+      s += `<line x1="${px}" y1="${pad.t}" x2="${px}" y2="${H - pad.b}" stroke="#121e33"/>`;
+      s += `<text x="${px}" y="${H - 3}" text-anchor="${tk.anc}" fill="#64748b" font-size="8.5" font-family="monospace">${tk.lbl}</text>`;
+    }
+
+    if (areaGreen) s += `<path d="${areaGreen}" fill="url(#sfG)"/>`;
+    if (areaTail) s += `<path d="${areaTail}" fill="url(#sfA)"/>`;
+    if (greenPts.length >= 2) {
+      s += `<path d="${greenPts.map((p, i) => `${i ? "L" : "M"}${sx(p.x).toFixed(1)},${sy(p.bits).toFixed(1)}`).join(" ")}" fill="none" stroke="#34d399" stroke-width="2.2"/>`;
+    }
+    if (tailPts.length >= 2) {
+      s += `<path d="${tailPts.map((p, i) => `${i ? "L" : "M"}${sx(p.x).toFixed(1)},${sy(p.bits).toFixed(1)}`).join(" ")}" fill="none" stroke="#fbbf24" stroke-width="2.2"/>`;
+    } else {
+      s += `<path d="${allPath}" fill="none" stroke="#34d399" stroke-width="2.2"/>`;
+    }
+
+    if (sfHoverX !== null) {
+      // Interpolate closest point at sfHoverX
+      let bestP = pts[0], bestD = 9;
+      for (const p of pts) { const d = Math.abs(p.x - sfHoverX); if (d < bestD) { bestD = d; bestP = p; } }
+      const hx = sx(bestP.x).toFixed(1), hy = sy(bestP.bits).toFixed(1);
+      const col = bestP.bits >= 127.95 ? "#34d399" : "#fbbf24";
+      s += `<line x1="${hx}" y1="${pad.t}" x2="${hx}" y2="${H - pad.b}" stroke="#fff" stroke-opacity="0.35"/>`;
+      s += `<circle cx="${hx}" cy="${hy}" r="3.8" fill="${col}" stroke="#fff" stroke-width="1.3"/>`;
+      ro.innerHTML = `<span style="color:${col}"><b>${fmtFaults(bestP.k, curve.qsChunk)}</b> → <b>${bestP.bits.toFixed(1)} b</b></span> <span style="color:#64748b">(${costCalc(bestP.bits).usd})</span>`;
+    } else {
+      // Resting state: highlight left green dot (1 fault) + right amber dot (100% total loss)
+      const p0 = pts[0], pEnd = pts[pts.length - 1];
+      s += `<circle cx="${sx(0).toFixed(1)}" cy="${sy(p0.bits).toFixed(1)}" r="3.2" fill="#34d399" stroke="#070d18" stroke-width="1.2"/>`;
+      s += `<circle cx="${sx(1).toFixed(1)}" cy="${sy(pEnd.bits).toFixed(1)}" r="3.2" fill="#fbbf24" stroke="#070d18" stroke-width="1.2"/>`;
+      const flatLbl = kneeK >= curve.qsChunk ? `all sigs` : kneeK <= 1 ? `1 fault` : `1–${fmtQ(kneeK)} faults`;
+      ro.innerHTML = `<span class="s-ok"><b>${flatLbl}: ${p0.bits.toFixed(1)} b</b></span> · <span class="s-mid"><b>100% loss: ${pEnd.bits.toFixed(1)} b</b></span>`;
+    }
+    svg.innerHTML = s;
+  }
+  const sfSvgEl = document.getElementById("sfSvg");
+  function sfScrubFromEvent(ev) {
+    if (!sfCur) return;
+    const r = sfSvgEl.getBoundingClientRect();
+    const padL = 34, padR = 10, iw = Math.max(1, r.width - padL - padR);
+    sfHoverX = Math.max(0, Math.min(1, (ev.clientX - r.left - padL) / iw));
+    drawStorageSparkline(sfCur.t, sfCur.bf);
+  }
+  let sfDragging = false;
+  sfSvgEl.addEventListener("pointerdown", (ev) => { sfDragging = true; sfSvgEl.setPointerCapture?.(ev.pointerId); sfScrubFromEvent(ev); });
+  sfSvgEl.addEventListener("pointermove", (ev) => { if (sfDragging || ev.pointerType !== "touch") sfScrubFromEvent(ev); });
+  sfSvgEl.addEventListener("pointerup", () => { sfDragging = false; });
+  sfSvgEl.addEventListener("pointerleave", () => { if (!sfDragging) { sfHoverX = null; if (sfCur) drawStorageSparkline(sfCur.t, sfCur.bf); } });
 
   // Footnote brute-force cost calculator listeners
   const inMant = document.getElementById("inMant");
