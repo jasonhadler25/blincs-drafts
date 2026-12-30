@@ -603,7 +603,7 @@
     document.getElementById("techKv").innerHTML =
       `shape4: ${sel.shape4} · tree [${sel.layers.join(", ")}] · sig ${sel.sigBytes.toLocaleString("en-US")} B · VK 24 B · secret 36 B<br>` +
       `Verify: ${fmtVer(st.verS)} (${sel.verCalls} compressions · ${(sel.ew64 / 1000).toFixed(1)}k w64 Epoch) · cache ${fmtCache(sel.cacheBytes)}<br>` +
-      `Security: ≥128 b at 1× signature budget · 115.6 b at 10× · 95.0 b at 100× (stateless, offline single-string recovery)`;
+      `Security: ≥128 b at 1× signature budget · 115.6 b at 10× · 95.0 b at 100×`;
     document.getElementById("platBody").innerHTML = Object.entries(DEVS).map(([k, dObj]) => {
       const tk = sel.times[k];
       return `<tr class="${k === state.dev ? "cur" : ""}"><td>${dObj.name}</td><td>${fmtSec(tk.kg)}</td><td>${fmtSec(tk.sign)}</td><td>${fmtVer(tk.verS)}</td></tr>`;
