@@ -453,7 +453,7 @@
       out += `<text x="${pad.l - 7}" y="${(py + 3.2).toFixed(1)}" text-anchor="end" fill="#6b7f9e" font-size="9.5" font-family="monospace">${fmtSec(tv)}</text>`;
     }
     const xAxisLbl = xIsSize ? "Signature size (smaller ← · also tracks Verify & Epoch)" : `Key generation time on ${dv.name} (faster ←)`;
-    const yAxisLbl = yIsKg ? `Key generation time on ${dv.name} (faster ↓)` : `Signing time on ${dv.name} (faster ↓)`;
+    const yAxisLbl = yIsKg ? `Key generation time on ${dv.name} (faster ←)` : `Signing time on ${dv.name} (faster ←)`;
     out += `<text x="${(pad.l + iw / 2).toFixed(1)}" y="${Hpx - 6}" text-anchor="middle" fill="#8b9ec0" font-size="10.5" font-family="sans-serif">${xAxisLbl}</text>`;
     out += `<text x="13" y="${(pad.t + ih / 2).toFixed(1)}" text-anchor="middle" fill="#8b9ec0" font-size="10.5" font-family="sans-serif" transform="rotate(-90 13 ${(pad.t + ih / 2).toFixed(1)})">${yAxisLbl}</text>`;
 
