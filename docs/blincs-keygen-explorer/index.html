@@ -42,7 +42,6 @@
     .bar { flex-direction: row; align-items: center; justify-content: space-between; padding: 10px 14px; gap: 14px; flex-wrap: wrap; }
   }
   .crow { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .cbudget { display: flex; align-items: center; gap: 7px; flex: 1 1 260px; min-width: 0; }
   .lbl {
     font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
     color: var(--muted); font-weight: 700; white-space: nowrap;
@@ -67,18 +66,10 @@
   }
   .tc-btn:hover { border-color: var(--purple); color: #f3e8ff; }
   .tc-btn.on { background: rgba(192,132,252,0.22); border-color: var(--purple); color: #f3e8ff; }
-  .bwrap { display: inline-flex; align-items: baseline; justify-content: flex-end; gap: 5px; width: 114px; flex: 0 0 114px; font-variant-numeric: tabular-nums; }
-  .bval { font-family: var(--mono); font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; }
+  .bwrap { display: inline-flex; align-items: baseline; gap: 5px; font-variant-numeric: tabular-nums; margin-left: auto; }
+  .bval { font-family: var(--mono); font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap; }
   .bval sup { line-height: 0; font-size: 72%; }
   .bsub { font-family: var(--mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; }
-  .step {
-    width: 26px; height: 24px; padding: 0; flex: 0 0 26px;
-    font-family: var(--mono); font-size: 13px; font-weight: 700; line-height: 1;
-    border-radius: 6px; border: 1px solid var(--border); background: #0a101c;
-    color: var(--text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
-  }
-  .step:disabled { opacity: 0.35; cursor: default; }
-  input[type=range] { flex: 1 1 80px; min-width: 60px; accent-color: var(--green); cursor: pointer; height: 5px; margin: 0; }
 
   /* Comparison grid: fits 360px phone cleanly, zero horizontal scroll */
   .cmp {
@@ -219,14 +210,12 @@
   .card { min-width: 0; }
   .pill { min-height: 24px; }
   .pill:focus-visible { outline: 2px solid white; outline-offset: 1px; }
-  #chart { cursor: crosshair; }
+  #chart { cursor: crosshair; touch-action: none; user-select: none; }
+  #chart:focus-visible { outline: 1.5px solid var(--blue); border-radius: 6px; }
   @media (max-width: 440px) {
     .seg button { padding: 4px 6px; font-size: 10.5px; }
     .tc-btn { padding: 2px 5px; font-size: 10px; }
-    .crow, .cbudget, .lbl-wrap { gap: 4px; }
-    .cbudget { flex-wrap: wrap; }
-    input[type=range] { min-width: 52px; height: 14px; }
-    .bwrap { width: 110px; flex-basis: 110px; margin-left: auto; }
+    .crow, .lbl-wrap { gap: 4px; }
     .ibtn { padding: 0 4px; }
     th, td { padding: 4px 2px; }
     td { font-size: 10px; }
@@ -237,7 +226,6 @@
     .bar, .cmp, .viz { padding: 5px; }
     .lbl, th { font-size: 9px; }
     .seg button { padding-inline: 6px; }
-    .cbudget input { flex-basis: 100%; }
     td, td:first-child { font-size: 10.5px; }
   }
 </style>
@@ -263,16 +251,6 @@
         <button class="tc-btn on" data-htop="26" type="button" title="≤ 16 MiB RO cap (h_top ≤ 26, ~16 s M6 8T KeyGen)">16M</button>
         <button class="tc-btn" data-htop="27" type="button" title="≤ 32 MiB RO cap (h_top ≤ 27, ~32 s M6 8T KeyGen)">32M</button>
       </div>
-    </div>
-    <div class="cbudget">
-      <span class="lbl-wrap">
-        <span class="lbl">sigbudget</span>
-        <button id="btnInfoB" class="ibtn" type="button" aria-pressed="false" title="Toggle 10× budget-overrun info">ⓘ</button>
-      </span>
-      <button class="step" id="btnDn" type="button" title="Previous budget rung">−</button>
-      <button class="step" id="btnUp" type="button" title="Next budget rung">+</button>
-      <span class="bwrap"><span class="bval" id="bVal">2³⁰</span><span class="bsub" id="bSub">1.07B</span></span>
-      <input id="bSlider" aria-label="Signature budget" type="range" min="14" max="91" step="1" value="60">
     </div>
   </div>
 
@@ -322,9 +300,14 @@
         <button class="pill" data-m="m33v" type="button" aria-pressed="false" data-tip="Signature verification time on an embedded ARM Cortex-M33 microcontroller at 100 MHz."><i style="background:#f472b6"></i>M33 ver</button>
         <button class="pill" data-m="cap" type="button" aria-pressed="false" data-tip="Modeled capacity of the selected tree, not the requested signature count. Storage stops at 75% fill; TopCache &amp; Volatile use the stateless collision cap."><i style="background:#e2e8f0"></i>budget</button>
       </div>
+      <span class="bwrap" title="Click or drag on the chart below (or press ←/→) to change signature budget">
+        <span class="lbl">sigbudget</span>
+        <span class="bval" id="bVal">2³⁰</span><span class="bsub" id="bSub">1.07B</span>
+        <button id="btnInfoB" class="ibtn" type="button" aria-pressed="false" title="Toggle 10× budget-overrun info">ⓘ</button>
+      </span>
     </div>
     <div class="svgwrap">
-      <svg id="chart" role="img" aria-label="Metrics by requested signature budget. The brighter lines show the selected mode." viewBox="0 0 420 170"></svg>
+      <svg id="chart" tabindex="0" role="slider" aria-label="Signature budget (click, drag, or use left/right arrow keys)" aria-valuemin="14" aria-valuemax="91" aria-valuenow="60" viewBox="0 0 420 170"></svg>
     </div>
   </div>
 
@@ -696,8 +679,7 @@
     showPersist: false, showBudget: false,
     opsMant: 2.44, opsExp: 18, nreM: 0, U: 1, testBits: 88,
   }; // 60 = 2^30 = 1.07B (lowest rung >= 10^9)
-  const slider = document.getElementById("bSlider");
-  const minStep = Number(slider.min), maxStep = Number(slider.max);
+  const minStep = 14, maxStep = 91;
   const minLog = Math.log2(stepToQs(minStep));
   const logSpan = Math.log2(stepToQs(maxStep)) - minLog;
 
@@ -711,19 +693,18 @@
     document.getElementById("bVal").innerHTML = stepLabelHtml(state.step);
     document.getElementById("bSub").textContent = fmtQ(t.qs);
     document.getElementById("vkTag").textContent = `VK 24 B · ${uShort()}`;
-    document.getElementById("btnDn").disabled = state.step <= minStep;
-    document.getElementById("btnUp").disabled = state.step >= maxStep;
     document.getElementById("btnTrue").setAttribute('aria-pressed', String(isT));
     document.getElementById("btnTop").setAttribute('aria-pressed', String(isC));
     document.getElementById("btnFalse").setAttribute('aria-pressed', String(isF));
-    slider.setAttribute('aria-valuetext', `${t.qs.toLocaleString('en-US')} signatures`);
+    const chartEl = document.getElementById("chart");
+    chartEl.setAttribute('aria-valuenow', String(state.step));
+    chartEl.setAttribute('aria-valuetext', `${t.qs.toLocaleString('en-US')} signatures`);
     const notice = document.getElementById('capNotice');
     notice.hidden = f.cap >= f.qs;
     notice.textContent = `TopCache & Volatile are capped at ${fmtQ(f.cap)} in this draft.`;
     document.getElementById("btnTrue").className = isT ? "on-t" : "";
     document.getElementById("btnTop").className = isC ? "on-c" : "";
     document.getElementById("btnFalse").className = isF ? "on-f" : "";
-    slider.style.accentColor = isT ? "var(--green)" : isC ? "var(--purple)" : "var(--blue)";
     document.getElementById("hdT").className = "col-t" + (isT ? " act" : "");
     document.getElementById("hdC").className = "col-c" + (isC ? " act" : "");
     document.getElementById("hdF").className = "col-f" + (isF ? " act" : "");
@@ -1155,9 +1136,6 @@
     state.mode = "top";
     render();
   }));
-  document.getElementById("btnDn").addEventListener("click", () => { state.step = Math.max(minStep, state.step - 1); slider.value = String(state.step); render(); });
-  document.getElementById("btnUp").addEventListener("click", () => { state.step = Math.min(maxStep, state.step + 1); slider.value = String(state.step); render(); });
-  slider.addEventListener("input", () => { state.step = parseInt(slider.value, 10); render(); });
   document.querySelectorAll("#mPills button[data-m]").forEach(b => b.addEventListener("click", () => {
     const id = b.dataset.m;
     const nOn = Object.values(state.metrics).filter(Boolean).length;
@@ -1165,19 +1143,43 @@
     state.metrics[id] = !state.metrics[id];
     render();
   }));
-  document.getElementById("chart").addEventListener("pointerdown", (ev) => {
-    const r = ev.currentTarget.getBoundingClientRect();
+  const chartSvg = document.getElementById("chart");
+  let chartDragging = false;
+  function setBudgetFromChartEvent(ev) {
+    const r = chartSvg.getBoundingClientRect();
     const pl = state._plot || { W: 420, padL: 34, iw: 324 };
     const x = ((ev.clientX - r.left) / r.width) * pl.W;
-    if (x < pl.padL || x > pl.padL + pl.iw) return;
-    const lx = minLog + ((x - pl.padL) / pl.iw) * logSpan;
+    const clampedX = Math.max(pl.padL, Math.min(pl.padL + pl.iw, x));
+    const lx = minLog + ((clampedX - pl.padL) / pl.iw) * logSpan;
     let ceilS = maxStep;
     for (let s = minStep; s <= maxStep; s++) {
       if (Math.log2(stepToQs(s)) + 1e-10 >= lx) { ceilS = s; break; }
     }
-    state.step = ceilS;
-    slider.value = String(state.step);
-    render();
+    if (ceilS !== state.step) {
+      state.step = ceilS;
+      render();
+    }
+  }
+  chartSvg.addEventListener("pointerdown", (ev) => {
+    chartDragging = true;
+    chartSvg.setPointerCapture?.(ev.pointerId);
+    setBudgetFromChartEvent(ev);
+  });
+  chartSvg.addEventListener("pointermove", (ev) => {
+    if (chartDragging) setBudgetFromChartEvent(ev);
+  });
+  chartSvg.addEventListener("pointerup", () => { chartDragging = false; });
+  chartSvg.addEventListener("pointercancel", () => { chartDragging = false; });
+  chartSvg.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowLeft" || ev.key === "ArrowDown") {
+      ev.preventDefault();
+      state.step = Math.max(minStep, state.step - 1);
+      render();
+    } else if (ev.key === "ArrowRight" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      state.step = Math.min(maxStep, state.step + 1);
+      render();
+    }
   });
   window.addEventListener("resize", () => { hideTip(); render(); });
 
