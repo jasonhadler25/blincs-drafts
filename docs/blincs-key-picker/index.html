@@ -193,10 +193,10 @@
       <div class="ctrl-grp">
         <div class="ctrl-hdr"><span class="lbl">1. Target device</span><span class="ctrl-sub" id="devHint"></span></div>
         <div class="strip" id="devStrip">
-          <button class="btn on" data-dev="desktop" type="button" title="Modern multi-core laptop, desktop, or server (Apple M6 / Ryzen class)">Desktop / Laptop</button>
-          <button class="btn" data-dev="phone" type="button" title="Current-generation iPhone Pro or flagship Android">Phone</button>
-          <button class="btn" data-dev="midphone" type="button" title="Mid-range or 3-year-old Android phone">Mid-range Phone</button>
-          <button class="btn" data-dev="mcu" type="button" title="100 MHz ARM Cortex-M33 microcontroller (4 KB RAM)">Microcontroller</button>
+          <button class="btn on" data-dev="desktop" type="button" title="Single-threaded modern laptop, desktop, or server (Apple M6 1T / modern x86 1T)">Desktop / Laptop</button>
+          <button class="btn" data-dev="phone" type="button" title="Single-threaded current-generation iPhone Pro or flagship Android (1 P-core)">Phone</button>
+          <button class="btn" data-dev="midphone" type="button" title="Single-threaded mid-range or 3-year-old Android phone (1 core)">Mid-range Phone</button>
+          <button class="btn" data-dev="mcu" type="button" title="Single-threaded 100 MHz ARM Cortex-M33 microcontroller (4 KB RAM)">Microcontroller</button>
         </div>
       </div>
 
@@ -241,7 +241,7 @@
             <input type="checkbox" id="chkBigCache"> Use 16 MB read-only server cache (faster signing for high-QPS servers)
           </label>
           <table class="plat-tbl">
-            <thead><tr><th>Device</th><th>KeyGen</th><th>Sign</th><th>Verify</th></tr></thead>
+            <thead><tr><th>Device (1T)</th><th>KeyGen</th><th>Sign</th><th>Verify</th></tr></thead>
             <tbody id="platBody"></tbody>
           </table>
         </div>
@@ -258,10 +258,10 @@
   const statelessCap = H => Math.floor(1.0614 * 2 ** (H - 4));
 
   const DEVS = {
-    desktop:  { name: "Desktop / Laptop", defRam: 524288, kgCps: 1270e6, signCps: 1235e6, signFloor: 6e-5,   verUs402: 6.7,    note: "Multi-core Apple M6 / modern x86 · 512 KB RAM" },
-    phone:    { name: "Phone",            defRam: 524288, kgCps: 260e6,  signCps: 250e6,  signFloor: 1e-4,   verUs402: 14.0,   note: "Current-gen iPhone Pro / flagship Android · 512 KB RAM" },
-    midphone: { name: "Mid-range Phone",  defRam: 524288, kgCps: 110e6,  signCps: 105e6,  signFloor: 1.5e-4, verUs402: 26.0,   note: "Mid-range or 3-yr-old Android · 512 KB RAM" },
-    mcu:      { name: "Microcontroller",  defRam: 4096,   kgCps: 132.1e3,signCps: 132.1e3,signFloor: 0,      verUs402: 3190.0, note: "100 MHz ARM Cortex-M33 · 4 KB RAM (locked)" },
+    desktop:  { name: "Desktop / Laptop", defRam: 524288, kgCps: 162.6e6, signCps: 162.6e6, signFloor: 0, verUs402: 7.5,    note: "Single-threaded Apple M6 (1T SME2) / modern x86 · 512 KB RAM" },
+    phone:    { name: "Phone",            defRam: 524288, kgCps: 65e6,    signCps: 65e6,    signFloor: 0, verUs402: 14.0,   note: "Single-threaded flagship phone (1 P-core) · 512 KB RAM" },
+    midphone: { name: "Mid-range Phone",  defRam: 524288, kgCps: 27.5e6,  signCps: 27.5e6,  signFloor: 0, verUs402: 26.0,   note: "Single-threaded mid-range / 3-yr-old Android · 512 KB RAM" },
+    mcu:      { name: "Microcontroller",  defRam: 4096,   kgCps: 132.1e3, signCps: 132.1e3, signFloor: 0, verUs402: 3190.0, note: "Single-threaded 100 MHz ARM Cortex-M33 · 4 KB RAM (locked)" },
   };
   const BUDGETS = [
     { H: 16, lbl: "4.4k", mark: "" },
@@ -507,8 +507,8 @@
       out += `<line x1="${pad.l}" y1="${py.toFixed(1)}" x2="${W - pad.r}" y2="${py.toFixed(1)}" stroke="var(--grid)"/>`;
       out += `<text x="${pad.l - 8}" y="${(py + 3.8).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="11" font-family="monospace">${fmtSec(tv)}</text>`;
     }
-    out += `<text x="${(pad.l + iw / 2).toFixed(1)}" y="${Hpx - 6}" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="sans-serif">Key generation time (log scale)</text>`;
-    out += `<text x="14" y="${(pad.t + ih / 2).toFixed(1)}" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="sans-serif" transform="rotate(-90 14 ${(pad.t + ih / 2).toFixed(1)})">Signing time (log scale)</text>`;
+    out += `<text x="${(pad.l + iw / 2).toFixed(1)}" y="${Hpx - 6}" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="sans-serif">Key generation time — single-threaded (log scale)</text>`;
+    out += `<text x="14" y="${(pad.t + ih / 2).toFixed(1)}" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="sans-serif" transform="rotate(-90 14 ${(pad.t + ih / 2).toFixed(1)})">Signing time — single-threaded (log scale)</text>`;
     out += `<text x="${(pad.l + 8).toFixed(1)}" y="${(Hpx - pad.b - 8).toFixed(1)}" fill="var(--dim)" font-size="11" font-family="sans-serif" font-weight="600">↙ faster</text>`;
 
     // Ghost reference marker for Default (or Embedded on MCU) when viewing another budget

@@ -185,8 +185,8 @@
     <div class="grp">
       <span class="lbl" title="Hardware platform for X &amp; Y axes">platform</span>
       <div class="bstrip" id="platStrip">
-        <button class="btn on-g" data-plat="m6_8t" type="button" title="Heavily multithreaded Apple M6 (8 P-cores, SME2/NEON)">M6 8T</button>
-        <button class="btn" data-plat="m6_1t" type="button" title="Single-threaded Apple M6 (1 core, SME2/NEON)">M6 1T</button>
+        <button class="btn on-g" data-plat="m6_1t" type="button" title="Single-threaded Apple M6 (1 core, SME2/NEON)">M6 1T</button>
+        <button class="btn" data-plat="m6_8t" type="button" title="Heavily multithreaded Apple M6 (8 P-cores, SME2/NEON)">M6 8T</button>
         <button class="btn" data-plat="m33" type="button" title="Single-threaded 100 MHz ARM Cortex-M33">M33</button>
         <button class="btn" data-plat="calls" type="button" title="Raw BLAKE3 compression calls">calls</button>
       </div>
@@ -419,7 +419,7 @@
   const bfClass = b => b >= 120 ? "s-ok" : b >= 88 ? "s-mid" : "s-low";
 
   const state = {
-    H: 34, ramCap: 524288, plat: "m6_8t", xy: "kg_sign",
+    H: 34, ramCap: 524288, plat: "m6_1t", xy: "kg_sign",
     showD: { 1: true, 2: true, 3: true, 4: true },
     pins: ["14,20", "12,22", "8,26"],
     showBudget: false, U: 1, opsMant: 2.44, opsExp: 18, nreM: 0,
