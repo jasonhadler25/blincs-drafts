@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BLINCS Dataflow · Nouns in Boxes, Hash + Key on Arrows</title>
+<style>
+  :root {
+    --bg: #ffffff; --panel: #f8fafc; --border: #cbd5e1;
+    --ink: #0f172a; --muted: #64748b;
+    --sec-bg: #fff7ed; --sec-bd: #ea580c; --sec-ink: #9a3412;
+    --pub-bg: #eff6ff; --pub-bd: #2563eb; --pub-ink: #1e3a8a;
+    --ok-bg:  #ecfdf5; --ok-bd:  #059669; --ok-ink:  #065f46;
+    --key-sec-bg: #ffedd5; --key-sec-bd: #c2410c; --key-sec-ink: #7c2d12;
+    --key-pub-bg: #dbeafe; --key-pub-bd: #1d4ed8; --key-pub-ink: #1e3a8a;
+    --key-un-bg:  #f1f5f9; --key-un-bd:  #475569; --key-un-ink:  #334155;
+    --arrow: #334155; --dash: #94a3b8;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  body.dark {
+    --bg: #090e18; --panel: #101726; --border: #1e2b42;
+    --ink: #e6eef9; --muted: #8da2c2;
+    --sec-bg: #27170d; --sec-bd: #fb923c; --sec-ink: #fed7aa;
+    --pub-bg: #0f1d35; --pub-bd: #38bdf8; --pub-ink: #bae6fd;
+    --ok-bg:  #0b261e; --ok-bd:  #34d399; --ok-ink:  #a7f3d0;
+    --key-sec-bg: #431c0a; --key-sec-bd: #fb923c; --key-sec-ink: #ffedd5;
+    --key-pub-bg: #12294a; --key-pub-bd: #38bdf8; --key-pub-ink: #e0f2fe;
+    --key-un-bg:  #182234; --key-un-bd:  #94a3b8; --key-un-ink:  #cbd5e1;
+    --arrow: #cbd5e1; --dash: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 20px 16px 36px; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); transition: background 0.15s, color 0.15s;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--border); padding-bottom: 12px;
+  }
+  h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+  .sub { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); }
+  .ctrls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    font-family: var(--mono); font-size: 11px; font-weight: 600;
+    padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--ink); cursor: pointer;
+  }
+  .btn:hover { border-color: var(--pub-bd); }
+  .btn.on { background: var(--pub-bg); border-color: var(--pub-bd); color: var(--pub-ink); }
+  .legend {
+    display: flex; gap: 16px; flex-wrap: wrap; align-items: center;
+    font-size: 12px; color: var(--muted); padding: 8px 12px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  }
+  .leg-item { display: inline-flex; align-items: center; gap: 6px; }
+  .sw-box { width: 14px; height: 11px; border-radius: 3px; border: 1.5px solid; display: inline-block; }
+  .sw-arr { width: 22px; height: 0; border-top: 2px solid var(--arrow); display: inline-block; position: relative; }
+  .sw-key { font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 99px; border: 1px solid; }
+  .sec-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px 12px;
+  }
+  .sec-title {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .sec-title h2 { margin: 0; font-size: 14px; font-weight: 700; }
+  .sec-title span { font-size: 11.5px; color: var(--muted); }
+  svg.diag { width: 100%; height: auto; display: block; overflow: visible; }
+  .meta-tag { opacity: 0; transition: opacity 0.15s; }
+  body.show-meta .meta-tag { opacity: 1; }
+  .cap { margin: 8px 2px 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+  .cap b { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>BLINCS Dataflow Diagrams</h1>
+      <p class="sub">Boxes hold <b>data</b> (nouns). Arrows perform <b>hashing</b> (verbs), labeled with the <b>key</b>.</p>
+    </div>
+    <div class="ctrls">
+      <button id="btnMeta" class="btn" type="button" aria-pressed="false">Show spec tags &amp; sizes</button>
+      <button id="btnTheme" class="btn" type="button" aria-pressed="false">Dark mode</button>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span class="leg-item"><span class="sw-box" style="background:var(--sec-bg);border-color:var(--sec-bd)"></span>Secret data</span>
+    <span class="leg-item"><span class="sw-box" style="background:var(--pub-bg);border-color:var(--pub-bd)"></span>Public / wire data</span>
+    <span class="leg-item"><span class="sw-box" style="background:var(--ok-bg);border-color:var(--ok-bd)"></span>Accept / commitment</span>
+    <span class="leg-item"><span class="sw-key" style="background:var(--key-sec-bg);border-color:var(--key-sec-bd);color:var(--key-sec-ink)">key: secret</span> Secret-keyed BLAKE3</span>
+    <span class="leg-item"><span class="sw-key" style="background:var(--key-pub-bg);border-color:var(--key-pub-bd);color:var(--key-pub-ink)">key: public</span> Public-keyed BLAKE3</span>
+    <span class="leg-item"><span class="sw-key" style="background:var(--key-un-bg);border-color:var(--key-un-bd);color:var(--key-un-ink)">unkeyed</span> Unkeyed BLAKE3</span>
+  </div>
+
+  <!-- DIAGRAM 1: KEY DERIVATION (2-step isolated master) -->
+  <div class="sec-card">
+    <div class="sec-title">
+      <h2>1. Key Derivation (Signer-Only)</h2>
+      <span>Indivisible core secret (shape4 ∥ entropy) → isolated per-shape subkeys</span>
+    </div>
+    <svg class="diag" viewBox="0 0 980 205" role="img" aria-label="BLINCS Key Derivation Dataflow">
+      <defs>
+        <marker id="ah1" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="var(--arrow)"/>
+        </marker>
+        <marker id="ah1-s" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="var(--sec-bd)"/>
+        </marker>
+      </defs>
+
+      <!-- Input box: shape4 (inside core secret) -->
+      <rect x="12" y="16" width="194" height="172" rx="10" fill="none" stroke="var(--sec-bd)" stroke-dasharray="5 4" stroke-width="1.3"/>
+      <text x="109" y="34" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--sec-ink)">Indivisible Core Secret</text>
+
+      <rect x="28" y="48" width="162" height="44" rx="7" fill="var(--sec-bg)" stroke="var(--sec-bd)" stroke-width="1.6"/>
+      <text x="109" y="69" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">entropy</text>
+      <text x="109" y="84" text-anchor="middle" font-size="10" fill="var(--muted)">root secret key<tspan class="meta-tag"> (32 B)</tspan></text>
+
+      <rect x="28" y="114" width="162" height="48" rx="7" fill="var(--pub-bg)" stroke="var(--pub-bd)" stroke-width="1.6"/>
+      <text x="109" y="137" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">shape4</text>
+      <text x="109" y="152" text-anchor="middle" font-size="10" fill="var(--muted)">tree geometry<tspan class="meta-tag"> (4 B)</tspan></text>
+
+      <!-- Arrow 1: shape4 -> master, keyed by entropy -->
+      <line x1="190" y1="138" x2="394" y2="138" stroke="var(--arrow)" stroke-width="2.1" marker-end="url(#ah1)"/>
+      <!-- Key feed from entropy into arrow 1 -->
+      <path d="M 190 70 L 292 70 L 292 119" fill="none" stroke="var(--sec-bd)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah1-s)"/>
+      <!-- Key badge on Arrow 1 -->
+      <rect x="234" y="121" width="116" height="22" rx="11" fill="var(--key-sec-bg)" stroke="var(--key-sec-bd)" stroke-width="1.2"/>
+      <text x="292" y="136" text-anchor="middle" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--key-sec-ink)">key: entropy</text>
+      <text x="292" y="156" text-anchor="middle" font-size="10" fill="var(--muted)">BLAKE3<tspan class="meta-tag"> · 0xE:5 (1c)</tspan></text>
+
+      <!-- Box: master (intermediate isolated secret) -->
+      <rect x="398" y="112" width="144" height="52" rx="7" fill="var(--sec-bg)" stroke="var(--sec-bd)" stroke-width="1.8"/>
+      <text x="470" y="135" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">master</text>
+      <text x="470" y="151" text-anchor="middle" font-size="10" fill="var(--muted)">isolated key<tspan class="meta-tag"> (32 B)</tspan></text>
+
+      <!-- Three fanout arrows keyed by master (counter PRG, empty data) -->
+      <!-- Empty input pill feeding the fanout -->
+      <rect x="572" y="100" width="44" height="24" rx="5" fill="var(--panel)" stroke="var(--dash)" stroke-width="1.2"/>
+      <text x="594" y="116" text-anchor="middle" font-family="var(--mono)" font-size="11.5" fill="var(--muted)">∅</text>
+
+      <!-- Clean dashed key bus from master into all 3 key:master arrow badges -->
+      <path d="M 470 112 L 470 18 L 701 18 L 701 38" fill="none" stroke="var(--sec-bd)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ah1-s)"/>
+      <line x1="701" y1="62" x2="701" y2="98" stroke="var(--sec-bd)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ah1-s)"/>
+      <line x1="701" y1="122" x2="701" y2="158" stroke="var(--sec-bd)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ah1-s)"/>
+
+      <!-- Branch 1: -> P -->
+      <path d="M 616 106 L 634 106 L 634 52 L 774 52" fill="none" stroke="var(--arrow)" stroke-width="2" marker-end="url(#ah1)"/>
+      <rect x="650" y="40" width="102" height="22" rx="11" fill="var(--key-sec-bg)" stroke="var(--key-sec-bd)" stroke-width="1.2"/>
+      <text x="701" y="55" text-anchor="middle" font-family="var(--mono)" font-size="10.5" font-weight="700" fill="var(--key-sec-ink)">key: master</text>
+      <text x="701" y="75" text-anchor="middle" font-size="9.5" fill="var(--muted)">BLAKE3<tspan class="meta-tag"> · 0xE:4</tspan></text>
+      <rect x="778" y="28" width="186" height="46" rx="7" fill="var(--pub-bg)" stroke="var(--pub-bd)" stroke-width="1.8"/>
+      <text x="871" y="49" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">P</text>
+      <text x="871" y="64" text-anchor="middle" font-size="10" fill="var(--muted)">public seed (in every sig)<tspan class="meta-tag"> 32 B</tspan></text>
+
+      <!-- Branch 2: -> sk_tree -->
+      <line x1="616" y1="112" x2="774" y2="112" stroke="var(--arrow)" stroke-width="2" marker-end="url(#ah1)"/>
+      <rect x="650" y="100" width="102" height="22" rx="11" fill="var(--key-sec-bg)" stroke="var(--key-sec-bd)" stroke-width="1.2"/>
+      <text x="701" y="115" text-anchor="middle" font-family="var(--mono)" font-size="10.5" font-weight="700" fill="var(--key-sec-ink)">key: master</text>
+      <text x="701" y="135" text-anchor="middle" font-size="9.5" fill="var(--muted)">BLAKE3<tspan class="meta-tag"> · 0xE:1</tspan></text>
+      <rect x="778" y="88" width="186" height="46" rx="7" fill="var(--sec-bg)" stroke="var(--sec-bd)" stroke-width="1.6"/>
+      <text x="871" y="109" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">sk_tree</text>
+      <text x="871" y="124" text-anchor="middle" font-size="10" fill="var(--muted)">FORS &amp; WOTS leaf secrets<tspan class="meta-tag"> 32 B</tspan></text>
+
+      <!-- Branch 3: -> sk_prf -->
+      <path d="M 616 118 L 634 118 L 634 172 L 774 172" fill="none" stroke="var(--arrow)" stroke-width="2" marker-end="url(#ah1)"/>
+      <rect x="650" y="160" width="102" height="22" rx="11" fill="var(--key-sec-bg)" stroke="var(--key-sec-bd)" stroke-width="1.2"/>
+      <text x="701" y="175" text-anchor="middle" font-family="var(--mono)" font-size="10.5" font-weight="700" fill="var(--key-sec-ink)">key: master</text>
+      <text x="701" y="195" text-anchor="middle" font-size="9.5" fill="var(--muted)">BLAKE3<tspan class="meta-tag"> · 0xE:0</tspan></text>
+      <rect x="778" y="148" width="186" height="46" rx="7" fill="var(--sec-bg)" stroke="var(--sec-bd)" stroke-width="1.6"/>
+      <text x="871" y="169" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">sk_prf</text>
+      <text x="871" y="184" text-anchor="middle" font-size="10" fill="var(--muted)">hedged salt derivation key<tspan class="meta-tag"> 32 B</tspan></text>
+    </svg>
+    <p class="cap"><b>Two-step isolation:</b> hashing <b>shape4</b> under <b>entropy</b> first puts 14 full BLAKE3 rounds between <b>entropy</b> and public <b>P</b>, ensures each subkey call is a pure empty-input (∅) Counter-PRG, and isolates hand-edited <b>shape4</b> keys onto completely distinct unknown keys <b>master₁ ≠ master₂</b>.</p>
+  </div>
+
+  <!-- DIAGRAM 2: SIGNER SALT DERIVATION (HPRF / Hedged-1-NMAC) -->
+  <div class="sec-card">
+    <div class="sec-title">
+      <h2>2. Per-Signature Salt Derivation (Signer-Only · Hedged-1-NMAC)</h2>
+      <span>Mixes fresh OS randomness (opt_rand) with message (ctx, M) under sk_prf</span>
+    </div>
+    <svg class="diag" viewBox="0 0 980 200" role="img" aria-label="BLINCS Hedged Salt Derivation Dataflow">
+      <defs>
+        <marker id="ah2" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="var(--arrow)"/>
+        </marker>
+        <marker id="ah2-s" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="var(--sec-bd)"/>
+        </marker>
+      </defs>
+
+      <!-- Top row: opt_rand --[key: sk_prf]--> K_in -->
+      <rect x="16" y="18" width="136" height="46" rx="7" fill="var(--sec-bg)" stroke="var(--sec-bd)" stroke-width="1.6"/>
+      <text x="84" y="39" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">opt_rand</text>
+      <text x="84" y="54" text-anchor="middle" font-size="10" fill="var(--muted)">fresh CSPRNG<tspan class="meta-tag"> (32 B)</tspan></text>
+
+      <line x1="152" y1="41" x2="318" y2="41" stroke="var(--arrow)" stroke-width="2.1" marker-end="url(#ah2)"/>
+      <rect x="182" y="29" width="106" height="22" rx="11" fill="var(--key-sec-bg)" stroke="var(--key-sec-bd)" stroke-width="1.2"/>
+      <text x="235" y="44" text-anchor="middle" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--key-sec-ink)">key: sk_prf</text>
+      <text x="235" y="65" text-anchor="middle" font-size="9.5" fill="var(--muted)">BLAKE3<tspan class="meta-tag"> · 0x3:0 (1c)</tspan></text>
+
+      <!-- Box: K_in (ephemeral key) -->
+      <rect x="322" y="18" width="122" height="46" rx="7" fill="var(--sec-bg)" stroke="var(--sec-bd)" stroke-width="1.6"/>
+      <text x="383" y="39" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">K_in</text>
+      <text x="383" y="54" text-anchor="middle" font-size="10" fill="var(--muted)">salt hash key<tspan class="meta-tag"> (32 B)</tspan></text>
+
+      <!-- Dashed key feed from K_in down into the stream arrow -->
+      <path d="M 383 64 L 383 116" fill="none" stroke="var(--sec-bd)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ah2-s)"/>
+
+      <!-- Dashed data feed from opt_rand down to D_salt || opt_rand -->
+      <path d="M 84 64 L 84 186 L 614 186 L 614 166" fill="none" stroke="var(--dash)" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#ah2)"/>
+      <text x="350" y="180" text-anchor="middle" font-size="9.5" fill="var(--muted)">opt_rand re-mixed into outer step</text>
+
+      <!-- Bottom row: (ctx, M) --[key: K_in (stream)]--> D_salt || opt_rand --[key: sk_prf]--> R -->
+      <rect x="128" y="114" width="150" height="48" rx="7" fill="var(--pub-bg)" stroke="var(--pub-bd)" stroke-width="1.6"/>
+      <text x="203" y="136" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">ctx ∥ M</text>
+      <text x="203" y="152" text-anchor="middle" font-size="10" fill="var(--muted)">framed message<tspan class="meta-tag"> (+0⁸)</tspan></text>
+
+      <line x1="278" y1="138" x2="516" y2="138" stroke="var(--arrow)" stroke-width="2.1" marker-end="url(#ah2)"/>
+      <rect x="336" y="120" width="94" height="22" rx="11" fill="var(--key-sec-bg)" stroke="var(--key-sec-bd)" stroke-width="1.2"/>
+      <text x="383" y="135" text-anchor="middle" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--key-sec-ink)">key: K_in</text>
+      <text x="383" y="156" text-anchor="middle" font-size="9.5" fill="var(--muted)">BLAKE3 stream<tspan class="meta-tag"> · H_SALT</tspan></text>
+
+      <!-- Box: D_salt || opt_rand -->
+      <rect x="520" y="114" width="160" height="48" rx="7" fill="var(--sec-bg)" stroke="var(--sec-bd)" stroke-width="1.6"/>
+      <text x="600" y="136" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">D_salt ∥ opt_rand</text>
+      <text x="600" y="152" text-anchor="middle" font-size="10" fill="var(--muted)">inner digest + rand<tspan class="meta-tag"> (64 B)</tspan></text>
+
+      <line x1="680" y1="138" x2="846" y2="138" stroke="var(--arrow)" stroke-width="2.1" marker-end="url(#ah2)"/>
+      <rect x="708" y="126" width="106" height="22" rx="11" fill="var(--key-sec-bg)" stroke="var(--key-sec-bd)" stroke-width="1.2"/>
+      <text x="761" y="141" text-anchor="middle" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--key-sec-ink)">key: sk_prf</text>
+      <text x="761" y="162" text-anchor="middle" font-size="9.5" fill="var(--muted)">BLAKE3<tspan class="meta-tag"> · 0x2:0 (1c)</tspan></text>
+
+      <!-- Output Box: R -->
+      <rect x="850" y="114" width="114" height="48" rx="7" fill="var(--pub-bg)" stroke="var(--pub-bd)" stroke-width="2.2"/>
+      <text x="907" y="136" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">R</text>
+      <text x="907" y="152" text-anchor="middle" font-size="10" fill="var(--muted)">wire salt<tspan class="meta-tag"> (32 B)</tspan></text>
+    </svg>
+    <p class="cap">Notice the dashed arrow: <b>K_in</b> is data produced by the first hash that becomes the <b>key</b> for the second (streaming) hash. Even if <b>opt_rand</b> freezes or repeats, <b>sk_prf + M</b> still keeps <b>R</b> unique and unpredictable.</p>
+  </div>
+
+  <!-- DIAGRAM 3: VERIFICATION PATH (Locked blincs#91: 68 B header, full 32 B R in K_MSG) -->
+  <div class="sec-card">
+    <div class="sec-title">
+      <h2>3. Verification Path (Message → Selector → FORS → Hypertree → VK)</h2>
+      <span>Inputs: VK, (ctx, M), and wire signature (header: shape4 ∥ P ∥ R)</span>
+    </div>
+    <svg class="diag" viewBox="0 0 980 340" role="img" aria-label="BLINCS Verification Dataflow">
+      <defs>
+        <marker id="ah3" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="var(--arrow)"/>
+        </marker>
+        <marker id="ah3-p" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="var(--pub-bd)"/>
+        </marker>
+      </defs>
+
+      <!-- Row 1: R || VK || shape4 --[key: P]--> K_msg -->
+      <rect x="16" y="16" width="166" height="46" rx="7" fill="var(--pub-bg)" stroke="var(--pub-bd)" stroke-width="1.6"/>
+      <text x="99" y="37" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">R ∥ VK ∥ shape4</text>
+      <text x="99" y="52" text-anchor="middle" font-size="10" fill="var(--muted)">full salt + key + shape<tspan class="meta-tag"> (60 B)</tspan></text>
+
+      <line x1="182" y1="39" x2="328" y2="39" stroke="var(--arrow)" stroke-width="2.1" marker-end="url(#ah3)"/>
+      <rect x="214" y="27" width="80" height="22" rx="11" fill="var(--key-pub-bg)" stroke="var(--key-pub-bd)" stroke-width="1.2"/>
+      <text x="254" y="42" text-anchor="middle" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--key-pub-ink)">key: P</text>
+      <text x="254" y="63" text-anchor="middle" font-size="9.5" fill="var(--muted)">BLAKE3<tspan class="meta-tag"> · 0xC:0 (1c)</tspan></text>
+
+      <rect x="332" y="16" width="124" height="46" rx="7" fill="var(--pub-bg)" stroke="var(--pub-bd)" stroke-width="1.6"/>
+      <text x="394" y="37" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">K_msg</text>
+      <text x="394" y="52" text-anchor="middle" font-size="10" fill="var(--muted)">msg hash key<tspan class="meta-tag"> (32 B)</tspan></text>
+
+      <!-- Key feed K_msg -> stream arrow -->
+      <path d="M 394 62 L 394 114" fill="none" stroke="var(--pub-bd)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ah3-p)"/>
+
+      <!-- Row 2: ctx || M --[key: K_msg (stream)]--> D_msg || R --[key: P]--> X -->
+      <rect x="120" y="112" width="150" height="48" rx="7" fill="var(--pub-bg)" stroke="var(--pub-bd)" stroke-width="1.6"/>
+      <text x="195" y="134" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">ctx ∥ M</text>
+      <text x="195" y="150" text-anchor="middle" font-size="10" fill="var(--muted)">framed message</text>
+
+      <line x1="270" y1="136" x2="526" y2="136" stroke="var(--arrow)" stroke-width="2.1" marker-end="url(#ah3)"/>
+      <rect x="342" y="118" width="104" height="22" rx="11" fill="var(--key-pub-bg)" stroke="var(--key-pub-bd)" stroke-width="1.2"/>
+      <text x="394" y="133" text-anchor="middle" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--key-pub-ink)">key: K_msg</text>
+      <text x="394" y="154" text-anchor="middle" font-size="9.5" fill="var(--muted)">BLAKE3 stream<tspan class="meta-tag"> · D_MSG</tspan></text>
+
+      <rect x="530" y="112" width="144" height="48" rx="7" fill="var(--pub-bg)" stroke="var(--pub-bd)" stroke-width="1.6"/>
+      <text x="602" y="134" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">D_msg ∥ R</text>
+      <text x="602" y="150" text-anchor="middle" font-size="10" fill="var(--muted)">msg digest + salt<tspan class="meta-tag"> (64 B)</tspan></text>
+
+      <line x1="674" y1="136" x2="824" y2="136" stroke="var(--arrow)" stroke-width="2.1" marker-end="url(#ah3)"/>
+      <rect x="708" y="124" width="80" height="22" rx="11" fill="var(--key-pub-bg)" stroke="var(--key-pub-bd)" stroke-width="1.2"/>
+      <text x="748" y="139" text-anchor="middle" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--key-pub-ink)">key: P</text>
+      <text x="748" y="160" text-anchor="middle" font-size="9.5" fill="var(--muted)">BLAKE3<tspan class="meta-tag"> · 0x1:0 (1c)</tspan></text>
+
+      <rect x="828" y="112" width="136" height="48" rx="7" fill="var(--pub-bg)" stroke="var(--pub-bd)" stroke-width="2"/>
+      <text x="896" y="134" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">X → (x, J)</text>
+      <text x="896" y="150" text-anchor="middle" font-size="10" fill="var(--muted)">FORS indices &amp; leaf</text>
+
+      <!-- Connector from X down to tree verification row -->
+      <path d="M 896 160 L 896 196 L 86 196 L 86 244" fill="none" stroke="var(--dash)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah3)"/>
+      <text x="490" y="190" text-anchor="middle" font-size="10" fill="var(--muted)">selects FORS leaf positions x₀..₁₀ and hypertree address J</text>
+
+      <!-- Row 3: FORS leaves & siblings --[key: P]--> FORS root --[key: P]--> P || root || shape4 --[unkeyed]--> VK == VK? -->
+      <rect x="16" y="248" width="144" height="52" rx="7" fill="var(--pub-bg)" stroke="var(--pub-bd)" stroke-width="1.6"/>
+      <text x="88" y="271" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">FORS wire data</text>
+      <text x="88" y="287" text-anchor="middle" font-size="10" fill="var(--muted)">11 leaves + siblings<tspan class="meta-tag"> 2,288 B</tspan></text>
+
+      <line x1="160" y1="274" x2="296" y2="274" stroke="var(--arrow)" stroke-width="2.1" marker-end="url(#ah3)"/>
+      <rect x="186" y="262" width="80" height="22" rx="11" fill="var(--key-pub-bg)" stroke="var(--key-pub-bd)" stroke-width="1.2"/>
+      <text x="226" y="277" text-anchor="middle" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--key-pub-ink)">key: P</text>
+      <text x="226" y="298" text-anchor="middle" font-size="9.5" fill="var(--muted)">FORS trees + Fold11</text>
+
+      <rect x="300" y="248" width="114" height="52" rx="7" fill="var(--pub-bg)" stroke="var(--pub-bd)" stroke-width="1.6"/>
+      <text x="357" y="271" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">FORS root</text>
+      <text x="357" y="287" text-anchor="middle" font-size="10" fill="var(--muted)">val₀<tspan class="meta-tag"> (16 B)</tspan></text>
+
+      <line x1="414" y1="274" x2="554" y2="274" stroke="var(--arrow)" stroke-width="2.1" marker-end="url(#ah3)"/>
+      <rect x="442" y="262" width="80" height="22" rx="11" fill="var(--key-pub-bg)" stroke="var(--key-pub-bd)" stroke-width="1.2"/>
+      <text x="482" y="277" text-anchor="middle" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--key-pub-ink)">key: P</text>
+      <text x="482" y="298" text-anchor="middle" font-size="9.5" fill="var(--muted)">WOTS + HT (d layers)</text>
+
+      <rect x="558" y="248" width="152" height="52" rx="7" fill="var(--pub-bg)" stroke="var(--pub-bd)" stroke-width="1.6"/>
+      <text x="634" y="271" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">P ∥ root̂ ∥ shape4</text>
+      <text x="634" y="287" text-anchor="middle" font-size="10" fill="var(--muted)">candidate key<tspan class="meta-tag"> (64 B)</tspan></text>
+
+      <line x1="710" y1="274" x2="836" y2="274" stroke="var(--arrow)" stroke-width="2.1" marker-end="url(#ah3)"/>
+      <rect x="734" y="262" width="74" height="22" rx="11" fill="var(--key-un-bg)" stroke="var(--key-un-bd)" stroke-width="1.2"/>
+      <text x="771" y="277" text-anchor="middle" font-family="var(--mono)" font-size="11" font-weight="700" fill="var(--key-un-ink)">unkeyed</text>
+      <text x="771" y="298" text-anchor="middle" font-size="9.5" fill="var(--muted)">BLAKE3<tspan class="meta-tag"> · VK-v1</tspan></text>
+
+      <rect x="840" y="248" width="124" height="52" rx="7" fill="var(--ok-bg)" stroke="var(--ok-bd)" stroke-width="2"/>
+      <text x="902" y="271" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ok-ink)">VK̂ == VK ?</text>
+      <text x="902" y="287" text-anchor="middle" font-size="10" fill="var(--muted)">accept / reject<tspan class="meta-tag"> (24 B)</tspan></text>
+    </svg>
+    <p class="cap">Every box holds concrete data; every arrow hashes its left-hand input with the key shown in its pill. Notice full 32-byte <b>R</b> enters <b>K_msg</b> (zero grinding split) and re-enters with <b>D_msg</b> under key <b>P</b> for 7-round independent-key whitening before <b>X</b> selects FORS leaves and <b>J</b>.</p>
+  </div>
+</div>
+<script>
+(() => {
+  const btnMeta = document.getElementById("btnMeta");
+  const btnTheme = document.getElementById("btnTheme");
+  btnMeta.addEventListener("click", () => {
+    const on = document.body.classList.toggle("show-meta");
+    btnMeta.classList.toggle("on", on);
+    btnMeta.setAttribute("aria-pressed", String(on));
+  });
+  btnTheme.addEventListener("click", () => {
+    const on = document.body.classList.toggle("dark");
+    btnTheme.classList.toggle("on", on);
+    btnTheme.setAttribute("aria-pressed", String(on));
+    btnTheme.textContent = on ? "Paper (light) mode" : "Dark mode";
+  });
+})();
+</script>
+</body>
+</html>
