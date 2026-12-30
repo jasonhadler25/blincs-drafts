@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BLINCS Key Picker · Default, Embedded &amp; Custom Tradeoffs</title>
+<style>
+  :root {
+    --bg: #0b101b; --panel: #111827; --card: #0e1525; --border: #1f2d45;
+    --text: #edf2fb; --muted: #8b9ec0; --dim: #5e7294;
+    --s1: #34d399; --s2: #a78bfa; --s3: #38bdf8; --s4: #fbbf24;
+    --ok: #34d399; --warn: #fbbf24; --accent: #38bdf8;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%; background: var(--bg); color: var(--text);
+    font-family: var(--sans);
+  }
+  .app {
+    max-width: 1240px; margin: 0 auto; padding: 14px 16px 32px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.015em; }
+  .tagline { margin: 0; font-size: 12.5px; color: var(--muted); }
+
+  /* Section 1: Big easy-to-choose official profile buttons */
+  .presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 640px) { .presets { grid-template-columns: 1fr; } }
+  .pcard {
+    text-align: left; padding: 12px 14px; border-radius: 10px;
+    border: 1.5px solid var(--border); background: var(--panel); color: var(--text);
+    cursor: pointer; transition: border-color 0.14s, background 0.14s, box-shadow 0.14s;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .pcard:hover { border-color: #4b6590; background: #141d30; }
+  .pcard.active { border-color: var(--s2); background: rgba(167,139,250,0.10); box-shadow: 0 0 0 1px rgba(167,139,250,0.35); }
+  .pcard-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pcard-name { font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+  .pcard-tag {
+    font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
+    background: rgba(167,139,250,0.18); color: #ddd6fe; border: 1px solid rgba(167,139,250,0.4);
+  }
+  .pcard-tag.emb { background: rgba(52,211,153,0.15); color: #a7f3d0; border-color: rgba(52,211,153,0.35); }
+  .pcard-desc { font-size: 12px; color: var(--muted); }
+  .pcard-stats { font-family: var(--mono); font-size: 11px; color: #cbd8ee; display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* Main split: Pareto picker left, Selected key card right */
+  .main { display: grid; grid-template-columns: 1.42fr 1fr; gap: 12px; align-items: stretch; }
+  @media (max-width: 920px) { .main { grid-template-columns: 1fr; } }
+  .box { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+
+  .picker { display: flex; flex-direction: column; gap: 10px; }
+  .ctrl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .strip { display: inline-flex; gap: 3px; flex-wrap: wrap; }
+  .btn {
+    font-family: var(--mono); font-size: 11px; font-weight: 600;
+    padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--card); color: var(--muted); cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { border-color: #64748b; color: #fff; }
+  .btn.on { background: rgba(56,189,248,0.18); border-color: var(--accent); color: #e0f2fe; }
+  .btn.on-p { background: rgba(167,139,250,0.20); border-color: var(--s2); color: #ede9fe; }
+  .btn.sm { font-size: 10px; padding: 3px 6px; }
+
+  .size-legend { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .spills { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .spill {
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    padding: 3px 8px; border-radius: 99px; border: 1px solid var(--border);
+    background: var(--card); color: var(--muted); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .spill i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; opacity: 0.35; }
+  .spill.on { color: #fff; }
+  .spill.on i { opacity: 1; }
+  .hint { font-size: 11px; color: var(--dim); }
+
+  .svgwrap { flex: 1 1 320px; min-height: 310px; position: relative; }
+  .svgwrap svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .dot-hit { cursor: pointer; }
+
+  /* Right panel: Selected key card */
+  .summary { display: flex; flex-direction: column; gap: 11px; }
+  .sum-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sum-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+  .badge {
+    font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
+    border: 1px solid var(--border); background: var(--card); color: var(--muted);
+  }
+  .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 10px; display: flex; flex-direction: column; gap: 2px;
+  }
+  .kpi-l { font-size: 10.5px; color: var(--muted); }
+  .kpi-v { font-family: var(--mono); font-size: 16px; font-weight: 700; color: #fff; }
+  .kpi-s { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+
+  .plat-tbl { width: 100%; border-collapse: separate; border-spacing: 0 3px; font-size: 11px; }
+  .plat-tbl th { text-align: right; color: var(--dim); font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 6px; font-weight: 700; }
+  .plat-tbl th:first-child, .plat-tbl td:first-child { text-align: left; }
+  .plat-tbl td { font-family: var(--mono); padding: 4px 6px; background: var(--card); color: #d6e2f5; }
+  .plat-tbl td:first-child { font-family: var(--sans); color: var(--muted); border-radius: 5px 0 0 5px; }
+  .plat-tbl td:last-child { border-radius: 0 5px 5px 0; }
+  .plat-tbl tr.cur td { background: rgba(56,189,248,0.12); color: #fff; font-weight: 700; }
+
+  .status {
+    padding: 8px 10px; border-radius: 7px; font-size: 11.5px; line-height: 1.4;
+    border: 1px solid rgba(52,211,153,0.35); background: rgba(52,211,153,0.08); color: #bbf7d0;
+  }
+  .status.warn { border-color: rgba(251,191,36,0.45); background: rgba(251,191,36,0.10); color: #fde68a; }
+
+  .cmdbox {
+    background: #080d17; border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px;
+    display: flex; flex-direction: column; gap: 6px; margin-top: auto;
+  }
+  .cmd-top { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--muted); }
+  .cmd-code { font-family: var(--mono); font-size: 11.5px; color: #e0f2fe; word-break: break-all; }
+  .copy-btn {
+    font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 5px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+  }
+  .copy-btn:hover { border-color: var(--accent); }
+
+  .tip-pop {
+    position: fixed; z-index: 99; pointer-events: none; display: none;
+    max-width: min(320px, calc(100vw - 16px)); background: #0a1222;
+    border: 1px solid #3c5884; border-radius: 7px; color: #e6eef9;
+    font-family: var(--mono); font-size: 11px; line-height: 1.45; padding: 8px 10px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.75); white-space: pre-line;
+  }
+  .tip-pop.show { display: block; }
+  .pruned-note { font-size: 11px; color: var(--dim); margin: 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>BLINCS Key Picker</h1>
+    <p class="tagline">Start with an official profile, or pick any Pareto-optimal tradeoff. One verifier accepts them all.</p>
+  </header>
+
+  <div class="presets">
+    <button id="cardDefault" class="pcard active" type="button">
+      <div class="pcard-top">
+        <span class="pcard-name">★ Default</span>
+        <span class="pcard-tag">Desktop · Mobile · Server · ZK</span>
+      </div>
+      <div class="pcard-desc">Best all-around balance: under 5 KB signatures, fast verification, ~1 s phone keygen.</div>
+      <div class="pcard-stats">
+        <span>1.14B sigs</span><span>4,948 B sig</span><span>256 ms desktop / 1.3 s phone KG</span><span>4 ms desktop / 20 ms phone Sign</span>
+      </div>
+    </button>
+    <button id="cardEmbedded" class="pcard" type="button">
+      <div class="pcard-top">
+        <span class="pcard-name">★ Embedded</span>
+        <span class="pcard-tag emb">MCU · Hardware Wallet · IoT</span>
+      </div>
+      <div class="pcard-desc">Sized for Cortex-M33 microcontrollers with 4 KB RAM and 278k signatures (~76/day × 10 yr).</div>
+      <div class="pcard-stats">
+        <span>278k sigs</span><span>4,756 B sig</span><span>19 s M33 KG</span><span>2.2 s M33 Sign (4 KB cache)</span>
+      </div>
+    </button>
+  </div>
+
+  <div class="main">
+    <section class="box picker">
+      <div class="ctrl-row">
+        <div class="grp">
+          <span class="lbl">Target device</span>
+          <div class="strip" id="devStrip">
+            <button class="btn on" data-dev="desktop" type="button" title="Apple M6 / modern multi-core laptop or desktop (512 KB cache)">Desktop / Laptop</button>
+            <button class="btn" data-dev="phone" type="button" title="Current-gen iPhone Pro / Flagship Android (512 KB cache)">Phone</button>
+            <button class="btn" data-dev="midphone" type="button" title="Mid-range or 3-yr-old Android phone (512 KB cache)">Mid-range Phone</button>
+            <button class="btn" data-dev="server" type="button" title="High-QPS server (8-core + 16 MB read-only cache file)">High-QPS Server</button>
+            <button class="btn" data-dev="mcu" type="button" title="100 MHz ARM Cortex-M33 microcontroller (4 KB RAM/flash cache)">Embedded MCU</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ctrl-row">
+        <div class="grp">
+          <span class="lbl" title="Lifetime signatures at ≥128-bit security (still ~115.6 b at 10× and ~95.0 b at 100× overrun!)">Sig budget</span>
+          <div class="strip" id="budStrip">
+            <button class="btn sm" data-h="16" type="button">4k</button>
+            <button class="btn sm" data-h="20" type="button">70k</button>
+            <button class="btn sm" data-h="22" type="button">278k</button>
+            <button class="btn sm" data-h="24" type="button">1.1M</button>
+            <button class="btn sm" data-h="28" type="button">18M</button>
+            <button class="btn sm" data-h="31" type="button">140M</button>
+            <button class="btn sm on-p" data-h="34" type="button">1.1B</button>
+            <button class="btn sm" data-h="38" type="button">18B</button>
+            <button class="btn sm" data-h="42" type="button">290B</button>
+            <button class="btn sm" data-h="46" type="button">4.6T</button>
+          </div>
+        </div>
+        <div class="grp">
+          <span class="lbl" title="Optional read-only cache RAM budget (does not change verifying key)">Cache</span>
+          <div class="strip" id="ramStrip">
+            <button class="btn sm" data-ram="4096" type="button">4 KB</button>
+            <button class="btn sm" data-ram="131072" type="button">128 KB</button>
+            <button class="btn sm on" data-ram="524288" type="button">512 KB</button>
+            <button class="btn sm" data-ram="16777216" type="button">16 MB</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="size-legend">
+        <div class="spills" id="sizeLegend"></div>
+        <span class="hint">lower-left = faster · click any dot to select</span>
+      </div>
+
+      <div class="svgwrap">
+        <svg id="chart" role="img" aria-label="Pareto-optimal BLINCS keys: Key generation time vs Signing time, colored by signature size"></svg>
+      </div>
+      <p class="pruned-note" id="prunedNote"></p>
+    </section>
+
+    <aside class="box summary">
+      <div class="sum-hdr">
+        <div class="sum-title" id="sumTitle">★ Default</div>
+        <span class="badge" id="sumShape">shape4: 0x08001439</span>
+      </div>
+      <div class="kpis" id="kpiGrid"></div>
+      <table class="plat-tbl">
+        <thead><tr><th>Platform</th><th>KeyGen</th><th>Sign</th><th>Verify</th></tr></thead>
+        <tbody id="platBody"></tbody>
+      </table>
+      <div id="statusBox" class="status"></div>
+      <div class="cmdbox">
+        <div class="cmd-top">
+          <span id="cmdLbl">CLI / Rust key generation</span>
+          <button id="btnCopy" class="copy-btn" type="button">Copy</button>
+        </div>
+        <div class="cmd-code" id="cmdCode"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+<div id="tipPop" class="tip-pop" role="tooltip"></div>
+<script>
+(() => {
+  const K = 11, A = 12, FOLD = 4, LEAVES = 2 ** A;
+  const FORS_BYTES = 16 * K * (1 + A);
+  const FORS_SIGN = K * (LEAVES / 2 + LEAVES + LEAVES - 1) + FOLD;
+  const statelessCap = H => Math.floor(1.0614 * 2 ** (H - 4));
+
+  // Platform throughput models (BLAKE3 compressions/sec, calibrated to real blake3-servil-core benchmarks)
+  const DEVS = {
+    desktop:  { name: "Desktop / Laptop", short: "Desktop (M6 8T)", defRam: 524288,   kgCps: 1270e6, signCps: 1235e6, signFloor: 6e-5,  ver1tUsPer402: 6.7 },
+    phone:    { name: "Phone",            short: "Phone (iPhone/SD8)", defRam: 524288, kgCps: 260e6,  signCps: 250e6,  signFloor: 1e-4,  ver1tUsPer402: 14.0 },
+    midphone: { name: "Mid-range Phone",  short: "Mid-range Android", defRam: 524288,  kgCps: 110e6,  signCps: 105e6,  signFloor: 1.5e-4,ver1tUsPer402: 26.0 },
+    server:   { name: "High-QPS Server",  short: "Server (16 MB RO)", defRam: 16777216,kgCps: 1270e6, signCps: 1235e6, signFloor: 6e-5,  ver1tUsPer402: 6.7 },
+    mcu:      { name: "Embedded MCU",     short: "Cortex-M33 100MHz", defRam: 4096,    kgCps: 132.1e3,signCps: 132.1e3,signFloor: 0,     ver1tUsPer402: 3190.0 },
+  };
+  const SIZE_COL = {
+    1: { col: "#34d399", bg: "rgba(52,211,153,0.16)" },
+    2: { col: "#a78bfa", bg: "rgba(167,139,250,0.18)" },
+    3: { col: "#38bdf8", bg: "rgba(56,189,248,0.16)" },
+    4: { col: "#fbbf24", bg: "rgba(251,191,36,0.16)" },
+  };
+
+  const fmtQ = n => n >= 1e12 ? (n / 1e12).toFixed(2) + "T" : n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(Math.round(n));
+  const fmtBytes = b => b >= 1024 ** 2 ? `${(b / 1024 ** 2).toFixed(b >= 4 * 1024 ** 2 ? 0 : 1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+  const fmtSec = s => s < 1e-3 ? `${Math.round(s * 1e6)} µs`
+    : s < 0.01 ? `${(s * 1e3).toFixed(1)} ms`
+    : s < 1 ? `${Math.round(s * 1e3)} ms`
+    : s < 10 ? `${s.toFixed(1)} s`
+    : s < 60 ? `${Math.round(s)} s`
+    : s < 3600 ? `${(s / 60).toFixed(1)} min`
+    : `${(s / 3600).toFixed(1)} hr`;
+  const fmtRatio = (a, b) => {
+    const r = a / b;
+    if (Math.abs(r - 1) < 0.06) return "same";
+    return r < 1 ? `${(1 / r).toFixed(r < 0.2 ? 0 : 1)}× faster` : `${r.toFixed(r > 5 ? 0 : 1)}× slower`;
+  };
+
+  function encodeShape4(layers) {
+    const h = [0, 0, 0, 0];
+    for (let i = 0; i < layers.length; i++) h[i] = layers[i];
+    const v = ((1 << 27) | (h[3] << 20) | (h[2] << 14) | (h[1] << 8) | (h[0] << 2) | (layers.length - 1)) >>> 0;
+    return "0x" + v.toString(16).padStart(8, "0");
+  }
+
+  function bestCutP(hTop, ramCap) {
+    for (let p = 0; p <= hTop; p++) {
+      if ((2 ** (hTop - p + 1) - 1) * 16 <= ramCap) return p;
+    }
+    return hTop;
+  }
+
+  function evalShape(layers, ramCap) {
+    const d = layers.length, H = layers.reduce((a, b) => a + b, 0), hTop = layers[d - 1];
+    const pCut = bestCutP(hTop, ramCap);
+    const cacheBytes = (2 ** (hTop - pCut + 1) - 1) * 16;
+    const sigBytes = 68 + FORS_BYTES + 16 * (64 * d + H);
+    const verCalls = (K + 89 * d) + (K * A + H) + (FOLD + 21 * d + 4);
+    const lowerLeaves = layers.slice(0, -1).reduce((s, h) => s + 2 ** h, 0);
+    const signCalls = Math.round(FORS_SIGN + 220 * d + 310 * (lowerLeaves + (pCut > 0 ? 2 ** pCut : 0)));
+    const kgCalls = 310 * (2 ** hTop);
+    const id = layers.join(",");
+    const times = {};
+    for (const [k, dv] of Object.entries(DEVS)) {
+      const pForDev = k === "mcu" ? bestCutP(hTop, Math.min(ramCap, 4096)) : pCut;
+      const scDev = Math.round(FORS_SIGN + 220 * d + 310 * (lowerLeaves + (pForDev > 0 ? 2 ** pForDev : 0)));
+      times[k] = {
+        kg: kgCalls / dv.kgCps,
+        sign: dv.signFloor + scDev / dv.signCps,
+        verS: (verCalls * (dv.ver1tUsPer402 / 402)) * 1e-6,
+      };
+    }
+    return {
+      id, layers, d, H, hTop, pCut, cacheBytes, cap: statelessCap(H),
+      sigBytes, verCalls, signCalls, kgCalls, shape4: encodeShape4(layers),
+      isDefault: id === "14,20", isEmbedded: id === "9,13", times,
+    };
+  }
+
+  // Strictly Pareto-optimal + >=8% practical speedup pruning (never hides Default/Embedded)
+  function paretoFrontier(H, ramCap) {
+    const raw = [];
+    if (H <= 28) raw.push(evalShape([H], ramCap));
+    for (let d = 2; d <= 4; d++) {
+      const nL = d - 1;
+      for (let hTop = Math.max(8, Math.ceil(H / d)); hTop <= Math.min(27, H - nL); hTop++) {
+        const rem = H - hTop;
+        if (Math.ceil(rem / nL) > 18) continue;
+        const b = Math.floor(rem / nL), ex = rem % nL, ls = [];
+        for (let i = 0; i < nL; i++) ls.push(b + (i >= nL - ex ? 1 : 0));
+        ls.push(hTop);
+        raw.push(evalShape(ls, ramCap));
+      }
+    }
+    const strict = raw.filter(a => a.isDefault || a.isEmbedded || !raw.some(b =>
+      b !== a && b.sigBytes <= a.sigBytes && b.kgCalls <= a.kgCalls && b.signCalls <= a.signCalls &&
+      (b.sigBytes < a.sigBytes || b.kgCalls < a.kgCalls || b.signCalls < a.signCalls)
+    ));
+    const clean = strict.filter(a => a.isDefault || a.isEmbedded || !(
+      strict.some(b => b !== a && b.sigBytes <= a.sigBytes && b.kgCalls < a.kgCalls && b.signCalls <= a.signCalls * 1.08) ||
+      strict.some(b => b !== a && b.sigBytes < a.sigBytes && b.kgCalls <= a.kgCalls && b.signCalls <= a.signCalls * 1.08)
+    ));
+    return { rawCount: raw.length, shapes: clean };
+  }
+
+  const state = {
+    dev: "desktop", H: 34, ramCap: 524288,
+    selectedId: "14,20",
+    showD: { 1: true, 2: true, 3: true, 4: true },
+  };
+
+  function niceLogTicks(minL, maxL) {
+    const out = [], lo = Math.floor(minL), hi = Math.ceil(maxL);
+    for (let e = lo; e <= hi; e++) {
+      if (e >= minL - 0.05 && e <= maxL + 0.05) out.push(Math.pow(10, e));
+      if ((maxL - minL) < 2.8) {
+        const t3 = e + Math.log10(3);
+        if (t3 >= minL && t3 <= maxL) out.push(3 * Math.pow(10, e));
+      }
+    }
+    return out;
+  }
+
+  function render() {
+    const { rawCount, shapes } = paretoFrontier(state.H, state.ramCap);
+    const byId = new Map(shapes.map(s => [s.id, s]));
+    if (!byId.has(state.selectedId)) {
+      const def = shapes.find(s => s.isDefault || s.isEmbedded) ||
+        shapes.filter(s => s.d === 2)[Math.floor(shapes.filter(s => s.d === 2).length / 2)] || shapes[0];
+      state.selectedId = def.id;
+    }
+    const sel = byId.get(state.selectedId);
+    const dv = DEVS[state.dev];
+
+    // Sync top official profile cards + strips
+    document.getElementById("cardDefault").classList.toggle("active", sel.isDefault);
+    document.getElementById("cardEmbedded").classList.toggle("active", sel.isEmbedded);
+    document.querySelectorAll("#devStrip .btn").forEach(b => b.className = "btn" + (b.dataset.dev === state.dev ? " on" : ""));
+    document.querySelectorAll("#budStrip .btn").forEach(b => b.className = "btn sm" + (Number(b.dataset.h) === state.H ? " on-p" : ""));
+    document.querySelectorAll("#ramStrip .btn").forEach(b => b.className = "btn sm" + (Number(b.dataset.ram) === state.ramCap ? " on" : ""));
+
+    // Signature-size pills (plain KB labels — no layer jargon!)
+    const presentD = [...new Set(shapes.map(s => s.d))].sort((a, b) => a - b);
+    const leg = document.getElementById("sizeLegend");
+    leg.innerHTML = presentD.map(d => {
+      const samp = shapes.find(s => s.d === d), sc = SIZE_COL[d], on = !!state.showD[d];
+      const sty = on ? `border-color:${sc.col};background:${sc.bg}` : "";
+      const kb = (samp.sigBytes / 1000).toFixed(2);
+      return `<button class="spill${on ? " on" : ""}" data-d="${d}" type="button" style="${sty}" title="Toggle ${samp.sigBytes.toLocaleString("en-US")} B signatures (${samp.verCalls} verify calls)"><i style="background:${sc.col}"></i>${kb} KB sig</button>`;
+    }).join("");
+    leg.querySelectorAll("button[data-d]").forEach(b => b.addEventListener("click", () => {
+      const d = Number(b.dataset.d);
+      const nOn = presentD.filter(k => state.showD[k]).length;
+      if (state.showD[d] && nOn <= 1) return;
+      state.showD[d] = !state.showD[d]; render();
+    }));
+
+    // 2D Pareto SVG
+    const svg = document.getElementById("chart");
+    const rect = svg.getBoundingClientRect ? svg.getBoundingClientRect() : { width: 640, height: 340 };
+    const W = Math.max(320, Math.round(rect.width || 640)), Hpx = Math.max(260, Math.round(rect.height || 340));
+    svg.setAttribute("viewBox", `0 0 ${W} ${Hpx}`);
+    const pad = { l: 62, r: 22, t: 18, b: 40 }, iw = W - pad.l - pad.r, ih = Hpx - pad.t - pad.b;
+
+    const vis = shapes.filter(s => state.showD[s.d]);
+    const pts = vis.map(s => {
+      const t = s.times[state.dev];
+      return { s, x: t.kg, y: t.sign, lx: Math.log10(Math.max(1e-6, t.kg)), ly: Math.log10(Math.max(1e-6, t.sign)) };
+    });
+    let xMin = Math.min(...pts.map(p => p.lx)), xMax = Math.max(...pts.map(p => p.lx));
+    let yMin = Math.min(...pts.map(p => p.ly)), yMax = Math.max(...pts.map(p => p.ly));
+    const xPad = Math.max(0.32, (xMax - xMin) * 0.12), yPad = Math.max(0.32, (yMax - yMin) * 0.14);
+    xMin -= xPad; xMax += xPad; yMin -= yPad; yMax += yPad;
+    const sx = lx => pad.l + ((lx - xMin) / (xMax - xMin)) * iw;
+    const sy = ly => pad.t + ih - ((ly - yMin) / (yMax - yMin)) * ih;
+
+    let out = `<rect x="0" y="0" width="${W}" height="${Hpx}" rx="7" fill="#080d17"/>`;
+    for (const tv of niceLogTicks(xMin, xMax)) {
+      const px = sx(Math.log10(tv));
+      out += `<line x1="${px.toFixed(1)}" y1="${pad.t}" x2="${px.toFixed(1)}" y2="${Hpx - pad.b}" stroke="#142038"/>`;
+      out += `<text x="${px.toFixed(1)}" y="${Hpx - pad.b + 14}" text-anchor="middle" fill="#6b7f9e" font-size="9.5" font-family="monospace">${fmtSec(tv)}</text>`;
+    }
+    for (const tv of niceLogTicks(yMin, yMax)) {
+      const py = sy(Math.log10(tv));
+      out += `<line x1="${pad.l}" y1="${py.toFixed(1)}" x2="${W - pad.r}" y2="${py.toFixed(1)}" stroke="#142038"/>`;
+      out += `<text x="${pad.l - 7}" y="${(py + 3.2).toFixed(1)}" text-anchor="end" fill="#6b7f9e" font-size="9.5" font-family="monospace">${fmtSec(tv)}</text>`;
+    }
+    out += `<text x="${(pad.l + iw / 2).toFixed(1)}" y="${Hpx - 6}" text-anchor="middle" fill="#8b9ec0" font-size="10.5" font-family="sans-serif">Key generation time on ${dv.name} (faster ←)</text>`;
+    out += `<text x="13" y="${(pad.t + ih / 2).toFixed(1)}" text-anchor="middle" fill="#8b9ec0" font-size="10.5" font-family="sans-serif" transform="rotate(-90 13 ${(pad.t + ih / 2).toFixed(1)})">Signing time (faster ↓)</text>`;
+
+    // Connect Pareto curves per signature-size tier
+    for (const d of presentD) {
+      if (!state.showD[d]) continue;
+      const dpts = pts.filter(p => p.s.d === d).sort((a, b) => a.x - b.x);
+      if (dpts.length >= 2) {
+        const path = dpts.map((p, i) => `${i ? "L" : "M"}${sx(p.lx).toFixed(1)},${sy(p.ly).toFixed(1)}`).join(" ");
+        out += `<path d="${path}" fill="none" stroke="${SIZE_COL[d].col}" stroke-width="2.2" stroke-opacity="0.65"/>`;
+      }
+    }
+
+    // Orientation crosshairs for the selected dot
+    const selPt = pts.find(p => p.s.id === sel.id);
+    if (selPt) {
+      const cx = sx(selPt.lx), cy = sy(selPt.ly);
+      out += `<line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${Hpx - pad.b}" stroke="#fff" stroke-opacity="0.32" stroke-dasharray="3 3"/>`;
+      out += `<line x1="${pad.l}" y1="${cy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="#fff" stroke-opacity="0.32" stroke-dasharray="3 3"/>`;
+    }
+
+    // Draw dots + clean labels for Default / Embedded / Selected
+    for (const p of pts) {
+      const s = p.s, col = SIZE_COL[s.d].col, cx = sx(p.lx), cy = sy(p.ly);
+      const isSel = s.id === sel.id, isProf = s.isDefault || s.isEmbedded;
+      const selT = sel.times[state.dev];
+      const deltaSize = s.sigBytes - sel.sigBytes;
+      const sizeCmp = deltaSize === 0 ? "same sig size" : `${deltaSize > 0 ? "+" : ""}${(deltaSize / 1000).toFixed(2)} KB sig`;
+      const deltaLine = isSel ? "Currently selected" : `vs. selected: ${sizeCmp}\nKeyGen ${fmtRatio(p.x, selT.kg)} · Sign ${fmtRatio(p.y, selT.sign)}`;
+      const title = s.isDefault ? "★ Default" : s.isEmbedded ? "★ Embedded" : `Custom (${(s.sigBytes / 1000).toFixed(2)} KB)`;
+      const tip = `${title}\nKeyGen (${dv.name}): ${fmtSec(p.x)}\nSign (${dv.name}): ${fmtSec(p.y)}\nSig size: ${s.sigBytes.toLocaleString("en-US")} B · Verify: ${fmtSec(s.times[state.dev].verS)}\nCache: ${fmtBytes(s.cacheBytes)} · ${deltaLine}`;
+
+      if (isSel) {
+        out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="10" fill="${col}" fill-opacity="0.24" stroke="#fff" stroke-width="1.8"/>`;
+      } else if (isProf) {
+        out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="8" fill="none" stroke="#fde68a" stroke-width="1.4" stroke-dasharray="2 2"/>`;
+      }
+      out += `<circle class="dot-hit" data-id="${s.id}" data-tip="${tip.replace(/"/g, "&quot;")}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isSel ? 5.5 : 4.5}" fill="${col}" stroke="${isSel ? "#fff" : "#080d17"}" stroke-width="${isSel ? 1.6 : 1.2}"/>`;
+      if (isProf || isSel) {
+        const lbl = s.isDefault ? "★ Default" : s.isEmbedded ? "★ Embedded" : "Selected";
+        const anchor = cx > W - pad.r - 78 ? "end" : "start";
+        const tx = anchor === "end" ? cx - 12 : cx + 12;
+        out += `<text x="${tx.toFixed(1)}" y="${(cy - 6).toFixed(1)}" text-anchor="${anchor}" fill="${isProf ? "#fde68a" : "#fff"}" font-size="10.5" font-family="sans-serif" font-weight="700" pointer-events="none">${lbl}</text>`;
+      }
+    }
+    svg.innerHTML = out;
+    svg.querySelectorAll(".dot-hit").forEach(el => el.addEventListener("click", () => {
+      state.selectedId = el.dataset.id; render();
+    }));
+
+    document.getElementById("prunedNote").textContent =
+      `Showing ${shapes.length} Pareto-optimal choices (${rawCount - shapes.length} strictly dominated or <8% diminishing-returns configurations hidden).`;
+
+    // Right-hand Selected Key Summary Card
+    const st = sel.times[state.dev];
+    document.getElementById("sumTitle").textContent = sel.isDefault ? "★ Default" : sel.isEmbedded ? "★ Embedded" : "Custom Tradeoff";
+    document.getElementById("sumShape").textContent = `shape4 ${sel.shape4} · [${sel.layers.join(",")}]`;
+    document.getElementById("kpiGrid").innerHTML = `
+      <div class="kpi"><span class="kpi-l">Signature budget</span><span class="kpi-v">${fmtQ(sel.cap)}</span><span class="kpi-s">≥128 b (115.6 b @ 10× · 95 b @ 100×)</span></div>
+      <div class="kpi"><span class="kpi-l">Signature size</span><span class="kpi-v">${sel.sigBytes.toLocaleString("en-US")} B</span><span class="kpi-s">Verify ${fmtSec(st.verS)} · 24 B VK</span></div>
+      <div class="kpi"><span class="kpi-l">Key generation</span><span class="kpi-v">${fmtSec(st.kg)}</span><span class="kpi-s">on ${dv.name}</span></div>
+      <div class="kpi"><span class="kpi-l">Signing time</span><span class="kpi-v">${fmtSec(st.sign)}</span><span class="kpi-s">${fmtBytes(sel.cacheBytes)} RO cache</span></div>
+    `;
+    document.getElementById("platBody").innerHTML = Object.entries(DEVS).map(([k, dObj]) => {
+      const tk = sel.times[k];
+      return `<tr class="${k === state.dev ? "cur" : ""}"><td>${dObj.short}</td><td>${fmtSec(tk.kg)}</td><td>${fmtSec(tk.sign)}</td><td>${fmtSec(tk.verS)}</td></tr>`;
+    }).join("");
+
+    const warns = [];
+    if (st.kg > 60) warns.push(`Key generation takes ${fmtSec(st.kg)} on ${dv.name} (consider generating on a faster host or choosing a dot further left).`);
+    if (st.sign > 5) warns.push(`Signing takes ${fmtSec(st.sign)} on ${dv.name} (choose a lower dot or larger cache if you need faster signing).`);
+    if (sel.cacheBytes > 2 * 1024 ** 2) warns.push(`Uses a ${fmtBytes(sel.cacheBytes)} read-only cache file (regenerable offline from your 36 B secret).`);
+    const sb = document.getElementById("statusBox");
+    if (warns.length) {
+      sb.className = "status warn";
+      sb.textContent = "Note: " + warns.join(" ");
+    } else {
+      sb.className = "status";
+      sb.textContent = "Ready — stateless (0 mutable disk state), verifies with standard blincs-verify, and recovers offline from one 36 B core secret.";
+    }
+
+    const cmd = sel.isDefault ? "blincs keygen"
+      : sel.isEmbedded ? "blincs keygen --profile embedded"
+      : `blincs keygen --shape ${sel.layers.join(",")}`;
+    document.getElementById("cmdCode").textContent = cmd;
+  }
+
+  // Hover tooltips
+  const tipPop = document.getElementById("tipPop");
+  function showTip(el) {
+    const txt = el && el.dataset && el.dataset.tip; if (!txt) return;
+    tipPop.textContent = txt; tipPop.style.left = "0px"; tipPop.style.top = "0px"; tipPop.classList.add("show");
+    const r = el.getBoundingClientRect(), tw = tipPop.offsetWidth || 240, th = tipPop.offsetHeight || 72;
+    const left = Math.max(8, Math.min(window.innerWidth - tw - 8, r.left + r.width / 2 - tw / 2));
+    const top = r.top > th + 14 ? r.top - th - 10 : Math.min(window.innerHeight - th - 8, r.bottom + 10);
+    tipPop.style.left = `${left}px`; tipPop.style.top = `${Math.max(8, top)}px`;
+  }
+  const hideTip = () => tipPop.classList.remove("show");
+  document.addEventListener("pointerover", ev => { if (ev.pointerType !== "touch") { const el = ev.target.closest("[data-tip]"); if (el) showTip(el); } });
+  document.addEventListener("pointerout", ev => { if (ev.pointerType !== "touch") { const el = ev.target.closest("[data-tip]"); if (el && !el.contains(ev.relatedTarget)) hideTip(); } });
+
+  // Orienting profile buttons put ALL controls + map right onto Default or Embedded!
+  document.getElementById("cardDefault").addEventListener("click", () => {
+    state.H = 34;
+    if (state.dev === "mcu") state.dev = "desktop";
+    state.ramCap = DEVS[state.dev].defRam;
+    state.showD = { 1: true, 2: true, 3: true, 4: true };
+    state.selectedId = "14,20";
+    render();
+  });
+  document.getElementById("cardEmbedded").addEventListener("click", () => {
+    state.H = 22; state.dev = "mcu"; state.ramCap = 4096;
+    state.showD = { 1: true, 2: true, 3: true, 4: true };
+    state.selectedId = "9,13";
+    render();
+  });
+  document.querySelectorAll("#devStrip .btn").forEach(b => b.addEventListener("click", () => {
+    state.dev = b.dataset.dev;
+    state.ramCap = DEVS[state.dev].defRam;
+    render();
+  }));
+  document.querySelectorAll("#budStrip .btn").forEach(b => b.addEventListener("click", () => {
+    state.H = Number(b.dataset.h); render();
+  }));
+  document.querySelectorAll("#ramStrip .btn").forEach(b => b.addEventListener("click", () => {
+    state.ramCap = Number(b.dataset.ram); render();
+  }));
+  document.getElementById("btnCopy").addEventListener("click", () => {
+    const txt = document.getElementById("cmdCode").textContent;
+    navigator.clipboard?.writeText(txt);
+    const b = document.getElementById("btnCopy"); b.textContent = "Copied!";
+    setTimeout(() => { b.textContent = "Copy"; }, 1200);
+  });
+  window.addEventListener("resize", () => { hideTip(); render(); });
+  render();
+})();
+</script>
+</body>
+</html>
