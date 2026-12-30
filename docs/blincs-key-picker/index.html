@@ -437,7 +437,9 @@
     document.getElementById("customRole").textContent = isCustom ? "Active custom choice" : (state.lastCustom ? "Click to restore last custom" : "Click to customize");
 
     // 2. Controls
-    document.getElementById("devHint").textContent = dv.note;
+    document.getElementById("devHint").textContent = (state.bigCache && state.dev !== "mcu")
+      ? dv.note.replace("512 KB RAM", "16 MB RAM (server cache)")
+      : dv.note;
     document.querySelectorAll("#devStrip .btn").forEach(b => b.className = "btn" + (b.dataset.dev === state.dev ? " on" : ""));
 
     const budStrip = document.getElementById("budStrip");
