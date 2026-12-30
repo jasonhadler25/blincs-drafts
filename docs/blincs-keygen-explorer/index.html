@@ -3,100 +3,110 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BLINCS KeyGen · Compact vs. Fast Sign</title>
+<title>BLINCS KeyGen · 2D Pareto Explorer</title>
 <style>
   :root {
     --bg: #090e18; --panel: #101726; --row: #0d1422; --border: #1e2b42;
     --text: #e6eef9; --muted: #7f92b0;
-    --purple: #c084fc; --blue: #38bdf8; --green: #34d399; --amber: #fbbf24; --rose: #fb7185;
+    --d1: #34d399; --d2: #c084fc; --d3: #38bdf8; --d4: #fbbf24; --rose: #fb7185;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
-    margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text);
+    margin: 0; padding: 0; min-height: 100%; background: var(--bg); color: var(--text);
     font-family: var(--sans);
   }
   .app {
-    min-height: 100dvh; max-width: 1240px; margin: 0 auto;
-    padding: 8px 10px max(8px, env(safe-area-inset-bottom));
-    display: grid; grid-template-rows: auto auto minmax(220px, 1fr) auto; gap: 8px;
+    min-height: 100dvh; max-width: 1320px; margin: 0 auto;
+    padding: 8px 10px max(10px, env(safe-area-inset-bottom));
+    display: grid; grid-template-rows: auto minmax(320px, 1fr) auto auto; gap: 9px;
   }
-  @media (min-width: 920px) {
+  @media (min-width: 980px) {
     .app {
-      padding: 14px 18px;
-      grid-template-columns: 1.18fr 1.12fr;
-      grid-template-rows: auto 1fr auto;
-      gap: 12px;
+      padding: 12px 16px;
+      grid-template-columns: 1.38fr 1fr;
+      grid-template-rows: auto minmax(460px, 1fr) auto;
+      gap: 11px;
     }
     .bar, .foot { grid-column: 1 / -1; }
   }
-  .card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; min-width: 0;
-  }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; min-width: 0; }
   .bar {
     padding: 8px 12px; display: flex; align-items: center; justify-content: space-between;
     gap: 10px; flex-wrap: wrap;
   }
-  .crow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .lbl {
     font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
     color: var(--muted); font-weight: 700; white-space: nowrap;
   }
-  .seg {
-    display: inline-flex; background: #0a101c; border: 1px solid var(--border);
-    border-radius: 7px; padding: 2px; gap: 2px;
-  }
-  .seg button {
-    font-family: var(--mono); font-size: 11.5px; font-weight: 700;
-    padding: 5px 10px; border: 0; border-radius: 5px; background: transparent;
-    color: var(--muted); cursor: pointer; white-space: nowrap;
-  }
-  .seg button.on-c { background: rgba(192,132,252,0.22); color: #f3e8ff; box-shadow: 0 0 0 1px var(--purple) inset; }
-  .seg button.on-f { background: rgba(56,189,248,0.20); color: #e0f2fe; box-shadow: 0 0 0 1px var(--blue) inset; }
-  .tc-bar { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-  .tc-btn {
+  .bstrip { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+  .btn {
     font-family: var(--mono); font-size: 10.5px; font-weight: 700;
     padding: 4px 7px; border-radius: 5px; border: 1px solid var(--border);
     background: #0a101c; color: var(--muted); cursor: pointer; white-space: nowrap;
   }
-  .tc-btn:hover { border-color: var(--purple); color: #f3e8ff; }
-  .tc-btn.on { background: rgba(192,132,252,0.22); border-color: var(--purple); color: #f3e8ff; }
+  .btn:hover { border-color: #64748b; color: #fff; }
+  .btn.on { background: rgba(56,189,248,0.20); border-color: var(--d3); color: #e0f2fe; }
+  .btn.on-p { background: rgba(192,132,252,0.22); border-color: var(--d2); color: #f3e8ff; }
+  .btn.on-g { background: rgba(52,211,153,0.20); border-color: var(--d1); color: #d1fae5; }
 
-  .bwrap { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; margin-left: auto; }
-  .bval { font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: #fff; white-space: nowrap; }
-  .bval sup { line-height: 0; font-size: 72%; }
-  .bsub { font-family: var(--mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+  .viz { padding: 8px 10px; display: flex; flex-direction: column; min-height: 0; }
+  .vhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .dlegend { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .dpill {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    padding: 3px 7px; border-radius: 5px; border: 1px solid var(--border);
+    background: #0a101c; color: var(--muted); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  .dpill i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; opacity: 0.4; }
+  .dpill.on { color: #fff; }
+  .dpill.on i { opacity: 1; }
+  .vhint { font-family: var(--mono); font-size: 10px; color: #6b7f9e; white-space: nowrap; }
+  .svgwrap { flex: 1 1 0; min-height: 270px; position: relative; }
+  .svgwrap svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
-  .cmp { padding: 7px 9px; display: flex; flex-direction: column; justify-content: center; }
+  .cmp { padding: 8px 10px; display: flex; flex-direction: column; min-height: 0; }
+  .chead { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+  .vktag { font-family: var(--mono); font-size: 10.5px; color: var(--muted); font-weight: 600; }
+  .ibtn {
+    height: 19px; padding: 0 6px; border-radius: 99px;
+    border: 1px solid var(--border); background: #0a101c; color: var(--muted);
+    font-family: var(--mono); font-size: 10px; font-weight: 700; line-height: 1;
+    display: inline-flex; align-items: center; gap: 3px; cursor: pointer; white-space: nowrap;
+  }
+  .ibtn:hover { border-color: var(--text); color: #fff; }
+  .ibtn.on { background: rgba(56,189,248,0.22); border-color: var(--d3); color: #e0f2fe; }
   table { width: 100%; border-collapse: separate; border-spacing: 0 2px; table-layout: fixed; }
-  col.c-lbl { width: 34%; } col.c-val { width: 33%; }
-  th, td { padding: 5px 6px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  th, td { padding: 5px 5px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   th:first-child, td:first-child { text-align: left; }
-  th {
-    font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em;
-    color: var(--muted); font-weight: 700; padding-bottom: 4px;
-  }
-  th.col-c, th.col-f { cursor: pointer; border-radius: 6px; text-align: right; }
-  th.col-c.act { color: #f3e8ff; background: rgba(192,132,252,0.18); box-shadow: inset 0 -2px 0 var(--purple); }
-  th.col-f.act { color: #e0f2fe; background: rgba(56,189,248,0.16); box-shadow: inset 0 -2px 0 var(--blue); }
-  td { font-family: var(--mono); font-size: 11.5px; background: var(--row); }
-  td:first-child {
-    font-family: var(--sans); font-size: 11px; color: var(--muted);
-    border-radius: 5px 0 0 5px; font-weight: 500;
-  }
+  th { font-size: 10.5px; font-family: var(--mono); color: #e6eef9; font-weight: 700; padding-bottom: 5px; }
+  th:first-child { font-family: var(--sans); font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  td { font-family: var(--mono); font-size: 11px; background: var(--row); color: #dbe7f7; }
+  td:first-child { font-family: var(--sans); font-size: 10.5px; color: var(--muted); border-radius: 5px 0 0 5px; font-weight: 500; }
   td:last-child { border-radius: 0 5px 5px 0; }
-  td.cc, td.cf { cursor: pointer; }
-  td.cc.act { background: rgba(192,132,252,0.15); color: #fff; font-weight: 700; }
-  td.cf.act { background: rgba(56,189,248,0.13); color: #fff; font-weight: 700; }
-  tr.meta-r td { font-size: 10.5px; color: var(--muted); padding: 3px 6px; background: transparent; }
-  tr.meta-r td.act { color: var(--text); font-weight: 600; background: transparent; }
-  .s-ok { color: var(--green) !important; }
-  .s-mid { color: var(--amber) !important; }
+  .pin-hdr { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; width: 100%; }
+  .pin-dot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 7px; }
+  .unpin {
+    background: transparent; border: 0; color: #64748b; cursor: pointer; font-size: 11px;
+    padding: 0 2px; line-height: 1; font-family: var(--mono);
+  }
+  .unpin:hover { color: var(--rose); }
+  .s-ok { color: var(--d1) !important; }
+  .s-mid { color: var(--d4) !important; }
   .s-low { color: var(--rose) !important; }
-  .bf-tip { border-bottom: 1px dotted rgba(160,180,210,0.55); cursor: help; }
-  .bf-tip:focus-visible { outline: 1.5px solid var(--blue); border-radius: 2px; }
-  .vktag { font-family: var(--mono); font-size: 10px; color: var(--muted); font-weight: 600; }
+  .row-tip, .bf-tip { border-bottom: 1px dotted #475569; cursor: help; }
+  .row-tip:hover, .bf-tip:hover { color: #fff; border-bottom-color: #94a3b8; }
+  .note { font-size: 10.5px; color: #8da2c2; margin: 6px 2px 0; line-height: 1.38; }
+  .info-box {
+    margin-top: 6px; padding: 6px 8px; border-radius: 7px;
+    background: #0a1120; border: 1px solid var(--border); border-left: 2.5px solid var(--d3);
+    font-size: 10.5px; line-height: 1.38; color: #b8c7de;
+  }
+  .info-box.hidden { display: none; }
+  .info-box p { margin: 0 0 4px; }
 
   .foot { font-size: 10.5px; color: #7a8fae; padding: 0 2px; }
   .foot summary {
@@ -106,22 +116,11 @@
   .foot summary::-webkit-details-marker { display: none; }
   .foot summary::before { content: "▸"; font-size: 9px; opacity: 0.8; }
   .foot[open] summary::before { content: "▾"; }
-  .foot summary:hover { color: #b8c7de; }
   .foot-body {
     margin-top: 6px; padding: 8px 10px; border-radius: 8px;
     background: var(--panel); border: 1px solid var(--border);
     display: flex; flex-direction: column; gap: 6px; color: #9fb3d1;
   }
-  .calc-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
-  .calc-title { font-family: var(--mono); font-size: 10.5px; color: #cfe0f7; font-weight: 600; white-space: nowrap; }
-  .calc-presets { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; }
-  .cbtn {
-    font-family: var(--mono); font-size: 10px; font-weight: 600;
-    padding: 2px 6px; border-radius: 5px; border: 1px solid var(--border);
-    background: #0d1526; color: var(--muted); cursor: pointer; white-space: nowrap;
-  }
-  .cbtn:hover { border-color: var(--text); color: #fff; }
-  .cbtn.on { background: rgba(56,189,248,0.18); border-color: var(--blue); color: #e0f2fe; }
   .calc-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .calc-row label { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; font-size: 10.5px; color: var(--muted); }
   .calc-in {
@@ -131,277 +130,208 @@
   .calc-in.sm { width: 42px; }
   .calc-out { font-family: var(--mono); font-size: 10.5px; color: #e6eef9; }
   .calc-note { font-size: 10px; color: #8da2c2; line-height: 1.4; margin: 0; }
-
-  .viz { padding: 7px 9px; display: flex; flex-direction: column; min-height: 0; }
-  .vhead { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; flex: 0 0 auto; flex-wrap: wrap; }
-  .pills { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
-  .pill {
-    font-family: var(--mono); font-size: 10px; padding: 2.5px 6px; border-radius: 5px;
-    border: 1px solid var(--border); background: #0a101c; color: var(--muted); cursor: pointer;
-    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; min-height: 24px;
-  }
-  .pill i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; opacity: 0.45; }
-  .pill.on { color: #fff; font-weight: 700; }
-  .pill.on i { opacity: 1; }
-  .pill:focus-visible { outline: 2px solid white; outline-offset: 1px; }
-  .note { font-size: 10.5px; color: #aabbd4; margin: 5px 3px 2px; line-height: 1.35; }
-  .svgwrap { flex: 1 1 0; min-height: 150px; position: relative; }
-  .svgwrap svg { position: absolute; inset: 0; }
-  svg { width: 100%; height: 100%; display: block; }
-  .ibtn {
-    height: 19px; padding: 0 6px; border-radius: 99px;
-    border: 1px solid var(--border); background: #0a101c; color: var(--muted);
-    font-family: var(--mono); font-size: 10.5px; font-weight: 700; line-height: 1;
-    display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap;
-  }
-  .ibtn:hover { border-color: var(--text); color: #fff; }
-  .ibtn.on-b { background: rgba(56,189,248,0.24); border-color: var(--blue); color: #e0f2fe; box-shadow: 0 0 0 1px rgba(56,189,248,0.35); }
-  .info-box {
-    margin-top: 5px; padding: 6px 8px; border-radius: 7px;
-    background: #0a1120; border: 1px solid var(--border); border-left: 2.5px solid var(--blue);
-    font-size: 10.5px; line-height: 1.38; color: #b8c7de;
-  }
-  .info-box.hidden { display: none; }
-  .info-box p { margin: 0 0 4px; }
-  .info-box b { color: #e6eef9; font-weight: 600; }
-  .info-box table { border-spacing: 0 1px; }
-  .info-box td { padding: 3px 5px; font-size: 11px; }
-  .info-box td:first-child { white-space: normal; }
   .tip-pop {
     position: fixed; z-index: 99; pointer-events: none; display: none;
-    width: max-content; max-width: min(310px, calc(100vw - 16px));
+    width: max-content; max-width: min(320px, calc(100vw - 16px));
     background: #0b1426; border: 1px solid #3c5884; border-radius: 7px;
     color: #e4eefb; font-size: 11px; line-height: 1.42; padding: 7px 10px;
-    box-shadow: 0 10px 28px rgba(0,0,0,0.68); white-space: pre-line;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.72); white-space: pre-line; font-family: var(--mono);
   }
   .tip-pop.show { display: block; }
-  .row-tip { border-bottom: 1px dotted #475569; cursor: help; }
-  .row-tip:hover, .row-tip:focus { color: #e6eef9; border-bottom-color: #94a3b8; outline: none; }
-  #chart { cursor: crosshair; touch-action: none; user-select: none; }
-  #chart:focus-visible { outline: 1.5px solid var(--blue); border-radius: 6px; }
-  @media (max-width: 480px) {
-    .seg button { padding: 4px 7px; font-size: 10.5px; }
-    .tc-btn { padding: 3px 5px; font-size: 10px; }
-    th, td { padding: 4px 3px; font-size: 10.5px; }
-    th { font-size: 9.5px; }
+  .dot-hit { cursor: pointer; }
+  @media (max-width: 520px) {
+    .btn { padding: 3px 5px; font-size: 9.5px; }
+    td, th { padding: 4px 3px; font-size: 10px; }
   }
 </style>
 </head>
 <body>
 <div class="app">
   <div class="card bar">
-    <div class="crow">
-      <span class="lbl">profile</span>
-      <div class="seg">
-        <button id="btnCompact" class="on-c" type="button" title="Minimizes signature size &amp; Verify/Epoch cost within the KeyGen cap (allows deeper lower layers, e.g. [14,20], [16,18])">Compact</button>
-        <button id="btnFast" type="button" title="Minimizes single-core Sign latency &amp; MCU RAM within the KeyGen cap (keeps lower layers shallow, e.g. [7,7,20], [8,8,18], [9,9,16])">Fast Sign</button>
+    <div class="grp">
+      <span class="lbl" title="Stateless signature budget (≥128 b at U=1)">sigbudget</span>
+      <div class="bstrip" id="budgetStrip">
+        <button class="btn" data-h="16" type="button" title="H=16 (4.35k sigs at ≥128 b U=1)">4k</button>
+        <button class="btn" data-h="20" type="button" title="H=20 (69.6k sigs)">70k</button>
+        <button class="btn" data-h="24" type="button" title="H=24 (1.11M sigs)">1.1M</button>
+        <button class="btn" data-h="28" type="button" title="H=28 (17.8M sigs)">18M</button>
+        <button class="btn" data-h="31" type="button" title="H=31 (142M sigs)">140M</button>
+        <button class="btn on" data-h="34" type="button" title="H=34 (1.14B sigs)">1.1B</button>
+        <button class="btn" data-h="38" type="button" title="H=38 (18.2B sigs)">18B</button>
+        <button class="btn" data-h="42" type="button" title="H=42 (292B sigs)">290B</button>
+        <button class="btn" data-h="46" type="button" title="H=46 (4.67T sigs)">4.6T</button>
       </div>
     </div>
-    <div class="crow">
-      <span class="lbl" title="Max one-time KeyGen budget on Apple M6 (8T SME2) — sets max top tree height h_top">keygen cap (M6 8T)</span>
-      <div class="tc-bar" role="group" aria-label="Max KeyGen budget">
-        <button class="tc-btn" data-htop="14" type="button" title="h_top ≤ 14 (~4 ms M6 8T, 31 ms 1T, 38 s M33; ≤ 512 KiB RAM)">4ms</button>
-        <button class="tc-btn" data-htop="16" type="button" title="h_top ≤ 16 (~16 ms M6 8T, 125 ms 1T, 2.6 m M33; ≤ 32 KiB RO cache)">16ms</button>
-        <button class="tc-btn" data-htop="18" type="button" title="h_top ≤ 18 (~62 ms M6 8T, 0.50 s 1T; ≤ 128 KiB RO cache — unlocks [16,18]!)">62ms</button>
-        <button class="tc-btn on" data-htop="20" type="button" title="h_top ≤ 20 (~250 ms M6 8T, 2.0 s 1T; ≤ 512 KiB RO cache — unlocks [14,20] &amp; [7,7,20]!)">250ms</button>
-        <button class="tc-btn" data-htop="22" type="button" title="h_top ≤ 22 (~1.0 s M6 8T, 8.0 s 1T; ≤ 2 MiB RO cache — unlocks [12,22]!)">1s</button>
-        <button class="tc-btn" data-htop="24" type="button" title="h_top ≤ 24 (~4.0 s M6 8T, 32 s 1T; ≤ 8 MiB RO cache — unlocks [10,24]!)">4s</button>
-        <button class="tc-btn" data-htop="26" type="button" title="h_top ≤ 26 (~16 s M6 8T, 128 s 1T; ≤ 16 MiB RO cache — unlocks [8,26]!)">16s</button>
+    <div class="grp">
+      <span class="lbl" title="Runtime read-only top-tree cache budget (decoupled from VK; updates Sign speed live)">RAM cap</span>
+      <div class="bstrip" id="ramStrip">
+        <button class="btn" data-ram="4096" type="button" title="≤ 4 KiB RO cache (Cortex-M33 / tiny MCU)">4K</button>
+        <button class="btn" data-ram="32768" type="button" title="≤ 32 KiB RO cache (L1/MCU flash)">32K</button>
+        <button class="btn" data-ram="131072" type="button" title="≤ 128 KiB RO cache (L2 cache)">128K</button>
+        <button class="btn on-p" data-ram="524288" type="button" title="≤ 512 KiB RO cache (mobile/host RAM)">512K</button>
+        <button class="btn" data-ram="2097152" type="button" title="≤ 2 MiB RO cache">2M</button>
+        <button class="btn" data-ram="16777216" type="button" title="≤ 16 MiB RO cache (server/disk file)">16M</button>
+        <button class="btn" data-ram="1073741824" type="button" title="Uncapped RO cache (p=6 or full tree)">∞</button>
       </div>
     </div>
-  </div>
-
-  <div class="card cmp">
-    <table>
-      <colgroup><col class="c-lbl"><col class="c-val"><col class="c-val"></colgroup>
-      <thead>
-        <tr>
-          <th><span class="vktag" id="vkTag">VK 24 B · U=1</span></th>
-          <th class="col-c act" id="hdC" title="Minimizes signature size &amp; Verify/Epoch cost within the KeyGen cap">● Compact</th>
-          <th class="col-f" id="hdF" title="Minimizes single-core Sign latency &amp; MCU RAM within the KeyGen cap">● Fast Sign</th>
-        </tr>
-      </thead>
-      <tbody id="tbody"></tbody>
-    </table>
-    <p class="note">Stateless Option 3 + Design X (`68 B` header, full 32 B `R` in `K_MSG`, `w=5`, 0 mutable state). M6 1T measured on blake3-servil-core (SME2/NEON); M6 8T, Epoch &amp; M33 estimated.</p>
-    <p class="note s-mid" hidden id="capNotice"></p>
-    <div id="infoB" class="info-box hidden">
-      <p id="infoTextB"></p>
-      <table><colgroup><col class="c-lbl"><col class="c-val"><col class="c-val"></colgroup><tbody id="bodyB"></tbody></table>
+    <div class="grp">
+      <span class="lbl" title="Hardware platform for X (KeyGen) &amp; Y (Sign) axes">axes</span>
+      <div class="bstrip" id="platStrip">
+        <button class="btn on-g" data-plat="m6_8t" type="button" title="Heavily multithreaded Apple M6 (8 P-cores, SME2/NEON)">M6 8T</button>
+        <button class="btn" data-plat="m6_1t" type="button" title="Single-threaded Apple M6 (1 core, SME2/NEON)">M6 1T</button>
+        <button class="btn" data-plat="m33" type="button" title="Single-threaded 100 MHz ARM Cortex-M33">M33</button>
+        <button class="btn" data-plat="calls" type="button" title="Raw BLAKE3 compression calls (KeyGen vs Sign)">calls</button>
+      </div>
     </div>
   </div>
 
   <div class="card viz">
     <div class="vhead">
-      <div class="pills" id="mPills">
-        <button class="pill on" data-m="sig" type="button" aria-pressed="true" data-tip="Bytes per signature: 68 B header, 2,288 B binary FORS, d×1,024 B WOTS, and H×16 B tree auth. Excludes 24 B VK."><i style="background:#38bdf8"></i>sigsize</button>
-        <button class="pill on" data-m="ew64" type="button" aria-pressed="true" data-tip="Estimated cost to verify a signature in Shielded Labs’ Epoch (binius64), in 64-bit gate words (w64). Lower is cheaper."><i style="background:#a78bfa"></i>Epoch</button>
-        <button class="pill on" data-m="vc" type="button" aria-pressed="true" data-tip="Exact BLAKE3 compression calls to verify a short (≤64 B) message."><i style="background:#2dd4bf"></i>ver calls</button>
-        <button class="pill on" data-m="m6s8" type="button" aria-pressed="true" data-tip="Estimated heavily-multithreaded Apple M6 (8 P-cores, SME2/NEON) single-signature latency: FORS (11 trees) + all WOTS leaves run in parallel (~7.6× speedup + 60 µs pool sync)."><i style="background:#34d399"></i>M6 8T sign</button>
-        <button class="pill" data-m="m6s1" type="button" aria-pressed="false" data-tip="Estimated single-threaded Apple M6 (1 core, SME2/NEON) signing latency."><i style="background:#fbbf24"></i>M6 1T sign</button>
-        <button class="pill" data-m="kg" type="button" aria-pressed="false" data-tip="One-time KeyGen time on Apple M6 (8 threads, SME2) to build the top tree."><i style="background:#c084fc"></i>keygen 8T</button>
-        <button class="pill" data-m="m6v" type="button" aria-pressed="false" data-tip="Single-core Apple M6 verification latency (8T amortizes batch verification to ~8× higher throughput)."><i style="background:#a3e635"></i>M6 1T ver</button>
-        <button class="pill" data-m="m33s" type="button" aria-pressed="false" data-tip="Single-threaded 100 MHz ARM Cortex-M33 signing time (capped at ≤64 KiB flash cache)."><i style="background:#fb923c"></i>M33 sign</button>
-        <button class="pill" data-m="m33v" type="button" aria-pressed="false" data-tip="Single-threaded 100 MHz ARM Cortex-M33 verification time."><i style="background:#f472b6"></i>M33 ver</button>
-        <button class="pill" data-m="cap" type="button" aria-pressed="false" data-tip="Stateless collision-safe capacity of the selected tree height H (≥128 b at U=1)."><i style="background:#e2e8f0"></i>budget</button>
-      </div>
-      <span class="bwrap" title="Click or drag on the graph below (or press ←/→) to change signature budget">
-        <span class="lbl">sigbudget</span>
-        <span class="bval" id="bVal">2³⁰</span><span class="bsub" id="bSub">1.07B</span>
-        <button id="btnInfoB" class="ibtn" type="button" aria-pressed="false" title="Toggle 10× budget-overrun info">ⓘ</button>
-      </span>
+      <div class="dlegend" id="dLegend"></div>
+      <span class="vhint">lower-left = faster · click dots to pin (up to 3)</span>
     </div>
     <div class="svgwrap">
-      <svg id="chart" tabindex="0" role="slider" aria-label="Signature budget (click, drag, or use left/right arrow keys)" aria-valuemin="14" aria-valuemax="91" aria-valuenow="60" viewBox="0 0 420 170"></svg>
+      <svg id="chart" role="img" aria-label="2D Pareto map of KeyGen time vs Sign time by tree layer count d"></svg>
     </div>
   </div>
 
+  <div class="card cmp">
+    <div class="chead">
+      <span class="vktag" id="vkTag">VK 24 B · H=34 · U=1</span>
+      <button id="btnInfoB" class="ibtn" type="button" aria-pressed="false" title="Toggle 10× overrun security">10× overrun ⓘ</button>
+    </div>
+    <div id="cmpTableWrap"></div>
+    <div id="infoB" class="info-box hidden">
+      <p id="infoTextB"></p>
+      <div id="bodyB"></div>
+    </div>
+    <p class="note">Stateless Option 3 + Design X (68 B header, full 32 B R in 60 B K_MSG, w=5, 0 mutable state). Changing <b>RAM cap</b> moves dots vertically in real time without changing VK.</p>
+  </div>
+
   <details class="foot" id="costFoot">
-    <summary>Cost estimate notes &amp; calculator</summary>
+    <summary>Security scale (U) &amp; brute-force cost notes</summary>
     <div class="foot-body">
-      <p class="calc-note">Brute-force dollar tooltips are rough order-of-magnitude hash-work comparators, not measured BLINCS attack costs. Default rate (2.44×10¹⁸ ops/$1) is anchored to live Bitcoin network economics (~900 EH/s, ~$45M/day total miner revenue → geometric midpoint 2.44×10¹⁸ ops/$; annual global GDP ≈ $110T). FORS occupancy bounds use exact Binomial (U = 1) / Multinomial-NA Chernoff bounds.</p>
-      <div class="calc-top">
-        <span class="calc-title" id="calcSummary">2.44×10¹⁸ ops/$</span>
-        <div class="calc-presets">
-          <button class="cbtn on" data-mul="1" type="button">1× BTC</button>
-          <button class="cbtn" data-mul="10" type="button">÷10 $</button>
-          <button class="cbtn" data-mul="100" type="button">÷100 $</button>
-          <button class="cbtn" data-mul="1000" type="button">÷1000 $</button>
-        </div>
-      </div>
+      <p class="calc-note">M6 1T is calibrated to measured blake3-servil-core SME2/NEON (162.6M comp/s). M6 8T models 8 P-cores in parallel across FORS + all WOTS leaves (~7.6× Sign + 60 µs sync; ~7.8× KeyGen; ~7.8× amortized batch Verify). M33 models 100 MHz single-core (~757 cyc/comp). Dollar comparators use 2.44×10¹⁸ ops/$1 (live Bitcoin midpoint; global GDP ≈ $110T).</p>
       <div class="calc-row">
-        <label>Rate <input class="calc-in" id="inMant" type="number" min="0.1" max="99.9" step="0.01" value="2.44"> × 10^<input class="calc-in sm" id="inExp" type="number" min="12" max="27" step="1" value="18"> ops/$</label>
+        <span class="lbl">multi-user scale</span>
+        <button class="btn on" data-u="1" type="button">U=1</button>
+        <button class="btn" data-u="1e12" type="button">U=10¹²</button>
+        <button class="btn" data-u="1e15" type="button">U=10¹⁵</button>
+        <label style="margin-left:8px">Rate <input class="calc-in" id="inMant" type="number" min="0.1" max="99.9" step="0.01" value="2.44"> × 10^<input class="calc-in sm" id="inExp" type="number" min="12" max="27" step="1" value="18"> ops/$</label>
         <label>NRE +$<input class="calc-in sm" id="inNre" type="number" min="0" max="10000" step="5" value="0">M</label>
-        <span class="calc-presets" role="group" aria-label="Multi-user scale">
-          <button class="cbtn on" data-u="1" type="button">U=1</button>
-          <button class="cbtn" data-u="1e12" type="button">U=10¹²</button>
-          <button class="cbtn" data-u="1e15" type="button">U=10¹⁵</button>
-        </span>
       </div>
-      <div class="calc-row">
-        <label>Test any bits <input class="calc-in sm" id="inBits" type="number" min="40" max="256" step="0.5" value="88"> b →</label>
-        <span class="calc-out" id="calcTestOut">~$127M</span>
-      </div>
-      <div class="calc-out" id="calcLiveRow"></div>
     </div>
   </details>
 </div>
 <div id="tipPop" class="tip-pop" role="tooltip"></div>
 <script>
 (() => {
-  // Stateless Option 3 + Design X: 68 B fixed header, full 32 B R in 60 B K_MSG, binary FORS (11x2^12), WOTS-MT (w=5, L=64, S=89).
   const K = 11, A = 12, FOLD = 4, LEAVES = 2 ** A;
   const FORS_BYTES = 16 * K * (1 + A);
   const FORS_SIGN = K * (LEAVES / 2 + LEAVES + LEAVES - 1) + FOLD;
-  const MAX_HEIGHT = 46;
-  const statelessCapacity = H => 1.0614 * 2 ** (H - 4);
-  const M6_1T_CPS = 162.6e6; // Measured blake3-servil-core SME2/NEON on Apple M6 (1 core)
-  const M6_8T_KG_CPS = M6_1T_CPS * 7.8; // 8 P-cores parallel top-tree KeyGen
-  const M6_8T_SIGN_CPS = M6_1T_CPS * 7.6; // 8 P-cores parallel FORS + all WOTS leaves
-
-  function buildShape(H, hTopMax, isCompact) {
-    const maxLower = isCompact ? 16 : 10;
-    const targetLower = isCompact ? 8 : 7;
-    let layers, hTop;
-    if (H <= hTopMax) {
-      layers = [H];
-      hTop = H;
-    } else {
-      let nL = 1;
-      while (nL < 3 && Math.ceil((H - hTopMax) / nL) > maxLower) nL++;
-      hTop = Math.min(hTopMax, Math.max(14, H - targetLower * nL));
-      const rem = H - hTop;
-      const b = Math.floor(rem / nL), ex = rem % nL;
-      layers = [];
-      for (let i = 0; i < nL; i++) layers.push(b + (i >= nL - ex ? 1 : 0));
-      layers.push(hTop);
-    }
-    const pCut = hTop <= 14 ? 0 : Math.max(6, hTop - 19); // full BFS cache <= 16 MiB
-    return { layers, pCut };
-  }
-
-  function stepToQs(step) {
-    const p = Math.floor(step / 2);
-    return (step & 1) ? 1.5 * Math.pow(2, p) : Math.pow(2, p);
-  }
-  function stepLabelHtml(step) {
-    const p = Math.floor(step / 2);
-    return (step & 1) ? `1.5×2<sup>${p}</sup>` : `2<sup>${p}</sup>`;
-  }
-
-  const fmtBytes = (b) => b >= 1024 ** 2
-    ? `${(b / 1024 ** 2).toFixed(b >= 2 * 1024 ** 2 ? 0 : 1)} MiB`
-    : `${Math.max(1, Math.round(b / 1024))} KiB`;
-  const fmtDur = (s) => s < 0.001 ? `${Math.round(s * 1e6)}µs`
-    : s < 0.1 ? `${Math.round(s * 1000)}ms`
-    : s < 1 ? `${Math.round(s * 1000)}ms`
-    : s < 10 ? `${s.toFixed(1)}s`
-    : s < 60 ? `${Math.round(s)}s`
+  const M6_1T_CPS = 162.6e6, M6_8T_KG_CPS = M6_1T_CPS * 7.8, M6_8T_SIGN_CPS = M6_1T_CPS * 7.6;
+  const M33_CPS = 100e6 / 757.1;
+  const statelessCap = H => Math.floor(1.0614 * 2 ** (H - 4));
+  const D_META = {
+    1: { col: "#34d399", bg: "rgba(52,211,153,0.18)", lbl: "d=1" },
+    2: { col: "#c084fc", bg: "rgba(192,132,252,0.18)", lbl: "d=2" },
+    3: { col: "#38bdf8", bg: "rgba(56,189,248,0.18)", lbl: "d=3" },
+    4: { col: "#fbbf24", bg: "rgba(251,191,36,0.18)", lbl: "d=4" },
+  };
+  const SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻" };
+  const toSup = n => String(n).replace(/./g, c => SUP[c] || c);
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const fmtQ = n => n >= 1e12 ? (n / 1e12).toFixed(2) + "T" : n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(Math.round(n));
+  const fmtBytes = b => b >= 1024 ** 2 ? `${(b / 1024 ** 2).toFixed(b >= 4 * 1024 ** 2 ? 0 : 1)} MiB` : `${Math.max(1, Math.round(b / 1024))} KiB`;
+  const fmtSec = s => s < 1e-3 ? `${Math.round(s * 1e6)}µs`
+    : s < 0.01 ? `${(s * 1e3).toFixed(2)}ms`
+    : s < 0.1 ? `${(s * 1e3).toFixed(1)}ms`
+    : s < 1 ? `${Math.round(s * 1e3)}ms`
+    : s < 10 ? `${s.toFixed(2)}s`
+    : s < 60 ? `${s.toFixed(1)}s`
     : s < 3600 ? `${(s / 60).toFixed(1)}m`
     : `${(s / 3600).toFixed(1)}h`;
-  const fmtQ = (n) => n >= 1e12 ? (n / 1e12).toFixed(2) + "T" : n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(Math.round(n));
-  const fmtMs = (ms) => ms < 1 ? `${Math.round(ms * 1000)}µs` : ms < 10 ? `${ms.toFixed(2)}ms` : ms < 1000 ? `${ms.toFixed(1)}ms` : `${(ms / 1000).toFixed(2)}s`;
-  const fmtS = (s) => s < 1 ? `${Math.round(s * 1000)}ms` : s < 10 ? `${s.toFixed(2)}s` : s < 60 ? `${s.toFixed(1)}s` : `${(s / 60).toFixed(1)}m`;
-  const SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻" };
-  const toSup = (n) => String(n).replace(/./g, c => SUP[c] || c);
-  const escAttr = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const fmtCalls = n => n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(Math.round(n));
 
-  function evaluate(step, mode, hTopMax) {
-    const isCompact = mode === "compact";
-    const qs = stepToQs(step);
-    let H = 8;
-    while (H < MAX_HEIGHT && statelessCapacity(H) < qs) H++;
-    const { layers, pCut } = buildShape(H, hTopMax, isCompact);
-    const d = layers.length, hTop = layers[d - 1];
+  // Best runtime cut p for top height hTop under RAM cap (full BFS heap h=p..hTop <= ramCap).
+  function bestCutP(hTop, ramCap) {
+    let p = hTop;
+    for (let cand = 0; cand <= hTop; cand++) {
+      const bytes = (2 ** (hTop - cand + 1) - 1) * 16;
+      if (bytes <= ramCap) { p = cand; break; }
+    }
+    return p;
+  }
+
+  function evalShape(layers, ramCap) {
+    const d = layers.length, H = layers.reduce((a, b) => a + b, 0), hTop = layers[d - 1];
+    const pCut = bestCutP(hTop, ramCap);
+    const cacheBytes = (2 ** (hTop - pCut + 1) - 1) * 16;
     const sigBytes = 68 + FORS_BYTES + 16 * (64 * d + H);
-    const n16 = K + 89 * d, n32 = K * A + H;
-    const fullRate = FOLD + 21 * d + 4;
+    const n16 = K + 89 * d, n32 = K * A + H, fullRate = FOLD + 21 * d + 4;
     const verCalls = n16 + n32 + fullRate;
     const ew64 = n16 * 126 + n32 * 145 + fullRate * 168 + 2 * K * A + 2 * H + 768 * d;
-    const r1cs = verCalls * 10298 - n16 * 2604 - n32 * 1736 - 868;
     const base = FORS_SIGN + 220 * d;
     const lowerLeaves = layers.slice(0, -1).reduce((s, h) => s + 2 ** h, 0);
     const topRebuild = pCut > 0 ? 2 ** pCut : 0;
     const signCalls = Math.round(base + 310 * (lowerLeaves + topRebuild));
-    const m6Sign1tMs = (signCalls / M6_1T_CPS) * 1000;
-    // Heavily multithreaded M6 (8 P-cores, SME2/NEON): FORS + all WOTS leaves in parallel + 60 us pool sync & VerifyCore.
-    const m6Sign8tMs = Math.min(m6Sign1tMs, 0.06 + (signCalls / M6_8T_SIGN_CPS) * 1000);
-    const m6Ver1tUs = verCalls * (6.7 / 402);
-    const m6Ver8tUs = m6Ver1tUs / 7.8; // amortized per-sig batch verify across 8 cores
-    // Cortex-M33 (100 MHz, 1T): cap flash cache at <= 64 KiB (hTop - pM33 <= 11) for realistic MCU memory.
-    const pM33 = hTop <= 11 ? 0 : Math.max(pCut, hTop - 11);
-    const m33CacheB = (2 ** (hTop - pM33 + 1) - 1) * 16;
-    const m33SignCalls = Math.round(base + 310 * (lowerLeaves + (pM33 > 0 ? 2 ** pM33 : 0)));
-    const m33SignS = m33SignCalls * 757.1 / 1e8;
-    const m33VerMs = (verCalls * 757.1 + 15328) / 1e5;
-    // One-time KeyGen (2^hTop WOTS leaves): M6 8T, M6 1T, AVX2 4c, RPi4, M33
-    const kgComp = 310 * (2 ** hTop);
-    const kgM6_8t = 0.00015 + kgComp / M6_8T_KG_CPS;
-    const kgM6_1t = kgComp / M6_1T_CPS;
-    const kgLaptop = kgComp / 240e6;
-    const kgRpi4 = kgComp / 50e6;
-    const kgM33 = kgComp / 132.1e3;
-    const capB = (2 ** (hTop - pCut + 1) - 1) * 16;
-    const rowB = (2 ** (hTop - pCut)) * 16;
-    const cacheShort = pCut === 0 ? `${fmtBytes(capB)} RAM` : `${fmtBytes(capB)} RO`;
-    const cacheTip = pCut === 0
-      ? `${fmtBytes(capB)} ephemeral RAM full top tree (h=0..${hTop}; 0 disk needed, rebuilds in ${fmtDur(kgM6_8t)} 8T).`
-      : `${fmtBytes(capB)} read-only public Merkle cap (h=${pCut}..${hTop}; or ${fmtBytes(rowB)} level-p frontier on disk). Zero secrets, rollback-immune, multi-replica safe; runtime cut p is decoupled from VK.`;
+    const kgCalls = 310 * (2 ** hTop);
+    const m6Sign1tS = signCalls / M6_1T_CPS;
+    const m6Sign8tS = Math.min(m6Sign1tS, 0.00006 + signCalls / M6_8T_SIGN_CPS);
+    const m6Ver1tUs = verCalls * (6.7 / 402), m6Ver8tUs = m6Ver1tUs / 7.8;
+    const m6Kg8tS = 0.00015 + kgCalls / M6_8T_KG_CPS, m6Kg1tS = kgCalls / M6_1T_CPS;
+    const m33SignS = signCalls / M33_CPS, m33VerMs = (verCalls * 757.1 + 15328) / 1e5, m33KgS = kgCalls / M33_CPS;
+    const id = layers.join(",");
     return {
-      step, qs, cap: Math.floor(statelessCapacity(H)), mode, isCompact, H, layers, pCut,
-      sigBytes, verCalls, signCalls, ew64, r1cs,
-      m6Sign1tMs, m6Sign8tMs, m6Ver1tUs, m6Ver8tUs,
-      m33SignS, m33VerMs, pM33, m33CacheB,
-      kgM6_8t, kgM6_1t, kgLaptop, kgRpi4, kgM33, cacheShort, cacheTip
+      id, label: `[${id}]`, layers, d, H, hTop, pCut, cacheBytes, cap: statelessCap(H),
+      sigBytes, verCalls, ew64, signCalls, kgCalls,
+      m6Sign1tS, m6Sign8tS, m6Ver1tUs, m6Ver8tUs, m6Kg8tS, m6Kg1tS, m33SignS, m33VerMs, m33KgS
     };
   }
 
-  const epochTip = ev => `${ev.ew64.toLocaleString("en-US")} w64 · ${(ev.r1cs / 1e6).toFixed(2)}M sparse F₂-R1CS (est.)`;
-  const coverExact = (r) => r <= 0 ? 0 : Math.pow(-Math.expm1(r * Math.log1p(-(2 ** -A))), K);
+  function enumerateShapes(H, ramCap) {
+    const out = [];
+    // d = 1 (up to H <= 28 so KeyGen stays on chart)
+    if (H <= 28) out.push(evalShape([H], ramCap));
+    for (let d = 2; d <= 4; d++) {
+      const nL = d - 1;
+      const hTopMin = Math.max(10, Math.ceil(H / d));
+      const hTopMax = Math.min(27, H - nL);
+      for (let hTop = hTopMin; hTop <= hTopMax; hTop++) {
+        const rem = H - hTop;
+        const maxL = Math.ceil(rem / nL);
+        if (maxL > 18) continue; // skip multi-second 1T lower rebuilds
+        const b = Math.floor(rem / nL), ex = rem % nL, ls = [];
+        for (let i = 0; i < nL; i++) ls.push(b + (i >= nL - ex ? 1 : 0));
+        ls.push(hTop);
+        out.push(evalShape(ls, ramCap));
+      }
+    }
+    return out;
+  }
+
+  function defaultPins(H, shapes) {
+    const byId = new Map(shapes.map(s => [s.id, s]));
+    const prefs = {
+      16: ["16", "8,8"],
+      20: ["20", "6,14", "8,12"],
+      24: ["24", "8,16", "10,14"],
+      28: ["28", "8,20", "14,14"],
+      31: ["11,20", "8,23", "8,9,14"],
+      34: ["9,9,16", "14,20", "8,26"],
+      38: ["14,24", "12,26", "9,9,20"],
+      42: ["16,26", "11,11,20", "8,8,8,18"],
+      46: ["13,13,20", "10,10,26", "8,9,9,20"],
+    }[H] || [];
+    const pins = prefs.filter(id => byId.has(id));
+    if (pins.length) return pins;
+    return shapes.slice(0, 3).map(s => s.id);
+  }
+
+  const coverExact = r => r <= 0 ? 0 : Math.pow(-Math.expm1(r * Math.log1p(-(2 ** -A))), K);
   function forsBitsExact(U, qs, H) {
     const N = 2 ** H, p = 1 / N, lam0 = qs * p;
     const rMax = Math.min(Math.floor(qs), Math.max(120, Math.floor(lam0 + 40 * Math.sqrt(Math.max(lam0, 1)) + 250)));
-    const r0HiPad = Math.max(80, Math.floor(25 * Math.sqrt(Math.max(lam0, 1)) + 80));
     const lp = new Float64Array(rMax + 1), g = new Float64Array(rMax + 1), ep = new Float64Array(rMax + 1);
     lp[0] = qs * Math.log1p(-p);
     const lnNm1 = Math.log(N - 1);
@@ -419,16 +349,13 @@
     let rLo = 1; while (rLo < rMax && ep[rLo] === 0) rLo++;
     let rHi = rMax; while (rHi > rLo && ep[rHi] === 0) rHi--;
     let best = 1.0;
-    const r0Start = Math.max(1, Math.floor(lam0) + 1), r0End = Math.min(rMax - 5, Math.floor(lam0) + r0HiPad);
+    const r0Start = Math.max(1, Math.floor(lam0) + 1), r0End = Math.min(rMax - 5, Math.floor(lam0) + Math.max(80, Math.floor(25 * Math.sqrt(Math.max(lam0, 1)) + 80)));
     for (let r0 = r0Start; r0 < r0End; r0++) {
       const tail = U * suf[r0 + 1]; if (tail >= best) continue;
       const gr0 = Math.max(g[r0], 1e-300), lo = Math.log(lnU / gr0) - 8, hi = Math.log(lnU / gr0) + 10;
-      const evalLL = (ll) => {
+      const evalLL = ll => {
         const lam = Math.exp(ll); let s = 0;
-        for (let r = rLo; r <= rHi; r++) {
-          const x = lam * g[r < r0 ? r : r0]; if (x > 700) return 1e300;
-          s += ep[r] * Math.expm1(x);
-        }
+        for (let r = rLo; r <= rHi; r++) { const x = lam * g[r < r0 ? r : r0]; if (x > 700) return 1e300; s += ep[r] * Math.expm1(x); }
         return (lnU + N * Math.log1p(s)) / (lam * N) + tail;
       };
       let bestLL = lo, bestV = 1e300;
@@ -444,18 +371,16 @@
     return -Math.log2(best);
   }
   const bfCache = new Map();
-  function bruteForceLevels(ev, U) {
-    const key = `${ev.step}|${ev.H}|${U}`;
+  function getBf(H, U) {
+    const key = `${H}|${U}`;
     if (bfCache.has(key)) return bfCache.get(key);
-    const vFors1 = forsBitsExact(U, ev.qs, ev.H);
-    const vInt = Math.min(128, vFors1);
-    const v10 = forsBitsExact(U, 10 * ev.qs, ev.H);
-    const res = { vFors1, vInt, v10 };
+    const qs = statelessCap(H);
+    const res = { b1: Math.min(128, forsBitsExact(U, qs, H)), b10: forsBitsExact(U, 10 * qs, H) };
     bfCache.set(key, res);
     return res;
   }
 
-  const BTC_BASE_OPS = 2.44e18, GLOBAL_GDP_USD = 110e12;
+  const GLOBAL_GDP_USD = 110e12;
   function fmtUsd(d) {
     if (!Number.isFinite(d) || d < 1) return "<$1";
     if (d < 1e3) return `~$${Math.round(d)}`;
@@ -467,311 +392,214 @@
     const e = Math.floor(Math.log10(d)), m = d / (10 ** e);
     return `~$${m.toFixed(1)}×10${toSup(e)}`;
   }
-  function fmtSci(n) {
-    if (!Number.isFinite(n) || n <= 0) return "0";
-    const e = Math.floor(Math.log10(n)), m = n / (10 ** e);
-    return `${m.toFixed(2)}×10${toSup(e)}`;
-  }
-  function fmtGdp(usd) {
-    const r = usd / GLOBAL_GDP_USD;
-    if (r < 1) return `${(r * 100).toFixed(r < 0.1 ? 1 : 0)}% of global GDP`;
-    if (r < 1e3) return `${r.toFixed(r < 10 ? 1 : 0)}× global GDP`;
-    if (r < 1e6) return `${(r / 1e3).toFixed(r < 1e4 ? 1 : 0)}k× global GDP`;
-    if (r < 1e9) return `${(r / 1e6).toFixed(r < 1e7 ? 1 : 0)}M× global GDP`;
-    const e = Math.floor(Math.log10(r)), m = r / (10 ** e);
-    return `${m.toFixed(1)}×10${toSup(e)}× global GDP`;
-  }
-  function costCalc(bits) {
+  function bfTip(bits) {
     const opsPerUsd = Math.max(1e6, state.opsMant * (10 ** state.opsExp));
-    const nreUsd = Math.max(0, state.nreM) * 1e6;
-    const totalUsd = Math.pow(2, bits) / opsPerUsd + nreUsd;
-    const gdp = totalUsd >= 0.01 * GLOBAL_GDP_USD ? fmtGdp(totalUsd) : "";
-    return { totalUsd, usd: fmtUsd(totalUsd), gdp };
+    const usd = Math.pow(2, bits) / opsPerUsd + Math.max(0, state.nreM) * 1e6;
+    const gdpR = usd / GLOBAL_GDP_USD;
+    const gdp = gdpR >= 0.01 ? (gdpR < 1 ? ` (~${(gdpR * 100).toFixed(0)}% GDP)` : gdpR < 1e6 ? ` (~${fmtQ(gdpR)}× GDP)` : "") : "";
+    return `${bits.toFixed(1)} b · ${fmtUsd(usd)}${gdp}`;
   }
-  function bfTip(bits) { const c = costCalc(bits); return c.gdp ? `${c.usd} (~${c.gdp})` : c.usd; }
-  const bfClass = (b) => b >= 120 ? "s-ok" : b >= 88 ? "s-mid" : "s-low";
-  const bfSpan = (bits) => `<span class="bf-tip" tabindex="0" data-tip="${escAttr(bfTip(bits))}">${bits.toFixed(1)} b</span>`;
-  const uLabel = () => state.U <= 1 ? "single key (U = 1)" : state.U >= 1e15 ? "U = 10¹⁵ keys" : "U = 10¹² keys";
-  const uShort = () => state.U <= 1 ? "U=1" : state.U >= 1e15 ? "U=10¹⁵" : "U=10¹²";
+  const bfClass = b => b >= 120 ? "s-ok" : b >= 88 ? "s-mid" : "s-low";
 
-  const minStep = 14, maxStep = 91;
-  const minLog = Math.log2(stepToQs(minStep));
-  const logSpan = Math.log2(stepToQs(maxStep)) - minLog;
   const state = {
-    step: 60, mode: "compact", hTopMax: 20,
-    metrics: { sig: true, ew64: true, vc: true, m6s8: true, m6s1: false, kg: false, m6v: false, m33s: false, m33v: false, cap: false },
-    showBudget: false, opsMant: 2.44, opsExp: 18, nreM: 0, U: 1, testBits: 88,
+    H: 34, ramCap: 524288, plat: "m6_8t",
+    showD: { 1: true, 2: true, 3: true, 4: true },
+    pins: ["9,9,16", "14,20", "8,26"],
+    showBudget: false, U: 1, opsMant: 2.44, opsExp: 18, nreM: 0,
   };
 
-  function render() {
-    const c = evaluate(state.step, "compact", state.hTopMax);
-    const f = evaluate(state.step, "fast", state.hTopMax);
-    const cur = state.mode === "compact" ? c : f;
-    const isC = state.mode === "compact", isF = !isC;
+  function axisVals(s, plat) {
+    if (plat === "m6_8t") return { x: s.m6Kg8tS, y: s.m6Sign8tS, xf: fmtSec, yf: fmtSec, xl: "KeyGen time (M6 8T, log)", yl: "Sign time (M6 8T, log)" };
+    if (plat === "m6_1t") return { x: s.m6Kg1tS, y: s.m6Sign1tS, xf: fmtSec, yf: fmtSec, xl: "KeyGen time (M6 1T, log)", yl: "Sign time (M6 1T, log)" };
+    if (plat === "m33") return { x: s.m33KgS, y: s.m33SignS, xf: fmtSec, yf: fmtSec, xl: "KeyGen time (M33 100MHz, log)", yl: "Sign time (M33 100MHz, log)" };
+    return { x: s.kgCalls, y: s.signCalls, xf: fmtCalls, yf: fmtCalls, xl: "KeyGen compressions (log)", yl: "Sign compressions (log)" };
+  }
 
-    document.getElementById("bVal").innerHTML = stepLabelHtml(state.step);
-    document.getElementById("bSub").textContent = fmtQ(c.qs);
-    document.getElementById("vkTag").textContent = `VK 24 B · ${uShort()}`;
-    document.getElementById("btnCompact").className = isC ? "on-c" : "";
-    document.getElementById("btnFast").className = isF ? "on-f" : "";
-    document.getElementById("btnCompact").setAttribute("aria-pressed", String(isC));
-    document.getElementById("btnFast").setAttribute("aria-pressed", String(isF));
-    document.getElementById("hdC").className = "col-c" + (isC ? " act" : "");
-    document.getElementById("hdF").className = "col-f" + (isF ? " act" : "");
-    const chartEl = document.getElementById("chart");
-    chartEl.setAttribute("aria-valuenow", String(state.step));
-    chartEl.setAttribute("aria-valuetext", `${c.qs.toLocaleString("en-US")} signatures`);
-    const notice = document.getElementById("capNotice");
-    notice.hidden = c.cap >= c.qs;
-    notice.textContent = `Max H = 46 stateless capacity is ${fmtQ(c.cap)} in this draft.`;
-    document.querySelectorAll(".tc-btn[data-htop]").forEach(b => {
-      const on = Number(b.dataset.htop) === state.hTopMax;
-      b.classList.toggle("on", on);
-      b.setAttribute("aria-pressed", String(on));
-    });
+  function niceLogTicks(minL, maxL, isCalls) {
+    const out = [];
+    const lo = Math.floor(minL), hi = Math.ceil(maxL);
+    for (let e = lo; e <= hi; e++) {
+      if (e >= minL - 0.05 && e <= maxL + 0.05) out.push(Math.pow(10, e));
+      if (!isCalls && (maxL - minL) < 2.6) {
+        const t3 = e + Math.log10(3);
+        if (t3 >= minL && t3 <= maxL) out.push(3 * Math.pow(10, e));
+      }
+    }
+    return out;
+  }
+
+  function render() {
+    const shapes = enumerateShapes(state.H, state.ramCap);
+    const byId = new Map(shapes.map(s => [s.id, s]));
+    state.pins = state.pins.filter(id => byId.has(id));
+    if (!state.pins.length) state.pins = defaultPins(state.H, shapes);
+
+    document.querySelectorAll("#budgetStrip .btn").forEach(b => b.className = "btn" + (Number(b.dataset.h) === state.H ? " on" : ""));
+    document.querySelectorAll("#ramStrip .btn").forEach(b => b.className = "btn" + (Number(b.dataset.ram) === state.ramCap ? " on-p" : ""));
+    document.querySelectorAll("#platStrip .btn").forEach(b => b.className = "btn" + (b.dataset.plat === state.plat ? " on-g" : ""));
+    document.querySelectorAll("[data-u]").forEach(b => b.className = "btn" + (Number(b.dataset.u) === state.U ? " on" : ""));
+
+    const uShort = state.U <= 1 ? "U=1" : state.U >= 1e15 ? "U=10¹⁵" : "U=10¹²";
+    document.getElementById("vkTag").textContent = `VK 24 B · H=${state.H} (${fmtQ(statelessCap(state.H))}) · RAM≤${state.ramCap >= 1e9 ? "∞" : fmtBytes(state.ramCap)} · ${uShort}`;
     const ibB = document.getElementById("btnInfoB");
-    ibB.className = "ibtn" + (state.showBudget ? " on-b" : "");
+    ibB.className = "ibtn" + (state.showBudget ? " on" : "");
     ibB.setAttribute("aria-pressed", String(state.showBudget));
 
-    const cc = "cc" + (isC ? " act" : ""), cf = "cf" + (isF ? " act" : "");
-    const bf = bruteForceLevels(c, state.U);
-    const sigTip = ev => `68 B header + 2,288 B binary FORS + ${(16 * 64 * ev.layers.length).toLocaleString("en-US")} B WOTS (${ev.layers.length}×1,024) + ${(16 * ev.H).toLocaleString("en-US")} B tree auth (${ev.H}×16). Excludes 24 B VK.`;
-    const verTip = ev => `${ev.verCalls} BLAKE3 compressions (≤64 B msg): ${K} FORS leaves + ${K * A} FORS auth + ${FOLD} Fold11 + ${89 * ev.layers.length} WOTS chain + ${21 * ev.layers.length} QuadFold64 + ${ev.H} tree auth + 4 msg/VK.`;
-    const m6_8tTip = ev => `8T Sign: ${fmtMs(ev.m6Sign8tMs)} single-signature latency (~${ev.signCalls.toLocaleString("en-US")} comps split across 8 P-cores + 60 µs sync).\n8T Ver: ${ev.m6Ver8tUs.toFixed(2)} µs/sig amortized batch throughput across 8 cores (single-sig latency stays ${ev.m6Ver1tUs.toFixed(1)} µs on 1 core).`;
-    const m6_1tTip = ev => `1T Sign: ${fmtMs(ev.m6Sign1tMs)} on 1 Apple M6 core (~${ev.signCalls.toLocaleString("en-US")} comps, SME2/NEON).\n1T Ver: ${ev.m6Ver1tUs.toFixed(1)} µs (${ev.verCalls} comps).`;
-    const kgTip = ev => `One-time KeyGen (2^${ev.layers[ev.layers.length - 1]} top leaves):\nM6 8T: ${fmtDur(ev.kgM6_8t)} · M6 1T: ${fmtDur(ev.kgM6_1t)}\n4-core AVX2 laptop: ${fmtDur(ev.kgLaptop)} · RPi4: ${fmtDur(ev.kgRpi4)} · Cortex-M33: ${fmtDur(ev.kgM33)}.`;
-    const m33Tip = ev => `100 MHz Cortex-M33 (1T, capped at ${fmtBytes(ev.m33CacheB)} flash cache, p=${ev.pM33}):\nSign: ${fmtS(ev.m33SignS)} · Ver: ${ev.m33VerMs.toFixed(1)} ms · On-device KeyGen: ${fmtDur(ev.kgM33)}.`;
-    const uTxt = uLabel();
-    const rows = [
-      { m: "meta", l: "Shape",
-        cv: `[${c.layers.join(",")}]${c.pCut ? ` p=${c.pCut}` : ""}`, fv: `[${f.layers.join(",")}]${f.pCut ? ` p=${f.pCut}` : ""}`,
-        ct: `H=${c.H}, d=${c.layers.length}, cut p=${c.pCut} (68 B hdr, full 32 B R in K_MSG, 0 mutable state)`,
-        ft: `H=${f.H}, d=${f.layers.length}, cut p=${f.pCut} (68 B hdr, full 32 B R in K_MSG, 0 mutable state)` },
-      { l: "Budget cap", lt: "Stateless collision-safe capacity for this tree height H (≥128 b at U=1).",
-        cv: fmtQ(c.cap), fv: fmtQ(f.cap), cc: c.cap < c.qs ? "s-mid" : "", fc: f.cap < f.qs ? "s-mid" : "",
-        ct: `2^${c.H} leaves across [${c.layers.join(",")}].`, ft: `2^${f.H} leaves across [${f.layers.join(",")}].` },
-      { l: "Sig size", lt: "Total wire bytes per signature (excludes 24 B VK): 68 B header, 2,288 B FORS, WOTS, and Merkle paths.",
-        cv: `${c.sigBytes.toLocaleString("en-US")} B`, fv: `${f.sigBytes.toLocaleString("en-US")} B`, ct: sigTip(c), ft: sigTip(f) },
-      { l: "Epoch", lt: "Estimated cost to verify one signature in Shielded Labs’ Epoch (binius64), in 64-bit gate words (w64).",
-        cv: `${(c.ew64 / 1000).toFixed(1)}k w64`, fv: `${(f.ew64 / 1000).toFixed(1)}k w64`, ct: epochTip(c), ft: epochTip(f) },
-      { l: "Verify calls", lt: "Exact BLAKE3 compression calls to verify a short (≤64 B) message.",
-        cv: c.verCalls, fv: f.verCalls, ct: verTip(c), ft: verTip(f) },
-      { l: "M6 8T Sign · Ver", lt: "Heavily multithreaded Apple M6 (8 P-cores, SME2/NEON): single-sig parallel Sign latency & amortized batch Verify per sig.",
-        cv: `${fmtMs(c.m6Sign8tMs)} · ${c.m6Ver8tUs.toFixed(1)}µs/s`, fv: `${fmtMs(f.m6Sign8tMs)} · ${f.m6Ver8tUs.toFixed(1)}µs/s`,
-        ct: m6_8tTip(c), ft: m6_8tTip(f) },
-      { l: "M6 1T Sign · Ver", lt: "Single-threaded Apple M6 (1 core, SME2/NEON) Sign & Verify latency.",
-        cv: `${fmtMs(c.m6Sign1tMs)} · ${c.m6Ver1tUs.toFixed(1)}µs`, fv: `${fmtMs(f.m6Sign1tMs)} · ${f.m6Ver1tUs.toFixed(1)}µs`,
-        ct: m6_1tTip(c), ft: m6_1tTip(f) },
-      { l: "KeyGen (8T · 1T)", lt: "One-time KeyGen time on Apple M6 (8T · 1T SME2). Hover/tap for AVX2 laptop, RPi4, and Cortex-M33.",
-        cv: `${fmtDur(c.kgM6_8t)} · ${fmtDur(c.kgM6_1t)}`, fv: `${fmtDur(f.kgM6_8t)} · ${fmtDur(f.kgM6_1t)}`,
-        ct: kgTip(c), ft: kgTip(f) },
-      { l: "RO Cache", lt: "Optional read-only public top-tree Merkle cache (0 secrets, rollback-immune, multi-replica safe; cut p is decoupled from VK).",
-        cv: c.cacheShort, fv: f.cacheShort, ct: c.cacheTip, ft: f.cacheTip },
-      { l: "M33 Sign · Ver", lt: "Single-threaded 100 MHz ARM Cortex-M33 Sign & Verify (≤64 KiB flash cache; hover/tap for M33 KeyGen).",
-        cv: `${fmtS(c.m33SignS)} · ${c.m33VerMs.toFixed(1)}ms`, fv: `${fmtS(f.m33SignS)} · ${f.m33VerMs.toFixed(1)}ms`,
-        ct: m33Tip(c), ft: m33Tip(f) },
-      { l: "Brute-force", lt: `Classical brute-force resistance (log₂ hash ops) for ${uTxt}, capped at 128 b. Hover/tap for $ comparators.`,
-        cv: bfSpan(bf.vInt), fv: bfSpan(bf.vInt), cc: bfClass(bf.vInt), fc: bfClass(bf.vInt) },
-    ];
-    const tb = document.getElementById("tbody");
-    tb.innerHTML = rows.map(r => {
-      const cls = r.m ? "meta-r" : "";
-      const lblHtml = r.lt ? `<span class="row-tip" tabindex="0" data-tip="${escAttr(r.lt)}">${r.l}</span>` : r.l;
-      return `<tr class="${cls}"><td>${lblHtml}</td>` +
-        `<td class="${cc} ${r.cc || ""}" data-mode="compact" ${r.ct ? `data-tip="${escAttr(r.ct)}"` : ""}>${r.cv}</td>` +
-        `<td class="${cf} ${r.fc || ""}" data-mode="fast" ${r.ft ? `data-tip="${escAttr(r.ft)}"` : ""}>${r.fv}</td></tr>`;
+    // d-legend chips (showing exact sigSize & verCalls for this H!)
+    const presentD = [...new Set(shapes.map(s => s.d))].sort((a, b) => a - b);
+    const leg = document.getElementById("dLegend");
+    leg.innerHTML = presentD.map(d => {
+      const sample = shapes.find(s => s.d === d), dm = D_META[d], on = !!state.showD[d];
+      const sty = on ? `border-color:${dm.col};background:${dm.bg}` : "";
+      return `<button class="dpill${on ? " on" : ""}" data-d="${d}" type="button" style="${sty}" title="Toggle d=${d} curve (${sample.sigBytes.toLocaleString("en-US")} B · ${sample.verCalls} ver calls · ${(sample.ew64 / 1000).toFixed(1)}k w64 Epoch)"><i style="background:${dm.col}"></i>d=${d} · ${(sample.sigBytes / 1024).toFixed(1)}KiB · ${sample.verCalls}v</button>`;
     }).join("");
-    tb.querySelectorAll("td[data-mode]").forEach(td => td.addEventListener("click", (ev) => {
-      if (ev.target.closest(".bf-tip")) return;
-      state.mode = td.dataset.mode; render();
+    leg.querySelectorAll("button[data-d]").forEach(b => b.addEventListener("click", () => {
+      const d = Number(b.dataset.d);
+      const nOn = presentD.filter(k => state.showD[k]).length;
+      if (state.showD[d] && nOn <= 1) return;
+      state.showD[d] = !state.showD[d]; render();
+    }));
+
+    // 2D Pareto SVG
+    const svg = document.getElementById("chart");
+    const rect = svg.getBoundingClientRect ? svg.getBoundingClientRect() : { width: 640, height: 380 };
+    const W = Math.max(320, Math.round(rect.width || 640)), Hpx = Math.max(250, Math.round(rect.height || 380));
+    svg.setAttribute("viewBox", `0 0 ${W} ${Hpx}`);
+    const pad = { l: 56, r: 22, t: 16, b: 36 }, iw = W - pad.l - pad.r, ih = Hpx - pad.t - pad.b;
+    const vis = shapes.filter(s => state.showD[s.d]);
+    const pts = vis.map(s => { const av = axisVals(s, state.plat); return { s, av, lx: Math.log10(Math.max(1e-6, av.x)), ly: Math.log10(Math.max(1e-6, av.y)) }; });
+    let xMin = Math.min(...pts.map(p => p.lx)), xMax = Math.max(...pts.map(p => p.lx));
+    let yMin = Math.min(...pts.map(p => p.ly)), yMax = Math.max(...pts.map(p => p.ly));
+    const xPad = Math.max(0.28, (xMax - xMin) * 0.09), yPad = Math.max(0.28, (yMax - yMin) * 0.11);
+    xMin -= xPad; xMax += xPad; yMin -= yPad; yMax += yPad;
+    const sx = lx => pad.l + ((lx - xMin) / (xMax - xMin)) * iw;
+    const sy = ly => pad.t + ih - ((ly - yMin) / (yMax - yMin)) * ih;
+    const sampleAv = pts[0].av, isCalls = state.plat === "calls";
+
+    let out = `<rect x="0" y="0" width="${W}" height="${Hpx}" rx="6" fill="#090f1b"/>`;
+    for (const tv of niceLogTicks(xMin, xMax, isCalls)) {
+      const px = sx(Math.log10(tv));
+      out += `<line x1="${px.toFixed(1)}" y1="${pad.t}" x2="${px.toFixed(1)}" y2="${Hpx - pad.b}" stroke="#132036"/>`;
+      out += `<text x="${px.toFixed(1)}" y="${Hpx - pad.b + 14}" text-anchor="middle" fill="#6b7f9e" font-size="9.5" font-family="monospace">${sampleAv.xf(tv)}</text>`;
+    }
+    for (const tv of niceLogTicks(yMin, yMax, isCalls)) {
+      const py = sy(Math.log10(tv));
+      out += `<line x1="${pad.l}" y1="${py.toFixed(1)}" x2="${W - pad.r}" y2="${py.toFixed(1)}" stroke="#132036"/>`;
+      out += `<text x="${pad.l - 6}" y="${(py + 3.2).toFixed(1)}" text-anchor="end" fill="#6b7f9e" font-size="9.5" font-family="monospace">${sampleAv.yf(tv)}</text>`;
+    }
+    out += `<text x="${(pad.l + iw / 2).toFixed(1)}" y="${Hpx - 4}" text-anchor="middle" fill="#8da2c2" font-size="10" font-family="sans-serif">${sampleAv.xl}</text>`;
+    out += `<text x="13" y="${(pad.t + ih / 2).toFixed(1)}" text-anchor="middle" fill="#8da2c2" font-size="10" font-family="sans-serif" transform="rotate(-90 13 ${(pad.t + ih / 2).toFixed(1)})">${sampleAv.yl}</text>`;
+
+    // Connect curves per d in order of hTop
+    for (const d of presentD) {
+      if (!state.showD[d]) continue;
+      const dpts = pts.filter(p => p.s.d === d).sort((a, b) => a.s.hTop - b.s.hTop);
+      if (dpts.length >= 2) {
+        const path = dpts.map((p, i) => `${i ? "L" : "M"}${sx(p.lx).toFixed(1)},${sy(p.ly).toFixed(1)}`).join(" ");
+        out += `<path d="${path}" fill="none" stroke="${D_META[d].col}" stroke-width="2" stroke-opacity="0.62"/>`;
+      }
+    }
+
+    // Draw dots + non-overlapping labels (prioritize pinned dots, then evenly spaced along curves)
+    const pinSet = new Set(state.pins);
+    const placed = [];
+    const overlaps = (bx, by, bw, bh) => placed.some(r => !(bx + bw < r.x || bx > r.x + r.w || by + bh < r.y || by > r.y + r.h));
+    const orderedForLabels = [...pts].sort((a, b) => (pinSet.has(b.s.id) - pinSet.has(a.s.id)) || (a.s.d - b.s.d) || (a.s.hTop - b.s.hTop));
+    const labelMap = new Map();
+    for (const p of orderedForLabels) {
+      const cx = sx(p.lx), cy = sy(p.ly), isPin = pinSet.has(p.s.id);
+      const txt = p.s.label, bw = txt.length * 6.1 + 6, bh = 13;
+      const cands = [[cx + 7, cy - 11], [cx + 7, cy + 4], [cx - bw - 6, cy - 11], [cx - bw - 6, cy + 4], [cx - bw / 2, cy - 17]];
+      for (const [tx, ty] of cands) {
+        if (tx < pad.l + 2 || tx + bw > W - pad.r + 4 || ty < pad.t + 1 || ty + bh > Hpx - pad.b - 1) continue;
+        if (!overlaps(tx, ty, bw, bh)) {
+          placed.push({ x: tx, y: ty, w: bw, h: bh });
+          labelMap.set(p.s.id, { x: tx + 3, y: ty + 10, isPin });
+          break;
+        }
+      }
+    }
+
+    for (const p of pts) {
+      const s = p.s, col = D_META[s.d].col, cx = sx(p.lx), cy = sy(p.ly), isPin = pinSet.has(s.id);
+      const tip = `${s.label} (d=${s.d}, H=${s.H})\nSig: ${s.sigBytes.toLocaleString("en-US")} B · Ver: ${s.verCalls} · Epoch: ${(s.ew64 / 1000).toFixed(1)}k w64\nM6 8T: Sign ${fmtSec(s.m6Sign8tS)} · KG ${fmtSec(s.m6Kg8tS)}\nM6 1T: Sign ${fmtSec(s.m6Sign1tS)} · KG ${fmtSec(s.m6Kg1tS)}\nM33:   Sign ${fmtSec(s.m33SignS)} · KG ${fmtSec(s.m33KgS)}\nRO Cache: ${fmtBytes(s.cacheBytes)} (p=${s.pCut}) · click to ${isPin ? "unpin" : "pin"}`;
+      if (isPin) out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="8.5" fill="${col}" fill-opacity="0.22" stroke="#fff" stroke-width="1.5"/>`;
+      out += `<circle class="dot-hit" data-id="${s.id}" data-tip="${esc(tip)}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isPin ? 5.2 : 4.2}" fill="${col}" stroke="${isPin ? "#fff" : "#090f1b"}" stroke-width="${isPin ? 1.6 : 1.2}"/>`;
+      const lbl = labelMap.get(s.id);
+      if (lbl) {
+        out += `<text x="${lbl.x.toFixed(1)}" y="${lbl.y.toFixed(1)}" fill="${lbl.isPin ? "#fff" : "#9db1cf"}" font-size="${lbl.isPin ? "10" : "9"}" font-family="monospace" font-weight="${lbl.isPin ? "700" : "500"}" pointer-events="none">${s.label}</text>`;
+      }
+    }
+    svg.innerHTML = out;
+    svg.querySelectorAll(".dot-hit").forEach(el => el.addEventListener("click", () => {
+      const id = el.dataset.id;
+      if (state.pins.includes(id)) {
+        if (state.pins.length > 1) state.pins = state.pins.filter(x => x !== id);
+      } else {
+        state.pins = state.pins.length >= 3 ? [...state.pins.slice(1), id] : [...state.pins, id];
+      }
+      render();
+    }));
+
+    // Side-by-side pinned comparison tray
+    const pinned = state.pins.map(id => byId.get(id)).filter(Boolean);
+    const bf = getBf(state.H, state.U);
+    const nCols = pinned.length, lblW = nCols === 1 ? 48 : nCols === 2 ? 38 : 31, valW = (100 - lblW) / nCols;
+    const colsHtml = `<colgroup><col style="width:${lblW}%">${pinned.map(() => `<col style="width:${valW.toFixed(1)}%">`).join("")}</colgroup>`;
+    const hdrHtml = `<thead><tr><th>Metric</th>${pinned.map(s => `<th><span class="pin-hdr"><span class="pin-dot" style="background:${D_META[s.d].col}"></span>${s.label}<button class="unpin" data-unpin="${s.id}" type="button" title="Unpin">×</button></span></th>`).join("")}</tr></thead>`;
+    const rowDefs = [
+      { l: "Sig size", lt: "Total wire bytes (68 B hdr + 2,288 B FORS + d×1,024 B WOTS + H×16 B auth; excludes 24 B VK).", v: s => `${s.sigBytes.toLocaleString("en-US")} B` },
+      { l: "Ver · Epoch", lt: "Exact BLAKE3 verify compressions (≤64 B msg) & Epoch binius64 gate words (w64).", v: s => `${s.verCalls} · ${(s.ew64 / 1000).toFixed(1)}k` },
+      { l: "Sign calls", lt: "BLAKE3 compressions per signature at the current RAM cap.", v: s => fmtCalls(s.signCalls) },
+      { l: "M6 8T Sign", lt: "Heavily multithreaded Apple M6 (8 P-cores, SME2/NEON) single-signature latency (~7.6× parallel + 60 µs sync).", v: s => fmtSec(s.m6Sign8tS) },
+      { l: "M6 1T Sign", lt: "Single-threaded Apple M6 (1 core, SME2/NEON) signing latency.", v: s => fmtSec(s.m6Sign1tS) },
+      { l: "M6 Ver (1T/8T)", lt: "Single-core Verify latency / 8-core amortized batch Verify throughput.", v: s => `${s.m6Ver1tUs.toFixed(1)}µs / ${s.m6Ver8tUs.toFixed(1)}µs` },
+      { l: "KeyGen (8T/1T)", lt: "One-time KeyGen time on Apple M6 (8T / 1T SME2) for 2^h_top top leaves.", v: s => `${fmtSec(s.m6Kg8tS)} / ${fmtSec(s.m6Kg1tS)}` },
+      { l: "RO RAM (p)", lt: "Read-only public top-tree cache actually used under RAM cap (0 secrets, decoupled from VK).", v: s => `${fmtBytes(s.cacheBytes)} (p=${s.pCut})` },
+      { l: "M33 Sign · Ver", lt: "Single-threaded 100 MHz ARM Cortex-M33 Sign & Verify at the current RAM cap.", v: s => `${fmtSec(s.m33SignS)} · ${s.m33VerMs.toFixed(0)}ms` },
+      { l: "M33 KeyGen", lt: "On-device KeyGen time on 100 MHz Cortex-M33 (host/factory provisioning uses M6 8T).", v: s => fmtSec(s.m33KgS) },
+      { l: "Brute-force", lt: `Classical brute-force bits at ${fmtQ(statelessCap(state.H))} budget (${uShort}). Hover for $ comparator.`,
+        v: () => `<span class="bf-tip ${bfClass(bf.b1)}" tabindex="0" data-tip="${esc(bfTip(bf.b1))}">${bf.b1.toFixed(1)} b</span>` },
+    ];
+    const bodyHtml = `<tbody>${rowDefs.map(r => `<tr><td><span class="row-tip" tabindex="0" data-tip="${esc(r.lt)}">${r.l}</span></td>${pinned.map(s => `<td>${r.v(s)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+    const wrap = document.getElementById("cmpTableWrap");
+    wrap.innerHTML = `<table>${colsHtml}${hdrHtml}${bodyHtml}</table>`;
+    wrap.querySelectorAll("button[data-unpin]").forEach(b => b.addEventListener("click", () => {
+      if (state.pins.length > 1) { state.pins = state.pins.filter(x => x !== b.dataset.unpin); render(); }
     }));
 
     const boxB = document.getElementById("infoB");
     boxB.classList.toggle("hidden", !state.showBudget);
     if (state.showBudget) {
       document.getElementById("infoTextB").innerHTML =
-        `<b>Budget overrun:</b> if you exceed the signature budget by 10× (${uTxt}), you lose some bits of security gracefully rather than catastrophically.`;
-      document.getElementById("bodyB").innerHTML =
-        `<tr><td><span class="row-tip" tabindex="0" data-tip="Brute-force resistance for ${uTxt} at 10× signature budget overrun.">10× overrun</span></td><td class="${cc} ${bfClass(bf.v10)}">${bfSpan(bf.v10)}</td><td class="${cf} ${bfClass(bf.v10)}">${bfSpan(bf.v10)}</td></tr>`;
+        `<b>10× budget overrun (${fmtQ(10 * statelessCap(state.H))} sigs, ${uShort}):</b> <span class="bf-tip ${bfClass(bf.b10)}" tabindex="0" data-tip="${esc(bfTip(bf.b10))}">${bf.b10.toFixed(1)} b</span> (graceful degradation, identical across all H=${state.H} shapes).`;
+      document.getElementById("bodyB").innerHTML = "";
     }
-
-    const curRate = state.opsMant * (10 ** state.opsExp), mulApprox = curRate / BTC_BASE_OPS;
-    const nreTag = state.nreM > 0 ? ` +$${state.nreM}M NRE` : "";
-    document.getElementById("calcSummary").textContent = `${fmtSci(curRate)} ops/$${nreTag}`;
-    document.querySelectorAll(".cbtn[data-mul]").forEach(b => {
-      const m = Number(b.dataset.mul);
-      const on = state.nreM === 0 && Math.abs(mulApprox - m) / m < 0.01;
-      b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
-    });
-    document.querySelectorAll(".cbtn[data-u]").forEach(b => {
-      const on = Number(b.dataset.u) === state.U;
-      b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
-    });
-    document.getElementById("calcTestOut").textContent = bfTip(state.testBits);
-    document.getElementById("calcLiveRow").textContent =
-      `${isC ? "Compact" : "Fast Sign"} (${fmtQ(cur.qs)}, ${uShort()}): 1× ${costCalc(bf.vInt).usd} · 10× overrun ${costCalc(bf.v10).usd}`;
-
-    const svg = document.getElementById("chart");
-    const rect = svg.getBoundingClientRect ? svg.getBoundingClientRect() : { width: 420, height: 170 };
-    const W = Math.max(300, Math.round(rect.width || 420)), H = Math.max(140, Math.round(rect.height || 170));
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    const MDEFS = [
-      { id: "sig",  col: "#38bdf8", bg: "rgba(56,189,248,0.18)",  tip: "Signature bytes", get: ev => ev.sigBytes, fmt: v => `${Math.round(v)}B` },
-      { id: "ew64", col: "#a78bfa", bg: "rgba(167,139,250,0.18)", tip: "Epoch binius64 w64", get: ev => ev.ew64 / 1000, fmt: v => `${v.toFixed(1)}k` },
-      { id: "vc",   col: "#2dd4bf", bg: "rgba(45,212,191,0.18)",  tip: "Verify calls", get: ev => ev.verCalls, fmt: v => `${Math.round(v)}c` },
-      { id: "m6s8", col: "#34d399", bg: "rgba(52,211,153,0.18)",  tip: "M6 8T Sign latency", get: ev => Math.log10(Math.max(0.05, ev.m6Sign8tMs)), fmt: v => fmtMs(Math.pow(10, v)) },
-      { id: "m6s1", col: "#fbbf24", bg: "rgba(251,191,36,0.18)",  tip: "M6 1T Sign latency", get: ev => Math.log10(Math.max(0.1, ev.m6Sign1tMs)), fmt: v => fmtMs(Math.pow(10, v)) },
-      { id: "kg",   col: "#c084fc", bg: "rgba(192,132,252,0.18)", tip: "KeyGen (M6 8T)", get: ev => Math.log10(Math.max(1e-4, ev.kgM6_8t)), fmt: v => fmtDur(Math.pow(10, v)) },
-      { id: "m6v",  col: "#a3e635", bg: "rgba(163,230,53,0.18)",  tip: "M6 1T Verify latency", get: ev => ev.m6Ver1tUs, fmt: v => `${v.toFixed(1)}µs` },
-      { id: "m33s", col: "#fb923c", bg: "rgba(251,146,60,0.18)",  tip: "Cortex-M33 Sign", get: ev => Math.log10(Math.max(0.05, ev.m33SignS)), fmt: v => fmtS(Math.pow(10, v)) },
-      { id: "m33v", col: "#f472b6", bg: "rgba(244,114,182,0.18)", tip: "Cortex-M33 Verify", get: ev => ev.m33VerMs, fmt: v => `${v.toFixed(1)}ms` },
-      { id: "cap",  col: "#e2e8f0", bg: "rgba(226,232,240,0.18)", tip: "Tree budget cap", get: ev => Math.log2(ev.cap), fmt: v => fmtQ(Math.pow(2, v)) },
-    ];
-    const activeM = MDEFS.filter(m => state.metrics[m.id]);
-    const multi = activeM.length >= 2;
-    const pad = { l: multi ? 34 : 46, r: multi ? 64 : 12, t: 10, b: 20 };
-    const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
-    state._plot = { W, padL: pad.l, iw };
-
-    const allEv = [];
-    for (let s = minStep; s <= maxStep; s++) {
-      const ec = evaluate(s, "compact", state.hTopMax), ef = evaluate(s, "fast", state.hTopMax);
-      allEv.push({ lx: Math.log2(ec.qs), c: ec, f: ef });
-    }
-    const sx = (lx) => pad.l + ((lx - minLog) / logSpan) * iw;
-    let out = `<rect x="0" y="0" width="${W}" height="${H}" rx="6" fill="#090f1b"/>`;
-    const ticks = iw < 250 ? [10, 17, 24, 31, 38, 45] : [10, 15, 20, 25, 30, 35, 40, 45];
-    for (const k of ticks) {
-      const px = sx(k);
-      out += `<line x1="${px}" y1="${pad.t}" x2="${px}" y2="${H - pad.b}" stroke="#131e32"/>`;
-      out += `<text x="${px}" y="${H - 5}" text-anchor="middle" fill="#6b7f9e" font-size="9.5" font-family="monospace">2^${k}</text>`;
-    }
-    const cx = sx(Math.log2(cur.qs)), modeCol = isC ? "#c084fc" : "#38bdf8";
-    if (!multi) {
-      const m = activeM[0];
-      const ys = allEv.flatMap(e => [m.get(e.c), m.get(e.f)]);
-      let yMin = Math.min(...ys), yMax = Math.max(...ys);
-      const sp = Math.max(0.4, yMax - yMin); yMin -= sp * 0.1; yMax += sp * 0.1;
-      const sy = (y) => pad.t + ih - ((y - yMin) / (yMax - yMin)) * ih;
-      for (let i = 0; i <= 2; i++) {
-        const yv = yMin + ((yMax - yMin) * i) / 2, py = sy(yv);
-        out += `<line x1="${pad.l}" y1="${py}" x2="${W - pad.r}" y2="${py}" stroke="#162238" stroke-dasharray="3 3"/>`;
-        out += `<text x="${pad.l - 5}" y="${py + 3.5}" text-anchor="end" fill="#6b7f9e" font-size="9.5" font-family="monospace">${m.fmt(yv)}</text>`;
-      }
-      const pF = allEv.map((e, i) => `${i ? "L" : "M"}${sx(e.lx).toFixed(1)},${sy(m.get(e.f)).toFixed(1)}`).join(" ");
-      const pC = allEv.map((e, i) => `${i ? "L" : "M"}${sx(e.lx).toFixed(1)},${sy(m.get(e.c)).toFixed(1)}`).join(" ");
-      out += `<path d="${pF}" fill="none" stroke="#38bdf8" stroke-width="${isF ? 2.6 : 1.4}" stroke-opacity="${isF ? 1 : 0.45}"><title>Fast Sign · ${m.tip}</title></path>`;
-      out += `<path d="${pC}" fill="none" stroke="#c084fc" stroke-width="${isC ? 2.6 : 1.4}" stroke-opacity="${isC ? 1 : 0.45}"><title>Compact · ${m.tip}</title></path>`;
-      const val = m.get(cur), cy = sy(val);
-      out += `<line x1="${cx}" y1="${pad.t}" x2="${cx}" y2="${H - pad.b}" stroke="#fff" stroke-opacity="0.30"/>`;
-      out += `<circle cx="${cx}" cy="${cy}" r="5" fill="${modeCol}" stroke="#fff" stroke-width="1.8"><title>${m.tip}: ${m.fmt(val)}</title></circle>`;
-    } else {
-      for (let i = 0; i <= 2; i++) {
-        const py = pad.t + ih - (ih * i) / 2;
-        out += `<line x1="${pad.l}" y1="${py}" x2="${W - pad.r}" y2="${py}" stroke="#162238" stroke-dasharray="3 3"/>`;
-        out += `<text x="${pad.l - 5}" y="${py + 3.5}" text-anchor="end" fill="#546685" font-size="9" font-family="monospace">${i * 50}%</text>`;
-      }
-      out += `<line x1="${W - pad.r}" y1="${pad.t}" x2="${W - pad.r}" y2="${H - pad.b}" stroke="#1c2a42"/>`;
-      out += `<line x1="${cx}" y1="${pad.t}" x2="${cx}" y2="${H - pad.b}" stroke="#fff" stroke-opacity="0.28"/>`;
-      const badges = [];
-      for (const m of activeM) {
-        const ys = allEv.flatMap(e => [m.get(e.c), m.get(e.f)]);
-        let yMin = Math.min(...ys), yMax = Math.max(...ys);
-        const sp = Math.max(0.4, yMax - yMin); yMin -= sp * 0.08; yMax += sp * 0.08;
-        const sy = (y) => pad.t + ih - ((y - yMin) / (yMax - yMin)) * ih;
-        const pAct = allEv.map((e, i) => `${i ? "L" : "M"}${sx(e.lx).toFixed(1)},${sy(m.get(isC ? e.c : e.f)).toFixed(1)}`).join(" ");
-        const pOth = allEv.map((e, i) => `${i ? "L" : "M"}${sx(e.lx).toFixed(1)},${sy(m.get(isC ? e.f : e.c)).toFixed(1)}`).join(" ");
-        out += `<path d="${pOth}" fill="none" stroke="${m.col}" stroke-width="1.2" stroke-opacity="0.28" stroke-dasharray="3 3"><title>${isC ? "Fast Sign" : "Compact"} · ${m.tip}</title></path>`;
-        out += `<path d="${pAct}" fill="none" stroke="${m.col}" stroke-width="2.2"><title>${isC ? "Compact" : "Fast Sign"} · ${m.tip}</title></path>`;
-        const val = m.get(cur), cy = sy(val);
-        out += `<circle cx="${cx}" cy="${cy}" r="4.2" fill="${m.col}" stroke="#090f1b" stroke-width="1.4"><title>${m.tip}: ${m.fmt(val)}</title></circle>`;
-        badges.push({ y: cy, col: m.col, txt: m.fmt(val), tip: m.tip });
-      }
-      const pillH = 14, gap = Math.min(17, Math.max(15, ih / Math.max(1, badges.length)));
-      const yTop = pad.t + pillH / 2, yBot = H - pad.b - pillH / 2;
-      badges.sort((a, b) => a.y - b.y);
-      badges[0].y = Math.max(yTop, Math.min(yBot, badges[0].y));
-      for (let i = 1; i < badges.length; i++) badges[i].y = Math.max(badges[i].y, badges[i - 1].y + gap);
-      if (badges[badges.length - 1].y > yBot) {
-        badges[badges.length - 1].y = yBot;
-        for (let i = badges.length - 2; i >= 0; i--) badges[i].y = Math.min(badges[i].y, badges[i + 1].y - gap);
-      }
-      const gx = W - pad.r + 6, gw = pad.r - 10;
-      for (const b of badges) {
-        out += `<rect x="${gx}" y="${(b.y - pillH / 2).toFixed(1)}" width="${gw}" height="${pillH}" rx="3.5" fill="#0d1628" stroke="${b.col}" stroke-width="0.9"><title>${b.tip}: ${b.txt}</title></rect>`;
-        out += `<text x="${(gx + gw / 2).toFixed(1)}" y="${(b.y + 3.2).toFixed(1)}" text-anchor="middle" fill="${b.col}" font-size="9.5" font-family="monospace" font-weight="700"><title>${b.tip}: ${b.txt}</title>${b.txt}</text>`;
-      }
-    }
-    svg.innerHTML = out;
-    document.querySelectorAll("#mPills button[data-m]").forEach(b => {
-      const m = MDEFS.find(x => x.id === b.dataset.m), on = !!state.metrics[b.dataset.m];
-      b.className = "pill" + (on ? " on" : "");
-      b.setAttribute("aria-pressed", String(on));
-      b.style.borderColor = on ? m.col : ""; b.style.background = on ? m.bg : "";
-    });
   }
 
-  document.getElementById("btnInfoB").addEventListener("click", () => { state.showBudget = !state.showBudget; render(); });
-  const tipPop = document.getElementById("tipPop"); let activeTipEl = null;
+  const tipPop = document.getElementById("tipPop"); let activeTip = null;
   function showTip(el) {
     const txt = el && el.dataset && el.dataset.tip; if (!txt) return;
-    activeTipEl = el; tipPop.textContent = txt; tipPop.style.left = "0px"; tipPop.style.top = "0px"; tipPop.classList.add("show");
-    const r = el.getBoundingClientRect(), tw = tipPop.offsetWidth || 240, th = tipPop.offsetHeight || 56;
+    activeTip = el; tipPop.textContent = txt; tipPop.style.left = "0px"; tipPop.style.top = "0px"; tipPop.classList.add("show");
+    const r = el.getBoundingClientRect(), tw = tipPop.offsetWidth || 240, th = tipPop.offsetHeight || 60;
     const left = Math.max(8, Math.min(window.innerWidth - tw - 8, r.left + r.width / 2 - tw / 2));
     const top = r.top > th + 12 ? r.top - th - 8 : Math.min(window.innerHeight - th - 8, r.bottom + 8);
     tipPop.style.left = `${left}px`; tipPop.style.top = `${Math.max(8, top)}px`;
   }
-  function hideTip() { activeTipEl = null; tipPop.classList.remove("show"); }
-  document.addEventListener("pointerover", (ev) => { if (ev.pointerType !== "touch") { const el = ev.target.closest("[data-tip]"); if (el) showTip(el); } });
-  document.addEventListener("pointerout", (ev) => { if (ev.pointerType !== "touch") { const el = ev.target.closest("[data-tip]"); if (el && !el.contains(ev.relatedTarget)) hideTip(); } });
-  document.addEventListener("focusin", (ev) => { const el = ev.target.closest("[data-tip]"); if (el) showTip(el); });
-  document.addEventListener("focusout", (ev) => { if (ev.target.closest("[data-tip]")) hideTip(); });
-  document.addEventListener("pointerdown", (ev) => {
-    const tipEl = ev.target.closest(".bf-tip, .row-tip");
-    if (tipEl) { if (activeTipEl === tipEl) hideTip(); else showTip(tipEl); return; }
-    if (activeTipEl && !activeTipEl.contains(ev.target)) hideTip();
-  });
+  function hideTip() { activeTip = null; tipPop.classList.remove("show"); }
+  document.addEventListener("pointerover", ev => { if (ev.pointerType !== "touch") { const el = ev.target.closest("[data-tip]"); if (el) showTip(el); } });
+  document.addEventListener("pointerout", ev => { if (ev.pointerType !== "touch") { const el = ev.target.closest("[data-tip]"); if (el && !el.contains(ev.relatedTarget)) hideTip(); } });
+  document.addEventListener("focusin", ev => { const el = ev.target.closest("[data-tip]"); if (el) showTip(el); });
+  document.addEventListener("focusout", ev => { if (ev.target.closest("[data-tip]")) hideTip(); });
 
-  const inMant = document.getElementById("inMant"), inExp = document.getElementById("inExp"), inNre = document.getElementById("inNre"), inBits = document.getElementById("inBits");
-  document.querySelectorAll(".cbtn[data-mul]").forEach(b => b.addEventListener("click", () => {
-    state.opsMant = 2.44; state.opsExp = 18 + Math.round(Math.log10(Number(b.dataset.mul))); state.nreM = 0;
-    inMant.value = "2.44"; inExp.value = String(state.opsExp); inNre.value = "0"; render();
-  }));
-  document.querySelectorAll(".cbtn[data-u]").forEach(b => b.addEventListener("click", () => { state.U = Number(b.dataset.u); render(); }));
-  inMant.addEventListener("input", () => { const v = parseFloat(inMant.value); if (v > 0) { state.opsMant = v; render(); } });
-  inExp.addEventListener("input", () => { const v = parseInt(inExp.value, 10); if (v >= 12 && v <= 27) { state.opsExp = v; render(); } });
-  inNre.addEventListener("input", () => { const v = parseFloat(inNre.value); if (v >= 0) { state.nreM = v; render(); } });
-  inBits.addEventListener("input", () => { const v = parseFloat(inBits.value); if (v >= 1 && v <= 256) { state.testBits = v; render(); } });
-
-  document.getElementById("btnCompact").addEventListener("click", () => { state.mode = "compact"; render(); });
-  document.getElementById("btnFast").addEventListener("click", () => { state.mode = "fast"; render(); });
-  document.getElementById("hdC").addEventListener("click", () => { state.mode = "compact"; render(); });
-  document.getElementById("hdF").addEventListener("click", () => { state.mode = "fast"; render(); });
-  document.querySelectorAll(".tc-btn[data-htop]").forEach(b => b.addEventListener("click", () => { state.hTopMax = Number(b.dataset.htop); render(); }));
-  document.querySelectorAll("#mPills button[data-m]").forEach(b => b.addEventListener("click", () => {
-    const id = b.dataset.m, nOn = Object.values(state.metrics).filter(Boolean).length;
-    if (state.metrics[id] && nOn <= 1) return;
-    state.metrics[id] = !state.metrics[id]; render();
-  }));
-
-  const chartSvg = document.getElementById("chart"); let chartDragging = false;
-  function setBudgetFromChartEvent(ev) {
-    const r = chartSvg.getBoundingClientRect(), pl = state._plot || { W: 420, padL: 34, iw: 324 };
-    const x = ((ev.clientX - r.left) / r.width) * pl.W;
-    const clampedX = Math.max(pl.padL, Math.min(pl.padL + pl.iw, x));
-    const lx = minLog + ((clampedX - pl.padL) / pl.iw) * logSpan;
-    let ceilS = maxStep;
-    for (let s = minStep; s <= maxStep; s++) { if (Math.log2(stepToQs(s)) + 1e-10 >= lx) { ceilS = s; break; } }
-    if (ceilS !== state.step) { state.step = ceilS; render(); }
-  }
-  chartSvg.addEventListener("pointerdown", (ev) => { chartDragging = true; chartSvg.setPointerCapture?.(ev.pointerId); setBudgetFromChartEvent(ev); });
-  chartSvg.addEventListener("pointermove", (ev) => { if (chartDragging) setBudgetFromChartEvent(ev); });
-  chartSvg.addEventListener("pointerup", () => { chartDragging = false; });
-  chartSvg.addEventListener("pointercancel", () => { chartDragging = false; });
-  chartSvg.addEventListener("keydown", (ev) => {
-    if (ev.key === "ArrowLeft" || ev.key === "ArrowDown") { ev.preventDefault(); state.step = Math.max(minStep, state.step - 1); render(); }
-    else if (ev.key === "ArrowRight" || ev.key === "ArrowUp") { ev.preventDefault(); state.step = Math.min(maxStep, state.step + 1); render(); }
-  });
+  document.querySelectorAll("#budgetStrip .btn").forEach(b => b.addEventListener("click", () => { state.H = Number(b.dataset.h); state.pins = []; render(); }));
+  document.querySelectorAll("#ramStrip .btn").forEach(b => b.addEventListener("click", () => { state.ramCap = Number(b.dataset.ram); render(); }));
+  document.querySelectorAll("#platStrip .btn").forEach(b => b.addEventListener("click", () => { state.plat = b.dataset.plat; render(); }));
+  document.getElementById("btnInfoB").addEventListener("click", () => { state.showBudget = !state.showBudget; render(); });
+  document.querySelectorAll("[data-u]").forEach(b => b.addEventListener("click", () => { state.U = Number(b.dataset.u); render(); }));
+  document.getElementById("inMant").addEventListener("input", e => { const v = parseFloat(e.target.value); if (v > 0) { state.opsMant = v; render(); } });
+  document.getElementById("inExp").addEventListener("input", e => { const v = parseInt(e.target.value, 10); if (v >= 12 && v <= 27) { state.opsExp = v; render(); } });
+  document.getElementById("inNre").addEventListener("input", e => { const v = parseFloat(e.target.value); if (v >= 0) { state.nreM = v; render(); } });
   window.addEventListener("resize", () => { hideTip(); render(); });
   render();
 })();
