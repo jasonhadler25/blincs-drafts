@@ -175,12 +175,20 @@
       </div>
     </div>
     <div class="grp">
-      <span class="lbl" title="Hardware platform for X (KeyGen) &amp; Y (Sign) axes">axes</span>
+      <span class="lbl" title="Hardware platform for X &amp; Y axes">platform</span>
       <div class="bstrip" id="platStrip">
         <button class="btn on-g" data-plat="m6_8t" type="button" title="Heavily multithreaded Apple M6 (8 P-cores, SME2/NEON)">M6 8T</button>
         <button class="btn" data-plat="m6_1t" type="button" title="Single-threaded Apple M6 (1 core, SME2/NEON)">M6 1T</button>
         <button class="btn" data-plat="m33" type="button" title="Single-threaded 100 MHz ARM Cortex-M33">M33</button>
-        <button class="btn" data-plat="calls" type="button" title="Raw BLAKE3 compression calls (KeyGen vs Sign)">calls</button>
+        <button class="btn" data-plat="calls" type="button" title="Raw BLAKE3 compression calls">calls</button>
+      </div>
+    </div>
+    <div class="grp">
+      <span class="lbl" title="Choose which two metrics sit on X × Y">xy</span>
+      <div class="bstrip" id="xyStrip">
+        <button class="btn on" data-xy="kg_sign" type="button" title="X = KeyGen, Y = Sign (color = d / Verify / Sig size)">KG×Sign</button>
+        <button class="btn" data-xy="ver_sign" type="button" title="X = Verify time, Y = Sign time">Ver×Sign</button>
+        <button class="btn" data-xy="ver_kg" type="button" title="X = Verify time, Y = KeyGen time">Ver×KG</button>
       </div>
     </div>
   </div>
@@ -402,17 +410,44 @@
   const bfClass = b => b >= 120 ? "s-ok" : b >= 88 ? "s-mid" : "s-low";
 
   const state = {
-    H: 34, ramCap: 524288, plat: "m6_8t",
+    H: 34, ramCap: 524288, plat: "m6_8t", xy: "kg_sign",
     showD: { 1: true, 2: true, 3: true, 4: true },
     pins: ["9,9,16", "14,20", "8,26"],
     showBudget: false, U: 1, opsMant: 2.44, opsExp: 18, nreM: 0,
   };
 
-  function axisVals(s, plat) {
-    if (plat === "m6_8t") return { x: s.m6Kg8tS, y: s.m6Sign8tS, xf: fmtSec, yf: fmtSec, xl: "KeyGen time (M6 8T, log)", yl: "Sign time (M6 8T, log)" };
-    if (plat === "m6_1t") return { x: s.m6Kg1tS, y: s.m6Sign1tS, xf: fmtSec, yf: fmtSec, xl: "KeyGen time (M6 1T, log)", yl: "Sign time (M6 1T, log)" };
-    if (plat === "m33") return { x: s.m33KgS, y: s.m33SignS, xf: fmtSec, yf: fmtSec, xl: "KeyGen time (M33 100MHz, log)", yl: "Sign time (M33 100MHz, log)" };
-    return { x: s.kgCalls, y: s.signCalls, xf: fmtCalls, yf: fmtCalls, xl: "KeyGen compressions (log)", yl: "Sign compressions (log)" };
+  function metricVal(s, plat, kind) {
+    if (plat === "m6_8t") {
+      if (kind === "kg") return { v: s.m6Kg8tS, f: fmtSec, l: "KeyGen time (M6 8T, log)" };
+      if (kind === "sign") return { v: s.m6Sign8tS, f: fmtSec, l: "Sign time (M6 8T, log)" };
+      return { v: s.m6Ver8tUs * 1e-6, f: v => `${(v * 1e6).toFixed(2)}µs`, l: "Verify time (M6 8T batch/sig)" };
+    }
+    if (plat === "m6_1t") {
+      if (kind === "kg") return { v: s.m6Kg1tS, f: fmtSec, l: "KeyGen time (M6 1T, log)" };
+      if (kind === "sign") return { v: s.m6Sign1tS, f: fmtSec, l: "Sign time (M6 1T, log)" };
+      return { v: s.m6Ver1tUs * 1e-6, f: v => `${(v * 1e6).toFixed(1)}µs`, l: "Verify time (M6 1T)" };
+    }
+    if (plat === "m33") {
+      if (kind === "kg") return { v: s.m33KgS, f: fmtSec, l: "KeyGen time (M33 100MHz, log)" };
+      if (kind === "sign") return { v: s.m33SignS, f: fmtSec, l: "Sign time (M33 100MHz, log)" };
+      return { v: s.m33VerMs * 1e-3, f: v => `${(v * 1e3).toFixed(1)}ms`, l: "Verify time (M33 100MHz)" };
+    }
+    if (kind === "kg") return { v: s.kgCalls, f: fmtCalls, l: "KeyGen compressions (log)" };
+    if (kind === "sign") return { v: s.signCalls, f: fmtCalls, l: "Sign compressions (log)" };
+    return { v: s.verCalls, f: v => `${Math.round(v)}c`, l: "Verify compressions" };
+  }
+
+  function axisVals(s, plat, xy) {
+    const [xk, yk] = xy === "ver_sign" ? ["ver", "sign"] : xy === "ver_kg" ? ["ver", "kg"] : ["kg", "sign"];
+    const mx = metricVal(s, plat, xk), my = metricVal(s, plat, yk);
+    return { x: mx.v, y: my.v, xf: mx.f, yf: my.f, xl: mx.l, yl: my.l, xIsVer: xk === "ver" };
+  }
+
+  function verShort(s, plat) {
+    if (plat === "m6_8t") return `${s.m6Ver8tUs.toFixed(1)}µs/s (${s.m6Ver1tUs.toFixed(1)}µs 1T)`;
+    if (plat === "m6_1t") return `${s.m6Ver1tUs.toFixed(1)}µs ver`;
+    if (plat === "m33") return `${s.m33VerMs.toFixed(1)}ms ver`;
+    return `${s.verCalls}v`;
   }
 
   function niceLogTicks(minL, maxL, isCalls) {
@@ -437,6 +472,7 @@
     document.querySelectorAll("#budgetStrip .btn").forEach(b => b.className = "btn" + (Number(b.dataset.h) === state.H ? " on" : ""));
     document.querySelectorAll("#ramStrip .btn").forEach(b => b.className = "btn" + (Number(b.dataset.ram) === state.ramCap ? " on-p" : ""));
     document.querySelectorAll("#platStrip .btn").forEach(b => b.className = "btn" + (b.dataset.plat === state.plat ? " on-g" : ""));
+    document.querySelectorAll("#xyStrip .btn").forEach(b => b.className = "btn" + (b.dataset.xy === state.xy ? " on" : ""));
     document.querySelectorAll("[data-u]").forEach(b => b.className = "btn" + (Number(b.dataset.u) === state.U ? " on" : ""));
 
     const uShort = state.U <= 1 ? "U=1" : state.U >= 1e15 ? "U=10¹⁵" : "U=10¹²";
@@ -445,13 +481,13 @@
     ibB.className = "ibtn" + (state.showBudget ? " on" : "");
     ibB.setAttribute("aria-pressed", String(state.showBudget));
 
-    // d-legend chips (showing exact sigSize & verCalls for this H!)
+    // d-legend chips (showing exact sigSize & platform Verify time for this H!)
     const presentD = [...new Set(shapes.map(s => s.d))].sort((a, b) => a - b);
     const leg = document.getElementById("dLegend");
     leg.innerHTML = presentD.map(d => {
       const sample = shapes.find(s => s.d === d), dm = D_META[d], on = !!state.showD[d];
       const sty = on ? `border-color:${dm.col};background:${dm.bg}` : "";
-      return `<button class="dpill${on ? " on" : ""}" data-d="${d}" type="button" style="${sty}" title="Toggle d=${d} curve (${sample.sigBytes.toLocaleString("en-US")} B · ${sample.verCalls} ver calls · ${(sample.ew64 / 1000).toFixed(1)}k w64 Epoch)"><i style="background:${dm.col}"></i>d=${d} · ${(sample.sigBytes / 1024).toFixed(1)}KiB · ${sample.verCalls}v</button>`;
+      return `<button class="dpill${on ? " on" : ""}" data-d="${d}" type="button" style="${sty}" title="Toggle d=${d} (${sample.sigBytes.toLocaleString("en-US")} B · ${sample.verCalls} ver calls · M6 1T ${sample.m6Ver1tUs.toFixed(1)}µs / 8T ${sample.m6Ver8tUs.toFixed(2)}µs · M33 ${sample.m33VerMs.toFixed(1)}ms · Epoch ${(sample.ew64 / 1000).toFixed(1)}k w64)"><i style="background:${dm.col}"></i>d=${d} · ${(sample.sigBytes / 1024).toFixed(1)}KiB · ${verShort(sample, state.plat)}</button>`;
     }).join("");
     leg.querySelectorAll("button[data-d]").forEach(b => b.addEventListener("click", () => {
       const d = Number(b.dataset.d);
@@ -467,20 +503,33 @@
     svg.setAttribute("viewBox", `0 0 ${W} ${Hpx}`);
     const pad = { l: 56, r: 22, t: 16, b: 36 }, iw = W - pad.l - pad.r, ih = Hpx - pad.t - pad.b;
     const vis = shapes.filter(s => state.showD[s.d]);
-    const pts = vis.map(s => { const av = axisVals(s, state.plat); return { s, av, lx: Math.log10(Math.max(1e-6, av.x)), ly: Math.log10(Math.max(1e-6, av.y)) }; });
+    const pts = vis.map(s => {
+      const av = axisVals(s, state.plat, state.xy);
+      return { s, av, lx: av.xIsVer ? av.x : Math.log10(Math.max(1e-6, av.x)), ly: Math.log10(Math.max(1e-6, av.y)) };
+    });
+    const sampleAv = pts[0].av, isCalls = state.plat === "calls";
     let xMin = Math.min(...pts.map(p => p.lx)), xMax = Math.max(...pts.map(p => p.lx));
     let yMin = Math.min(...pts.map(p => p.ly)), yMax = Math.max(...pts.map(p => p.ly));
-    const xPad = Math.max(0.28, (xMax - xMin) * 0.09), yPad = Math.max(0.28, (yMax - yMin) * 0.11);
-    xMin -= xPad; xMax += xPad; yMin -= yPad; yMax += yPad;
-    const sx = lx => pad.l + ((lx - xMin) / (xMax - xMin)) * iw;
+    const xPad = sampleAv.xIsVer ? Math.max(xMax * 0.12, (xMax - xMin) * 0.16) : Math.max(0.28, (xMax - xMin) * 0.09);
+    const yPad = Math.max(0.28, (yMax - yMin) * 0.11);
+    xMin = sampleAv.xIsVer ? Math.max(0, xMin - xPad) : xMin - xPad; xMax += xPad; yMin -= yPad; yMax += yPad;
+    const sx = lx => pad.l + ((lx - xMin) / Math.max(1e-9, xMax - xMin)) * iw;
     const sy = ly => pad.t + ih - ((ly - yMin) / (yMax - yMin)) * ih;
-    const sampleAv = pts[0].av, isCalls = state.plat === "calls";
 
     let out = `<rect x="0" y="0" width="${W}" height="${Hpx}" rx="6" fill="#090f1b"/>`;
-    for (const tv of niceLogTicks(xMin, xMax, isCalls)) {
-      const px = sx(Math.log10(tv));
-      out += `<line x1="${px.toFixed(1)}" y1="${pad.t}" x2="${px.toFixed(1)}" y2="${Hpx - pad.b}" stroke="#132036"/>`;
-      out += `<text x="${px.toFixed(1)}" y="${Hpx - pad.b + 14}" text-anchor="middle" fill="#6b7f9e" font-size="9.5" font-family="monospace">${sampleAv.xf(tv)}</text>`;
+    if (sampleAv.xIsVer) {
+      const verCols = [...new Map(pts.map(p => [p.s.d, p])).values()].sort((a, b) => a.s.d - b.s.d);
+      for (const p of verCols) {
+        const px = sx(p.lx);
+        out += `<line x1="${px.toFixed(1)}" y1="${pad.t}" x2="${px.toFixed(1)}" y2="${Hpx - pad.b}" stroke="${D_META[p.s.d].col}" stroke-opacity="0.22" stroke-dasharray="3 3"/>`;
+        out += `<text x="${px.toFixed(1)}" y="${Hpx - pad.b + 14}" text-anchor="middle" fill="${D_META[p.s.d].col}" font-size="9.5" font-family="monospace">${sampleAv.xf(p.av.x)}</text>`;
+      }
+    } else {
+      for (const tv of niceLogTicks(xMin, xMax, isCalls)) {
+        const px = sx(Math.log10(tv));
+        out += `<line x1="${px.toFixed(1)}" y1="${pad.t}" x2="${px.toFixed(1)}" y2="${Hpx - pad.b}" stroke="#132036"/>`;
+        out += `<text x="${px.toFixed(1)}" y="${Hpx - pad.b + 14}" text-anchor="middle" fill="#6b7f9e" font-size="9.5" font-family="monospace">${sampleAv.xf(tv)}</text>`;
+      }
     }
     for (const tv of niceLogTicks(yMin, yMax, isCalls)) {
       const py = sy(Math.log10(tv));
@@ -522,7 +571,7 @@
 
     for (const p of pts) {
       const s = p.s, col = D_META[s.d].col, cx = sx(p.lx), cy = sy(p.ly), isPin = pinSet.has(s.id);
-      const tip = `${s.label} (d=${s.d}, H=${s.H})\nSig: ${s.sigBytes.toLocaleString("en-US")} B · Ver: ${s.verCalls} · Epoch: ${(s.ew64 / 1000).toFixed(1)}k w64\nM6 8T: Sign ${fmtSec(s.m6Sign8tS)} · KG ${fmtSec(s.m6Kg8tS)}\nM6 1T: Sign ${fmtSec(s.m6Sign1tS)} · KG ${fmtSec(s.m6Kg1tS)}\nM33:   Sign ${fmtSec(s.m33SignS)} · KG ${fmtSec(s.m33KgS)}\nRO Cache: ${fmtBytes(s.cacheBytes)} (p=${s.pCut}) · click to ${isPin ? "unpin" : "pin"}`;
+      const tip = `${s.label} (d=${s.d}, H=${s.H})\nSig: ${s.sigBytes.toLocaleString("en-US")} B · Ver: ${s.verCalls}c · Epoch: ${(s.ew64 / 1000).toFixed(1)}k w64\nM6 8T: Sign ${fmtSec(s.m6Sign8tS)} · Ver ${s.m6Ver8tUs.toFixed(2)}µs/s · KG ${fmtSec(s.m6Kg8tS)}\nM6 1T: Sign ${fmtSec(s.m6Sign1tS)} · Ver ${s.m6Ver1tUs.toFixed(1)}µs · KG ${fmtSec(s.m6Kg1tS)}\nM33:   Sign ${fmtSec(s.m33SignS)} · Ver ${s.m33VerMs.toFixed(1)}ms · KG ${fmtSec(s.m33KgS)}\nRO Cache: ${fmtBytes(s.cacheBytes)} (p=${s.pCut}) · click to ${isPin ? "unpin" : "pin"}`;
       if (isPin) out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="8.5" fill="${col}" fill-opacity="0.22" stroke="#fff" stroke-width="1.5"/>`;
       out += `<circle class="dot-hit" data-id="${s.id}" data-tip="${esc(tip)}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isPin ? 5.2 : 4.2}" fill="${col}" stroke="${isPin ? "#fff" : "#090f1b"}" stroke-width="${isPin ? 1.6 : 1.2}"/>`;
       const lbl = labelMap.get(s.id);
@@ -595,6 +644,7 @@
   document.querySelectorAll("#budgetStrip .btn").forEach(b => b.addEventListener("click", () => { state.H = Number(b.dataset.h); state.pins = []; render(); }));
   document.querySelectorAll("#ramStrip .btn").forEach(b => b.addEventListener("click", () => { state.ramCap = Number(b.dataset.ram); render(); }));
   document.querySelectorAll("#platStrip .btn").forEach(b => b.addEventListener("click", () => { state.plat = b.dataset.plat; render(); }));
+  document.querySelectorAll("#xyStrip .btn").forEach(b => b.addEventListener("click", () => { state.xy = b.dataset.xy; render(); }));
   document.getElementById("btnInfoB").addEventListener("click", () => { state.showBudget = !state.showBudget; render(); });
   document.querySelectorAll("[data-u]").forEach(b => b.addEventListener("click", () => { state.U = Number(b.dataset.u); render(); }));
   document.getElementById("inMant").addEventListener("input", e => { const v = parseFloat(e.target.value); if (v > 0) { state.opsMant = v; render(); } });
