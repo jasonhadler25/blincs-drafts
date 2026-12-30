@@ -156,8 +156,8 @@
         <button class="btn" data-h="22" type="button" title="H=22 (278k sigs — Embedded [9,13])">278k</button>
         <button class="btn" data-h="24" type="button" title="H=24 (1.11M sigs)">1.1M</button>
         <button class="btn" data-h="28" type="button" title="H=28 (17.8M sigs)">18M</button>
-        <button class="btn" data-h="31" type="button" title="H=31 (142M sigs)">140M</button>
-        <button class="btn on" data-h="34" type="button" title="H=34 (1.14B sigs — Default [14,20])">1.1B</button>
+        <button class="btn on" data-h="32" type="button" title="H=32 (285M sigs — Default [10,22])">285M</button>
+        <button class="btn" data-h="34" type="button" title="H=34 (1.14B sigs)">1.1B</button>
         <button class="btn" data-h="38" type="button" title="H=38 (18.2B sigs)">18B</button>
         <button class="btn" data-h="42" type="button" title="H=42 (292B sigs)">290B</button>
         <button class="btn" data-h="46" type="button" title="H=46 (4.67T sigs)">4.6T</button>
@@ -166,7 +166,7 @@
     <div class="grp">
       <span class="lbl" title="Official BLINCS profiles">profiles</span>
       <div class="bstrip">
-        <button class="btn" id="btnDefProf" type="button" title="Default profile: [14,20] (H=34, 1.14B sigs, 4,948 B, 405 Ver, 512 KiB RAM, M6 8T)">Default [14,20]</button>
+        <button class="btn" id="btnDefProf" type="button" title="Default profile: [10,22] (H=32, 285M sigs, 4,916 B, 403 Ver, 512 KiB RAM, M6 1T)">Default [10,22]</button>
         <button class="btn" id="btnEmbProf" type="button" title="Embedded profile: [9,13] (H=22, 278k sigs, 4,756 B, 393 Ver, 4 KiB RAM, Cortex-M33)">Embedded [9,13]</button>
       </div>
     </div>
@@ -334,8 +334,8 @@
       22: ["9,13", "10,12", "8,14"],
       24: ["24", "11,13", "10,14"],
       28: ["28", "8,20", "8,8,12"],
-      31: ["11,20", "8,23", "9,9,13"],
-      34: ["14,20", "12,22", "8,26"],
+      32: ["10,22", "12,20", "10,10,12"],
+      34: ["14,20", "12,22", "10,10,14"],
       38: ["14,24", "12,26", "9,9,20"],
       42: ["16,26", "11,11,20", "8,8,8,18"],
       46: ["13,13,20", "10,10,26", "8,9,9,20"],
@@ -419,9 +419,9 @@
   const bfClass = b => b >= 120 ? "s-ok" : b >= 88 ? "s-mid" : "s-low";
 
   const state = {
-    H: 34, ramCap: 524288, plat: "m6_1t", xy: "kg_sign",
+    H: 32, ramCap: 524288, plat: "m6_1t", xy: "kg_sign",
     showD: { 1: true, 2: true, 3: true, 4: true },
-    pins: ["14,20", "12,22", "8,26"],
+    pins: ["10,22", "12,20", "10,10,12"],
     showBudget: false, U: 1, opsMant: 2.44, opsExp: 18, nreM: 0,
   };
 
@@ -651,7 +651,7 @@
   document.addEventListener("focusout", ev => { if (ev.target.closest("[data-tip]")) hideTip(); });
 
   document.querySelectorAll("#budgetStrip .btn").forEach(b => b.addEventListener("click", () => { state.H = Number(b.dataset.h); state.pins = []; render(); }));
-  document.getElementById("btnDefProf").addEventListener("click", () => { state.H = 34; state.ramCap = 524288; state.plat = "m6_8t"; state.xy = "kg_sign"; state.pins = ["14,20", "12,22", "8,26"]; render(); });
+  document.getElementById("btnDefProf").addEventListener("click", () => { state.H = 32; state.ramCap = 524288; state.plat = "m6_1t"; state.xy = "kg_sign"; state.pins = ["10,22", "12,20", "10,10,12"]; render(); });
   document.getElementById("btnEmbProf").addEventListener("click", () => { state.H = 22; state.ramCap = 4096; state.plat = "m33"; state.xy = "kg_sign"; state.pins = ["9,13", "10,12", "8,14"]; render(); });
   document.querySelectorAll("#ramStrip .btn").forEach(b => b.addEventListener("click", () => { state.ramCap = Number(b.dataset.ram); render(); }));
   document.querySelectorAll("#platStrip .btn").forEach(b => b.addEventListener("click", () => { state.plat = b.dataset.plat; render(); }));

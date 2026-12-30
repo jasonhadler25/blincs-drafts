@@ -269,8 +269,8 @@
     { H: 22, lbl: "278k", mark: "Emb" },
     { H: 24, lbl: "1.1M", mark: "" },
     { H: 28, lbl: "18M",  mark: "" },
-    { H: 31, lbl: "140M", mark: "" },
-    { H: 34, lbl: "1.1B", mark: "Def" },
+    { H: 32, lbl: "285M", mark: "Def" },
+    { H: 34, lbl: "1.1B", mark: "" },
     { H: 38, lbl: "18B",  mark: "" },
     { H: 42, lbl: "290B", mark: "" },
     { H: 46, lbl: "4.7T", mark: "" },
@@ -333,7 +333,7 @@
     return {
       id, layers, d, H, hTop, pCut, cacheBytes, cap: statelessCap(H),
       sigBytes, verCalls, ew64, signCalls, kgCalls, shape4: encodeShape4(layers),
-      isDefault: id === "14,20", isEmbedded: id === "9,13", times,
+      isDefault: id === "10,22", isEmbedded: id === "9,13", times,
     };
   }
 
@@ -366,8 +366,8 @@
   }
 
   const state = {
-    dev: "desktop", H: 34, bigCache: false,
-    selectedId: "14,20", activeD: 2, notice: "",
+    dev: "desktop", H: 32, bigCache: false,
+    selectedId: "10,22", activeD: 2, notice: "",
     lastCustom: null,
   };
 
@@ -418,7 +418,7 @@
     }
     const sel = byId.get(state.selectedId);
     state.activeD = sel.d;
-    const defRef = evalShape([14, 20], state.dev, state.bigCache);
+    const defRef = evalShape([10, 22], state.dev, state.bigCache);
     const embRef = evalShape([9, 13], state.dev, state.bigCache);
     const dv = DEVS[state.dev];
 
@@ -521,7 +521,7 @@
       if (gx >= xMin && gx <= xMax && gy >= yMin && gy <= yMax) {
         const px = sx(gx), py = sy(gy);
         out += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="2 2"/>`;
-        out += `<text x="${(px + 9).toFixed(1)}" y="${(py + 3.5).toFixed(1)}" fill="var(--dim)" font-size="10" font-family="sans-serif">${ghostRef.isDefault ? "Default (1.1B)" : "Embedded (278k)"}</text>`;
+        out += `<text x="${(px + 9).toFixed(1)}" y="${(py + 3.5).toFixed(1)}" fill="var(--dim)" font-size="10" font-family="sans-serif">${ghostRef.isDefault ? "Default (285M)" : "Embedded (278k)"}</text>`;
       }
     }
 
@@ -633,7 +633,7 @@
   document.getElementById("cardDefault").addEventListener("click", () => {
     const switched = state.dev === "mcu";
     if (switched) state.dev = "desktop";
-    state.H = 34; state.activeD = 2; state.selectedId = "14,20";
+    state.H = 32; state.activeD = 2; state.selectedId = "10,22";
     state.notice = switched ? "Switched device to Desktop / Laptop for Default." : "";
     render();
   });
@@ -644,7 +644,7 @@
     render();
   });
   document.getElementById("cardCustom").addEventListener("click", () => {
-    if (state.lastCustom && (state.selectedId === "14,20" || state.selectedId === "9,13")) {
+    if (state.lastCustom && (state.selectedId === "10,22" || state.selectedId === "9,13")) {
       state.H = state.lastCustom.H;
       state.activeD = state.lastCustom.activeD;
       state.selectedId = state.lastCustom.selectedId;
