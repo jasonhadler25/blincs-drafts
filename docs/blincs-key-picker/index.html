@@ -366,7 +366,7 @@
   }
 
   const state = {
-    dev: "desktop", H: 32, bigCache: false,
+    dev: "desktop", lastHostDev: "desktop", H: 32, bigCache: false,
     selectedId: "10,22", activeD: 2, notice: "",
     lastCustom: null,
   };
@@ -422,15 +422,26 @@
     const embRef = evalShape([9, 13], state.dev, state.bigCache);
     const dv = DEVS[state.dev];
 
-    // 1. Equal live-updating top preset cards
-    renderPresetGrid("gridDefault", defRef, state.dev);
-    renderPresetGrid("gridEmbedded", embRef, state.dev);
+    // 1. Stable top preset cards (each evaluated on its own target class so clicking one never mutates the others)
+    const defCardRef = evalShape([10, 22], state.lastHostDev, state.bigCache);
+    const embCardRef = evalShape([9, 13], "mcu", false);
+    renderPresetGrid("gridDefault", defCardRef, state.lastHostDev);
+    renderPresetGrid("gridEmbedded", embCardRef, "mcu");
     const isCustom = !sel.isDefault && !sel.isEmbedded;
     if (isCustom) state.lastCustom = { H: state.H, dev: state.dev, bigCache: state.bigCache, selectedId: sel.id, activeD: sel.d };
-    const customPreview = isCustom ? sel
-      : state.lastCustom ? evalShape(state.lastCustom.selectedId.split(",").map(Number), state.dev, state.bigCache)
-      : (shapes.find(s => s.d === sel.d && s.id !== sel.id && s.hTop > sel.hTop) || shapes.find(s => !s.isDefault && !s.isEmbedded) || sel);
-    renderPresetGrid("gridCustom", customPreview, state.dev);
+    if (isCustom) {
+      renderPresetGrid("gridCustom", sel, state.dev);
+    } else if (state.lastCustom) {
+      const lc = state.lastCustom;
+      renderPresetGrid("gridCustom", evalShape(lc.selectedId.split(",").map(Number), lc.dev, lc.bigCache), lc.dev);
+    } else {
+      document.getElementById("gridCustom").innerHTML = `
+        <div class="pm"><span class="pm-l">Key generation</span><span class="pm-v">Adjustable</span></div>
+        <div class="pm"><span class="pm-l">Signing</span><span class="pm-v">Adjustable</span></div>
+        <div class="pm"><span class="pm-l">Signature size</span><span class="pm-v">3.6–7.2 KB</span></div>
+        <div class="pm"><span class="pm-l">Signature budget</span><span class="pm-v">4.4k–4.7T</span></div>
+      `;
+    }
     document.getElementById("cardDefault").classList.toggle("active", sel.isDefault);
     document.getElementById("cardEmbedded").classList.toggle("active", sel.isEmbedded);
     document.getElementById("cardCustom").classList.toggle("active", isCustom);
@@ -632,9 +643,9 @@
   // Orienting presets (never switch device silently — announce if changed)
   document.getElementById("cardDefault").addEventListener("click", () => {
     const switched = state.dev === "mcu";
-    if (switched) state.dev = "desktop";
+    if (switched) state.dev = state.lastHostDev;
     state.H = 32; state.activeD = 2; state.selectedId = "10,22";
-    state.notice = switched ? "Switched device to Desktop / Laptop for Default." : "";
+    state.notice = switched ? `Switched device to ${DEVS[state.dev].name} for Default.` : "";
     render();
   });
   document.getElementById("cardEmbedded").addEventListener("click", () => {
@@ -645,6 +656,7 @@
   });
   document.getElementById("cardCustom").addEventListener("click", () => {
     if (state.lastCustom && (state.selectedId === "10,22" || state.selectedId === "9,13")) {
+      state.dev = state.lastCustom.dev;
       state.H = state.lastCustom.H;
       state.activeD = state.lastCustom.activeD;
       state.selectedId = state.lastCustom.selectedId;
@@ -669,7 +681,10 @@
     selDot?.focus?.();
   });
   document.querySelectorAll("#devStrip .btn").forEach(b => b.addEventListener("click", () => {
-    state.dev = b.dataset.dev; state.notice = ""; render();
+    state.dev = b.dataset.dev;
+    if (state.dev !== "mcu") state.lastHostDev = state.dev;
+    state.notice = "";
+    render();
   }));
   document.getElementById("chkBigCache").addEventListener("change", e => {
     state.bigCache = !!e.target.checked; render();
