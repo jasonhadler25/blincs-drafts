@@ -65,6 +65,7 @@
   .pcard-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
   .pcard-name { font-size: 15px; font-weight: 700; }
   .pcard-role { font-size: 11px; color: var(--muted); }
+  .box.pulse { box-shadow: 0 0 0 2px var(--sel-ring); border-color: var(--sel); transition: box-shadow 0.25s, border-color 0.25s; }
   .pcard-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
   .pm { display: flex; flex-direction: column; }
   .pm-l { font-size: 10px; color: var(--dim); }
@@ -170,7 +171,6 @@
   <header>
     <div class="h-left">
       <h1>Pick a signing key</h1>
-      <p class="tagline">Start from a profile; adjust only if you need to.</p>
     </div>
     <button id="btnTheme" class="theme-btn" type="button" aria-pressed="false">Dark mode</button>
   </header>
@@ -184,10 +184,10 @@
       <div class="pcard-top"><span class="pcard-name">Embedded</span><span class="pcard-role">Microcontroller · Hardware wallet</span></div>
       <div class="pcard-grid" id="gridEmbedded"></div>
     </button>
-    <div id="cardCustom" class="pcard" aria-live="polite">
-      <div class="pcard-top"><span class="pcard-name">Custom</span><span class="pcard-role" id="customRole">Choose below</span></div>
+    <button id="cardCustom" class="pcard" type="button" aria-live="polite">
+      <div class="pcard-top"><span class="pcard-name">Custom</span><span class="pcard-role" id="customRole">Explore trade-offs</span></div>
       <div class="pcard-grid" id="gridCustom"></div>
-    </div>
+    </button>
   </div>
 
   <div class="main">
@@ -370,6 +370,7 @@
   const state = {
     dev: "desktop", H: 34, bigCache: false,
     selectedId: "14,20", activeD: 2, notice: "",
+    lastCustom: null,
   };
 
   function niceLogTicks(minL, maxL) {
@@ -426,12 +427,16 @@
     // 1. Equal live-updating top preset cards
     renderPresetGrid("gridDefault", defRef, state.dev);
     renderPresetGrid("gridEmbedded", embRef, state.dev);
-    renderPresetGrid("gridCustom", sel, state.dev);
     const isCustom = !sel.isDefault && !sel.isEmbedded;
+    if (isCustom) state.lastCustom = { H: state.H, dev: state.dev, bigCache: state.bigCache, selectedId: sel.id, activeD: sel.d };
+    const customPreview = isCustom ? sel
+      : state.lastCustom ? evalShape(state.lastCustom.selectedId.split(",").map(Number), state.dev, state.bigCache)
+      : (shapes.find(s => s.d === sel.d && s.id !== sel.id && s.hTop > sel.hTop) || shapes.find(s => !s.isDefault && !s.isEmbedded) || sel);
+    renderPresetGrid("gridCustom", customPreview, state.dev);
     document.getElementById("cardDefault").classList.toggle("active", sel.isDefault);
     document.getElementById("cardEmbedded").classList.toggle("active", sel.isEmbedded);
     document.getElementById("cardCustom").classList.toggle("active", isCustom);
-    document.getElementById("customRole").textContent = isCustom ? "Active custom choice" : "Click any dot below";
+    document.getElementById("customRole").textContent = isCustom ? "Active custom choice" : (state.lastCustom ? "Click to restore last custom" : "Click to customize");
 
     // 2. Controls
     document.getElementById("devHint").textContent = dv.note;
@@ -636,6 +641,31 @@
     state.dev = "mcu"; state.H = 22; state.activeD = 2; state.selectedId = "9,13";
     state.notice = switched ? "Switched device to Microcontroller for Embedded." : "";
     render();
+  });
+  document.getElementById("cardCustom").addEventListener("click", () => {
+    if (state.lastCustom && (state.selectedId === "14,20" || state.selectedId === "9,13")) {
+      state.H = state.lastCustom.H;
+      state.activeD = state.lastCustom.activeD;
+      state.selectedId = state.lastCustom.selectedId;
+      state.notice = "Restored your last custom choice — click any dot or adjust controls below.";
+    } else {
+      const shapes = paretoFrontier(state.H, state.dev, state.bigCache);
+      const sameD = shapes.filter(s => s.d === state.activeD).sort((a, b) => a.hTop - b.hTop);
+      const curIdx = sameD.findIndex(s => s.id === state.selectedId);
+      const next = sameD[curIdx + 1] || sameD[curIdx - 1] || shapes.find(s => !s.isDefault && !s.isEmbedded) || shapes[0];
+      state.selectedId = next.id;
+      state.activeD = next.d;
+      state.notice = "Custom mode — click any dot on the chart (or press Tab + Enter) to explore trade-offs.";
+    }
+    render();
+    const picker = document.querySelector(".picker");
+    if (picker) {
+      picker.classList.add("pulse");
+      picker.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+      setTimeout(() => picker.classList.remove("pulse"), 700);
+    }
+    const selDot = document.querySelector(`#chart .dot-hit[data-id="${state.selectedId}"]`);
+    selDot?.focus?.();
   });
   document.querySelectorAll("#devStrip .btn").forEach(b => b.addEventListener("click", () => {
     state.dev = b.dataset.dev; state.notice = ""; render();
