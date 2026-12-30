@@ -144,6 +144,7 @@
   details.tech summary:hover { color: var(--text); }
   .tech-body { margin-top: 10px; display: flex; flex-direction: column; gap: 9px; }
   .tech-kv { font-family: var(--mono); font-size: 11px; color: var(--text); line-height: 1.55; }
+  .tech-kv a { color: var(--sel); text-decoration: underline; text-underline-offset: 2px; }
   .tech-chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 11.5px; color: var(--text); }
   .plat-tbl { width: 100%; border-collapse: separate; border-spacing: 0 2px; font-size: 11px; }
   .plat-tbl th { text-align: right; color: var(--dim); font-size: 10px; text-transform: uppercase; padding: 2px 5px; }
@@ -603,7 +604,7 @@
     document.getElementById("techKv").innerHTML =
       `shape4: ${sel.shape4} · tree [${sel.layers.join(", ")}] · sig ${sel.sigBytes.toLocaleString("en-US")} B · VK 24 B · secret 36 B<br>` +
       `Verify: ${fmtVer(st.verS)} (${sel.verCalls} compressions · ${(sel.ew64 / 1000).toFixed(1)}k w64 Epoch) · cache ${fmtCache(sel.cacheBytes)}<br>` +
-      `Security: ≥128 b at 1× signature budget · 115.6 b at 10× · 95.0 b at 100×`;
+      `Security: ≥128 b at 1× signature budget · 115.6 b (<a href="https://github.com/servil-software-factory/blincs-paper/issues/162#issuecomment-7982049158" target="_blank" rel="noopener noreferrer">~$2 quadrillion</a>) at 10× · 95.0 b (<a href="https://github.com/servil-software-factory/blincs-paper/issues/162#issuecomment-7982049158" target="_blank" rel="noopener noreferrer">~$20 billion</a>) at 100×`;
     document.getElementById("platBody").innerHTML = Object.entries(DEVS).map(([k, dObj]) => {
       const tk = sel.times[k];
       return `<tr class="${k === state.dev ? "cur" : ""}"><td>${dObj.name}</td><td>${fmtSec(tk.kg)}</td><td>${fmtSec(tk.sign)}</td><td>${fmtVer(tk.verS)}</td></tr>`;
