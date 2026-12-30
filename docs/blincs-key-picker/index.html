@@ -89,12 +89,9 @@
   .btn:hover { border-color: var(--hover-bd); color: var(--text); }
   .btn.on { background: var(--sel-bg); border-color: var(--sel); color: var(--sel); }
   .bud-btn {
-    display: flex; flex-direction: column; align-items: center; gap: 1px;
-    padding: 4px 7px; min-width: 54px; position: relative;
+    font-family: var(--mono); font-size: 11.5px; font-weight: 700;
+    padding: 5px 9px; position: relative;
   }
-  .bud-btn .bv { font-family: var(--mono); font-size: 11.5px; font-weight: 700; }
-  .bud-btn .br { font-size: 9.5px; color: var(--dim); font-weight: 500; }
-  .bud-btn.on .br { color: var(--sel); }
   .bud-btn.mark::after {
     content: attr(data-mark); position: absolute; top: -7px; right: 3px;
     font-size: 8.5px; font-weight: 700; padding: 0 3px; border-radius: 3px;
@@ -266,16 +263,16 @@
     mcu:      { name: "Microcontroller",  defRam: 4096,   kgCps: 132.1e3,signCps: 132.1e3,signFloor: 0,      verUs402: 3190.0, note: "100 MHz ARM Cortex-M33 · 4 KB RAM (locked)" },
   };
   const BUDGETS = [
-    { H: 16, lbl: "4.4k",  rate: "1/day",    mark: "" },
-    { H: 20, lbl: "70k",   rate: "19/day",   mark: "" },
-    { H: 22, lbl: "278k",  rate: "76/day",   mark: "Emb" },
-    { H: 24, lbl: "1.1M",  rate: "300/day",  mark: "" },
-    { H: 28, lbl: "18M",   rate: "5k/day",   mark: "" },
-    { H: 31, lbl: "140M",  rate: "39k/day",  mark: "" },
-    { H: 34, lbl: "1.1B",  rate: "310k/day", mark: "Def" },
-    { H: 38, lbl: "18B",   rate: "5M/day",   mark: "" },
-    { H: 42, lbl: "290B",  rate: "80M/day",  mark: "" },
-    { H: 46, lbl: "4.7T",  rate: "1.3B/day", mark: "" },
+    { H: 16, lbl: "4.4k", mark: "" },
+    { H: 20, lbl: "70k",  mark: "" },
+    { H: 22, lbl: "278k", mark: "Emb" },
+    { H: 24, lbl: "1.1M", mark: "" },
+    { H: 28, lbl: "18M",  mark: "" },
+    { H: 31, lbl: "140M", mark: "" },
+    { H: 34, lbl: "1.1B", mark: "Def" },
+    { H: 38, lbl: "18B",  mark: "" },
+    { H: 42, lbl: "290B", mark: "" },
+    { H: 46, lbl: "4.7T", mark: "" },
   ];
   // Neutral sequential single-hue ramp (light to dark slate); active tier gets var(--sel)
   const TIER_MUTED = { 1: "var(--t1)", 2: "var(--t2)", 3: "var(--t3)", 4: "var(--t4)" };
@@ -399,12 +396,12 @@
   function renderPresetGrid(elId, shape, dev) {
     const t = shape.times[dev];
     const bMeta = BUDGETS.find(b => b.H === shape.H);
-    const budStr = bMeta ? `${bMeta.lbl} (${bMeta.rate})` : fmtQ(shape.cap);
+    const budStr = bMeta ? bMeta.lbl : fmtQ(shape.cap);
     document.getElementById(elId).innerHTML = `
       <div class="pm"><span class="pm-l">Key generation</span><span class="pm-v">${fmtSec(t.kg)}</span></div>
       <div class="pm"><span class="pm-l">Signing</span><span class="pm-v">${fmtSec(t.sign)}</span></div>
       <div class="pm"><span class="pm-l">Signature size</span><span class="pm-v">${fmtKB(shape.sigBytes)}</span></div>
-      <div class="pm"><span class="pm-l">Budget (10 yr)</span><span class="pm-v">${budStr}</span></div>
+      <div class="pm"><span class="pm-l">Signature budget</span><span class="pm-v">${budStr}</span></div>
     `;
   }
 
@@ -446,7 +443,7 @@
     budStrip.innerHTML = BUDGETS.map(b => {
       const on = b.H === state.H ? " on" : "";
       const mk = b.mark ? ` mark" data-mark="${b.mark}` : "";
-      return `<button class="btn bud-btn${on}${mk}" data-h="${b.H}" type="button"><span class="bv">${b.lbl}</span><span class="br">${b.rate}</span></button>`;
+      return `<button class="btn bud-btn${on}${mk}" data-h="${b.H}" type="button">${b.lbl}</button>`;
     }).join("");
     budStrip.querySelectorAll("button[data-h]").forEach(b => b.addEventListener("click", () => {
       const nextH = Number(b.dataset.h);
@@ -580,8 +577,9 @@
     const kgSlow = st.kg > 30, signSlow = st.sign > 5;
     const sizeDelta = sel.sigBytes - defRef.sigBytes;
     const sizeSub = Math.abs(sizeDelta) < 50 ? "same as Default" : `${sizeDelta > 0 ? "+" : ""}${(sizeDelta / 1000).toFixed(1)} KB vs Default`;
-    const bm = BUDGETS.find(b => b.H === sel.H);
-    const budSub = bm ? `~${bm.rate} for 10 yr` : "";
+    const budRatio = sel.cap / defRef.cap;
+    const budSub = sel.H === defRef.H ? (sel.isDefault ? "default baseline" : "same as Default")
+      : budRatio > 1 ? `${fmtQ(budRatio)}× Default` : `${fmtQ(1 / budRatio)}× smaller than Default`;
     document.getElementById("sumTitle").textContent = sel.isDefault ? "Default" : sel.isEmbedded ? "Embedded" : "Custom";
     document.getElementById("sumDev").textContent = dv.name;
     document.getElementById("kpiGrid").innerHTML = `
