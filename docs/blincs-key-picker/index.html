@@ -70,6 +70,8 @@
   .pm { display: flex; flex-direction: column; }
   .pm-l { font-size: 10px; color: var(--dim); }
   .pm-v { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--text); }
+  .pcard-basis { font-size: 10.5px; color: var(--dim); border-top: 1px solid var(--border); padding-top: 5px; margin-top: 1px; }
+  .preset-legend { margin: -6px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
 
   .main { display: grid; grid-template-columns: 1.42fr 1fr; gap: 12px; align-items: stretch; }
   @media (max-width: 900px) { .main { grid-template-columns: 1fr; } }
@@ -177,16 +179,20 @@
     <button id="cardDefault" class="pcard active" type="button">
       <div class="pcard-top"><span class="pcard-name">Default</span><span class="pcard-role">Desktop · Phone · Server</span></div>
       <div class="pcard-grid" id="gridDefault"></div>
+      <div class="pcard-basis" id="basisDefault"></div>
     </button>
     <button id="cardEmbedded" class="pcard" type="button">
       <div class="pcard-top"><span class="pcard-name">Embedded</span><span class="pcard-role">Microcontroller · Hardware wallet</span></div>
       <div class="pcard-grid" id="gridEmbedded"></div>
+      <div class="pcard-basis" id="basisEmbedded"></div>
     </button>
     <button id="cardCustom" class="pcard" type="button" aria-live="polite">
       <div class="pcard-top"><span class="pcard-name">Custom</span><span class="pcard-role" id="customRole">Explore trade-offs</span></div>
       <div class="pcard-grid" id="gridCustom"></div>
+      <div class="pcard-basis" id="basisCustom"></div>
     </button>
   </div>
+  <p class="preset-legend">Card times are single-threaded (1T) estimates on each profile's CPU (listed at the bottom of each card). Key generation scales down linearly with multiple CPU cores; the summary panel on the right always shows timings for the target device selected below.</p>
 
   <div class="main">
     <section class="box picker">
@@ -406,6 +412,12 @@
     `;
   }
 
+  function fmtBasis(dev, bigCache) {
+    if (dev === "mcu") return "Times on 100 MHz Cortex-M33 (1T · 4 KB RAM)";
+    const ramLbl = bigCache ? "16 MB cache" : "512 KB RAM";
+    return `Times on ${DEVS[dev].name} (1T · ${ramLbl})`;
+  }
+
   function render() {
     const shapes = paretoFrontier(state.H, state.dev, state.bigCache);
     const byId = new Map(shapes.map(s => [s.id, s]));
@@ -426,14 +438,18 @@
     const defCardRef = evalShape([10, 22], state.lastHostDev, state.bigCache);
     const embCardRef = evalShape([9, 13], "mcu", false);
     renderPresetGrid("gridDefault", defCardRef, state.lastHostDev);
+    document.getElementById("basisDefault").textContent = fmtBasis(state.lastHostDev, state.bigCache);
     renderPresetGrid("gridEmbedded", embCardRef, "mcu");
+    document.getElementById("basisEmbedded").textContent = fmtBasis("mcu", false);
     const isCustom = !sel.isDefault && !sel.isEmbedded;
     if (isCustom) state.lastCustom = { H: state.H, dev: state.dev, bigCache: state.bigCache, selectedId: sel.id, activeD: sel.d };
     if (isCustom) {
       renderPresetGrid("gridCustom", sel, state.dev);
+      document.getElementById("basisCustom").textContent = fmtBasis(state.dev, state.bigCache);
     } else if (state.lastCustom) {
       const lc = state.lastCustom;
       renderPresetGrid("gridCustom", evalShape(lc.selectedId.split(",").map(Number), lc.dev, lc.bigCache), lc.dev);
+      document.getElementById("basisCustom").textContent = fmtBasis(lc.dev, lc.bigCache);
     } else {
       document.getElementById("gridCustom").innerHTML = `
         <div class="pm"><span class="pm-l">Key generation</span><span class="pm-v">Adjustable</span></div>
@@ -441,6 +457,7 @@
         <div class="pm"><span class="pm-l">Signature size</span><span class="pm-v">3.6–7.2 KB</span></div>
         <div class="pm"><span class="pm-l">Signature budget</span><span class="pm-v">4.4k–4.7T</span></div>
       `;
+      document.getElementById("basisCustom").textContent = "Pick device, budget & speed below";
     }
     document.getElementById("cardDefault").classList.toggle("active", sel.isDefault);
     document.getElementById("cardEmbedded").classList.toggle("active", sel.isEmbedded);
