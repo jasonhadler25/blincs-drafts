@@ -244,7 +244,7 @@
         <div class="tech-body">
           <div class="tech-kv" id="techKv"></div>
           <label class="tech-chk" id="serverCacheWrap">
-            <input type="checkbox" id="chkBigCache"> Use 16 MB read-only server cache (faster signing for high-QPS servers)
+            <input type="checkbox" id="chkBigCache"> Use 16 MB read-only server cache at signing time (runtime speed option — does not change the key)
           </label>
           <table class="plat-tbl">
             <thead><tr><th>Device (1T)</th><th>KeyGen</th><th>Sign</th><th>Verify</th></tr></thead>
@@ -605,7 +605,7 @@
 
     // 4. Right panel: 4 big decision numbers + relative-to-Default subtitles + consistent calm facts
     const st = sel.times[state.dev], dt = defRef.times[state.dev];
-    const kgSlow = st.kg > 30, signSlow = st.sign > 5;
+    const signSlow = st.sign > 5;
     const sizeDelta = sel.sigBytes - defRef.sigBytes;
     const sizeSub = Math.abs(sizeDelta) < 50 ? "same as Default" : `${sizeDelta > 0 ? "+" : ""}${(sizeDelta / 1000).toFixed(1)} KB vs Default`;
     const budRatio = sel.cap / defRef.cap;
@@ -614,16 +614,15 @@
     document.getElementById("sumTitle").textContent = sel.isDefault ? "Default" : sel.isEmbedded ? "Embedded" : "Custom";
     document.getElementById("sumDev").textContent = dv.name;
     document.getElementById("kpiGrid").innerHTML = `
-      <div class="kpi${kgSlow ? " flag" : ""}"><span class="kpi-l">Key generation</span><span class="kpi-v">${fmtSec(st.kg)}</span><span class="kpi-s${kgSlow ? " warn" : ""}">${kgSlow ? "Slow on this device — generate once" : (sel.isDefault ? "default baseline" : fmtDiff(st.kg, dt.kg))}</span></div>
+      <div class="kpi"><span class="kpi-l">Key generation</span><span class="kpi-v">${fmtSec(st.kg)}</span><span class="kpi-s">${sel.isDefault ? "default baseline" : fmtDiff(st.kg, dt.kg)}</span></div>
       <div class="kpi${signSlow ? " flag" : ""}"><span class="kpi-l">Signing</span><span class="kpi-v">${fmtSec(st.sign)}</span><span class="kpi-s${signSlow ? " warn" : ""}">${signSlow ? "Slow per signature on this device" : (sel.isDefault ? "default baseline" : fmtDiff(st.sign, dt.sign))}</span></div>
       <div class="kpi"><span class="kpi-l">Signature size</span><span class="kpi-v">${fmtKB(sel.sigBytes)}</span><span class="kpi-s">${sel.isDefault ? "default baseline" : sizeSub}</span></div>
       <div class="kpi"><span class="kpi-l">Signature budget</span><span class="kpi-v">${fmtQ(sel.cap)}</span><span class="kpi-s">${budSub}</span></div>
     `;
 
-    const cacheFlag = (state.bigCache && state.dev !== "mcu") ? " --cache 16MB" : "";
-    const cmd = sel.isDefault ? `blincs keygen${cacheFlag}`
-      : sel.isEmbedded ? `blincs keygen --profile embedded${cacheFlag}`
-      : `blincs keygen --shape ${sel.layers.join(",")}${cacheFlag}`;
+    const cmd = sel.isDefault ? "blincs keygen"
+      : sel.isEmbedded ? "blincs keygen --profile embedded"
+      : `blincs keygen --shape ${sel.layers.join(",")}`;
     document.getElementById("cmdCode").textContent = cmd;
 
     // Technical details (demoted cleanly)
