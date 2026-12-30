@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BLINCS KeyGen · Storage, TopCache, and Volatile</title>
+<title>BLINCS KeyGen · Compact vs. Fast Sign</title>
 <style>
   :root {
     --bg: #090e18; --panel: #101726; --row: #0d1422; --border: #1e2b42;
     --text: #e6eef9; --muted: #7f92b0;
-    --green: #34d399; --purple: #c084fc; --blue: #38bdf8; --amber: #fbbf24; --rose: #fb7185;
+    --purple: #c084fc; --blue: #38bdf8; --green: #34d399; --amber: #fbbf24; --rose: #fb7185;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
   }
@@ -20,28 +20,25 @@
   .app {
     min-height: 100dvh; max-width: 1240px; margin: 0 auto;
     padding: 8px 10px max(8px, env(safe-area-inset-bottom));
-    display: grid; grid-template-rows: auto auto minmax(210px, 1fr) auto; gap: 8px;
+    display: grid; grid-template-rows: auto auto minmax(220px, 1fr) auto; gap: 8px;
   }
   @media (min-width: 920px) {
     .app {
       padding: 14px 18px;
-      grid-template-columns: 1.32fr 1fr;
+      grid-template-columns: 1.18fr 1.12fr;
       grid-template-rows: auto 1fr auto;
       gap: 12px;
     }
     .bar, .foot { grid-column: 1 / -1; }
   }
   .card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; min-width: 0;
   }
-  /* Controls */
   .bar {
-    padding: 8px 10px; display: flex; flex-direction: column; gap: 7px;
+    padding: 8px 12px; display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
   }
-  @media (min-width: 920px) {
-    .bar { flex-direction: row; align-items: center; justify-content: space-between; padding: 10px 14px; gap: 14px; flex-wrap: wrap; }
-  }
-  .crow { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .crow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .lbl {
     font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
     color: var(--muted); font-weight: 700; white-space: nowrap;
@@ -52,41 +49,35 @@
   }
   .seg button {
     font-family: var(--mono); font-size: 11.5px; font-weight: 700;
-    padding: 5px 9px; border: 0; border-radius: 5px; background: transparent;
-    color: var(--muted); cursor: pointer;
+    padding: 5px 10px; border: 0; border-radius: 5px; background: transparent;
+    color: var(--muted); cursor: pointer; white-space: nowrap;
   }
-  .seg button.on-t { background: rgba(52,211,153,0.20); color: #d1fae5; box-shadow: 0 0 0 1px var(--green) inset; }
   .seg button.on-c { background: rgba(192,132,252,0.22); color: #f3e8ff; box-shadow: 0 0 0 1px var(--purple) inset; }
   .seg button.on-f { background: rgba(56,189,248,0.20); color: #e0f2fe; box-shadow: 0 0 0 1px var(--blue) inset; }
-  .tc-bar { display: inline-flex; align-items: center; gap: 4px; }
+  .tc-bar { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .tc-btn {
     font-family: var(--mono); font-size: 10.5px; font-weight: 700;
-    padding: 3px 6px; border-radius: 5px; border: 1px solid var(--border);
-    background: #0a101c; color: var(--muted); cursor: pointer;
+    padding: 4px 7px; border-radius: 5px; border: 1px solid var(--border);
+    background: #0a101c; color: var(--muted); cursor: pointer; white-space: nowrap;
   }
   .tc-btn:hover { border-color: var(--purple); color: #f3e8ff; }
   .tc-btn.on { background: rgba(192,132,252,0.22); border-color: var(--purple); color: #f3e8ff; }
-  .bwrap { display: inline-flex; align-items: baseline; gap: 5px; font-variant-numeric: tabular-nums; margin-left: auto; }
-  .bval { font-family: var(--mono); font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap; }
+
+  .bwrap { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; margin-left: auto; }
+  .bval { font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: #fff; white-space: nowrap; }
   .bval sup { line-height: 0; font-size: 72%; }
   .bsub { font-family: var(--mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; }
 
-  /* Comparison grid: fits 360px phone cleanly, zero horizontal scroll */
-  .cmp {
-    padding: 6px 8px; display: flex; flex-direction: column; justify-content: center;
-  }
+  .cmp { padding: 7px 9px; display: flex; flex-direction: column; justify-content: center; }
   table { width: 100%; border-collapse: separate; border-spacing: 0 2px; table-layout: fixed; }
-  col.c-lbl { width: 25%; } col.c-val { width: 25%; }
-  th, td {
-    padding: 5px 5px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
+  col.c-lbl { width: 34%; } col.c-val { width: 33%; }
+  th, td { padding: 5px 6px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   th:first-child, td:first-child { text-align: left; }
   th {
     font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em;
     color: var(--muted); font-weight: 700; padding-bottom: 4px;
   }
-  th.col-t, th.col-c, th.col-f { cursor: pointer; border-radius: 6px; text-align: right; }
-  th.col-t.act { color: #d1fae5; background: rgba(52,211,153,0.16); box-shadow: inset 0 -2px 0 var(--green); }
+  th.col-c, th.col-f { cursor: pointer; border-radius: 6px; text-align: right; }
   th.col-c.act { color: #f3e8ff; background: rgba(192,132,252,0.18); box-shadow: inset 0 -2px 0 var(--purple); }
   th.col-f.act { color: #e0f2fe; background: rgba(56,189,248,0.16); box-shadow: inset 0 -2px 0 var(--blue); }
   td { font-family: var(--mono); font-size: 11.5px; background: var(--row); }
@@ -95,11 +86,9 @@
     border-radius: 5px 0 0 5px; font-weight: 500;
   }
   td:last-child { border-radius: 0 5px 5px 0; }
-  td.ct, td.cc, td.cf { cursor: pointer; }
-  td.ct.act { background: rgba(52,211,153,0.13); color: #fff; font-weight: 700; }
+  td.cc, td.cf { cursor: pointer; }
   td.cc.act { background: rgba(192,132,252,0.15); color: #fff; font-weight: 700; }
   td.cf.act { background: rgba(56,189,248,0.13); color: #fff; font-weight: 700; }
-  tr.dim td { opacity: 0.92; }
   tr.meta-r td { font-size: 10.5px; color: var(--muted); padding: 3px 6px; background: transparent; }
   tr.meta-r td.act { color: var(--text); font-weight: 600; background: transparent; }
   .s-ok { color: var(--green) !important; }
@@ -109,7 +98,6 @@
   .bf-tip:focus-visible { outline: 1.5px solid var(--blue); border-radius: 2px; }
   .vktag { font-family: var(--mono); font-size: 10px; color: var(--muted); font-weight: 600; }
 
-  /* Out-of-the-way, closed-by-default cost footnote & calculator */
   .foot { font-size: 10.5px; color: #7a8fae; padding: 0 2px; }
   .foot summary {
     cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 5px;
@@ -144,89 +132,58 @@
   .calc-out { font-family: var(--mono); font-size: 10.5px; color: #e6eef9; }
   .calc-note { font-size: 10px; color: #8da2c2; line-height: 1.4; margin: 0; }
 
-  /* Quantization chart */
-  .viz {
-    padding: 7px 9px; display: flex; flex-direction: column; min-height: 0;
-  }
+  .viz { padding: 7px 9px; display: flex; flex-direction: column; min-height: 0; }
   .vhead { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; flex: 0 0 auto; flex-wrap: wrap; }
   .pills { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
   .pill {
     font-family: var(--mono); font-size: 10px; padding: 2.5px 6px; border-radius: 5px;
     border: 1px solid var(--border); background: #0a101c; color: var(--muted); cursor: pointer;
-    display: inline-flex; align-items: center; gap: 4px;
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; min-height: 24px;
   }
   .pill i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; opacity: 0.45; }
   .pill.on { color: #fff; font-weight: 700; }
   .pill.on i { opacity: 1; }
-  .note { font-size: 11px; color: #aabbd4; margin: 4px 3px 2px; line-height: 1.35; }
-  .svgwrap { flex: 1 1 0; min-height: 134px; position: relative; }
+  .pill:focus-visible { outline: 2px solid white; outline-offset: 1px; }
+  .note { font-size: 10.5px; color: #aabbd4; margin: 5px 3px 2px; line-height: 1.35; }
+  .svgwrap { flex: 1 1 0; min-height: 150px; position: relative; }
   .svgwrap svg { position: absolute; inset: 0; }
   svg { width: 100%; height: 100%; display: block; }
-  .lbl-wrap { display: inline-flex; align-items: center; gap: 6px; }
   .ibtn {
     height: 19px; padding: 0 6px; border-radius: 99px;
     border: 1px solid var(--border); background: #0a101c; color: var(--muted);
     font-family: var(--mono); font-size: 10.5px; font-weight: 700; line-height: 1;
-    display: inline-flex; align-items: center; gap: 3px; cursor: pointer;
-    transition: background 0.12s, border-color 0.12s, color 0.12s;
+    display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap;
   }
   .ibtn:hover { border-color: var(--text); color: #fff; }
-  .ibtn.on { background: rgba(52,211,153,0.24); border-color: var(--green); color: #d1fae5; box-shadow: 0 0 0 1px rgba(52,211,153,0.35); }
   .ibtn.on-b { background: rgba(56,189,248,0.24); border-color: var(--blue); color: #e0f2fe; box-shadow: 0 0 0 1px rgba(56,189,248,0.35); }
   .info-box {
     margin-top: 5px; padding: 6px 8px; border-radius: 7px;
-    background: #0a1120; border: 1px solid var(--border);
+    background: #0a1120; border: 1px solid var(--border); border-left: 2.5px solid var(--blue);
     font-size: 10.5px; line-height: 1.38; color: #b8c7de;
   }
-  .info-box.p-box { border-left: 2.5px solid var(--green); }
-  .info-box.b-box { border-left: 2.5px solid var(--blue); }
-  .info-box.both-box { border-left: 2.5px solid var(--amber); padding: 4px 8px; }
   .info-box.hidden { display: none; }
   .info-box p { margin: 0 0 4px; }
   .info-box b { color: #e6eef9; font-weight: 600; }
   .info-box table { border-spacing: 0 1px; }
-  .info-box td { padding: 3px 5px; font-size: 11.5px; }
-  .sf-wrap { margin: 5px 0 4px; padding: 5px 6px 4px; border-radius: 6px; background: #070d18; border: 1px solid #162238; }
-  .sf-hdr { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 10px; font-family: var(--mono); margin-bottom: 3px; color: #94a3b8; flex-wrap: wrap; }
-  .sf-hdr b { font-weight: 700; }
-  .sf-hdr .s-ok b { color: var(--green); }
-  .sf-hdr .s-mid b { color: var(--amber); }
-  .sf-hdr .s-low b { color: var(--red); }
-  .sf-svg { width: 100%; height: 56px; display: block; cursor: ew-resize; touch-action: none; user-select: none; }
+  .info-box td { padding: 3px 5px; font-size: 11px; }
+  .info-box td:first-child { white-space: normal; }
   .tip-pop {
     position: fixed; z-index: 99; pointer-events: none; display: none;
-    width: max-content; max-width: min(290px, calc(100vw - 16px));
+    width: max-content; max-width: min(310px, calc(100vw - 16px));
     background: #0b1426; border: 1px solid #3c5884; border-radius: 7px;
     color: #e4eefb; font-size: 11px; line-height: 1.42; padding: 7px 10px;
     box-shadow: 0 10px 28px rgba(0,0,0,0.68); white-space: pre-line;
   }
   .tip-pop.show { display: block; }
-  .info-box td:first-child { white-space: normal; }
   .row-tip { border-bottom: 1px dotted #475569; cursor: help; }
   .row-tip:hover, .row-tip:focus { color: #e6eef9; border-bottom-color: #94a3b8; outline: none; }
-  .info-box td.pending { font: 11px var(--sans); color: var(--muted); }
-  .info-box .note { font-size: 10.5px; margin: 3px 5px; }
-  .seg button, .ibtn, .pill { white-space: nowrap; }
-  .card { min-width: 0; }
-  .pill { min-height: 24px; }
-  .pill:focus-visible { outline: 2px solid white; outline-offset: 1px; }
   #chart { cursor: crosshair; touch-action: none; user-select: none; }
   #chart:focus-visible { outline: 1.5px solid var(--blue); border-radius: 6px; }
-  @media (max-width: 440px) {
-    .seg button { padding: 4px 6px; font-size: 10.5px; }
-    .tc-btn { padding: 2px 5px; font-size: 10px; }
-    .crow, .lbl-wrap { gap: 4px; }
-    .ibtn { padding: 0 4px; }
-    th, td { padding: 4px 2px; }
-    td { font-size: 10px; }
-    th { letter-spacing: 0.01em; font-size: 9px; }
-  }
-  @media (max-width: 379px) {
-    .app { padding-inline: 5px; gap: 5px; }
-    .bar, .cmp, .viz { padding: 5px; }
-    .lbl, th { font-size: 9px; }
-    .seg button { padding-inline: 6px; }
-    td, td:first-child { font-size: 10.5px; }
+  @media (max-width: 480px) {
+    .seg button { padding: 4px 7px; font-size: 10.5px; }
+    .tc-btn { padding: 3px 5px; font-size: 10px; }
+    th, td { padding: 4px 3px; font-size: 10.5px; }
+    th { font-size: 9.5px; }
   }
 </style>
 </head>
@@ -234,73 +191,61 @@
 <div class="app">
   <div class="card bar">
     <div class="crow">
-      <span class="lbl-wrap">
-        <span class="lbl">mode</span>
-        <button id="btnInfoP" class="ibtn" type="button" aria-pressed="false" title="Toggle persistent-storage fault info">ⓘ</button>
-      </span>
+      <span class="lbl">profile</span>
       <div class="seg">
-        <button id="btnTrue" type="button" title="Legacy mutable Storage (bottom subtree + SlotFilter + grinding)">Storage</button>
-        <button id="btnTop" class="on-c" type="button" title="Static read-only tall-top-tree cache (0 grinding, 0 mutable state)">TopCache</button>
-        <button id="btnFalse" type="button" title="Stateless Volatile (0 disk, fast KeyGen)">Volatile</button>
+        <button id="btnCompact" class="on-c" type="button" title="Minimizes signature size &amp; Verify/Epoch cost within the KeyGen cap (allows deeper lower layers, e.g. [14,20], [16,18])">Compact</button>
+        <button id="btnFast" type="button" title="Minimizes single-core Sign latency &amp; MCU RAM within the KeyGen cap (keeps lower layers shallow, e.g. [7,7,20], [8,8,18], [9,9,16])">Fast Sign</button>
       </div>
-      <div class="tc-bar" role="group" aria-label="TopCache RO cap">
-        <span class="lbl" title="Max read-only TopCache size (sets max top tree height h_top)">cap</span>
-        <button class="tc-btn" data-htop="23" type="button" title="≤ 2 MiB RO cap (h_top ≤ 23, ~2 s M6 8T KeyGen)">2M</button>
-        <button class="tc-btn" data-htop="24" type="button" title="≤ 4 MiB RO cap (h_top ≤ 24, ~4 s M6 8T KeyGen)">4M</button>
-        <button class="tc-btn" data-htop="25" type="button" title="≤ 8 MiB RO cap (h_top ≤ 25, ~8 s M6 8T KeyGen)">8M</button>
-        <button class="tc-btn on" data-htop="26" type="button" title="≤ 16 MiB RO cap (h_top ≤ 26, ~16 s M6 8T KeyGen)">16M</button>
-        <button class="tc-btn" data-htop="27" type="button" title="≤ 32 MiB RO cap (h_top ≤ 27, ~32 s M6 8T KeyGen)">32M</button>
+    </div>
+    <div class="crow">
+      <span class="lbl" title="Max one-time KeyGen budget on Apple M6 (8T SME2) — sets max top tree height h_top">keygen cap (M6 8T)</span>
+      <div class="tc-bar" role="group" aria-label="Max KeyGen budget">
+        <button class="tc-btn" data-htop="14" type="button" title="h_top ≤ 14 (~4 ms M6 8T, 31 ms 1T, 38 s M33; ≤ 512 KiB RAM)">4ms</button>
+        <button class="tc-btn" data-htop="16" type="button" title="h_top ≤ 16 (~16 ms M6 8T, 125 ms 1T, 2.6 m M33; ≤ 32 KiB RO cache)">16ms</button>
+        <button class="tc-btn" data-htop="18" type="button" title="h_top ≤ 18 (~62 ms M6 8T, 0.50 s 1T; ≤ 128 KiB RO cache — unlocks [16,18]!)">62ms</button>
+        <button class="tc-btn on" data-htop="20" type="button" title="h_top ≤ 20 (~250 ms M6 8T, 2.0 s 1T; ≤ 512 KiB RO cache — unlocks [14,20] &amp; [7,7,20]!)">250ms</button>
+        <button class="tc-btn" data-htop="22" type="button" title="h_top ≤ 22 (~1.0 s M6 8T, 8.0 s 1T; ≤ 2 MiB RO cache — unlocks [12,22]!)">1s</button>
+        <button class="tc-btn" data-htop="24" type="button" title="h_top ≤ 24 (~4.0 s M6 8T, 32 s 1T; ≤ 8 MiB RO cache — unlocks [10,24]!)">4s</button>
+        <button class="tc-btn" data-htop="26" type="button" title="h_top ≤ 26 (~16 s M6 8T, 128 s 1T; ≤ 16 MiB RO cache — unlocks [8,26]!)">16s</button>
       </div>
     </div>
   </div>
 
   <div class="card cmp">
     <table>
-      <colgroup><col class="c-lbl"><col class="c-val"><col class="c-val"><col class="c-val"></colgroup>
+      <colgroup><col class="c-lbl"><col class="c-val"><col class="c-val"></colgroup>
       <thead>
         <tr>
           <th><span class="vktag" id="vkTag">VK 24 B · U=1</span></th>
-          <th class="col-t" id="hdT" title="Legacy mutable Storage (bottom subtree + SlotFilter + R-grinding)">● Storage</th>
-          <th class="col-c act" id="hdC" title="Static read-only tall-top-tree cache (0 grinding, rollback-immune)">● TopCache</th>
-          <th class="col-f" id="hdF" title="Stateless Volatile (0 disk, fast KeyGen)">● Volatile</th>
+          <th class="col-c act" id="hdC" title="Minimizes signature size &amp; Verify/Epoch cost within the KeyGen cap">● Compact</th>
+          <th class="col-f" id="hdF" title="Minimizes single-core Sign latency &amp; MCU RAM within the KeyGen cap">● Fast Sign</th>
         </tr>
       </thead>
       <tbody id="tbody"></tbody>
     </table>
-    <p class="note">Draft · M6 measured on blake3-servil-core (SME2/NEON); Epoch &amp; M33 estimated. Default U = 1 (single user).</p>
+    <p class="note">Stateless Option 3 + Design X (`68 B` header, full 32 B `R` in `K_MSG`, `w=5`, 0 mutable state). M6 1T measured on blake3-servil-core (SME2/NEON); M6 8T, Epoch &amp; M33 estimated.</p>
     <p class="note s-mid" hidden id="capNotice"></p>
-    <div id="infoP" class="info-box p-box hidden">
-      <p id="infoTextP"></p>
-      <div class="sf-wrap" id="sfWrap">
-        <div class="sf-hdr"><span id="sfReadout"></span><span id="sfHint" style="color:#64748b">scrub curve (Storage)</span></div>
-        <svg id="sfSvg" class="sf-svg" role="img" aria-label="Brute-force bits vs. number of storage faults"></svg>
-      </div>
-      <table><colgroup><col class="c-lbl"><col class="c-val"><col class="c-val"><col class="c-val"></colgroup><tbody id="bodyP"></tbody></table>
-    </div>
-    <div id="infoB" class="info-box b-box hidden">
+    <div id="infoB" class="info-box hidden">
       <p id="infoTextB"></p>
-      <table><colgroup><col class="c-lbl"><col class="c-val"><col class="c-val"><col class="c-val"></colgroup><tbody id="bodyB"></tbody></table>
-    </div>
-    <div id="infoBoth" class="info-box both-box hidden">
-      <table><colgroup><col class="c-lbl"><col class="c-val"><col class="c-val"><col class="c-val"></colgroup><tbody id="bodyBoth"></tbody></table>
+      <table><colgroup><col class="c-lbl"><col class="c-val"><col class="c-val"></colgroup><tbody id="bodyB"></tbody></table>
     </div>
   </div>
 
   <div class="card viz">
     <div class="vhead">
       <div class="pills" id="mPills">
-        <button class="pill on" data-m="sig" type="button" aria-pressed="true" data-tip="Bytes per signature: 68 B header, optional 4 B high index (legacy Storage only), 2,288 B binary FORS, WOTS and tree paths. Excludes the 24 B verifying key."><i style="background:#38bdf8"></i>sigsize</button>
-        <button class="pill on" data-m="ew64" type="button" aria-pressed="true" data-tip="Estimated cost to verify a signature in Shielded Labs’ Epoch proving system, in 64-bit gate words (w64). Lower is cheaper."><i style="background:#a78bfa"></i>Epoch</button>
-        <button class="pill on" data-m="vc" type="button" aria-pressed="true" data-tip="Exact BLAKE3 compression function calls to verify a short (0–64 B) signature: FORS leaves/auth, Fold11, WOTS chains/QuadFold64, hypertree auth, message &amp; VK commit."><i style="background:#2dd4bf"></i>ver calls</button>
-        <button class="pill" data-m="sc" type="button" aria-pressed="false" data-tip="Estimated BLAKE3 compression function calls per signature when signing (FORS + WOTS + uncached rebuild in TopCache/Volatile or subtree grinding in Storage; excludes KeyGen)."><i style="background:#a3e635"></i>sign calls</button>
-        <button class="pill" data-m="m6s" type="button" aria-pressed="false" data-tip="Estimated average signing time on one Apple M6 core. Storage uses a warm subtree cache + R-grinding; TopCache uses a static RO top frontier; Volatile rebuilds lower trees."><i style="background:#fbbf24"></i>M6 sign</button>
-        <button class="pill" data-m="kg" type="button" aria-pressed="false" data-tip="One-time KeyGen time on Apple M6 (8 threads, SME2) to build the top tree. TopCache writes the public frontier once and mounts read-only forever."><i style="background:#c084fc"></i>keygen</button>
-        <button class="pill" data-m="m6v" type="button" aria-pressed="false" data-tip="Single-core signature verification time on Apple M6."><i style="background:#34d399"></i>M6 ver</button>
-        <button class="pill" data-m="m33s" type="button" aria-pressed="false" data-tip="Signing time on an embedded ARM Cortex-M33 microcontroller at 100 MHz (assumes cache fits in flash if TopCache/Storage)."><i style="background:#fb923c"></i>M33 sign</button>
-        <button class="pill" data-m="m33v" type="button" aria-pressed="false" data-tip="Signature verification time on an embedded ARM Cortex-M33 microcontroller at 100 MHz."><i style="background:#f472b6"></i>M33 ver</button>
-        <button class="pill" data-m="cap" type="button" aria-pressed="false" data-tip="Modeled capacity of the selected tree, not the requested signature count. Storage stops at 75% fill; TopCache &amp; Volatile use the stateless collision cap."><i style="background:#e2e8f0"></i>budget</button>
+        <button class="pill on" data-m="sig" type="button" aria-pressed="true" data-tip="Bytes per signature: 68 B header, 2,288 B binary FORS, d×1,024 B WOTS, and H×16 B tree auth. Excludes 24 B VK."><i style="background:#38bdf8"></i>sigsize</button>
+        <button class="pill on" data-m="ew64" type="button" aria-pressed="true" data-tip="Estimated cost to verify a signature in Shielded Labs’ Epoch (binius64), in 64-bit gate words (w64). Lower is cheaper."><i style="background:#a78bfa"></i>Epoch</button>
+        <button class="pill on" data-m="vc" type="button" aria-pressed="true" data-tip="Exact BLAKE3 compression calls to verify a short (≤64 B) message."><i style="background:#2dd4bf"></i>ver calls</button>
+        <button class="pill on" data-m="m6s8" type="button" aria-pressed="true" data-tip="Estimated heavily-multithreaded Apple M6 (8 P-cores, SME2/NEON) single-signature latency: FORS (11 trees) + all WOTS leaves run in parallel (~7.6× speedup + 60 µs pool sync)."><i style="background:#34d399"></i>M6 8T sign</button>
+        <button class="pill" data-m="m6s1" type="button" aria-pressed="false" data-tip="Estimated single-threaded Apple M6 (1 core, SME2/NEON) signing latency."><i style="background:#fbbf24"></i>M6 1T sign</button>
+        <button class="pill" data-m="kg" type="button" aria-pressed="false" data-tip="One-time KeyGen time on Apple M6 (8 threads, SME2) to build the top tree."><i style="background:#c084fc"></i>keygen 8T</button>
+        <button class="pill" data-m="m6v" type="button" aria-pressed="false" data-tip="Single-core Apple M6 verification latency (8T amortizes batch verification to ~8× higher throughput)."><i style="background:#a3e635"></i>M6 1T ver</button>
+        <button class="pill" data-m="m33s" type="button" aria-pressed="false" data-tip="Single-threaded 100 MHz ARM Cortex-M33 signing time (capped at ≤64 KiB flash cache)."><i style="background:#fb923c"></i>M33 sign</button>
+        <button class="pill" data-m="m33v" type="button" aria-pressed="false" data-tip="Single-threaded 100 MHz ARM Cortex-M33 verification time."><i style="background:#f472b6"></i>M33 ver</button>
+        <button class="pill" data-m="cap" type="button" aria-pressed="false" data-tip="Stateless collision-safe capacity of the selected tree height H (≥128 b at U=1)."><i style="background:#e2e8f0"></i>budget</button>
       </div>
-      <span class="bwrap" title="Click or drag on the chart below (or press ←/→) to change signature budget">
+      <span class="bwrap" title="Click or drag on the graph below (or press ←/→) to change signature budget">
         <span class="lbl">sigbudget</span>
         <span class="bval" id="bVal">2³⁰</span><span class="bsub" id="bSub">1.07B</span>
         <button id="btnInfoB" class="ibtn" type="button" aria-pressed="false" title="Toggle 10× budget-overrun info">ⓘ</button>
@@ -314,7 +259,7 @@
   <details class="foot" id="costFoot">
     <summary>Cost estimate notes &amp; calculator</summary>
     <div class="foot-body">
-      <p class="calc-note">Brute-force dollar tooltips are rough order-of-magnitude hash-work comparators, not measured BLINCS attack costs. The default rate (2.44×10¹⁸ ops/$1) is anchored to live Bitcoin network economics (~900 EH/s, ~$45M/day total miner revenue, ~$0.05/TH/day → ~1.73×10¹⁸ SHA-256d / ~3.46×10¹⁸ single SHA-256 compressions per dollar, geometric midpoint 2.44×10¹⁸ ops/$; annual global GDP ≈ $110T). Custom 7-round BLAKE3f ASICs add one-time tape-out NRE (~$20–50M) and differ from SHA-256d by hardware and memory factors. FORS occupancy bounds use exact Binomial (U = 1) / Multinomial-NA Chernoff bounds.</p>
+      <p class="calc-note">Brute-force dollar tooltips are rough order-of-magnitude hash-work comparators, not measured BLINCS attack costs. Default rate (2.44×10¹⁸ ops/$1) is anchored to live Bitcoin network economics (~900 EH/s, ~$45M/day total miner revenue → geometric midpoint 2.44×10¹⁸ ops/$; annual global GDP ≈ $110T). FORS occupancy bounds use exact Binomial (U = 1) / Multinomial-NA Chernoff bounds.</p>
       <div class="calc-top">
         <span class="calc-title" id="calcSummary">2.44×10¹⁸ ops/$</span>
         <div class="calc-presets">
@@ -344,55 +289,37 @@
 <div id="tipPop" class="tip-pop" role="tooltip"></div>
 <script>
 (() => {
-  // Option 3: same binary FORS and Fold11 in both columns. Only the
-  // hypertree, cache policy and optional high-index field differ.
+  // Stateless Option 3 + Design X: 68 B fixed header, full 32 B R in 60 B K_MSG, binary FORS (11x2^12), WOTS-MT (w=5, L=64, S=89).
   const K = 11, A = 12, FOLD = 4, LEAVES = 2 ** A;
   const FORS_BYTES = 16 * K * (1 + A);
   const FORS_SIGN = K * (LEAVES / 2 + LEAVES + LEAVES - 1) + FOLD;
-  const ALPHA = 0.75, G_CAP = 13, MAX_HEIGHT = 46;
-  const volatileCapacity = H => 1.0614 * 2 ** (H - 4); // existing draft budget curve
+  const MAX_HEIGHT = 46;
+  const statelessCapacity = H => 1.0614 * 2 ** (H - 4);
+  const M6_1T_CPS = 162.6e6; // Measured blake3-servil-core SME2/NEON on Apple M6 (1 core)
+  const M6_8T_KG_CPS = M6_1T_CPS * 7.8; // 8 P-cores parallel top-tree KeyGen
+  const M6_8T_SIGN_CPS = M6_1T_CPS * 7.6; // 8 P-cores parallel FORS + all WOTS leaves
 
-  function buildVolatileLayers(H) {
-    if (H <= 14) return [H];
-    const hTop = Math.min(14, Math.max(8, H - 6)), rem = H - hTop;
-    const nL = Math.max(1, Math.min(3, Math.ceil(rem / 10)));
-    const b = Math.floor(rem / nL), ex = rem % nL, out = [];
-    for (let i = 0; i < nL; i++) out.push(b + (i >= nL - ex ? 1 : 0));
-    out.push(hTop);
-    return out;
-  }
-  function buildCachedLayers(H) {
-    if (H <= 14) return [H];
-    if (H <= 32) {
-      let h1 = Math.min(14, Math.max(4, Math.floor(H * 0.42))), h0 = H - h1;
-      if (h0 > 18) { h0 = 18; h1 = H - 18; }
-      return [h0, h1];
-    }
-    if (H <= 40) return [18, H - 32, 14]; // H=33..40 -> 3 layers (e.g. [18,8,14], 825B cap)
-    const rem = H - 18, h1 = Math.floor(rem / 3), h2 = Math.floor((rem - h1) / 2);
-    return [18, h1, h2, rem - h1 - h2];   // H=41..46 -> 4 layers (e.g. [18,9,9,10], 52.8T cap!)
-  }
-
-  function buildTopCache(H, hTopMax) {
-    const cMax = hTopMax - 7; // 19 for 26 (16 MiB), 18 for 25 (8 MiB), ..., 20 for 27 (32 MiB)
+  function buildShape(H, hTopMax, isCompact) {
+    const maxLower = isCompact ? 16 : 10;
+    const targetLower = isCompact ? 8 : 7;
+    let layers, hTop;
     if (H <= hTopMax) {
-      const p = H <= 14 ? 0 : Math.min(H, Math.max(6, H - cMax));
-      return { layers: [H], p };
+      layers = [H];
+      hTop = H;
+    } else {
+      let nL = 1;
+      while (nL < 3 && Math.ceil((H - hTopMax) / nL) > maxLower) nL++;
+      hTop = Math.min(hTopMax, Math.max(14, H - targetLower * nL));
+      const rem = H - hTop;
+      const b = Math.floor(rem / nL), ex = rem % nL;
+      layers = [];
+      for (let i = 0; i < nL; i++) layers.push(b + (i >= nL - ex ? 1 : 0));
+      layers.push(hTop);
     }
-    if (H <= hTopMax + 11) {
-      const unc = H - cMax;
-      let h0 = Math.ceil(unc / 2), h1 = H - h0;
-      if (h1 > hTopMax) { h1 = hTopMax; h0 = H - h1; }
-      const p = h1 <= 14 ? 0 : Math.min(h1, Math.max(6, h1 - cMax));
-      return { layers: [h0, h1], p };
-    }
-    const hTop = hTopMax, rem = H - hTop;
-    const h0 = Math.ceil(rem / 2), h1 = rem - h0;
-    const p = Math.max(6, hTop - cMax);
-    return { layers: [h0, h1, hTop], p };
+    const pCut = hTop <= 14 ? 0 : Math.max(6, hTop - 19); // full BFS cache <= 16 MiB
+    return { layers, pCut };
   }
 
-  // Half-octave rungs: step = 2*p -> 2^p (50% fill), step = 2*p + 1 -> 1.5*2^p = 3*2^(p-1) (75% watermark!)
   function stepToQs(step) {
     const p = Math.floor(step / 2);
     return (step & 1) ? 1.5 * Math.pow(2, p) : Math.pow(2, p);
@@ -402,92 +329,77 @@
     return (step & 1) ? `1.5×2<sup>${p}</sup>` : `2<sup>${p}</sup>`;
   }
 
-  const fmtBytes = (b) => b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(b >= 10 * 1024 ** 3 ? 0 : 1)} GiB`
-    : b >= 1024 ** 2 ? `${(b / 1024 ** 2).toFixed(b >= 10 * 1024 ** 2 ? 0 : b >= 1024 ** 2 * 2 ? 0 : 1)} MiB`
+  const fmtBytes = (b) => b >= 1024 ** 2
+    ? `${(b / 1024 ** 2).toFixed(b >= 2 * 1024 ** 2 ? 0 : 1)} MiB`
     : `${Math.max(1, Math.round(b / 1024))} KiB`;
   const fmtDur = (s) => s < 0.001 ? `${Math.round(s * 1e6)}µs`
     : s < 0.1 ? `${Math.round(s * 1000)}ms`
+    : s < 1 ? `${Math.round(s * 1000)}ms`
     : s < 10 ? `${s.toFixed(1)}s`
     : s < 60 ? `${Math.round(s)}s`
     : s < 3600 ? `${(s / 60).toFixed(1)}m`
     : `${(s / 3600).toFixed(1)}h`;
+  const fmtQ = (n) => n >= 1e12 ? (n / 1e12).toFixed(2) + "T" : n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(Math.round(n));
+  const fmtMs = (ms) => ms < 1 ? `${Math.round(ms * 1000)}µs` : ms < 10 ? `${ms.toFixed(2)}ms` : ms < 1000 ? `${ms.toFixed(1)}ms` : `${(ms / 1000).toFixed(2)}s`;
+  const fmtS = (s) => s < 1 ? `${Math.round(s * 1000)}ms` : s < 10 ? `${s.toFixed(2)}s` : s < 60 ? `${s.toFixed(1)}s` : `${(s / 60).toFixed(1)}m`;
+  const SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻" };
+  const toSup = (n) => String(n).replace(/./g, c => SUP[c] || c);
+  const escAttr = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-  function evaluate(step, mode, hTopMax = 26) {
-    const persist = mode === "storage", isTop = mode === "top";
+  function evaluate(step, mode, hTopMax) {
+    const isCompact = mode === "compact";
     const qs = stepToQs(step);
-    const capacity = persist ? h => ALPHA * 2 ** h : volatileCapacity;
     let H = 8;
-    while (H < MAX_HEIGHT && capacity(H) < qs) H++;
-    let layers, pCut = 0;
-    if (persist) {
-      layers = buildCachedLayers(H);
-    } else if (isTop) {
-      const tc = buildTopCache(H, hTopMax);
-      layers = tc.layers; pCut = tc.p;
-    } else {
-      layers = buildVolatileLayers(H);
-    }
+    while (H < MAX_HEIGHT && statelessCapacity(H) < qs) H++;
+    const { layers, pCut } = buildShape(H, hTopMax, isCompact);
     const d = layers.length, hTop = layers[d - 1];
-    // Provisional large-key encoding: charge 4 B only for an explicit high index (legacy Storage only).
-    const hasEhi = persist && H - layers[0] > G_CAP;
-    const sigBytes = (hasEhi ? 72 : 68) + FORS_BYTES + 16 * (64 * d + H);
+    const sigBytes = 68 + FORS_BYTES + 16 * (64 * d + H);
     const n16 = K + 89 * d, n32 = K * A + H;
-    // The Epoch model bills Fold11, the WOTS folds and four framing calls at the full rate.
     const fullRate = FOLD + 21 * d + 4;
     const verCalls = n16 + n32 + fullRate;
     const ew64 = n16 * 126 + n32 * 145 + fullRate * 168 + 2 * K * A + 2 * H + 768 * d;
     const r1cs = verCalls * 10298 - n16 * 2604 - n32 * 1736 - 868;
     const base = FORS_SIGN + 220 * d;
-    const fill = qs / 2 ** H;
-    const grind = persist ? 2 ** Math.min(G_CAP, H - layers[0]) * (-Math.log1p(-fill) / fill) : 0;
-    const rebuild = persist ? 0
-      : layers.slice(0, -1).reduce((s, h) => s + 310 * 2 ** h, 0) + (isTop && pCut > 0 ? 310 * 2 ** pCut : 0);
-    const signCalls = Math.round(base + grind + rebuild);
-    // Calibrated to real Apple M6 clocks measurements on blake3-servil-core 0.20.0 (SME2 Sign + OnCore NEON Verify); M33 estimated.
-    const m6SignMs = persist ? base * 7.6e-6 + grind * 37.5e-6 : (base + rebuild) * (4.76 / 748145);
-    const m6VerUs = verCalls * (6.7 / 402);
-    const m33SignS = (base + grind + rebuild) * 757.1 / 1e8;
+    const lowerLeaves = layers.slice(0, -1).reduce((s, h) => s + 2 ** h, 0);
+    const topRebuild = pCut > 0 ? 2 ** pCut : 0;
+    const signCalls = Math.round(base + 310 * (lowerLeaves + topRebuild));
+    const m6Sign1tMs = (signCalls / M6_1T_CPS) * 1000;
+    // Heavily multithreaded M6 (8 P-cores, SME2/NEON): FORS + all WOTS leaves in parallel + 60 us pool sync & VerifyCore.
+    const m6Sign8tMs = Math.min(m6Sign1tMs, 0.06 + (signCalls / M6_8T_SIGN_CPS) * 1000);
+    const m6Ver1tUs = verCalls * (6.7 / 402);
+    const m6Ver8tUs = m6Ver1tUs / 7.8; // amortized per-sig batch verify across 8 cores
+    // Cortex-M33 (100 MHz, 1T): cap flash cache at <= 64 KiB (hTop - pM33 <= 11) for realistic MCU memory.
+    const pM33 = hTop <= 11 ? 0 : Math.max(pCut, hTop - 11);
+    const m33CacheB = (2 ** (hTop - pM33 + 1) - 1) * 16;
+    const m33SignCalls = Math.round(base + 310 * (lowerLeaves + (pM33 > 0 ? 2 ** pM33 : 0)));
+    const m33SignS = m33SignCalls * 757.1 / 1e8;
     const m33VerMs = (verCalls * 757.1 + 15328) / 1e5;
-    // One-time KeyGen (building top tree of height hTop; M6 8T SME2 ~1.30B comp/s, AVX2 4c ~240M, RPi4 ~50M, M33 ~132k)
+    // One-time KeyGen (2^hTop WOTS leaves): M6 8T, M6 1T, AVX2 4c, RPi4, M33
     const kgComp = 310 * (2 ** hTop);
-    const kgM6_8t = kgComp / (162.6e6 * 8);
-    const kgM6_1t = kgComp / 162.6e6;
+    const kgM6_8t = 0.00015 + kgComp / M6_8T_KG_CPS;
+    const kgM6_1t = kgComp / M6_1T_CPS;
     const kgLaptop = kgComp / 240e6;
     const kgRpi4 = kgComp / 50e6;
-    const kgM33 = kgComp / 132e3;
-    let cacheShort, cacheTip;
-    if (persist) {
-      const ramB = 2 ** layers[0] * 32, sfB = 2 ** H / 8;
-      cacheShort = `${fmtBytes(sfB)} RW`;
-      cacheTip = `${fmtBytes(ramB)} RAM active bottom subtree + ${fmtBytes(sfB)} mutable SlotFilter bitmap & WAL (single-replica, needs flock).`;
-    } else if (isTop) {
-      const capB = (2 ** (hTop - pCut + 1) - 1) * 16, rowB = (2 ** (hTop - pCut)) * 16;
-      cacheShort = `${fmtBytes(capB)} RO`;
-      cacheTip = `${fmtBytes(capB)} read-only public Merkle cap (h=${pCut}..${hTop}; or ${fmtBytes(rowB)} frontier row on disk + fast boot hash). Zero secrets, rollback-immune, multi-replica safe.`;
-    } else {
-      const ramB = (2 ** (hTop + 1) - 1) * 16;
-      cacheShort = `${fmtBytes(ramB)} RAM`;
-      cacheTip = `${fmtBytes(ramB)} ephemeral RAM top tree (0 disk, 0 persistent state).`;
-    }
+    const kgM33 = kgComp / 132.1e3;
+    const capB = (2 ** (hTop - pCut + 1) - 1) * 16;
+    const rowB = (2 ** (hTop - pCut)) * 16;
+    const cacheShort = pCut === 0 ? `${fmtBytes(capB)} RAM` : `${fmtBytes(capB)} RO`;
+    const cacheTip = pCut === 0
+      ? `${fmtBytes(capB)} ephemeral RAM full top tree (h=0..${hTop}; 0 disk needed, rebuilds in ${fmtDur(kgM6_8t)} 8T).`
+      : `${fmtBytes(capB)} read-only public Merkle cap (h=${pCut}..${hTop}; or ${fmtBytes(rowB)} level-p frontier on disk). Zero secrets, rollback-immune, multi-replica safe; runtime cut p is decoupled from VK.`;
     return {
-      step, qs, cap: Math.floor(capacity(H)), mode, persist, isTop, H, layers, pCut, hasEhi,
-      sigBytes, verCalls, signCalls, ew64, r1cs, m6SignMs, m6VerUs, m33SignS, m33VerMs,
+      step, qs, cap: Math.floor(statelessCapacity(H)), mode, isCompact, H, layers, pCut,
+      sigBytes, verCalls, signCalls, ew64, r1cs,
+      m6Sign1tMs, m6Sign8tMs, m6Ver1tUs, m6Ver8tUs,
+      m33SignS, m33VerMs, pM33, m33CacheB,
       kgM6_8t, kgM6_1t, kgLaptop, kgRpi4, kgM33, cacheShort, cacheTip
     };
   }
 
-  const fmtQ = (n) => n >= 1e12 ? (n / 1e12).toFixed(2) + "T" : n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(Math.round(n));
-  const epochTip = ev => `${ev.ew64.toLocaleString('en-US')} w64 · ${(ev.r1cs / 1e6).toFixed(2)}M sparse F₂-R1CS (est.)`;
-  const fmtMs = (ms) => ms < 1 ? `${Math.round(ms * 1000)}µs` : ms < 10 ? `${ms.toFixed(2)}ms` : `${ms.toFixed(1)}ms`;
-  const fmtS = (s) => s < 1 ? `${Math.round(s * 1000)}ms` : s < 10 ? `${s.toFixed(2)}s` : `${s.toFixed(1)}s`;
-  const SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻" };
-  const toSup = (n) => String(n).replace(/./g, c => SUP[c] || c);
-  const escAttr = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-
-  // Exact Binomial (U=1) or Multinomial-NA Chernoff bound (U>1) matching check_fors_20261223.py
+  const epochTip = ev => `${ev.ew64.toLocaleString("en-US")} w64 · ${(ev.r1cs / 1e6).toFixed(2)}M sparse F₂-R1CS (est.)`;
   const coverExact = (r) => r <= 0 ? 0 : Math.pow(-Math.expm1(r * Math.log1p(-(2 ** -A))), K);
-  function forsBitsExact(U, qs, hLive, hTotal) {
-    const N = 2 ** hLive, p = 1 / N, lam0 = qs * p;
+  function forsBitsExact(U, qs, H) {
+    const N = 2 ** H, p = 1 / N, lam0 = qs * p;
     const rMax = Math.min(Math.floor(qs), Math.max(120, Math.floor(lam0 + 40 * Math.sqrt(Math.max(lam0, 1)) + 250)));
     const r0HiPad = Math.max(80, Math.floor(25 * Math.sqrt(Math.max(lam0, 1)) + 80));
     const lp = new Float64Array(rMax + 1), g = new Float64Array(rMax + 1), ep = new Float64Array(rMax + 1);
@@ -499,13 +411,13 @@
     }
     if (U <= 1) {
       let val = 0; for (let r = 1; r <= rMax; r++) val += ep[r] * g[r];
-      return val > 0 ? -Math.log2(val) + (hTotal - hLive) : 1000;
+      return val > 0 ? -Math.log2(val) : 1000;
     }
     const lnU = Math.log(U), phi = (Math.sqrt(5) - 1) / 2;
     const suf = new Float64Array(rMax + 2);
     for (let r = rMax; r >= 1; r--) suf[r] = suf[r + 1] + ep[r] * g[r];
-    let rLoAct = 1; while (rLoAct < rMax && ep[rLoAct] === 0) rLoAct++;
-    let rHiAct = rMax; while (rHiAct > rLoAct && ep[rHiAct] === 0) rHiAct--;
+    let rLo = 1; while (rLo < rMax && ep[rLo] === 0) rLo++;
+    let rHi = rMax; while (rHi > rLo && ep[rHi] === 0) rHi--;
     let best = 1.0;
     const r0Start = Math.max(1, Math.floor(lam0) + 1), r0End = Math.min(rMax - 5, Math.floor(lam0) + r0HiPad);
     for (let r0 = r0Start; r0 < r0End; r0++) {
@@ -513,7 +425,7 @@
       const gr0 = Math.max(g[r0], 1e-300), lo = Math.log(lnU / gr0) - 8, hi = Math.log(lnU / gr0) + 10;
       const evalLL = (ll) => {
         const lam = Math.exp(ll); let s = 0;
-        for (let r = rLoAct; r <= rHiAct; r++) {
+        for (let r = rLo; r <= rHi; r++) {
           const x = lam * g[r < r0 ? r : r0]; if (x > 700) return 1e300;
           s += ep[r] * Math.expm1(x);
         }
@@ -529,109 +441,23 @@
       }
       const vOpt = fc < fd ? fc : fd; if (vOpt < best) best = vOpt;
     }
-    return -Math.log2(best) + (hTotal - hLive);
-  }
-
-  // Mixed intact + lost-storage FORS brute-force bits: k of qsChunk signatures lose storage tracking
-  function mixedForsBits(U, qs, k, hLive) {
-    if (k <= 0) return -Math.log2((qs / (2 ** hLive)) * coverExact(1));
-    if (k >= qs) return forsBitsExact(U, qs, hLive, hLive);
-    const N = 2 ** hLive, p1 = (qs - k) / N, p0 = 1 - p1, lam0 = k / N;
-    const rMax = Math.min(k + 2, Math.max(40, Math.floor(lam0 + 35 * Math.sqrt(Math.max(lam0, 1)) + 70)));
-    const px = new Float64Array(rMax + 2), ep = new Float64Array(rMax + 2), g = new Float64Array(rMax + 2);
-    let lp = k * Math.log1p(-1 / N); px[0] = Math.exp(lp);
-    const lnNm1 = Math.log(N - 1);
-    for (let r = 1; r <= rMax; r++) {
-      lp = r <= k ? lp + Math.log(k + 1 - r) - Math.log(r) - lnNm1 : -Infinity;
-      px[r] = Math.exp(lp);
-    }
-    ep[0] = p0 * px[0];
-    for (let r = 1; r <= rMax + 1; r++) { ep[r] = p0 * px[r] + p1 * px[r - 1]; g[r] = coverExact(r); }
-    if (U <= 1) {
-      let val = 0; for (let r = 1; r <= rMax + 1; r++) val += ep[r] * g[r];
-      return val > 0 ? -Math.log2(val) : 1000;
-    }
-    const lnU = Math.log(U), phi = (Math.sqrt(5) - 1) / 2;
-    const suf = new Float64Array(rMax + 3);
-    for (let r = rMax + 1; r >= 1; r--) suf[r] = suf[r + 1] + ep[r] * g[r];
-    let rLo = 1; while (rLo <= rMax && ep[rLo] === 0) rLo++;
-    let rHi = rMax + 1; while (rHi > rLo && ep[rHi] === 0) rHi--;
-    let best = 1.0;
-    const r0End = Math.min(rMax, Math.floor(lam0) + 55);
-    for (let r0 = Math.max(1, Math.floor(lam0) + 1); r0 <= r0End; r0++) {
-      const tail = U * suf[r0 + 1]; if (tail >= best) continue;
-      const gr0 = Math.max(g[r0], 1e-300), lo = Math.log(lnU / gr0) - 8, hi = Math.log(lnU / gr0) + 10;
-      const evalLL = (ll) => {
-        const lm = Math.exp(ll); let s = 0;
-        for (let r = rLo; r <= rHi; r++) {
-          const x = lm * g[r < r0 ? r : r0]; if (x > 700) return 1e300;
-          s += ep[r] * Math.expm1(x);
-        }
-        return (lnU + N * Math.log1p(s)) / (lm * N) + tail;
-      };
-      let bestLL = lo, bestV = 1e300;
-      for (let i = 0; i <= 28; i++) { const ll = lo + (hi - lo) * i / 28, v = evalLL(ll); if (v < bestV) { bestV = v; bestLL = ll; } }
-      let aL = bestLL - 0.6, bL = bestLL + 0.6, cL = bL - phi * (bL - aL), dL = aL + phi * (bL - aL);
-      let fc = evalLL(cL), fd = evalLL(dL);
-      for (let it = 0; it < 18; it++) {
-        if (fc < fd) { bL = dL; dL = cL; fd = fc; cL = bL - phi * (bL - aL); fc = evalLL(cL); }
-        else { aL = cL; cL = dL; fc = fd; dL = aL + phi * (bL - aL); fd = evalLL(dL); }
-      }
-      const vOpt = fc < fd ? fc : fd; if (vOpt < best) best = vOpt;
-    }
     return -Math.log2(best);
   }
-  const sfCurveCache = new Map();
-  function getStorageFaultCurve(t, U, bf) {
-    const key = `${t.step}|${U}`;
-    if (sfCurveCache.has(key)) return sfCurveCache.get(key);
-    const remHi = Math.max(0, t.H - t.layers[0] - G_CAP);
-    const loBits = t.H - remHi;
-    const Ueff = U * (2 ** remHi);
-    const qsChunk = Math.max(1, Math.round(t.qs / (2 ** remHi)));
-    const maxK = Math.max(2, qsChunk);
-    const logMax = Math.log10(maxK);
-    const pts = [];
-    const nSteps = 22;
-    for (let i = 0; i <= nSteps; i++) {
-      const frac = i / nSteps;
-      const k = i === 0 ? 1 : i === nSteps ? qsChunk : Math.max(1, Math.min(qsChunk, Math.round(Math.pow(10, frac * logMax))));
-      if (pts.length && pts[pts.length - 1].k === k) continue;
-      const raw = k >= qsChunk ? bf.pSf : mixedForsBits(Ueff, qsChunk, k, loBits);
-      pts.push({ k, x: Math.log10(Math.max(1, k)) / logMax, bits: Math.min(128, raw), pct: (k / qsChunk) * 100 });
-    }
-    const res = { qsChunk, logMax, pts };
-    sfCurveCache.set(key, res);
-    return res;
-  }
-
   const bfCache = new Map();
-  function bruteForceLevels(t, f, U) {
-    const key = `${t.step}|${U}`;
+  function bruteForceLevels(ev, U) {
+    const key = `${ev.step}|${ev.H}|${U}`;
     if (bfCache.has(key)) return bfCache.get(key);
-    const remHi = Math.max(0, t.H - t.layers[0] - G_CAP);
-    const loBits = t.H - remHi;
-    const Ueff = U * (2 ** remHi);
-    const qsChunk = Math.max(1, Math.round(t.qs / (2 ** remHi)));
-    const pForsClean = -Math.log2((t.qs / (2 ** t.H)) * coverExact(1));
-    const pInt = Math.min(128, pForsClean);
-    const pSf = forsBitsExact(Ueff, qsChunk, loBits, loBits);
-    const p10 = -Math.log2(coverExact(Math.ceil(10 * t.qs / (2 ** t.H))));
-    const pBoth = forsBitsExact(Ueff, 10 * qsChunk, loBits, loBits);
-    const vFors1 = forsBitsExact(U, f.qs, f.H, f.H);
+    const vFors1 = forsBitsExact(U, ev.qs, ev.H);
     const vInt = Math.min(128, vFors1);
-    const v10 = forsBitsExact(U, 10 * f.qs, f.H, f.H);
-    const res = { pForsClean, pInt, pSf, p10, pBoth, vFors1, vInt, v10 };
+    const v10 = forsBitsExact(U, 10 * ev.qs, ev.H);
+    const res = { vFors1, vInt, v10 };
     bfCache.set(key, res);
     return res;
   }
 
-  // Approximate brute-force cost calculator (anchored to #162#issuecomment-7982049158)
-  const BTC_BASE_OPS = 2.44e18; // ~900 EH/s, ~$45M/day (~$0.05/TH/day) geometric midpoint
-  const GLOBAL_GDP_USD = 110e12; // ~$110T/yr
+  const BTC_BASE_OPS = 2.44e18, GLOBAL_GDP_USD = 110e12;
   function fmtUsd(d) {
-    if (!Number.isFinite(d) || d <= 0) return "<$1";
-    if (d < 1) return "<$1";
+    if (!Number.isFinite(d) || d < 1) return "<$1";
     if (d < 1e3) return `~$${Math.round(d)}`;
     if (d < 1e6) return `~$${(d / 1e3).toFixed(d < 1e4 ? 1 : 0)}k`;
     if (d < 1e9) return `~$${(d / 1e6).toFixed(d < 1e7 ? 1 : 0)}M`;
@@ -658,211 +484,159 @@
   function costCalc(bits) {
     const opsPerUsd = Math.max(1e6, state.opsMant * (10 ** state.opsExp));
     const nreUsd = Math.max(0, state.nreM) * 1e6;
-    const ops = Math.pow(2, bits);
-    const totalUsd = ops / opsPerUsd + nreUsd;
+    const totalUsd = Math.pow(2, bits) / opsPerUsd + nreUsd;
     const gdp = totalUsd >= 0.01 * GLOBAL_GDP_USD ? fmtGdp(totalUsd) : "";
-    return { opsPerUsd, nreUsd, ops, totalUsd, usd: fmtUsd(totalUsd), gdp };
+    return { totalUsd, usd: fmtUsd(totalUsd), gdp };
   }
-  function bfTip(bits) {
-    const c = costCalc(bits);
-    return c.gdp ? `${c.usd} (~${c.gdp})` : c.usd;
-  }
+  function bfTip(bits) { const c = costCalc(bits); return c.gdp ? `${c.usd} (~${c.gdp})` : c.usd; }
   const bfClass = (b) => b >= 120 ? "s-ok" : b >= 88 ? "s-mid" : "s-low";
   const bfSpan = (bits) => `<span class="bf-tip" tabindex="0" data-tip="${escAttr(bfTip(bits))}">${bits.toFixed(1)} b</span>`;
-
   const uLabel = () => state.U <= 1 ? "single key (U = 1)" : state.U >= 1e15 ? "U = 10¹⁵ keys" : "U = 10¹² keys";
   const uShort = () => state.U <= 1 ? "U=1" : state.U >= 1e15 ? "U=10¹⁵" : "U=10¹²";
 
-  const state = {
-    step: 60, mode: "top", hTopMax: 26,
-    metrics: { sig: true, ew64: true, vc: true, sc: false, m6s: false, kg: false, m6v: false, m33s: false, m33v: false, cap: false },
-    showPersist: false, showBudget: false,
-    opsMant: 2.44, opsExp: 18, nreM: 0, U: 1, testBits: 88,
-  }; // 60 = 2^30 = 1.07B (lowest rung >= 10^9)
   const minStep = 14, maxStep = 91;
   const minLog = Math.log2(stepToQs(minStep));
   const logSpan = Math.log2(stepToQs(maxStep)) - minLog;
+  const state = {
+    step: 60, mode: "compact", hTopMax: 20,
+    metrics: { sig: true, ew64: true, vc: true, m6s8: true, m6s1: false, kg: false, m6v: false, m33s: false, m33v: false, cap: false },
+    showBudget: false, opsMant: 2.44, opsExp: 18, nreM: 0, U: 1, testBits: 88,
+  };
 
   function render() {
-    const t = evaluate(state.step, "storage", state.hTopMax);
-    const c = evaluate(state.step, "top", state.hTopMax);
-    const f = evaluate(state.step, "volatile", state.hTopMax);
-    const cur = state.mode === "storage" ? t : state.mode === "top" ? c : f;
-    const isT = state.mode === "storage", isC = state.mode === "top", isF = state.mode === "volatile";
+    const c = evaluate(state.step, "compact", state.hTopMax);
+    const f = evaluate(state.step, "fast", state.hTopMax);
+    const cur = state.mode === "compact" ? c : f;
+    const isC = state.mode === "compact", isF = !isC;
 
     document.getElementById("bVal").innerHTML = stepLabelHtml(state.step);
-    document.getElementById("bSub").textContent = fmtQ(t.qs);
+    document.getElementById("bSub").textContent = fmtQ(c.qs);
     document.getElementById("vkTag").textContent = `VK 24 B · ${uShort()}`;
-    document.getElementById("btnTrue").setAttribute('aria-pressed', String(isT));
-    document.getElementById("btnTop").setAttribute('aria-pressed', String(isC));
-    document.getElementById("btnFalse").setAttribute('aria-pressed', String(isF));
-    const chartEl = document.getElementById("chart");
-    chartEl.setAttribute('aria-valuenow', String(state.step));
-    chartEl.setAttribute('aria-valuetext', `${t.qs.toLocaleString('en-US')} signatures`);
-    const notice = document.getElementById('capNotice');
-    notice.hidden = f.cap >= f.qs;
-    notice.textContent = `TopCache & Volatile are capped at ${fmtQ(f.cap)} in this draft.`;
-    document.getElementById("btnTrue").className = isT ? "on-t" : "";
-    document.getElementById("btnTop").className = isC ? "on-c" : "";
-    document.getElementById("btnFalse").className = isF ? "on-f" : "";
-    document.getElementById("hdT").className = "col-t" + (isT ? " act" : "");
+    document.getElementById("btnCompact").className = isC ? "on-c" : "";
+    document.getElementById("btnFast").className = isF ? "on-f" : "";
+    document.getElementById("btnCompact").setAttribute("aria-pressed", String(isC));
+    document.getElementById("btnFast").setAttribute("aria-pressed", String(isF));
     document.getElementById("hdC").className = "col-c" + (isC ? " act" : "");
     document.getElementById("hdF").className = "col-f" + (isF ? " act" : "");
+    const chartEl = document.getElementById("chart");
+    chartEl.setAttribute("aria-valuenow", String(state.step));
+    chartEl.setAttribute("aria-valuetext", `${c.qs.toLocaleString("en-US")} signatures`);
+    const notice = document.getElementById("capNotice");
+    notice.hidden = c.cap >= c.qs;
+    notice.textContent = `Max H = 46 stateless capacity is ${fmtQ(c.cap)} in this draft.`;
     document.querySelectorAll(".tc-btn[data-htop]").forEach(b => {
       const on = Number(b.dataset.htop) === state.hTopMax;
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", String(on));
     });
-
-    const ibP = document.getElementById("btnInfoP"), ibB = document.getElementById("btnInfoB");
-    ibP.className = "ibtn" + (state.showPersist ? " on" : "");
-    ibP.setAttribute("aria-pressed", String(state.showPersist));
-    ibP.setAttribute('aria-label', 'Persistent storage details');
+    const ibB = document.getElementById("btnInfoB");
     ibB.className = "ibtn" + (state.showBudget ? " on-b" : "");
     ibB.setAttribute("aria-pressed", String(state.showBudget));
-    ibB.setAttribute('aria-label', 'Signature budget details');
 
-    const ct = "ct" + (isT ? " act" : "");
-    const cc = "cc" + (isC ? " act" : "");
-    const cf = "cf" + (isF ? " act" : "");
-    const bf = bruteForceLevels(t, f, state.U);
-    const sigTip = ev => `${ev.hasEhi ? 72 : 68} B header + 2,288 B binary FORS + ${(16 * 64 * ev.layers.length).toLocaleString("en-US")} B WOTS (${ev.layers.length}×1,024) + ${(16 * ev.H).toLocaleString("en-US")} B tree auth (${ev.H}×16). Excludes 24 B VK.`;
+    const cc = "cc" + (isC ? " act" : ""), cf = "cf" + (isF ? " act" : "");
+    const bf = bruteForceLevels(c, state.U);
+    const sigTip = ev => `68 B header + 2,288 B binary FORS + ${(16 * 64 * ev.layers.length).toLocaleString("en-US")} B WOTS (${ev.layers.length}×1,024) + ${(16 * ev.H).toLocaleString("en-US")} B tree auth (${ev.H}×16). Excludes 24 B VK.`;
     const verTip = ev => `${ev.verCalls} BLAKE3 compressions (≤64 B msg): ${K} FORS leaves + ${K * A} FORS auth + ${FOLD} Fold11 + ${89 * ev.layers.length} WOTS chain + ${21 * ev.layers.length} QuadFold64 + ${ev.H} tree auth + 4 msg/VK.`;
-    const m6Tip = ev => ev.persist
-      ? `~${ev.signCalls.toLocaleString("en-US")} compressions/sign (warm cached bottom subtree + R-grinding; breaks 1-pass streaming). Verify: ${ev.verCalls} comp.`
-      : ev.isTop
-        ? `~${ev.signCalls.toLocaleString("en-US")} compressions/sign (FORS + WOTS + uncached lower/p=${ev.pCut} rebuild; 0 grinding, 1-pass streaming). Verify: ${ev.verCalls} comp.`
-        : `~${ev.signCalls.toLocaleString("en-US")} compressions/sign (FORS + WOTS + lower-tree rebuild; 0 grinding, stateless). Verify: ${ev.verCalls} comp.`;
-    const kgTip = ev => `One-time top-tree KeyGen (2^${ev.layers[ev.layers.length - 1]} leaves): M6 8T ${fmtDur(ev.kgM6_8t)} · M6 1T ${fmtDur(ev.kgM6_1t)} · 4-core AVX2 laptop ${fmtDur(ev.kgLaptop)} · RPi4 ${fmtDur(ev.kgRpi4)} · Cortex-M33 ${fmtDur(ev.kgM33)}.`;
-    const m33Tip = ev => `Modeled 100 MHz Cortex-M33 (~757 cyc/comp): ~${(ev.signCalls * 757.1 / 1e6).toFixed(1)}M sign cycles · ~${((ev.verCalls * 757.1 + 15328) / 1e3).toFixed(0)}k verify cycles.`;
+    const m6_8tTip = ev => `8T Sign: ${fmtMs(ev.m6Sign8tMs)} single-signature latency (~${ev.signCalls.toLocaleString("en-US")} comps split across 8 P-cores + 60 µs sync).\n8T Ver: ${ev.m6Ver8tUs.toFixed(2)} µs/sig amortized batch throughput across 8 cores (single-sig latency stays ${ev.m6Ver1tUs.toFixed(1)} µs on 1 core).`;
+    const m6_1tTip = ev => `1T Sign: ${fmtMs(ev.m6Sign1tMs)} on 1 Apple M6 core (~${ev.signCalls.toLocaleString("en-US")} comps, SME2/NEON).\n1T Ver: ${ev.m6Ver1tUs.toFixed(1)} µs (${ev.verCalls} comps).`;
+    const kgTip = ev => `One-time KeyGen (2^${ev.layers[ev.layers.length - 1]} top leaves):\nM6 8T: ${fmtDur(ev.kgM6_8t)} · M6 1T: ${fmtDur(ev.kgM6_1t)}\n4-core AVX2 laptop: ${fmtDur(ev.kgLaptop)} · RPi4: ${fmtDur(ev.kgRpi4)} · Cortex-M33: ${fmtDur(ev.kgM33)}.`;
+    const m33Tip = ev => `100 MHz Cortex-M33 (1T, capped at ${fmtBytes(ev.m33CacheB)} flash cache, p=${ev.pM33}):\nSign: ${fmtS(ev.m33SignS)} · Ver: ${ev.m33VerMs.toFixed(1)} ms · On-device KeyGen: ${fmtDur(ev.kgM33)}.`;
     const uTxt = uLabel();
     const rows = [
       { m: "meta", l: "Shape",
-        tv: `[${t.layers.join(",")}]`, cv: `[${c.layers.join(",")}] p=${c.pCut}`, fv: `[${f.layers.join(",")}]`,
-        tt: `H=${t.H}, d=${t.layers.length}${t.hasEhi ? ", has_e_hi=1 (72 B hdr)" : ", 68 B hdr"}`,
-        ct: `H=${c.H}, d=${c.layers.length}, cut p=${c.pCut} (68 B hdr, 0 grinding, frozen Option 3)`,
-        ft: `H=${f.H}, d=${f.layers.length} (68 B hdr, 0 grinding, 0 disk)` },
-      { l: "Budget cap", lt: "Maximum signatures this tree geometry is rated for before stepping up. Storage stops at 75% fill; TopCache & Volatile use the stateless collision cap.",
-        tv: fmtQ(t.cap), cv: fmtQ(c.cap), fv: fmtQ(f.cap), cc: c.cap < c.qs ? "s-mid" : "", fc: f.cap < f.qs ? "s-mid" : "",
-        tt: `75% fill of 2${toSup(t.H)} leaves (${(2 ** t.H).toLocaleString("en-US")} total).`,
-        ct: `Stateless capacity for 2${toSup(c.H)} leaves across [${c.layers.join(",")}] (≥ 128 b at U = 1).`,
-        ft: `Stateless capacity for 2${toSup(f.H)} leaves across [${f.layers.join(",")}] (≥ 128 b at U = 1).` },
-      { l: "Sig size", lt: "Total bytes per signature on the wire (excludes 24 B VK): header, 2,288 B binary FORS, WOTS chains, and Merkle auth paths.",
-        tv: `${t.sigBytes.toLocaleString("en-US")} B`, cv: `${c.sigBytes.toLocaleString("en-US")} B`, fv: `${f.sigBytes.toLocaleString("en-US")} B`,
-        tt: sigTip(t), ct: sigTip(c), ft: sigTip(f) },
-      { l: "Epoch", lt: "Estimated cost to verify one signature in Shielded Labs’ Epoch proving system, in 64-bit gate words (w64). Lower is cheaper.",
-        tv: `${(t.ew64 / 1000).toFixed(1)}k w64`, cv: `${(c.ew64 / 1000).toFixed(1)}k w64`, fv: `${(f.ew64 / 1000).toFixed(1)}k w64`,
-        tt: epochTip(t), ct: epochTip(c), ft: epochTip(f) },
-      { l: "Verify calls", lt: "Exact BLAKE3 compression calls to verify a short (≤ 64 B) message.",
-        tv: t.verCalls, cv: c.verCalls, fv: f.verCalls,
-        tt: verTip(t), ct: verTip(c), ft: verTip(f) },
-      { l: "M6 Sign · Ver", lt: "Single-core Apple M6 signing & verification time (blake3-servil-core SME2/NEON). Storage breaks 1-pass streaming via R-grinding; TopCache & Volatile are 0-grinding.",
-        tv: `${fmtMs(t.m6SignMs)} · ${t.m6VerUs.toFixed(1)}µs`, cv: `${fmtMs(c.m6SignMs)} · ${c.m6VerUs.toFixed(1)}µs`, fv: `${fmtMs(f.m6SignMs)} · ${f.m6VerUs.toFixed(1)}µs`,
-        tt: m6Tip(t), ct: m6Tip(c), ft: m6Tip(f) },
-      { l: "KeyGen (M6 8T)", lt: "One-time KeyGen time on Apple M6 (8 threads, SME2). Hover/tap any cell for old 4-core AVX2 laptop, Raspberry Pi 4, and Cortex-M33 times.",
-        tv: fmtDur(t.kgM6_8t), cv: fmtDur(c.kgM6_8t), fv: fmtDur(f.kgM6_8t),
-        tt: kgTip(t), ct: kgTip(c), ft: kgTip(f) },
-      { l: "Cache / Disk", lt: "Local state needed per key. Storage requires mutable RW SlotFilter/WAL (rollback risk); TopCache uses a static read-only public Merkle cap (0 secrets, rollback-immune).",
-        tv: t.cacheShort, cv: c.cacheShort, fv: f.cacheShort,
-        tt: t.cacheTip, ct: c.cacheTip, ft: f.cacheTip },
-      { l: "M33 Sign · Ver", lt: "Modeled single-core signing & verification time on a 100 MHz ARM Cortex-M33 microcontroller (~757 cycles per BLAKE3 compression).",
-        tv: `${fmtS(t.m33SignS)} · ${t.m33VerMs.toFixed(1)}ms`, cv: `${fmtS(c.m33SignS)} · ${c.m33VerMs.toFixed(1)}ms`, fv: `${fmtS(f.m33SignS)} · ${f.m33VerMs.toFixed(1)}ms`,
-        tt: m33Tip(t), ct: m33Tip(c), ft: m33Tip(f) },
-      { l: "Brute-force", lt: `Classical brute-force resistance (log₂ hash ops) for ${uTxt} at this budget, capped at the 128-bit primitive width. Hover/tap numbers for rough $ comparators.`,
-        tv: bfSpan(bf.pInt), cv: bfSpan(bf.vInt), fv: bfSpan(bf.vInt),
-        tc: bfClass(bf.pInt), cc: bfClass(bf.vInt), fc: bfClass(bf.vInt) },
+        cv: `[${c.layers.join(",")}]${c.pCut ? ` p=${c.pCut}` : ""}`, fv: `[${f.layers.join(",")}]${f.pCut ? ` p=${f.pCut}` : ""}`,
+        ct: `H=${c.H}, d=${c.layers.length}, cut p=${c.pCut} (68 B hdr, full 32 B R in K_MSG, 0 mutable state)`,
+        ft: `H=${f.H}, d=${f.layers.length}, cut p=${f.pCut} (68 B hdr, full 32 B R in K_MSG, 0 mutable state)` },
+      { l: "Budget cap", lt: "Stateless collision-safe capacity for this tree height H (≥128 b at U=1).",
+        cv: fmtQ(c.cap), fv: fmtQ(f.cap), cc: c.cap < c.qs ? "s-mid" : "", fc: f.cap < f.qs ? "s-mid" : "",
+        ct: `2^${c.H} leaves across [${c.layers.join(",")}].`, ft: `2^${f.H} leaves across [${f.layers.join(",")}].` },
+      { l: "Sig size", lt: "Total wire bytes per signature (excludes 24 B VK): 68 B header, 2,288 B FORS, WOTS, and Merkle paths.",
+        cv: `${c.sigBytes.toLocaleString("en-US")} B`, fv: `${f.sigBytes.toLocaleString("en-US")} B`, ct: sigTip(c), ft: sigTip(f) },
+      { l: "Epoch", lt: "Estimated cost to verify one signature in Shielded Labs’ Epoch (binius64), in 64-bit gate words (w64).",
+        cv: `${(c.ew64 / 1000).toFixed(1)}k w64`, fv: `${(f.ew64 / 1000).toFixed(1)}k w64`, ct: epochTip(c), ft: epochTip(f) },
+      { l: "Verify calls", lt: "Exact BLAKE3 compression calls to verify a short (≤64 B) message.",
+        cv: c.verCalls, fv: f.verCalls, ct: verTip(c), ft: verTip(f) },
+      { l: "M6 8T Sign · Ver", lt: "Heavily multithreaded Apple M6 (8 P-cores, SME2/NEON): single-sig parallel Sign latency & amortized batch Verify per sig.",
+        cv: `${fmtMs(c.m6Sign8tMs)} · ${c.m6Ver8tUs.toFixed(1)}µs/s`, fv: `${fmtMs(f.m6Sign8tMs)} · ${f.m6Ver8tUs.toFixed(1)}µs/s`,
+        ct: m6_8tTip(c), ft: m6_8tTip(f) },
+      { l: "M6 1T Sign · Ver", lt: "Single-threaded Apple M6 (1 core, SME2/NEON) Sign & Verify latency.",
+        cv: `${fmtMs(c.m6Sign1tMs)} · ${c.m6Ver1tUs.toFixed(1)}µs`, fv: `${fmtMs(f.m6Sign1tMs)} · ${f.m6Ver1tUs.toFixed(1)}µs`,
+        ct: m6_1tTip(c), ft: m6_1tTip(f) },
+      { l: "KeyGen (8T · 1T)", lt: "One-time KeyGen time on Apple M6 (8T · 1T SME2). Hover/tap for AVX2 laptop, RPi4, and Cortex-M33.",
+        cv: `${fmtDur(c.kgM6_8t)} · ${fmtDur(c.kgM6_1t)}`, fv: `${fmtDur(f.kgM6_8t)} · ${fmtDur(f.kgM6_1t)}`,
+        ct: kgTip(c), ft: kgTip(f) },
+      { l: "RO Cache", lt: "Optional read-only public top-tree Merkle cache (0 secrets, rollback-immune, multi-replica safe; cut p is decoupled from VK).",
+        cv: c.cacheShort, fv: f.cacheShort, ct: c.cacheTip, ft: f.cacheTip },
+      { l: "M33 Sign · Ver", lt: "Single-threaded 100 MHz ARM Cortex-M33 Sign & Verify (≤64 KiB flash cache; hover/tap for M33 KeyGen).",
+        cv: `${fmtS(c.m33SignS)} · ${c.m33VerMs.toFixed(1)}ms`, fv: `${fmtS(f.m33SignS)} · ${f.m33VerMs.toFixed(1)}ms`,
+        ct: m33Tip(c), ft: m33Tip(f) },
+      { l: "Brute-force", lt: `Classical brute-force resistance (log₂ hash ops) for ${uTxt}, capped at 128 b. Hover/tap for $ comparators.`,
+        cv: bfSpan(bf.vInt), fv: bfSpan(bf.vInt), cc: bfClass(bf.vInt), fc: bfClass(bf.vInt) },
     ];
     const tb = document.getElementById("tbody");
     tb.innerHTML = rows.map(r => {
       const cls = r.m ? "meta-r" : "";
       const lblHtml = r.lt ? `<span class="row-tip" tabindex="0" data-tip="${escAttr(r.lt)}">${r.l}</span>` : r.l;
       return `<tr class="${cls}"><td>${lblHtml}</td>` +
-        `<td class="${ct} ${r.tc || ""}" data-mode="storage" ${r.tt ? `data-tip="${escAttr(r.tt)}"` : ""}>${r.tv}</td>` +
-        `<td class="${cc} ${r.cc || ""}" data-mode="top" ${r.ct ? `data-tip="${escAttr(r.ct)}"` : ""}>${r.cv}</td>` +
-        `<td class="${cf} ${r.fc || ""}" data-mode="volatile" ${r.ft ? `data-tip="${escAttr(r.ft)}"` : ""}>${r.fv}</td></tr>`;
+        `<td class="${cc} ${r.cc || ""}" data-mode="compact" ${r.ct ? `data-tip="${escAttr(r.ct)}"` : ""}>${r.cv}</td>` +
+        `<td class="${cf} ${r.fc || ""}" data-mode="fast" ${r.ft ? `data-tip="${escAttr(r.ft)}"` : ""}>${r.fv}</td></tr>`;
     }).join("");
     tb.querySelectorAll("td[data-mode]").forEach(td => td.addEventListener("click", (ev) => {
       if (ev.target.closest(".bf-tip")) return;
       state.mode = td.dataset.mode; render();
     }));
 
-    const boxP = document.getElementById("infoP");
     const boxB = document.getElementById("infoB");
-    const boxBoth = document.getElementById("infoBoth");
-    boxP.classList.toggle("hidden", !state.showPersist);
     boxB.classList.toggle("hidden", !state.showBudget);
-    boxBoth.classList.toggle("hidden", !(state.showPersist && state.showBudget));
-    if (state.showPersist) {
-      document.getElementById("infoTextP").innerHTML =
-        `<b>Storage rollback / loss:</b> Legacy <b>Storage</b> loses bits if mutable SlotFilter/WAL rolls back; <b>TopCache</b> is a read-only public Merkle cap (immune to rollbacks &amp; multi-replica safe).`;
-      drawStorageSparkline(t, bf);
-      document.getElementById("bodyP").innerHTML =
-        `<tr><td><span class="row-tip" tabindex="0" data-tip="Worst case where 100% of mutable storage state is lost or rolled back (${uTxt}). TopCache has zero mutable state and is completely immune.">Total storage loss (100%)</span></td><td class="${ct} ${bfClass(bf.pSf)}">${bfSpan(bf.pSf)}</td><td class="${cc} ${bfClass(bf.vInt)}">${bfSpan(bf.vInt)}</td><td class="${cf}">No storage</td></tr>`;
-    }
     if (state.showBudget) {
       document.getElementById("infoTextB").innerHTML =
-        `<b>Budget overrun:</b> if you exceed the signature budget by 10× (${uTxt}), you lose some bits of security, but not catastrophically.`;
+        `<b>Budget overrun:</b> if you exceed the signature budget by 10× (${uTxt}), you lose some bits of security gracefully rather than catastrophically.`;
       document.getElementById("bodyB").innerHTML =
-        `<tr><td><span class="row-tip" tabindex="0" data-tip="Brute-force resistance for ${uTxt} if you issue 10× the requested signature budget with the same key.">10× overrun</span></td><td class="${ct} ${bfClass(bf.p10)}">${bfSpan(bf.p10)}</td><td class="${cc} ${bfClass(bf.v10)}">${bfSpan(bf.v10)}</td><td class="${cf} ${bfClass(bf.v10)}">${bfSpan(bf.v10)}</td></tr>`;
-    }
-    if (state.showPersist && state.showBudget) {
-      document.getElementById("bodyBoth").innerHTML =
-        `<tr><td><span class="row-tip" tabindex="0" data-tip="Combined worst case: 100% storage loss AND 10× signature budget overrun (${uTxt}).">Total storage loss + 10× overrun</span></td><td class="${ct} ${bfClass(bf.pBoth)}">${bfSpan(bf.pBoth)}</td><td class="${cc} ${bfClass(bf.v10)}">${bfSpan(bf.v10)}</td><td class="${cf} ${bfClass(bf.v10)}">${bfSpan(bf.v10)}</td></tr>`;
+        `<tr><td><span class="row-tip" tabindex="0" data-tip="Brute-force resistance for ${uTxt} at 10× signature budget overrun.">10× overrun</span></td><td class="${cc} ${bfClass(bf.v10)}">${bfSpan(bf.v10)}</td><td class="${cf} ${bfClass(bf.v10)}">${bfSpan(bf.v10)}</td></tr>`;
     }
 
-    // Sync footnote cost calculator controls + live preview
-    const curRate = state.opsMant * (10 ** state.opsExp);
-    const mulApprox = curRate / BTC_BASE_OPS;
+    const curRate = state.opsMant * (10 ** state.opsExp), mulApprox = curRate / BTC_BASE_OPS;
     const nreTag = state.nreM > 0 ? ` +$${state.nreM}M NRE` : "";
     document.getElementById("calcSummary").textContent = `${fmtSci(curRate)} ops/$${nreTag}`;
     document.querySelectorAll(".cbtn[data-mul]").forEach(b => {
       const m = Number(b.dataset.mul);
       const on = state.nreM === 0 && Math.abs(mulApprox - m) / m < 0.01;
-      b.classList.toggle("on", on);
-      b.setAttribute("aria-pressed", String(on));
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
     });
     document.querySelectorAll(".cbtn[data-u]").forEach(b => {
       const on = Number(b.dataset.u) === state.U;
-      b.classList.toggle("on", on);
-      b.setAttribute("aria-pressed", String(on));
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
     });
     document.getElementById("calcTestOut").textContent = bfTip(state.testBits);
-    document.getElementById("calcLiveRow").textContent = isT
-      ? `Storage (${fmtQ(t.qs)}, ${uShort()}): 1× ${costCalc(bf.pInt).usd} · Total storage loss ${costCalc(bf.pSf).usd} · 10× overrun ${costCalc(bf.p10).usd} · Loss & 10× ${costCalc(bf.pBoth).usd}`
-      : isC
-        ? `TopCache (${fmtQ(c.qs)}, ${uShort()}): 1× ${costCalc(bf.vInt).usd} (rollback-immune!) · 10× overrun ${costCalc(bf.v10).usd}`
-        : `Volatile (${fmtQ(f.qs)}, ${uShort()}): 1× ${costCalc(bf.vInt).usd} · 10× overrun ${costCalc(bf.v10).usd}`;
+    document.getElementById("calcLiveRow").textContent =
+      `${isC ? "Compact" : "Fast Sign"} (${fmtQ(cur.qs)}, ${uShort()}): 1× ${costCalc(bf.vInt).usd} · 10× overrun ${costCalc(bf.v10).usd}`;
 
-    // Multi-curve budget SVG (1:1 pixel viewBox, zero text distortion, dedicated right gutter for non-overlapping dark pills)
     const svg = document.getElementById("chart");
     const rect = svg.getBoundingClientRect ? svg.getBoundingClientRect() : { width: 420, height: 170 };
-    const W = Math.max(300, Math.round(rect.width || 420));
-    const H = Math.max(130, Math.round(rect.height || 170));
+    const W = Math.max(300, Math.round(rect.width || 420)), H = Math.max(140, Math.round(rect.height || 170));
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     const MDEFS = [
-      { id: "sig",  col: "#38bdf8", bg: "rgba(56,189,248,0.18)",  tip: "sigsize (signature bytes)", get: (ev) => ev.sigBytes, fmt: (v) => `${Math.round(v)}B` },
-      { id: "ew64", col: "#a78bfa", bg: "rgba(167,139,250,0.18)", tip: "Epoch (binius64) verifier circuit cost in 64-bit gate words (w64)", get: (ev) => ev.ew64 / 1000, fmt: (v) => `${v.toFixed(1)}k` },
-      { id: "vc",   col: "#2dd4bf", bg: "rgba(45,212,191,0.18)",  tip: "BLAKE3f verification compression calls (short message)", get: (ev) => ev.verCalls, fmt: (v) => `${Math.round(v)}c` },
-      { id: "sc",   col: "#a3e635", bg: "rgba(163,230,53,0.18)",  tip: "BLAKE3f signing compression calls (FORS + WOTS + rebuild/grind)", get: (ev) => Math.log10(Math.max(1000, ev.signCalls)), fmt: (v) => fmtQ(Math.pow(10, v)) },
-      { id: "m6s",  col: "#fbbf24", bg: "rgba(251,191,36,0.18)",  tip: "Apple M6 single-core signing time", get: (ev) => Math.log10(Math.max(0.1, ev.m6SignMs)), fmt: (v) => fmtMs(Math.pow(10, v)) },
-      { id: "kg",   col: "#c084fc", bg: "rgba(192,132,252,0.18)", tip: "One-time KeyGen time on Apple M6 (8 threads, SME2)", get: (ev) => Math.log10(Math.max(1e-4, ev.kgM6_8t)), fmt: (v) => fmtDur(Math.pow(10, v)) },
-      { id: "m6v",  col: "#34d399", bg: "rgba(52,211,153,0.18)",  tip: "Apple M6 single-core verification time", get: (ev) => ev.m6VerUs, fmt: (v) => `${v.toFixed(1)}µs` },
-      { id: "m33s", col: "#fb923c", bg: "rgba(251,146,60,0.18)",  tip: "Cortex-M33 (100 MHz) signing time", get: (ev) => Math.log10(Math.max(0.02, ev.m33SignS)), fmt: (v) => fmtS(Math.pow(10, v)) },
-      { id: "m33v", col: "#f472b6", bg: "rgba(244,114,182,0.18)", tip: "Cortex-M33 (100 MHz) verification time", get: (ev) => ev.m33VerMs, fmt: (v) => `${v.toFixed(1)}ms` },
-      { id: "cap",  col: "#e2e8f0", bg: "rgba(226,232,240,0.18)", tip: "Quantized max signing budget for this key shape", get: (ev) => Math.log2(ev.cap), fmt: (v) => fmtQ(Math.pow(2, v)) },
+      { id: "sig",  col: "#38bdf8", bg: "rgba(56,189,248,0.18)",  tip: "Signature bytes", get: ev => ev.sigBytes, fmt: v => `${Math.round(v)}B` },
+      { id: "ew64", col: "#a78bfa", bg: "rgba(167,139,250,0.18)", tip: "Epoch binius64 w64", get: ev => ev.ew64 / 1000, fmt: v => `${v.toFixed(1)}k` },
+      { id: "vc",   col: "#2dd4bf", bg: "rgba(45,212,191,0.18)",  tip: "Verify calls", get: ev => ev.verCalls, fmt: v => `${Math.round(v)}c` },
+      { id: "m6s8", col: "#34d399", bg: "rgba(52,211,153,0.18)",  tip: "M6 8T Sign latency", get: ev => Math.log10(Math.max(0.05, ev.m6Sign8tMs)), fmt: v => fmtMs(Math.pow(10, v)) },
+      { id: "m6s1", col: "#fbbf24", bg: "rgba(251,191,36,0.18)",  tip: "M6 1T Sign latency", get: ev => Math.log10(Math.max(0.1, ev.m6Sign1tMs)), fmt: v => fmtMs(Math.pow(10, v)) },
+      { id: "kg",   col: "#c084fc", bg: "rgba(192,132,252,0.18)", tip: "KeyGen (M6 8T)", get: ev => Math.log10(Math.max(1e-4, ev.kgM6_8t)), fmt: v => fmtDur(Math.pow(10, v)) },
+      { id: "m6v",  col: "#a3e635", bg: "rgba(163,230,53,0.18)",  tip: "M6 1T Verify latency", get: ev => ev.m6Ver1tUs, fmt: v => `${v.toFixed(1)}µs` },
+      { id: "m33s", col: "#fb923c", bg: "rgba(251,146,60,0.18)",  tip: "Cortex-M33 Sign", get: ev => Math.log10(Math.max(0.05, ev.m33SignS)), fmt: v => fmtS(Math.pow(10, v)) },
+      { id: "m33v", col: "#f472b6", bg: "rgba(244,114,182,0.18)", tip: "Cortex-M33 Verify", get: ev => ev.m33VerMs, fmt: v => `${v.toFixed(1)}ms` },
+      { id: "cap",  col: "#e2e8f0", bg: "rgba(226,232,240,0.18)", tip: "Tree budget cap", get: ev => Math.log2(ev.cap), fmt: v => fmtQ(Math.pow(2, v)) },
     ];
     const activeM = MDEFS.filter(m => state.metrics[m.id]);
     const multi = activeM.length >= 2;
-    const pad = { l: multi ? 34 : 44, r: multi ? 62 : 12, t: 10, b: 20 };
+    const pad = { l: multi ? 34 : 46, r: multi ? 64 : 12, t: 10, b: 20 };
     const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
     state._plot = { W, padL: pad.l, iw };
 
     const allEv = [];
     for (let s = minStep; s <= maxStep; s++) {
-      const et = evaluate(s, "storage", state.hTopMax);
-      const ec = evaluate(s, "top", state.hTopMax);
-      const ef = evaluate(s, "volatile", state.hTopMax);
-      allEv.push({ lx: Math.log2(et.qs), t: et, c: ec, f: ef });
+      const ec = evaluate(s, "compact", state.hTopMax), ef = evaluate(s, "fast", state.hTopMax);
+      allEv.push({ lx: Math.log2(ec.qs), c: ec, f: ef });
     }
     const sx = (lx) => pad.l + ((lx - minLog) / logSpan) * iw;
     let out = `<rect x="0" y="0" width="${W}" height="${H}" rx="6" fill="#090f1b"/>`;
@@ -872,12 +646,10 @@
       out += `<line x1="${px}" y1="${pad.t}" x2="${px}" y2="${H - pad.b}" stroke="#131e32"/>`;
       out += `<text x="${px}" y="${H - 5}" text-anchor="middle" fill="#6b7f9e" font-size="9.5" font-family="monospace">2^${k}</text>`;
     }
-    const cx = sx(Math.log2(cur.qs));
-    const modeCol = isT ? "#34d399" : isC ? "#c084fc" : "#38bdf8";
-    const pickEv = (e) => isT ? e.t : isC ? e.c : e.f;
+    const cx = sx(Math.log2(cur.qs)), modeCol = isC ? "#c084fc" : "#38bdf8";
     if (!multi) {
       const m = activeM[0];
-      const ys = allEv.flatMap(e => [m.get(e.t), m.get(e.c), m.get(e.f)]);
+      const ys = allEv.flatMap(e => [m.get(e.c), m.get(e.f)]);
       let yMin = Math.min(...ys), yMax = Math.max(...ys);
       const sp = Math.max(0.4, yMax - yMin); yMin -= sp * 0.1; yMax += sp * 0.1;
       const sy = (y) => pad.t + ih - ((y - yMin) / (yMax - yMin)) * ih;
@@ -887,13 +659,11 @@
         out += `<text x="${pad.l - 5}" y="${py + 3.5}" text-anchor="end" fill="#6b7f9e" font-size="9.5" font-family="monospace">${m.fmt(yv)}</text>`;
       }
       const pF = allEv.map((e, i) => `${i ? "L" : "M"}${sx(e.lx).toFixed(1)},${sy(m.get(e.f)).toFixed(1)}`).join(" ");
-      const pT = allEv.map((e, i) => `${i ? "L" : "M"}${sx(e.lx).toFixed(1)},${sy(m.get(e.t)).toFixed(1)}`).join(" ");
       const pC = allEv.map((e, i) => `${i ? "L" : "M"}${sx(e.lx).toFixed(1)},${sy(m.get(e.c)).toFixed(1)}`).join(" ");
-      out += `<path d="${pF}" fill="none" stroke="#38bdf8" stroke-width="${isF ? 2.6 : 1.3}" stroke-opacity="${isF ? 1 : 0.45}"><title>Volatile · ${m.tip}</title></path>`;
-      out += `<path d="${pT}" fill="none" stroke="#34d399" stroke-width="${isT ? 2.6 : 1.3}" stroke-opacity="${isT ? 1 : 0.45}"><title>Storage · ${m.tip}</title></path>`;
-      out += `<path d="${pC}" fill="none" stroke="#c084fc" stroke-width="${isC ? 2.6 : 1.3}" stroke-opacity="${isC ? 1 : 0.45}"><title>TopCache · ${m.tip}</title></path>`;
+      out += `<path d="${pF}" fill="none" stroke="#38bdf8" stroke-width="${isF ? 2.6 : 1.4}" stroke-opacity="${isF ? 1 : 0.45}"><title>Fast Sign · ${m.tip}</title></path>`;
+      out += `<path d="${pC}" fill="none" stroke="#c084fc" stroke-width="${isC ? 2.6 : 1.4}" stroke-opacity="${isC ? 1 : 0.45}"><title>Compact · ${m.tip}</title></path>`;
       const val = m.get(cur), cy = sy(val);
-      out += `<line x1="${cx}" y1="${pad.t}" x2="${cx}" y2="${H - pad.b}" stroke="#fff" stroke-opacity="0.28"/>`;
+      out += `<line x1="${cx}" y1="${pad.t}" x2="${cx}" y2="${H - pad.b}" stroke="#fff" stroke-opacity="0.30"/>`;
       out += `<circle cx="${cx}" cy="${cy}" r="5" fill="${modeCol}" stroke="#fff" stroke-width="1.8"><title>${m.tip}: ${m.fmt(val)}</title></circle>`;
     } else {
       for (let i = 0; i <= 2; i++) {
@@ -902,39 +672,29 @@
         out += `<text x="${pad.l - 5}" y="${py + 3.5}" text-anchor="end" fill="#546685" font-size="9" font-family="monospace">${i * 50}%</text>`;
       }
       out += `<line x1="${W - pad.r}" y1="${pad.t}" x2="${W - pad.r}" y2="${H - pad.b}" stroke="#1c2a42"/>`;
-      out += `<line x1="${cx}" y1="${pad.t}" x2="${cx}" y2="${H - pad.b}" stroke="#fff" stroke-opacity="0.25"/>`;
+      out += `<line x1="${cx}" y1="${pad.t}" x2="${cx}" y2="${H - pad.b}" stroke="#fff" stroke-opacity="0.28"/>`;
       const badges = [];
       for (const m of activeM) {
-        const ys = allEv.flatMap(e => [m.get(e.t), m.get(e.c), m.get(e.f)]);
+        const ys = allEv.flatMap(e => [m.get(e.c), m.get(e.f)]);
         let yMin = Math.min(...ys), yMax = Math.max(...ys);
         const sp = Math.max(0.4, yMax - yMin); yMin -= sp * 0.08; yMax += sp * 0.08;
         const sy = (y) => pad.t + ih - ((y - yMin) / (yMax - yMin)) * ih;
-        const pAct = allEv.map((e, i) => `${i ? "L" : "M"}${sx(e.lx).toFixed(1)},${sy(m.get(pickEv(e))).toFixed(1)}`).join(" ");
-        const othModes = isC ? [["Storage", e => e.t], ["Volatile", e => e.f]]
-          : isT ? [["TopCache", e => e.c], ["Volatile", e => e.f]]
-          : [["TopCache", e => e.c], ["Storage", e => e.t]];
-        for (const [oName, oGet] of othModes) {
-          const pOth = allEv.map((e, i) => `${i ? "L" : "M"}${sx(e.lx).toFixed(1)},${sy(m.get(oGet(e))).toFixed(1)}`).join(" ");
-          out += `<path d="${pOth}" fill="none" stroke="${m.col}" stroke-width="1.0" stroke-opacity="0.20" stroke-dasharray="3 3"><title>${oName} · ${m.tip}</title></path>`;
-        }
-        out += `<path d="${pAct}" fill="none" stroke="${m.col}" stroke-width="2.2"><title>${isT ? "Storage" : isC ? "TopCache" : "Volatile"} · ${m.tip}</title></path>`;
+        const pAct = allEv.map((e, i) => `${i ? "L" : "M"}${sx(e.lx).toFixed(1)},${sy(m.get(isC ? e.c : e.f)).toFixed(1)}`).join(" ");
+        const pOth = allEv.map((e, i) => `${i ? "L" : "M"}${sx(e.lx).toFixed(1)},${sy(m.get(isC ? e.f : e.c)).toFixed(1)}`).join(" ");
+        out += `<path d="${pOth}" fill="none" stroke="${m.col}" stroke-width="1.2" stroke-opacity="0.28" stroke-dasharray="3 3"><title>${isC ? "Fast Sign" : "Compact"} · ${m.tip}</title></path>`;
+        out += `<path d="${pAct}" fill="none" stroke="${m.col}" stroke-width="2.2"><title>${isC ? "Compact" : "Fast Sign"} · ${m.tip}</title></path>`;
         const val = m.get(cur), cy = sy(val);
         out += `<circle cx="${cx}" cy="${cy}" r="4.2" fill="${m.col}" stroke="#090f1b" stroke-width="1.4"><title>${m.tip}: ${m.fmt(val)}</title></circle>`;
-        badges.push({ y: cy, cy, col: m.col, txt: m.fmt(val), tip: m.tip });
+        badges.push({ y: cy, col: m.col, txt: m.fmt(val), tip: m.tip });
       }
-      // Strictly non-overlapping opaque dark pills in dedicated right gutter (ZERO overlap with lines or each other!)
       const pillH = 14, gap = Math.min(17, Math.max(15, ih / Math.max(1, badges.length)));
       const yTop = pad.t + pillH / 2, yBot = H - pad.b - pillH / 2;
       badges.sort((a, b) => a.y - b.y);
       badges[0].y = Math.max(yTop, Math.min(yBot, badges[0].y));
-      for (let i = 1; i < badges.length; i++) {
-        badges[i].y = Math.max(badges[i].y, badges[i - 1].y + gap);
-      }
+      for (let i = 1; i < badges.length; i++) badges[i].y = Math.max(badges[i].y, badges[i - 1].y + gap);
       if (badges[badges.length - 1].y > yBot) {
         badges[badges.length - 1].y = yBot;
-        for (let i = badges.length - 2; i >= 0; i--) {
-          badges[i].y = Math.min(badges[i].y, badges[i + 1].y - gap);
-        }
+        for (let i = badges.length - 2; i >= 0; i--) badges[i].y = Math.min(badges[i].y, badges[i + 1].y - gap);
       }
       const gx = W - pad.r + 6, gw = pad.r - 10;
       for (const b of badges) {
@@ -943,246 +703,76 @@
       }
     }
     svg.innerHTML = out;
-
     document.querySelectorAll("#mPills button[data-m]").forEach(b => {
-      const m = MDEFS.find(x => x.id === b.dataset.m);
-      const on = !!state.metrics[b.dataset.m];
+      const m = MDEFS.find(x => x.id === b.dataset.m), on = !!state.metrics[b.dataset.m];
       b.className = "pill" + (on ? " on" : "");
       b.setAttribute("aria-pressed", String(on));
-      b.style.borderColor = on ? m.col : "";
-      b.style.background = on ? m.bg : "";
+      b.style.borderColor = on ? m.col : ""; b.style.background = on ? m.bg : "";
     });
   }
 
-  document.getElementById("btnInfoP").addEventListener("click", () => { state.showPersist = !state.showPersist; render(); });
   document.getElementById("btnInfoB").addEventListener("click", () => { state.showBudget = !state.showBudget; render(); });
-  // Instant hover/focus/tap tooltips for all [data-tip] elements (curves, calculator, brute-force costs)
-  const tipPop = document.getElementById("tipPop");
-  let activeTipEl = null;
+  const tipPop = document.getElementById("tipPop"); let activeTipEl = null;
   function showTip(el) {
-    const txt = el && el.dataset && el.dataset.tip;
-    if (!txt) return;
-    activeTipEl = el;
-    tipPop.textContent = txt;
-    tipPop.style.left = "0px";
-    tipPop.style.top = "0px";
-    tipPop.classList.add("show");
-    const r = el.getBoundingClientRect();
-    const tw = tipPop.offsetWidth || 240, th = tipPop.offsetHeight || 56;
+    const txt = el && el.dataset && el.dataset.tip; if (!txt) return;
+    activeTipEl = el; tipPop.textContent = txt; tipPop.style.left = "0px"; tipPop.style.top = "0px"; tipPop.classList.add("show");
+    const r = el.getBoundingClientRect(), tw = tipPop.offsetWidth || 240, th = tipPop.offsetHeight || 56;
     const left = Math.max(8, Math.min(window.innerWidth - tw - 8, r.left + r.width / 2 - tw / 2));
     const top = r.top > th + 12 ? r.top - th - 8 : Math.min(window.innerHeight - th - 8, r.bottom + 8);
-    tipPop.style.left = `${left}px`;
-    tipPop.style.top = `${Math.max(8, top)}px`;
+    tipPop.style.left = `${left}px`; tipPop.style.top = `${Math.max(8, top)}px`;
   }
   function hideTip() { activeTipEl = null; tipPop.classList.remove("show"); }
-  document.addEventListener("pointerover", (ev) => {
-    if (ev.pointerType === "touch") return;
-    const el = ev.target.closest("[data-tip]");
-    if (el) showTip(el);
-  });
-  document.addEventListener("pointerout", (ev) => {
-    if (ev.pointerType === "touch") return;
-    const el = ev.target.closest("[data-tip]");
-    if (el && !el.contains(ev.relatedTarget)) hideTip();
-  });
-  document.addEventListener("focusin", (ev) => {
-    const el = ev.target.closest("[data-tip]");
-    if (el) showTip(el);
-  });
-  document.addEventListener("focusout", (ev) => {
-    if (ev.target.closest("[data-tip]")) hideTip();
-  });
+  document.addEventListener("pointerover", (ev) => { if (ev.pointerType !== "touch") { const el = ev.target.closest("[data-tip]"); if (el) showTip(el); } });
+  document.addEventListener("pointerout", (ev) => { if (ev.pointerType !== "touch") { const el = ev.target.closest("[data-tip]"); if (el && !el.contains(ev.relatedTarget)) hideTip(); } });
+  document.addEventListener("focusin", (ev) => { const el = ev.target.closest("[data-tip]"); if (el) showTip(el); });
+  document.addEventListener("focusout", (ev) => { if (ev.target.closest("[data-tip]")) hideTip(); });
   document.addEventListener("pointerdown", (ev) => {
     const tipEl = ev.target.closest(".bf-tip, .row-tip");
-    if (tipEl) {
-      if (activeTipEl === tipEl) hideTip(); else showTip(tipEl);
-      return;
-    }
+    if (tipEl) { if (activeTipEl === tipEl) hideTip(); else showTip(tipEl); return; }
     if (activeTipEl && !activeTipEl.contains(ev.target)) hideTip();
   });
 
-  // Interactive Storage-Fault Plateau Sparkline inside #infoP
-  let sfHoverX = null, sfCur = null;
-  function fmtFaults(k, qs) {
-    if (k >= qs) return "100% total loss";
-    if (k === 1) return "1 fault";
-    const pct = (k / qs) * 100;
-    const pctStr = pct >= 1 ? `${Math.round(pct)}%` : pct >= 0.01 ? `${pct.toFixed(2)}%` : `${pct.toExponential(0)}%`;
-    return `${fmtQ(k)} faults (${pctStr})`;
-  }
-  function drawStorageSparkline(t, bf) {
-    const svg = document.getElementById("sfSvg");
-    const ro = document.getElementById("sfReadout");
-    const curve = getStorageFaultCurve(t, state.U, bf);
-    sfCur = { t, bf, curve };
-    const rect = svg.getBoundingClientRect ? svg.getBoundingClientRect() : { width: 380, height: 56 };
-    const W = Math.max(240, Math.round(rect.width || 380)), H = 56;
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    const pad = { l: 34, r: 10, t: 8, b: 16 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
-    const pts = curve.pts;
-    const yHi = 128, yLo = Math.min(110, Math.floor(bf.pSf - 2));
-    const sx = (x) => pad.l + x * iw;
-    const sy = (b) => pad.t + ih - ((Math.max(yLo, Math.min(yHi, b)) - yLo) / Math.max(1, yHi - yLo)) * ih;
-
-    // Split flat green shelf (>= 127.95 b) vs descending amber tail
-    let kneeIdx = 0;
-    for (let i = 0; i < pts.length; i++) if (pts[i].bits >= 127.95) kneeIdx = i;
-    const kneeK = pts[kneeIdx].k;
-    const allPath = pts.map((p, i) => `${i ? "L" : "M"}${sx(p.x).toFixed(1)},${sy(p.bits).toFixed(1)}`).join(" ");
-    const greenPts = pts.slice(0, kneeIdx + 1);
-    const tailPts = pts.slice(kneeIdx);
-    const areaGreen = greenPts.length >= 2
-      ? `${greenPts.map((p, i) => `${i ? "L" : "M"}${sx(p.x).toFixed(1)},${sy(p.bits).toFixed(1)}`).join(" ")} L${sx(greenPts[greenPts.length - 1].x).toFixed(1)},${H - pad.b} L${sx(0).toFixed(1)},${H - pad.b} Z`
-      : "";
-    const areaTail = tailPts.length >= 2
-      ? `${tailPts.map((p, i) => `${i ? "L" : "M"}${sx(p.x).toFixed(1)},${sy(p.bits).toFixed(1)}`).join(" ")} L${sx(1).toFixed(1)},${H - pad.b} L${sx(tailPts[0].x).toFixed(1)},${H - pad.b} Z`
-      : "";
-
-    let s = `<defs><linearGradient id="sfG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34d399" stop-opacity="0.28"/><stop offset="100%" stop-color="#34d399" stop-opacity="0.02"/></linearGradient>`
-      + `<linearGradient id="sfA" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fbbf24" stop-opacity="0.28"/><stop offset="100%" stop-color="#fbbf24" stop-opacity="0.02"/></linearGradient></defs>`;
-    // Subtle reference lines at 128b and pSf
-    s += `<line x1="${pad.l}" y1="${sy(128).toFixed(1)}" x2="${W - pad.r}" y2="${sy(128).toFixed(1)}" stroke="#16283f" stroke-dasharray="2 2"/>`;
-    s += `<line x1="${pad.l}" y1="${sy(bf.pSf).toFixed(1)}" x2="${W - pad.r}" y2="${sy(bf.pSf).toFixed(1)}" stroke="#1e293b" stroke-dasharray="2 2"/>`;
-    s += `<text x="${pad.l - 4}" y="${(sy(128) + 3).toFixed(1)}" text-anchor="end" fill="#34d399" font-size="8.5" font-family="monospace">128b</text>`;
-    s += `<text x="${pad.l - 4}" y="${(sy(bf.pSf) + 3).toFixed(1)}" text-anchor="end" fill="#fbbf24" font-size="8.5" font-family="monospace">${Math.round(bf.pSf)}b</text>`;
-
-    // Log X-axis ticks: 1, 1k, 1M (if in range), 100%
-    const xTicks = [{ x: 0, lbl: "1 fault", anc: "start" }];
-    for (const [k, lbl] of [[1e3, "1k"], [1e6, "1M"]]) {
-      if (k < curve.qsChunk * 0.25) xTicks.push({ x: Math.log10(k) / curve.logMax, lbl, anc: "middle" });
-    }
-    xTicks.push({ x: 1, lbl: "100% total", anc: "end" });
-    for (const tk of xTicks) {
-      const px = sx(tk.x).toFixed(1);
-      s += `<line x1="${px}" y1="${pad.t}" x2="${px}" y2="${H - pad.b}" stroke="#121e33"/>`;
-      s += `<text x="${px}" y="${H - 3}" text-anchor="${tk.anc}" fill="#64748b" font-size="8.5" font-family="monospace">${tk.lbl}</text>`;
-    }
-
-    if (areaGreen) s += `<path d="${areaGreen}" fill="url(#sfG)"/>`;
-    if (areaTail) s += `<path d="${areaTail}" fill="url(#sfA)"/>`;
-    if (greenPts.length >= 2) {
-      s += `<path d="${greenPts.map((p, i) => `${i ? "L" : "M"}${sx(p.x).toFixed(1)},${sy(p.bits).toFixed(1)}`).join(" ")}" fill="none" stroke="#34d399" stroke-width="2.2"/>`;
-    }
-    if (tailPts.length >= 2) {
-      s += `<path d="${tailPts.map((p, i) => `${i ? "L" : "M"}${sx(p.x).toFixed(1)},${sy(p.bits).toFixed(1)}`).join(" ")}" fill="none" stroke="#fbbf24" stroke-width="2.2"/>`;
-    } else {
-      s += `<path d="${allPath}" fill="none" stroke="#34d399" stroke-width="2.2"/>`;
-    }
-
-    if (sfHoverX !== null) {
-      // Interpolate closest point at sfHoverX
-      let bestP = pts[0], bestD = 9;
-      for (const p of pts) { const d = Math.abs(p.x - sfHoverX); if (d < bestD) { bestD = d; bestP = p; } }
-      const hx = sx(bestP.x).toFixed(1), hy = sy(bestP.bits).toFixed(1);
-      const col = bestP.bits >= 127.95 ? "#34d399" : "#fbbf24";
-      s += `<line x1="${hx}" y1="${pad.t}" x2="${hx}" y2="${H - pad.b}" stroke="#fff" stroke-opacity="0.35"/>`;
-      s += `<circle cx="${hx}" cy="${hy}" r="3.8" fill="${col}" stroke="#fff" stroke-width="1.3"/>`;
-      ro.innerHTML = `<span style="color:${col}"><b>${fmtFaults(bestP.k, curve.qsChunk)}</b> → <b>${bestP.bits.toFixed(1)} b</b></span> <span style="color:#64748b">(${costCalc(bestP.bits).usd})</span>`;
-    } else {
-      // Resting state: highlight left green dot (1 fault) + right amber dot (100% total loss)
-      const p0 = pts[0], pEnd = pts[pts.length - 1];
-      s += `<circle cx="${sx(0).toFixed(1)}" cy="${sy(p0.bits).toFixed(1)}" r="3.2" fill="#34d399" stroke="#070d18" stroke-width="1.2"/>`;
-      s += `<circle cx="${sx(1).toFixed(1)}" cy="${sy(pEnd.bits).toFixed(1)}" r="3.2" fill="#fbbf24" stroke="#070d18" stroke-width="1.2"/>`;
-      const flatLbl = kneeK >= curve.qsChunk ? `all sigs` : kneeK <= 1 ? `1 fault` : `1–${fmtQ(kneeK)} faults`;
-      ro.innerHTML = `<span class="s-ok"><b>${flatLbl}: ${p0.bits.toFixed(1)} b</b></span> · <span class="s-mid"><b>100% loss: ${pEnd.bits.toFixed(1)} b</b></span>`;
-    }
-    svg.innerHTML = s;
-  }
-  const sfSvgEl = document.getElementById("sfSvg");
-  function sfScrubFromEvent(ev) {
-    if (!sfCur) return;
-    const r = sfSvgEl.getBoundingClientRect();
-    const padL = 34, padR = 10, iw = Math.max(1, r.width - padL - padR);
-    sfHoverX = Math.max(0, Math.min(1, (ev.clientX - r.left - padL) / iw));
-    drawStorageSparkline(sfCur.t, sfCur.bf);
-  }
-  let sfDragging = false;
-  sfSvgEl.addEventListener("pointerdown", (ev) => { sfDragging = true; sfSvgEl.setPointerCapture?.(ev.pointerId); sfScrubFromEvent(ev); });
-  sfSvgEl.addEventListener("pointermove", (ev) => { if (sfDragging || ev.pointerType !== "touch") sfScrubFromEvent(ev); });
-  sfSvgEl.addEventListener("pointerup", () => { sfDragging = false; });
-  sfSvgEl.addEventListener("pointerleave", () => { if (!sfDragging) { sfHoverX = null; if (sfCur) drawStorageSparkline(sfCur.t, sfCur.bf); } });
-
-  // Footnote brute-force cost calculator listeners
-  const inMant = document.getElementById("inMant");
-  const inExp = document.getElementById("inExp");
-  const inNre = document.getElementById("inNre");
-  const inBits = document.getElementById("inBits");
+  const inMant = document.getElementById("inMant"), inExp = document.getElementById("inExp"), inNre = document.getElementById("inNre"), inBits = document.getElementById("inBits");
   document.querySelectorAll(".cbtn[data-mul]").forEach(b => b.addEventListener("click", () => {
-    const addExp = Math.round(Math.log10(Number(b.dataset.mul)));
-    state.opsMant = 2.44;
-    state.opsExp = 18 + addExp;
-    state.nreM = 0;
-    inMant.value = "2.44";
-    inExp.value = String(state.opsExp);
-    inNre.value = "0";
-    render();
+    state.opsMant = 2.44; state.opsExp = 18 + Math.round(Math.log10(Number(b.dataset.mul))); state.nreM = 0;
+    inMant.value = "2.44"; inExp.value = String(state.opsExp); inNre.value = "0"; render();
   }));
-  document.querySelectorAll(".cbtn[data-u]").forEach(b => b.addEventListener("click", () => {
-    state.U = Number(b.dataset.u);
-    render();
-  }));
+  document.querySelectorAll(".cbtn[data-u]").forEach(b => b.addEventListener("click", () => { state.U = Number(b.dataset.u); render(); }));
   inMant.addEventListener("input", () => { const v = parseFloat(inMant.value); if (v > 0) { state.opsMant = v; render(); } });
   inExp.addEventListener("input", () => { const v = parseInt(inExp.value, 10); if (v >= 12 && v <= 27) { state.opsExp = v; render(); } });
   inNre.addEventListener("input", () => { const v = parseFloat(inNre.value); if (v >= 0) { state.nreM = v; render(); } });
   inBits.addEventListener("input", () => { const v = parseFloat(inBits.value); if (v >= 1 && v <= 256) { state.testBits = v; render(); } });
-  document.getElementById("btnTrue").addEventListener("click", () => { state.mode = "storage"; render(); });
-  document.getElementById("btnTop").addEventListener("click", () => { state.mode = "top"; render(); });
-  document.getElementById("btnFalse").addEventListener("click", () => { state.mode = "volatile"; render(); });
-  document.getElementById("hdT").addEventListener("click", () => { state.mode = "storage"; render(); });
-  document.getElementById("hdC").addEventListener("click", () => { state.mode = "top"; render(); });
-  document.getElementById("hdF").addEventListener("click", () => { state.mode = "volatile"; render(); });
-  document.querySelectorAll(".tc-btn[data-htop]").forEach(b => b.addEventListener("click", () => {
-    state.hTopMax = Number(b.dataset.htop);
-    state.mode = "top";
-    render();
-  }));
+
+  document.getElementById("btnCompact").addEventListener("click", () => { state.mode = "compact"; render(); });
+  document.getElementById("btnFast").addEventListener("click", () => { state.mode = "fast"; render(); });
+  document.getElementById("hdC").addEventListener("click", () => { state.mode = "compact"; render(); });
+  document.getElementById("hdF").addEventListener("click", () => { state.mode = "fast"; render(); });
+  document.querySelectorAll(".tc-btn[data-htop]").forEach(b => b.addEventListener("click", () => { state.hTopMax = Number(b.dataset.htop); render(); }));
   document.querySelectorAll("#mPills button[data-m]").forEach(b => b.addEventListener("click", () => {
-    const id = b.dataset.m;
-    const nOn = Object.values(state.metrics).filter(Boolean).length;
-    if (state.metrics[id] && nOn <= 1) return; // keep at least 1 curve visible
-    state.metrics[id] = !state.metrics[id];
-    render();
+    const id = b.dataset.m, nOn = Object.values(state.metrics).filter(Boolean).length;
+    if (state.metrics[id] && nOn <= 1) return;
+    state.metrics[id] = !state.metrics[id]; render();
   }));
-  const chartSvg = document.getElementById("chart");
-  let chartDragging = false;
+
+  const chartSvg = document.getElementById("chart"); let chartDragging = false;
   function setBudgetFromChartEvent(ev) {
-    const r = chartSvg.getBoundingClientRect();
-    const pl = state._plot || { W: 420, padL: 34, iw: 324 };
+    const r = chartSvg.getBoundingClientRect(), pl = state._plot || { W: 420, padL: 34, iw: 324 };
     const x = ((ev.clientX - r.left) / r.width) * pl.W;
     const clampedX = Math.max(pl.padL, Math.min(pl.padL + pl.iw, x));
     const lx = minLog + ((clampedX - pl.padL) / pl.iw) * logSpan;
     let ceilS = maxStep;
-    for (let s = minStep; s <= maxStep; s++) {
-      if (Math.log2(stepToQs(s)) + 1e-10 >= lx) { ceilS = s; break; }
-    }
-    if (ceilS !== state.step) {
-      state.step = ceilS;
-      render();
-    }
+    for (let s = minStep; s <= maxStep; s++) { if (Math.log2(stepToQs(s)) + 1e-10 >= lx) { ceilS = s; break; } }
+    if (ceilS !== state.step) { state.step = ceilS; render(); }
   }
-  chartSvg.addEventListener("pointerdown", (ev) => {
-    chartDragging = true;
-    chartSvg.setPointerCapture?.(ev.pointerId);
-    setBudgetFromChartEvent(ev);
-  });
-  chartSvg.addEventListener("pointermove", (ev) => {
-    if (chartDragging) setBudgetFromChartEvent(ev);
-  });
+  chartSvg.addEventListener("pointerdown", (ev) => { chartDragging = true; chartSvg.setPointerCapture?.(ev.pointerId); setBudgetFromChartEvent(ev); });
+  chartSvg.addEventListener("pointermove", (ev) => { if (chartDragging) setBudgetFromChartEvent(ev); });
   chartSvg.addEventListener("pointerup", () => { chartDragging = false; });
   chartSvg.addEventListener("pointercancel", () => { chartDragging = false; });
   chartSvg.addEventListener("keydown", (ev) => {
-    if (ev.key === "ArrowLeft" || ev.key === "ArrowDown") {
-      ev.preventDefault();
-      state.step = Math.max(minStep, state.step - 1);
-      render();
-    } else if (ev.key === "ArrowRight" || ev.key === "ArrowUp") {
-      ev.preventDefault();
-      state.step = Math.min(maxStep, state.step + 1);
-      render();
-    }
+    if (ev.key === "ArrowLeft" || ev.key === "ArrowDown") { ev.preventDefault(); state.step = Math.max(minStep, state.step - 1); render(); }
+    else if (ev.key === "ArrowRight" || ev.key === "ArrowUp") { ev.preventDefault(); state.step = Math.min(maxStep, state.step + 1); render(); }
   });
   window.addEventListener("resize", () => { hideTip(); render(); });
-
   render();
 })();
 </script>
