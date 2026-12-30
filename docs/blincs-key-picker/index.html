@@ -6,11 +6,30 @@
 <title>BLINCS Key Picker</title>
 <style>
   :root {
-    --bg: #0b101b; --panel: #111827; --card: #0e1524; --border: #1e2c44;
-    --text: #edf2fb; --muted: #8b9ec0; --dim: #607496;
-    --sel: #38bdf8; --warn: #fbbf24;
+    --bg: #ffffff; --panel: #f8fafc; --card: #ffffff; --border: #cbd5e1;
+    --text: #0f172a; --muted: #475569; --dim: #64748b;
+    --sel: #0284c7; --sel-bg: rgba(2,132,199,0.09); --sel-ring: rgba(2,132,199,0.28);
+    --warn: #b45309; --warn-bd: rgba(180,83,9,0.45);
+    --hover-bg: #f1f5f9; --hover-bd: #94a3b8;
+    --mark-bg: #e0f2fe; --mark-fg: #0369a1; --mark-bd: #7dd3fc;
+    --chart-bg: #ffffff; --grid: #e2e8f0; --cross: rgba(15,23,42,0.28);
+    --dot-ring: #0f172a; --cmd-bg: #f1f5f9; --cmd-fg: #0f172a;
+    --tip-bg: #0f172a; --tip-fg: #f8fafc; --tip-bd: #334155;
+    --t1: #94a3b8; --t2: #64748b; --t3: #475569; --t4: #334155;
     --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  body.dark {
+    --bg: #0b101b; --panel: #111827; --card: #0e1524; --border: #1e2c44;
+    --text: #edf2fb; --muted: #8b9ec0; --dim: #607496;
+    --sel: #38bdf8; --sel-bg: rgba(56,189,248,0.12); --sel-ring: rgba(56,189,248,0.35);
+    --warn: #fbbf24; --warn-bd: rgba(251,191,36,0.50);
+    --hover-bg: #141d30; --hover-bd: #4b6590;
+    --mark-bg: #1b2840; --mark-fg: #93c5fd; --mark-bd: #334e78;
+    --chart-bg: #080d17; --grid: #142038; --cross: rgba(255,255,255,0.28);
+    --dot-ring: #ffffff; --cmd-bg: #080d17; --cmd-fg: #e0f2fe;
+    --tip-bg: #0a1222; --tip-fg: #e6eef9; --tip-bd: #3c5884;
+    --t1: #94a3b8; --t2: #7d93b2; --t3: #5c7396; --t4: #445878;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -22,8 +41,15 @@
     display: flex; flex-direction: column; gap: 14px;
   }
   header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .h-left { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
   h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.015em; }
   .tagline { margin: 0; font-size: 13px; color: var(--muted); }
+  .theme-btn {
+    font-family: var(--sans); font-size: 11px; font-weight: 600; padding: 4px 9px;
+    border-radius: 6px; border: 1px solid var(--border); background: var(--card);
+    color: var(--muted); cursor: pointer;
+  }
+  .theme-btn:hover { border-color: var(--hover-bd); color: var(--text); }
 
   /* Three equal live-updating preset cards: Default | Embedded | Custom */
   .presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -34,15 +60,15 @@
     cursor: pointer; transition: border-color 0.14s, background 0.14s;
     display: flex; flex-direction: column; gap: 7px;
   }
-  .pcard:hover { border-color: #4b6590; background: #141d30; }
-  .pcard.active { border-color: var(--sel); background: rgba(56,189,248,0.09); box-shadow: 0 0 0 1px rgba(56,189,248,0.35); }
+  .pcard:hover { border-color: var(--hover-bd); background: var(--hover-bg); }
+  .pcard.active { border-color: var(--sel); background: var(--sel-bg); box-shadow: 0 0 0 1px var(--sel-ring); }
   .pcard-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
   .pcard-name { font-size: 15px; font-weight: 700; }
   .pcard-role { font-size: 11px; color: var(--muted); }
   .pcard-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
   .pm { display: flex; flex-direction: column; }
   .pm-l { font-size: 10px; color: var(--dim); }
-  .pm-v { font-family: var(--mono); font-size: 12px; font-weight: 700; color: #dbe7f7; }
+  .pm-v { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--text); }
 
   .main { display: grid; grid-template-columns: 1.42fr 1fr; gap: 12px; align-items: stretch; }
   @media (max-width: 900px) { .main { grid-template-columns: 1fr; } }
@@ -51,7 +77,7 @@
   .picker { display: flex; flex-direction: column; gap: 12px; }
   .ctrl-grp { display: flex; flex-direction: column; gap: 5px; }
   .ctrl-hdr { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .lbl { font-size: 11px; font-weight: 700; color: #cbd8ee; }
+  .lbl { font-size: 11px; font-weight: 700; color: var(--text); }
   .ctrl-sub { font-size: 11px; color: var(--muted); }
   .strip { display: flex; gap: 4px; flex-wrap: wrap; }
   .btn {
@@ -59,27 +85,27 @@
     padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border);
     background: var(--card); color: var(--muted); cursor: pointer; white-space: nowrap;
   }
-  .btn:hover { border-color: #64748b; color: #fff; }
-  .btn.on { background: rgba(56,189,248,0.16); border-color: var(--sel); color: #e0f2fe; }
+  .btn:hover { border-color: var(--hover-bd); color: var(--text); }
+  .btn.on { background: var(--sel-bg); border-color: var(--sel); color: var(--sel); }
   .bud-btn {
     display: flex; flex-direction: column; align-items: center; gap: 1px;
     padding: 4px 7px; min-width: 54px; position: relative;
   }
   .bud-btn .bv { font-family: var(--mono); font-size: 11.5px; font-weight: 700; }
   .bud-btn .br { font-size: 9.5px; color: var(--dim); font-weight: 500; }
-  .bud-btn.on .br { color: #bae6fd; }
+  .bud-btn.on .br { color: var(--sel); }
   .bud-btn.mark::after {
     content: attr(data-mark); position: absolute; top: -7px; right: 3px;
     font-size: 8.5px; font-weight: 700; padding: 0 3px; border-radius: 3px;
-    background: #1b2840; color: #93c5fd; border: 1px solid #334e78;
+    background: var(--mark-bg); color: var(--mark-fg); border: 1px solid var(--mark-bd);
   }
 
-  .notice { font-size: 11.5px; color: #93c5fd; margin: 0; min-height: 15px; }
-  .svgwrap { flex: 1 1 320px; min-height: 310px; position: relative; }
+  .notice { font-size: 11.5px; color: var(--sel); margin: 0; min-height: 15px; font-weight: 500; }
+  .svgwrap { flex: 1 1 320px; min-height: 310px; position: relative; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
   .svgwrap svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .dot-hit { cursor: pointer; }
   .dot-hit:focus { outline: none; }
-  .dot-hit:focus-visible { stroke: #fff; stroke-width: 2.5; }
+  .dot-hit:focus-visible { stroke: var(--dot-ring); stroke-width: 2.5; }
 
   /* Right panel: Big clear decision numbers first */
   .summary { display: flex; flex-direction: column; gap: 12px; }
@@ -92,23 +118,23 @@
     background: var(--card); border: 1px solid var(--border); border-radius: 8px;
     padding: 10px 12px; display: flex; flex-direction: column; gap: 3px;
   }
-  .kpi.flag { border-color: rgba(251,191,36,0.50); }
+  .kpi.flag { border-color: var(--warn-bd); }
   .kpi-l { font-size: 11px; color: var(--muted); font-weight: 600; }
-  .kpi-v { font-family: var(--mono); font-size: 22px; font-weight: 700; color: #fff; letter-spacing: -0.02em; }
+  .kpi-v { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
   .kpi-s { font-size: 11px; color: var(--muted); }
-  .kpi-s.warn { color: var(--warn); }
+  .kpi-s.warn { color: var(--warn); font-weight: 600; }
 
   .cmdbox {
-    background: #080d17; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+    background: var(--cmd-bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
     display: flex; flex-direction: column; gap: 6px;
   }
   .cmd-top { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); font-weight: 600; }
-  .cmd-code { font-family: var(--mono); font-size: 12.5px; color: #e0f2fe; word-break: break-all; }
+  .cmd-code { font-family: var(--mono); font-size: 12.5px; color: var(--cmd-fg); word-break: break-all; }
   .copy-btn {
     font-family: var(--sans); font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 5px;
-    border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+    border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer;
   }
-  .copy-btn:hover { border-color: var(--sel); }
+  .copy-btn:hover { border-color: var(--sel); color: var(--sel); }
 
   .sec-note { font-size: 11.5px; color: var(--muted); line-height: 1.45; margin: 0; }
 
@@ -116,25 +142,25 @@
     border-top: 1px solid var(--border); padding-top: 10px; margin-top: auto;
     font-size: 11.5px; color: var(--muted);
   }
-  details.tech summary { cursor: pointer; font-weight: 600; color: #9eb2d4; user-select: none; }
-  details.tech summary:hover { color: #fff; }
+  details.tech summary { cursor: pointer; font-weight: 600; color: var(--muted); user-select: none; }
+  details.tech summary:hover { color: var(--text); }
   .tech-body { margin-top: 10px; display: flex; flex-direction: column; gap: 9px; }
-  .tech-kv { font-family: var(--mono); font-size: 11px; color: #cbd8ee; line-height: 1.55; }
-  .tech-chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 11.5px; color: #cbd8ee; }
+  .tech-kv { font-family: var(--mono); font-size: 11px; color: var(--text); line-height: 1.55; }
+  .tech-chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 11.5px; color: var(--text); }
   .plat-tbl { width: 100%; border-collapse: separate; border-spacing: 0 2px; font-size: 11px; }
   .plat-tbl th { text-align: right; color: var(--dim); font-size: 10px; text-transform: uppercase; padding: 2px 5px; }
   .plat-tbl th:first-child, .plat-tbl td:first-child { text-align: left; }
-  .plat-tbl td { font-family: var(--mono); padding: 4px 5px; background: var(--card); color: #cbd8ee; }
-  .plat-tbl td:first-child { font-family: var(--sans); color: var(--muted); border-radius: 4px 0 0 4px; }
-  .plat-tbl td:last-child { border-radius: 0 4px 4px 0; }
-  .plat-tbl tr.cur td { background: rgba(56,189,248,0.12); color: #fff; font-weight: 700; }
+  .plat-tbl td { font-family: var(--mono); padding: 4px 5px; background: var(--card); color: var(--text); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .plat-tbl td:first-child { font-family: var(--sans); color: var(--muted); border-left: 1px solid var(--border); border-radius: 4px 0 0 4px; }
+  .plat-tbl td:last-child { border-right: 1px solid var(--border); border-radius: 0 4px 4px 0; }
+  .plat-tbl tr.cur td { background: var(--sel-bg); color: var(--text); font-weight: 700; }
 
   .tip-pop {
     position: fixed; z-index: 99; pointer-events: none; display: none;
-    max-width: min(290px, calc(100vw - 16px)); background: #0a1222;
-    border: 1px solid #3c5884; border-radius: 7px; color: #e6eef9;
+    max-width: min(290px, calc(100vw - 16px)); background: var(--tip-bg);
+    border: 1px solid var(--tip-bd); border-radius: 7px; color: var(--tip-fg);
     font-family: var(--sans); font-size: 11.5px; line-height: 1.45; padding: 8px 10px;
-    box-shadow: 0 12px 28px rgba(0,0,0,0.75); white-space: pre-line;
+    box-shadow: 0 10px 24px rgba(15,23,42,0.22); white-space: pre-line;
   }
   .tip-pop.show { display: block; }
 </style>
@@ -142,8 +168,11 @@
 <body>
 <div class="app">
   <header>
-    <h1>Pick a signing key</h1>
-    <p class="tagline">Start from a profile; adjust only if you need to.</p>
+    <div class="h-left">
+      <h1>Pick a signing key</h1>
+      <p class="tagline">Start from a profile; adjust only if you need to.</p>
+    </div>
+    <button id="btnTheme" class="theme-btn" type="button" aria-pressed="false">Dark mode</button>
   </header>
 
   <div class="presets">
@@ -248,8 +277,8 @@
     { H: 42, lbl: "290B",  rate: "80M/day",  mark: "" },
     { H: 46, lbl: "4.7T",  rate: "1.3B/day", mark: "" },
   ];
-  // Neutral sequential single-hue ramp (light to dark slate); active tier gets --sel (#38bdf8)
-  const TIER_MUTED = { 1: "#94a3b8", 2: "#7d93b2", 3: "#5c7396", 4: "#445878" };
+  // Neutral sequential single-hue ramp (light to dark slate); active tier gets var(--sel)
+  const TIER_MUTED = { 1: "var(--t1)", 2: "var(--t2)", 3: "var(--t3)", 4: "var(--t4)" };
 
   const fmtQ = n => n >= 1e12 ? (n / 1e12).toFixed(1) + "T" : n >= 1e9 ? (n / 1e9).toFixed(1) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n >= 1e4 ? Math.round(n / 1e3) : (n / 1e3).toFixed(1)) + "k" : String(Math.round(n));
   const fmtKB = b => `${(b / 1000).toFixed(1)} KB`;
@@ -464,20 +493,20 @@
     const sx = lx => pad.l + ((lx - xMin) / (xMax - xMin)) * iw;
     const sy = ly => pad.t + ih - ((ly - yMin) / (yMax - yMin)) * ih;
 
-    let out = `<rect x="0" y="0" width="${W}" height="${Hpx}" rx="7" fill="#080d17"/>`;
+    let out = `<rect x="0" y="0" width="${W}" height="${Hpx}" fill="var(--chart-bg)"/>`;
     for (const tv of niceLogTicks(xMin, xMax)) {
       const px = sx(Math.log10(tv));
-      out += `<line x1="${px.toFixed(1)}" y1="${pad.t}" x2="${px.toFixed(1)}" y2="${Hpx - pad.b}" stroke="#142038"/>`;
-      out += `<text x="${px.toFixed(1)}" y="${Hpx - pad.b + 16}" text-anchor="middle" fill="#8b9ec0" font-size="11" font-family="monospace">${fmtSec(tv)}</text>`;
+      out += `<line x1="${px.toFixed(1)}" y1="${pad.t}" x2="${px.toFixed(1)}" y2="${Hpx - pad.b}" stroke="var(--grid)"/>`;
+      out += `<text x="${px.toFixed(1)}" y="${Hpx - pad.b + 16}" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="monospace">${fmtSec(tv)}</text>`;
     }
     for (const tv of niceLogTicks(yMin, yMax)) {
       const py = sy(Math.log10(tv));
-      out += `<line x1="${pad.l}" y1="${py.toFixed(1)}" x2="${W - pad.r}" y2="${py.toFixed(1)}" stroke="#142038"/>`;
-      out += `<text x="${pad.l - 8}" y="${(py + 3.8).toFixed(1)}" text-anchor="end" fill="#8b9ec0" font-size="11" font-family="monospace">${fmtSec(tv)}</text>`;
+      out += `<line x1="${pad.l}" y1="${py.toFixed(1)}" x2="${W - pad.r}" y2="${py.toFixed(1)}" stroke="var(--grid)"/>`;
+      out += `<text x="${pad.l - 8}" y="${(py + 3.8).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="11" font-family="monospace">${fmtSec(tv)}</text>`;
     }
-    out += `<text x="${(pad.l + iw / 2).toFixed(1)}" y="${Hpx - 6}" text-anchor="middle" fill="#9eb2d4" font-size="11" font-family="sans-serif">Key generation time (log scale)</text>`;
-    out += `<text x="14" y="${(pad.t + ih / 2).toFixed(1)}" text-anchor="middle" fill="#9eb2d4" font-size="11" font-family="sans-serif" transform="rotate(-90 14 ${(pad.t + ih / 2).toFixed(1)})">Signing time (log scale)</text>`;
-    out += `<text x="${(pad.l + 8).toFixed(1)}" y="${(Hpx - pad.b - 8).toFixed(1)}" fill="#607496" font-size="11" font-family="sans-serif" font-weight="600">↙ faster</text>`;
+    out += `<text x="${(pad.l + iw / 2).toFixed(1)}" y="${Hpx - 6}" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="sans-serif">Key generation time (log scale)</text>`;
+    out += `<text x="14" y="${(pad.t + ih / 2).toFixed(1)}" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="sans-serif" transform="rotate(-90 14 ${(pad.t + ih / 2).toFixed(1)})">Signing time (log scale)</text>`;
+    out += `<text x="${(pad.l + 8).toFixed(1)}" y="${(Hpx - pad.b - 8).toFixed(1)}" fill="var(--dim)" font-size="11" font-family="sans-serif" font-weight="600">↙ faster</text>`;
 
     // Ghost reference marker for Default (or Embedded on MCU) when viewing another budget
     const ghostRef = state.dev === "mcu" ? embRef : defRef;
@@ -486,38 +515,38 @@
       const gy = Math.log10(Math.max(1e-5, ghostRef.times[state.dev].sign));
       if (gx >= xMin && gx <= xMax && gy >= yMin && gy <= yMax) {
         const px = sx(gx), py = sy(gy);
-        out += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5" fill="none" stroke="#64748b" stroke-width="1.3" stroke-dasharray="2 2"/>`;
-        out += `<text x="${(px + 9).toFixed(1)}" y="${(py + 3.5).toFixed(1)}" fill="#64748b" font-size="10" font-family="sans-serif">${ghostRef.isDefault ? "Default (1.1B)" : "Embedded (278k)"}</text>`;
+        out += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="2 2"/>`;
+        out += `<text x="${(px + 9).toFixed(1)}" y="${(py + 3.5).toFixed(1)}" fill="var(--dim)" font-size="10" font-family="sans-serif">${ghostRef.isDefault ? "Default (1.1B)" : "Embedded (278k)"}</text>`;
       }
     }
 
-    // Curves: muted neutral ramp for inactive tiers, bold sky-blue for active size tier
+    // Curves: muted neutral ramp for inactive tiers, bold accent for active size tier
     for (const d of presentD) {
       const isAct = d === state.activeD;
       const dpts = pts.filter(p => p.s.d === d).sort((a, b) => a.x - b.x);
-      const col = isAct ? "#38bdf8" : (TIER_MUTED[d] || "#64748b");
+      const col = isAct ? "var(--sel)" : (TIER_MUTED[d] || "var(--dim)");
       if (dpts.length >= 2) {
         const path = dpts.map((p, i) => `${i ? "L" : "M"}${sx(p.lx).toFixed(1)},${sy(p.ly).toFixed(1)}`).join(" ");
-        out += `<path d="${path}" fill="none" stroke="${col}" stroke-width="${isAct ? 2.6 : 1.5}" stroke-opacity="${isAct ? 0.95 : 0.40}"/>`;
+        out += `<path d="${path}" fill="none" stroke="${col}" stroke-width="${isAct ? 2.6 : 1.5}" stroke-opacity="${isAct ? 0.95 : 0.45}"/>`;
       }
       if (dpts.length) {
         const last = dpts[dpts.length - 1];
-        out += `<text x="${(sx(last.lx) + 9).toFixed(1)}" y="${(sy(last.ly) + 3.5).toFixed(1)}" fill="${col}" font-size="10.5" font-family="monospace" font-weight="${isAct ? "700" : "500"}" opacity="${isAct ? "1" : "0.7"}">${fmtKB(last.s.sigBytes)}</text>`;
+        out += `<text x="${(sx(last.lx) + 9).toFixed(1)}" y="${(sy(last.ly) + 3.5).toFixed(1)}" fill="${col}" font-size="10.5" font-family="monospace" font-weight="${isAct ? "700" : "500"}" opacity="${isAct ? "1" : "0.8"}">${fmtKB(last.s.sigBytes)}</text>`;
       }
     }
 
     const selPt = pts.find(p => p.s.id === sel.id);
     if (selPt) {
       const cx = sx(selPt.lx), cy = sy(selPt.ly);
-      out += `<line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${Hpx - pad.b}" stroke="#fff" stroke-opacity="0.28" stroke-dasharray="3 3"/>`;
-      out += `<line x1="${pad.l}" y1="${cy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="#fff" stroke-opacity="0.28" stroke-dasharray="3 3"/>`;
+      out += `<line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${Hpx - pad.b}" stroke="var(--cross)" stroke-dasharray="3 3"/>`;
+      out += `<line x1="${pad.l}" y1="${cy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="var(--cross)" stroke-dasharray="3 3"/>`;
     }
 
     // Draw dots (inactive tiers first, active tier on top)
     const drawOrder = [...pts].sort((a, b) => (a.s.d === state.activeD) - (b.s.d === state.activeD));
     for (const p of drawOrder) {
       const s = p.s, isAct = s.d === state.activeD, isSel = s.id === sel.id, isProf = s.isDefault || s.isEmbedded;
-      const col = isAct ? "#38bdf8" : (TIER_MUTED[s.d] || "#64748b");
+      const col = isAct ? "var(--sel)" : (TIER_MUTED[s.d] || "var(--dim)");
       const cx = sx(p.lx), cy = sy(p.ly);
       const sT = s.times[state.dev], selT = sel.times[state.dev];
       const dSize = s.sigBytes - sel.sigBytes;
@@ -525,13 +554,13 @@
       const diffLine = isSel ? "Selected" : `vs. current: ${sCmp} · KeyGen ${fmtDiff(sT.kg, selT.kg).replace(" than Default", "")} · Sign ${fmtDiff(sT.sign, selT.sign).replace(" than Default", "")}`;
       const tip = `${s.isDefault ? "Default" : s.isEmbedded ? "Embedded" : fmtKB(s.sigBytes) + " custom"}\nKeyGen: ${fmtSec(sT.kg)} · Sign: ${fmtSec(sT.sign)}\nSize: ${fmtKB(s.sigBytes)} · Budget: ${fmtQ(s.cap)}\n${diffLine}`;
 
-      if (isSel) out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="10" fill="#38bdf8" fill-opacity="0.22" stroke="#fff" stroke-width="1.6"/>`;
-      out += `<circle class="dot-hit" tabindex="0" role="button" aria-label="${tip.replace(/\n/g, ", ").replace(/"/g, "&quot;")}" data-id="${s.id}" data-tip="${tip.replace(/"/g, "&quot;")}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isSel ? 5.5 : isAct ? 4.6 : 3.6}" fill="${col}" fill-opacity="${isAct || isSel ? 1 : 0.65}" stroke="${isSel ? "#fff" : "#080d17"}" stroke-width="${isSel ? 1.6 : 1}"/>`;
+      if (isSel) out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="10" fill="var(--sel)" fill-opacity="0.18" stroke="var(--dot-ring)" stroke-width="1.6"/>`;
+      out += `<circle class="dot-hit" tabindex="0" role="button" aria-label="${tip.replace(/\n/g, ", ").replace(/"/g, "&quot;")}" data-id="${s.id}" data-tip="${tip.replace(/"/g, "&quot;")}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isSel ? 5.5 : isAct ? 4.6 : 3.6}" fill="${col}" fill-opacity="${isAct || isSel ? 1 : 0.72}" stroke="${isSel ? "var(--dot-ring)" : "var(--chart-bg)"}" stroke-width="${isSel ? 1.6 : 1.2}"/>`;
       if (isProf) {
         const lbl = s.isDefault ? "Default" : "Embedded";
         const anchor = cx > W - pad.r - 70 ? "end" : "start";
         const tx = anchor === "end" ? cx - 12 : cx + 12;
-        out += `<text x="${tx.toFixed(1)}" y="${(cy - 8).toFixed(1)}" text-anchor="${anchor}" fill="#e6eef9" font-size="11" font-family="sans-serif" font-weight="700" pointer-events="none">${lbl}</text>`;
+        out += `<text x="${tx.toFixed(1)}" y="${(cy - 8).toFixed(1)}" text-anchor="${anchor}" fill="var(--text)" font-size="11" font-family="sans-serif" font-weight="700" pointer-events="none">${lbl}</text>`;
       }
     }
     svg.innerHTML = out;
@@ -618,6 +647,12 @@
     navigator.clipboard?.writeText(document.getElementById("cmdCode").textContent);
     const b = document.getElementById("btnCopy"); b.textContent = "Copied";
     setTimeout(() => { b.textContent = "Copy"; }, 1200);
+  });
+  document.getElementById("btnTheme").addEventListener("click", () => {
+    const on = document.body.classList.toggle("dark");
+    const b = document.getElementById("btnTheme");
+    b.setAttribute("aria-pressed", String(on));
+    b.textContent = on ? "Light mode" : "Dark mode";
   });
   window.addEventListener("resize", () => { hideTip(); render(); });
   render();
